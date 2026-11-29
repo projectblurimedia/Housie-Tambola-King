@@ -102,14 +102,18 @@ export function playStrikeSound() {
   }
 }
 
-export type GameSound = 'dice' | 'step' | 'ladder' | 'snake' | 'win' | 'seeds' | 'move' | 'cut' | 'home' | 'deal' | 'reveal' | 'right' | 'wrong' | 'pass' | 'pick' | 'show' | 'lucky';
+export type GameSound = 'dice' | 'step' | 'ladder' | 'snake' | 'winSeeta' | 'winShow' | 'winSnakes' | 'winChamma' | 'seeds' | 'move' | 'cut' | 'home' | 'deal' | 'reveal' | 'right' | 'wrong' | 'pass' | 'pick' | 'show' | 'lucky';
 const GAME_SOURCES: Record<GameSound, number> = {
   dice: require('../../assets/sounds/dice.wav'),
   step: require('../../assets/sounds/step.wav'),
   ladder: require('../../assets/sounds/ladder.wav'),
   snake: require('../../assets/sounds/snake.wav'),
-  // Winner of a Coins game (Snakes & Ladders): the Housie Full Housie fanfare (owner's pick W0).
-  win: require('../../assets/sounds/fullhouse.wav'),
+  // Each party game's winner (owner's picks; scripts/make-win-sounds.cjs): Find Seeta = rock victory,
+  // Show = shehnai + dhol, Snakes & Ladders = guitar hero, Ashta Chamma = steel drum party.
+  winSeeta: require('../../assets/sounds/win_seeta.wav'),
+  winShow: require('../../assets/sounds/win_show.wav'),
+  winSnakes: require('../../assets/sounds/win_snakes.wav'),
+  winChamma: require('../../assets/sounds/win_chamma.wav'),
   seeds: require('../../assets/sounds/seeds.wav'),
   move: require('../../assets/sounds/move.wav'),
   cut: require('../../assets/sounds/cut.wav'),
@@ -127,7 +131,7 @@ const GAME_SOURCES: Record<GameSound, number> = {
   lucky: require('../../assets/sounds/lucky.wav'),
 };
 const gamePlayers: Partial<Record<GameSound, Player>> = {};
-const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, ladder: 0.85, snake: 0.85, win: 0.9, seeds: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85 };
+const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, ladder: 0.85, snake: 0.85, winSeeta: 0.9, winShow: 0.9, winSnakes: 0.9, winChamma: 0.9, seeds: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85 };
 
 /**
  * Board-game effects: dice, a pop per square, ladder harp, snake slide (Snakes & Ladders);
