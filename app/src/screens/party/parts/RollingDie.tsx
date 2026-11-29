@@ -61,13 +61,15 @@ export function Cube({ top, size }: { top: number; size: number }) {
 
 /**
  * The die in the middle of the dock. While waiting for the server (`rolling`) it tumbles in
- * place; when the result lands (new `rollKey`) it spins down smoothly — turning in 3D, the faces
- * flicking slower and slower — bounces twice on its shadow and settles on the number with a
- * gold flash.
+ * place; when the result lands (new `rollKey`) it is thrown in from one side, tumbling in 3D and
+ * slowing down, bounces twice on its shadow, wobbles and settles with the number facing the
+ * player and a gold flash.
  */
 export function RollingDie({ value, rollKey, rolling, size = 54 }: { value: number; rollKey?: number; rolling: boolean; size?: number }) {
   const hop = useRef(new Animated.Value(0)).current;
   const flash = useRef(new Animated.Value(0)).current;
+  /** -1 = thrown in from the left, 0 = resting in the middle. */
+  const slide = useRef(new Animated.Value(0)).current;
   const [face, setFace] = useState(value || 1);
   const first = useRef(true);
   const busyLoop = useRef<Animated.CompositeAnimation | null>(null);
@@ -102,9 +104,11 @@ export function RollingDie({ value, rollKey, rolling, size = 54 }: { value: numb
     busyLoop.current?.stop();
     hop.setValue(1);
     flash.setValue(0);
+    slide.setValue(Math.random() < 0.5 ? -1 : 1);
     const timers: ReturnType<typeof setTimeout>[] = [];
     setFace(value || 1);
     Animated.parallel([
+      Animated.timing(slide, { toValue: 0, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
       Animated.sequence([
         Animated.timing(hop, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
         Animated.timing(hop, { toValue: 0.4, duration: 150, easing: Easing.out(Easing.quad), useNativeDriver: true }),
@@ -144,17 +148,20 @@ export function RollingDie({ value, rollKey, rolling, size = 54 }: { value: numb
             height: size * 0.2,
             borderRadius: size,
             top: size * 1.18,
-            transform: [{ scale: hop.interpolate({ inputRange: [0, 1], outputRange: [1, 0.6] }) }],
+            transform: [{ translateX: slide.interpolate({ inputRange: [-1, 1], outputRange: [-size * 0.4, size * 0.4] }) }, { scale: hop.interpolate({ inputRange: [0, 1], outputRange: [1, 0.6] }) }],
             opacity: hop.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.15] }),
           },
         ]}
       />
       <Animated.View
         style={{
-          transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.45] }) }],
+          transform: [
+            { translateX: slide.interpolate({ inputRange: [-1, 1], outputRange: [-size * 0.4, size * 0.4] }) },
+            { translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.45] }) },
+          ],
         }}
       >
-        {/* A real 3D die: it tumbles while waiting and lands with the number on top. */}
+        {/* A real 3D die: it tumbles while waiting and lands with the number facing the player. */}
         <Die3D value={face} rollKey={rollKey} rolling={rolling} size={size * 1.25} />
       </Animated.View>
     </View>
