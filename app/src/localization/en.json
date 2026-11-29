@@ -1073,6 +1073,8 @@
     "newGameSub": "Pick your options and invite your friends",
     "amountDesc": "₹ per player, for the score only — the app moves no money; players settle among themselves.",
     "amountEach": "₹{{amount}} each (score only)",
-    "amountPot": "Pot ₹{{amount}}"
+    "amountPot": "Pot ₹{{amount}}",
+    "soundsOff": "Turn game sounds off",
+    "soundsOn": "Turn game sounds on"
   }
 }

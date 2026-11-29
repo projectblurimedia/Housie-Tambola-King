@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConfirmModal } from '@/components/ConfirmModal';
-import { Button, EmptyState, IconButton, Loading, Screen, T } from '@/components/ui';
+import { Button, EmptyState, IconButton, Loading, Row, Screen, T } from '@/components/ui';
 import { partyKey, useParty, type PartyEvent } from '@/hooks/useParty';
 import { isBoardGame, partyService, type PartyOptions, type PartyPlayer, type PartyState, type ShowItem } from '@/services/partyService';
 import { errorMessage } from '@/localization/errorMessages';
@@ -54,6 +54,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<'leave' | 'end' | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const soundsOn = useSettingsStore((x) => x.sounds);
+  const setSettings = useSettingsStore((x) => x.set);
   /** Chat panel open: the floating Leave button hides. */
   const [chatOpen, setChatOpen] = useState(false);
   /** This phone is already leaving (its own End / Leave) — don't go back twice. */
@@ -214,7 +216,13 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const g = state.game;
   return (
     <View style={{ flex: 1 }}>
-    <Screen scroll title={title} headerColors={PARTY_LOOK[g.kind].colors} backgroundColors={PARTY_THEME[g.kind].page} right={<IconButton icon="information-circle-outline" color="#fff" onPress={() => setRulesOpen(true)} />}>
+    <Screen scroll title={title} headerColors={PARTY_LOOK[g.kind].colors} backgroundColors={PARTY_THEME[g.kind].page} right={
+        <Row gap={2}>
+          {/* Game sounds on / off (this phone) — off = no game sounds at all. */}
+          <IconButton icon={soundsOn ? 'volume-high' : 'volume-mute'} color="#fff" onPress={() => setSettings({ sounds: !soundsOn })} accessibilityLabel={t(soundsOn ? 'party.soundsOff' : 'party.soundsOn')} />
+          <IconButton icon="information-circle-outline" color="#fff" onPress={() => setRulesOpen(true)} />
+        </Row>
+      }>
       {g.status === 'lobby' ? (
         <PartyLobby
           state={state}
