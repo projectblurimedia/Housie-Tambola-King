@@ -102,12 +102,14 @@ export function playStrikeSound() {
   }
 }
 
-export type GameSound = 'dice' | 'step' | 'ladder' | 'snake' | 'seeds' | 'move' | 'cut' | 'home' | 'deal' | 'reveal' | 'right' | 'wrong' | 'pass' | 'pick' | 'show' | 'lucky';
+export type GameSound = 'dice' | 'step' | 'ladder' | 'snake' | 'win' | 'seeds' | 'move' | 'cut' | 'home' | 'deal' | 'reveal' | 'right' | 'wrong' | 'pass' | 'pick' | 'show' | 'lucky';
 const GAME_SOURCES: Record<GameSound, number> = {
   dice: require('../../assets/sounds/dice.wav'),
   step: require('../../assets/sounds/step.wav'),
   ladder: require('../../assets/sounds/ladder.wav'),
   snake: require('../../assets/sounds/snake.wav'),
+  // Winner of a Coins game (Snakes & Ladders): the Housie Full Housie fanfare (owner's pick W0).
+  win: require('../../assets/sounds/fullhouse.wav'),
   seeds: require('../../assets/sounds/seeds.wav'),
   move: require('../../assets/sounds/move.wav'),
   cut: require('../../assets/sounds/cut.wav'),
@@ -125,7 +127,7 @@ const GAME_SOURCES: Record<GameSound, number> = {
   lucky: require('../../assets/sounds/lucky.wav'),
 };
 const gamePlayers: Partial<Record<GameSound, Player>> = {};
-const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, ladder: 0.85, snake: 0.85, seeds: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85 };
+const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, ladder: 0.85, snake: 0.85, win: 0.9, seeds: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85 };
 
 /**
  * Board-game effects: dice, a pop per square, ladder harp, snake slide (Snakes & Ladders);

@@ -11,6 +11,7 @@ import { Rays } from '@/components/Wordmark';
 import type { PartyPlayer, PartyState } from '@/services/partyService';
 import { fonts, spacing } from '@/theme';
 import { GOLD_EDGE, PARTY_LOOK } from './Premium';
+import { playGameSound } from '@/services/sounds';
 
 const shownFor = new Set<string>();
 
@@ -34,6 +35,8 @@ export function PartyWinner({ state }: { state: PartyState }) {
     if (g.status !== 'finished' || shownFor.has(key)) return;
     shownFor.add(key);
     setVisible(true);
+    // Snakes & Ladders played for Coins: the winner's fanfare as the pot is paid (owner's pick W0).
+    if (g.kind === 'snakes' && g.entryCoins > 0) playGameSound('win');
     card.setValue(0);
     trophy.setValue(0);
     Animated.sequence([
