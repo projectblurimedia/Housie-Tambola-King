@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Die3D } from './Die3D';
 
 /** Pip spots on a face (u, v in 0..1). */
 const PIPS: Record<number, [number, number][]> = {
@@ -65,8 +66,6 @@ export function Cube({ top, size }: { top: number; size: number }) {
  * gold flash.
  */
 export function RollingDie({ value, rollKey, rolling, size = 54 }: { value: number; rollKey?: number; rolling: boolean; size?: number }) {
-  // 1 = at rest (flat, face-on) — the first die shown is whole, not mid-spin.
-  const spin = useRef(new Animated.Value(1)).current;
   const hop = useRef(new Animated.Value(0)).current;
   const flash = useRef(new Animated.Value(0)).current;
   const [face, setFace] = useState(value || 1);
@@ -76,10 +75,8 @@ export function RollingDie({ value, rollKey, rolling, size = 54 }: { value: numb
   // Waiting for the result: keep tumbling.
   useEffect(() => {
     if (!rolling) return;
-    spin.setValue(0);
     const loop = Animated.loop(
       Animated.parallel([
-        Animated.timing(spin, { toValue: 1, duration: 520, easing: Easing.linear, useNativeDriver: true }),
         Animated.sequence([
           Animated.timing(hop, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
           Animated.timing(hop, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
@@ -88,13 +85,11 @@ export function RollingDie({ value, rollKey, rolling, size = 54 }: { value: numb
     );
     busyLoop.current = loop;
     loop.start();
-    const flicker = setInterval(() => setFace(1 + Math.floor(Math.random() * 6)), 110);
     return () => {
       loop.stop();
       busyLoop.current = null;
-      clearInterval(flicker);
     };
-  }, [rolling, spin, hop]);
+  }, [rolling, hop]);
 
   // The result: spin down, bounce, settle.
   useEffect(() => {
@@ -105,18 +100,11 @@ export function RollingDie({ value, rollKey, rolling, size = 54 }: { value: numb
     }
     if (!rollKey) return;
     busyLoop.current?.stop();
-    spin.setValue(0);
     hop.setValue(1);
     flash.setValue(0);
     const timers: ReturnType<typeof setTimeout>[] = [];
-    let at = 0;
-    for (const gap of [60, 70, 80, 95, 115, 140, 170]) {
-      at += gap;
-      timers.push(setTimeout(() => setFace(1 + Math.floor(Math.random() * 6)), at));
-    }
-    timers.push(setTimeout(() => setFace(value || 1), at + 40));
+    setFace(value || 1);
     Animated.parallel([
-      Animated.timing(spin, { toValue: 1, duration: 760, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
       Animated.sequence([
         Animated.timing(hop, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
         Animated.timing(hop, { toValue: 0.4, duration: 150, easing: Easing.out(Easing.quad), useNativeDriver: true }),
@@ -163,18 +151,11 @@ export function RollingDie({ value, rollKey, rolling, size = 54 }: { value: numb
       />
       <Animated.View
         style={{
-          transform: [
-            { perspective: 600 },
-            { translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.45] }) },
-            { rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['-540deg', '0deg'] }) },
-            { rotateX: spin.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['50deg', '-30deg', '0deg'] }) },
-            { rotateY: spin.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-40deg', '25deg', '0deg'] }) },
-          ],
+          transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.45] }) }],
         }}
       >
-        <View style={styles.dieShadow}>
-          <DieFace value={face} size={size} />
-        </View>
+        {/* A real 3D die: it tumbles while waiting and lands with the number on top. */}
+        <Die3D value={face} rollKey={rollKey} rolling={rolling} size={size * 1.25} />
       </Animated.View>
     </View>
   );

@@ -8,6 +8,7 @@ import { T } from '@/components/ui';
 import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { GOLD_EDGE } from './Premium';
+import { useTranslation } from 'react-i18next';
 
 export type DockPlayer = {
   userId: string;
@@ -24,6 +25,9 @@ export type DockPlayer = {
   /** A playing piece shown in the card (e.g. a pawn still waiting to come onto the board). */
   piece?: React.ReactNode;
 };
+
+/** First name only (cards and banner have little room). */
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 const STAGE = 112;
 /** The round pad (smaller than the stage, leaving room for the label under it). */
@@ -50,6 +54,7 @@ export function GameDock({
   total = 20,
   status,
   felt = 'rgba(6,40,30,0.88)',
+  hideTimer = false,
 }: {
   players: DockPlayer[];
   meId: string;
@@ -64,7 +69,10 @@ export function GameDock({
   status: string;
   /** The pad's colour (green felt / walnut). */
   felt?: string;
+  /** I've just moved: the timer (mine) is not shown any more. */
+  hideTimer?: boolean;
 }) {
+  const { t } = useTranslation();
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!canAct) {
@@ -105,6 +113,27 @@ export function GameDock({
 
   return (
     <View style={{ marginTop: spacing.sm }}>
+      {/* Whose turn: big and clear — gold when it's mine, the player's colour otherwise. */}
+      <View style={styles.turnRow}>
+        {turn ? (
+          turn.userId === meId ? (
+            <Animated.View style={{ transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
+              <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.turnPill}>
+                <T style={[styles.turnText, { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                  ⭐ {t('party.board.yourTurn')}
+                </T>
+              </LinearGradient>
+            </Animated.View>
+          ) : (
+            <LinearGradient colors={[turn.color.hex, turn.color.dark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.turnPill}>
+              <Avatar avatarKey={turn.avatarKey} size={20} />
+              <T style={[styles.turnText, { color: '#FFFFFF' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                {t('party.board.theirTurn', { name: firstName(turn.name) })}
+              </T>
+            </LinearGradient>
+          )
+        ) : null}
+      </View>
       <LinearGradient colors={['rgba(0,0,0,0.38)', 'rgba(0,0,0,0.22)']} style={[styles.dock, { height }]}>
         {column(left, 'left')}
         <Pressable onPress={onAct} disabled={!canAct || busy} accessibilityLabel={actLabel} style={styles.stage}>
@@ -139,7 +168,7 @@ export function GameDock({
                   {actLabel}
                 </T>
               </LinearGradient>
-            ) : (
+            ) : hideTimer ? null : (
               <View style={[styles.secs, { borderColor: ring }]}>
                 <Ionicons name="time-outline" size={11} color="#fff" />
                 <T style={styles.secsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -162,14 +191,14 @@ export function GameDock({
 
 function Chip({ p, active, me, side }: { p: DockPlayer; active: boolean; me: boolean; side: 'left' | 'right' }) {
   const body = (
-    <View style={[styles.chip, side === 'right' ? { flexDirection: 'row-reverse' } : null]}>
+    <LinearGradient colors={[p.color.dark, '#1A1030']} start={{ x: side === 'left' ? 0 : 1, y: 0 }} end={{ x: side === 'left' ? 1 : 0, y: 0 }} style={[styles.chip, side === 'right' ? { flexDirection: 'row-reverse' } : null]}>
       <LinearGradient colors={[p.color.hex, p.color.dark]} style={styles.avatarRing}>
         <Avatar avatarKey={p.avatarKey} size={26} />
       </LinearGradient>
       <View style={{ flex: 1, alignItems: side === 'right' ? 'flex-end' : 'flex-start' }}>
         <T style={styles.chipName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
           {p.badge ? `${p.badge} ` : ''}
-          {p.name}
+          {firstName(p.name)}
         </T>
         <View style={[styles.chipLine, side === 'right' ? { flexDirection: 'row-reverse' } : null]}>
           <T style={styles.chipValue} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
@@ -191,7 +220,7 @@ function Chip({ p, active, me, side }: { p: DockPlayer; active: boolean; me: boo
       </View>
       {p.piece ? <View style={styles.piece}>{p.piece}</View> : null}
       {active ? <Ionicons name={side === 'left' ? 'caret-forward' : 'caret-back'} size={12} color="#FDE68A" /> : null}
-    </View>
+    </LinearGradient>
   );
   return (
     <LinearGradient
@@ -217,11 +246,14 @@ const styles = StyleSheet.create({
   labelText: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#3B1D00', letterSpacing: 0.4 },
   secs: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 20, borderRadius: 10, borderWidth: 1.5, backgroundColor: 'rgba(0,0,0,0.55)' },
   secsText: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#fff' },
-  chipEdge: { borderRadius: 14, padding: 1.2, width: '100%', maxWidth: 160 },
-  chip: { height: CHIP_H - 2.4, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 13, paddingHorizontal: 5, backgroundColor: '#1A1030' },
+  chipEdge: { borderRadius: 14, padding: 1.5, width: '100%' },
+  chip: { height: CHIP_H - 2.4, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 13, paddingHorizontal: 6 },
+  turnRow: { height: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  turnPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 14, borderRadius: 15, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
+  turnText: { fontFamily: fonts.display, fontSize: 14, lineHeight: 19 },
   piece: { paddingHorizontal: 1 },
   avatarRing: { padding: 2, borderRadius: 16 },
-  chipName: { color: '#fff', fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14 },
+  chipName: { color: '#fff', fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16 },
   chipLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   chipValue: { color: '#FDE68A', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13 },
   chipSub: { fontFamily: fonts.semibold, fontSize: 9, lineHeight: 12 },

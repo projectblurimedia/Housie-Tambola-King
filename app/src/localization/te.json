@@ -1049,7 +1049,14 @@
       "seriesDesc": "కొన్ని ఆటలు — ఎక్కువ గెలిచినవారే విజేత",
       "seriesGames": "ఆటల సంఖ్య",
       "gameOf": "ఆట {{n}} / {{total}}",
-      "roundWon": "{{name}} ఆట {{n}} గెలిచారు!"
+      "roundWon": "{{name}} ఆట {{n}} గెలిచారు!",
+      "chooseMove": "ఎలా నడపాలి?",
+      "bringIn_one": "1 లోపలికి",
+      "bringIn_other": "{{count}} లోపలికి",
+      "moveOne": "1 కాయ నడపండి",
+      "moveGroup": "{{count}} కలిపి నడపండి",
+      "squares_one": "{{count}} గడి",
+      "squares_other": "{{count}} గడులు"
     },
     "coinsOrFree": "ఉచితం లేదా ఆట కాయిన్స్",
     "entry": "ప్రవేశం (కాయిన్స్)",

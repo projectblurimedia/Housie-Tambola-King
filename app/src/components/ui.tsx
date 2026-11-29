@@ -157,11 +157,14 @@ export function Header({
       end={{ x: 1, y: 1 }}
       style={[styles.header, { paddingTop: insets.top + spacing.md }]}
     >
-      <BackButton onPress={onBack ?? (() => navigation.goBack())} />
+      {/* Both sides the same width, so the title sits in the exact centre. */}
+      <View style={styles.headerSide}>
+        <BackButton onPress={onBack ?? (() => navigation.goBack())} />
+      </View>
       <T variant="h2" color="#fff" style={styles.headerTitle} numberOfLines={1}>
         {title ?? ''}
       </T>
-      <View style={{ minWidth: 40, alignItems: 'flex-end' }}>{right}</View>
+      <View style={[styles.headerSide, { justifyContent: 'flex-end' }]}>{right}</View>
     </LinearGradient>
   );
 }
@@ -276,9 +279,9 @@ export function IconButton({
       hitSlop={10}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.6 }, style]}
+      style={({ pressed }) => [color === '#fff' ? styles.roundIcon : styles.iconButton, pressed && { opacity: 0.6 }, style]}
     >
-      <Ionicons name={icon} size={size} color={color ?? colors.text} />
+      <Ionicons name={icon} size={color === '#fff' ? Math.min(size, 21) : size} color={color ?? colors.text} />
     </Pressable>
   );
 }
@@ -539,7 +542,9 @@ export function Pill({
 }
 
 const styles = StyleSheet.create({
-  backBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
+  roundIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
+  headerSide: { width: 92, flexDirection: 'row', alignItems: 'center' },
   // Every screen header: a little taller, back · title · action centred on one line.
   header: {
     flexDirection: 'row',

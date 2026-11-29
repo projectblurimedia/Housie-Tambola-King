@@ -210,3 +210,33 @@ write('show', 1.8, (b) => {
   tone(b, 0, 1.2, 62, { vol: 0.25, decay: 2.4, harmonics: [1, 0.4] });
   band(b, 0, 0.08, 4200, { vol: 0.25, decay: 30, q: 1.2 });
 });
+
+// ── Ashta Chamma, re-made (owner, 2026-11-29) — these replace the earlier seeds / move / cut / home ──
+// seeds: four tamarind seeds landing on a wooden board — distinct woody clicks, a little scattered.
+write('seeds', 0.6, (b) => {
+  [0, 0.07, 0.12, 0.21].forEach((t, i) => {
+    band(b, t, 0.05, 900 + i * 180, { vol: 0.55, decay: 75, q: 6 });
+    band(b, t + 0.004, 0.03, 2400 + i * 250, { vol: 0.2, decay: 120, q: 3 });
+  });
+  band(b, 0.3, 0.04, 1100, { vol: 0.25, decay: 90, q: 6 });
+});
+// move: a pawn set down on the board — a soft round wooden "tok".
+write('move', 0.22, (b) => {
+  tone(b, 0, 0.18, 74, { vol: 0.35, decay: 28, harmonics: [1, 0.25] });
+  band(b, 0, 0.04, 1600, { vol: 0.3, decay: 100, q: 4 });
+});
+// cut: a pawn knocked off — a punchy hit, a falling whoosh and a low thud.
+write('cut', 0.9, (b) => {
+  band(b, 0, 0.06, 2200, { vol: 0.6, decay: 60, q: 1.5 });
+  sweep(b, 0.02, 0.35, 900, 180, { vol: 0.45, decay: 4 });
+  tone(b, 0.05, 0.6, 38, { vol: 0.7, decay: 6, harmonics: [1, 0.5, 0.2] });
+});
+// home: a pawn reaches the centre — a bright little bell trio.
+write('home', 1.1, (b) => {
+  [84, 88, 91].forEach((m, i) => tone(b, i * 0.09, 0.8, m, { vol: 0.4, decay: 4.5, harmonics: [1, 0.4, 0.15] }));
+});
+// lucky: a 4 (Chamma) or an 8 (Ashta) — a quick rising sparkle with a chime on top.
+write('lucky', 1.0, (b) => {
+  [72, 76, 79, 84, 88].forEach((m, i) => tone(b, i * 0.06, 0.45, m, { vol: 0.32, decay: 7, harmonics: [1, 0.3] }));
+  tone(b, 0.32, 0.65, 91, { vol: 0.35, decay: 4, harmonics: [1, 0.5, 0.2] });
+});

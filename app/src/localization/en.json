@@ -1049,7 +1049,14 @@
       "seriesDesc": "Several games — most wins takes it",
       "seriesGames": "Number of games",
       "gameOf": "Game {{n}} of {{total}}",
-      "roundWon": "{{name}} won game {{n}}!"
+      "roundWon": "{{name}} won game {{n}}!",
+      "chooseMove": "How do you want to move?",
+      "bringIn_one": "Bring 1 in",
+      "bringIn_other": "Bring {{count}} in",
+      "moveOne": "Move 1 pawn",
+      "moveGroup": "Move {{count}} together",
+      "squares_one": "{{count}} square",
+      "squares_other": "{{count}} squares"
     },
     "coinsOrFree": "Free or play coins",
     "entry": "Entry (coins)",

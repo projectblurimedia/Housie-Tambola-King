@@ -64,8 +64,10 @@ export interface PartyRoundState {
     pawn?: number;
     throw?: number;
     captured?: { userId: string; pawn: number }[];
-    /** Ashta Chamma: an 8 brought a second pawn in. */
+    /** Ashta Chamma: a second pawn (8 bringing two in), and every pawn that moved as a group. */
     pawn2?: number | null;
+    pawns?: number[];
+    count?: number;
   };
   /** Ashta Chamma */
   pawns?: Record<string, number[]>;
@@ -202,8 +204,9 @@ export const partyService = {
   async throwSeeds(id: string): Promise<void> {
     unwrap(await supabase.rpc('chamma_throw', { p_game: id }));
   },
-  async movePawn(id: string, pawn: number): Promise<void> {
-    unwrap(await supabase.rpc('chamma_move', { p_game: id, p_pawn: pawn }));
+  /** Move one pawn, or a group of count pawns from its square (Ashta Chamma pairs / triples). */
+  async movePawn(id: string, pawn: number, count = 1): Promise<void> {
+    unwrap(await supabase.rpc('chamma_move_group', { p_game: id, p_pawn: pawn, p_count: count }));
   },
   async chat(id: string): Promise<PartyChatMessage[]> {
     return ((unwrap(await supabase.rpc('get_party_chat', { p_game: id })) as PartyChatMessage[] | null) ?? []);

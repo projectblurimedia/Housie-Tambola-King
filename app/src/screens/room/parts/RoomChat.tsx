@@ -5,7 +5,8 @@ import {
   BackHandler,
   Easing,
   FlatList,
-  KeyboardAvoidingView,
+  Keyboard,
+  Platform,
   Modal,
   PanResponder,
   Pressable,
@@ -171,8 +172,31 @@ export function RoomChat({
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const fade = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(open);
+  // Keyboard: lift the panel by exactly the part of the keyboard over it, and cap it to the space
+  // above. Opening always starts without a lift; closing also closes the keyboard (otherwise the
+  // next open still thought a keyboard was up and showed the panel raised).
+  const wrapRef = useRef<React.ComponentRef<typeof View>>(null);
+  const [kb, setKb] = useState(0);
+  const [areaH, setAreaH] = useState(screenH);
+  useEffect(() => {
+    if (!mounted) return;
+    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const a = Keyboard.addListener(showEvt, (e) => {
+      const top = e.endCoordinates.screenY;
+      if (!wrapRef.current) return setKb(e.endCoordinates.height);
+      wrapRef.current.measureInWindow((_x: number, y: number, _w: number, h: number) => setKb(Math.max(0, Math.min(e.endCoordinates.height, y + h - top))));
+    });
+    const b = Keyboard.addListener(hideEvt, () => setKb(0));
+    return () => {
+      a.remove();
+      b.remove();
+    };
+  }, [mounted]);
+  const maxH = Math.max(200, areaH - kb - insets.top - 8);
   useEffect(() => {
     if (open) {
+      setKb(0);
       setMounted(true);
       fullRef.current = false;
       setFull(false);
@@ -180,6 +204,8 @@ export function RoomChat({
       fade.setValue(0);
       Animated.timing(fade, { toValue: 1, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
     } else if (mounted) {
+      Keyboard.dismiss();
+      setKb(0);
       Animated.timing(fade, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => setMounted(false));
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -271,9 +297,9 @@ export function RoomChat({
       {/* Not a pop-up window: a panel inside the screen that fades in. Everything above it
           (tickets, numbers) stays usable — chat and strike at the same time. */}
       {mounted ? (
-        <KeyboardAvoidingView behavior="padding" style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        <View ref={wrapRef} style={[StyleSheet.absoluteFill, { paddingBottom: kb }]} pointerEvents="box-none" onLayout={(e) => setAreaH(e.nativeEvent.layout.height)}>
           <View style={{ flex: 1 }} pointerEvents="none" />
-          <Animated.View style={[styles.sheet, { height: sheetH, opacity: fade, backgroundColor: colors.surface }]}>
+          <Animated.View style={[styles.sheet, { height: sheetH, maxHeight: maxH, opacity: fade, backgroundColor: colors.surface }]}>
             {/* The whole header is the drag handle (tap the bar to switch half / full). */}
             <View {...drag.panHandlers}>
               <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
@@ -410,13 +436,13 @@ export function RoomChat({
             ) : null}
 
             {readOnly ? (
-              <View style={[styles.inputRow, { borderTopColor: colors.border, paddingBottom: spacing.md + insets.bottom }]}>
+              <View style={[styles.inputRow, { borderTopColor: colors.border, paddingBottom: spacing.md + (kb ? 0 : insets.bottom) }]}>
                 <T variant="tiny" muted center>
                   {t('chat.readOnly')}
                 </T>
               </View>
             ) : (
-              <Row style={[styles.inputRow, { borderTopColor: colors.border, paddingBottom: spacing.md + insets.bottom }]}>
+              <Row style={[styles.inputRow, { borderTopColor: colors.border, paddingBottom: spacing.md + (kb ? 0 : insets.bottom) }]}>
                 <TextInput
                   value={text}
                   onChangeText={onType}
@@ -436,7 +462,7 @@ export function RoomChat({
               </Row>
             )}
           </Animated.View>
-        </KeyboardAvoidingView>
+        </View>
       ) : null}
 
       {/* Long press: message info (time, seen by) and delete for everyone. */}

@@ -88,6 +88,8 @@ export function PartyChat({ partyId, meId, colors: gradient, players, onOpenChan
   };
   useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
   const show = () => {
+    // Always start without a keyboard lift (a keyboard closed while the panel was gone sent no event here).
+    setKb(0);
     chat.refetch();
     setMounted(true);
     setOpen(true);
@@ -96,6 +98,8 @@ export function PartyChat({ partyId, meId, colors: gradient, players, onOpenChan
     Animated.timing(fade, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
   };
   const close = () => {
+    Keyboard.dismiss();
+    setKb(0);
     setOpen(false);
     Animated.timing(fade, { toValue: 0, duration: 180, useNativeDriver: false }).start(() => setMounted(false));
   };

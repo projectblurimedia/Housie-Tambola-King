@@ -91,3 +91,25 @@ describe('snakes & ladders boards', () => {
     expect(Math.max(...ten.offsets.map((o) => Math.abs(o.x)))).toBeLessThan(0.5);
   });
 });
+
+describe('ashta chamma groups', () => {
+  it('lets an 8 bring one or two pawns in, a 4 only one', async () => {
+    const { chammaOptions } = await import('./board');
+    expect(chammaOptions([-1, -1, -1, -1], 8, false, 0).map((o) => o.count)).toEqual([1, 2]);
+    expect(chammaOptions([-1, -1, -1, -1], 4, false, 0).map((o) => o.count)).toEqual([1]);
+  });
+  it('moves a pair on a plain square together, on an even throw, half as far', async () => {
+    const { chammaOptions } = await import('./board');
+    // idx 3 is a plain square for side 0: the pair must move together.
+    expect(chammaOptions([3, 3, -1, -1], 3, false, 0)).toEqual([]);
+    expect(chammaOptions([3, 3, -1, -1], 2, false, 0)).toEqual([{ pawn: 0, count: 2, to: 4 }]);
+  });
+  it('on a safe square lets me choose one pawn or the group', async () => {
+    const { chammaOptions } = await import('./board');
+    // idx 0 = the start square (safe): three pawns, throw 3 → one moves 3, or all three move 1.
+    expect(chammaOptions([0, 0, 0, -1], 3, false, 0).map((o) => [o.count, o.to])).toEqual([
+      [1, 3],
+      [3, 1],
+    ]);
+  });
+});

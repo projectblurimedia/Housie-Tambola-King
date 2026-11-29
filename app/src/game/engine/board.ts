@@ -174,3 +174,40 @@ export function shareLayout(n: number): { offsets: Pt[]; scale: number } {
   }
   return { offsets, scale: Math.max(0.34, 1.15 / Math.max(cols, rows)) };
 }
+
+// ─── Ashta Chamma groups (same as _chamma_options in SQL) ──────────────────────────
+/** Safe squares (board cells, side 0's view): start squares, the centre, and the inner ones by mode. */
+export function chammaIsSafe(cell: number, mode: 'corners' | 'straight' = 'corners'): boolean {
+  if ([22, 14, 2, 10, 12].includes(cell)) return true;
+  return mode === 'corners' ? [6, 8, 16, 18].includes(cell) : [7, 11, 13, 17].includes(cell);
+}
+
+export type ChammaOption = { pawn: number; count: number; to: number };
+
+/**
+ * Every legal move with this throw: a 4 brings one pawn in, an 8 one or two. My pawns on one
+ * square are a group: on a plain square they move together; on a safe square I may move one or
+ * several. A group of n moves only on a throw n divides, and goes throw / n squares.
+ */
+export function chammaOptions(pawns: readonly number[], throwValue: number, cut: boolean, side: number, mode: 'corners' | 'straight' = 'corners'): ChammaOption[] {
+  const out: ChammaOption[] = [];
+  const waiting = pawns.map((p, i) => (p === -1 ? i : -1)).filter((i) => i >= 0);
+  if (waiting.length && (throwValue === 4 || throwValue === 8)) {
+    out.push({ pawn: waiting[0], count: 1, to: 0 });
+    if (throwValue === 8 && waiting.length >= 2) out.push({ pawn: waiting[0], count: 2, to: 0 });
+  }
+  const seen = new Set<number>();
+  pawns.forEach((d) => {
+    if (d < 0 || d > 23 || seen.has(d)) return;
+    seen.add(d);
+    const group = pawns.map((p, i) => (p === d ? i : -1)).filter((i) => i >= 0);
+    const safe = chammaIsSafe(chammaCell(side, d), mode);
+    for (let c = 1; c <= group.length; c++) {
+      if (!safe && c !== group.length) continue;
+      if (throwValue % c !== 0) continue;
+      const to = chammaTarget(d, throwValue / c, cut);
+      if (to !== null) out.push({ pawn: group[0], count: c, to });
+    }
+  });
+  return out;
+}

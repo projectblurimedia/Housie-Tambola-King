@@ -217,7 +217,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   return (
     <View style={{ flex: 1 }}>
     <Screen scroll title={title} headerColors={PARTY_LOOK[g.kind].colors} backgroundColors={PARTY_THEME[g.kind].page} right={
-        <Row gap={2}>
+        <Row gap={6}>
           {/* Game sounds on / off (this phone) — off = no game sounds at all. */}
           <IconButton icon={soundsOn ? 'volume-high' : 'volume-mute'} color="#fff" onPress={() => setSettings({ sounds: !soundsOn })} accessibilityLabel={t(soundsOn ? 'party.soundsOff' : 'party.soundsOn')} />
           <IconButton icon="information-circle-outline" color="#fff" onPress={() => setRulesOpen(true)} />
@@ -282,9 +282,9 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 buzz('light');
                 act(() => partyService.throwSeeds(partyId));
               }}
-              onMove={(pawn) => {
+              onMove={(pawn, count) => {
                 buzz('light');
-                return act(() => partyService.movePawn(partyId, pawn));
+                return act(() => partyService.movePawn(partyId, pawn, count));
               }}
             />
           ) : (

@@ -3,7 +3,7 @@ import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } fr
 import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { T } from '@/components/ui';
-import { CHAMMA_COLORS, CHAMMA_HOME, chammaCell, chammaSteps, chammaTarget } from '@/game/engine/board';
+import { CHAMMA_COLORS, CHAMMA_HOME, chammaCell, chammaIsSafe, chammaOptions, chammaSteps, type ChammaOption } from '@/game/engine/board';
 import { playGameSound } from '@/services/sounds';
 import type { PartyState } from '@/services/partyService';
 import { spacing } from '@/theme';
@@ -80,28 +80,6 @@ const BoardArt = React.memo(function BoardArt({
           </G>
         );
       })}
-      {(() => {
-        const mine = (4 - view) % 4;
-        let d = '';
-        for (let idx = 0; idx < 24; idx++) {
-          if (idx === 15) continue;
-          const here = at(chammaCell(mine, idx));
-          if (safeCells.has(here)) continue;
-          const next = at(chammaCell(mine, idx + 1));
-          const hx = (here % 5) * cell + cell / 2;
-          const hy = Math.floor(here / 5) * cell + cell / 2;
-          const nx = (next % 5) * cell + cell / 2;
-          const ny = Math.floor(next / 5) * cell + cell / 2;
-          const l = Math.hypot(nx - hx, ny - hy) || 1;
-          const ux = (nx - hx) / l;
-          const uy = (ny - hy) / l;
-          const s = cell * 0.11;
-          const tx = hx + ux * s;
-          const ty = hy + uy * s;
-          d += `M${(tx - ux * s * 2 - uy * s).toFixed(1)} ${(ty - uy * s * 2 + ux * s).toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}L${(tx - ux * s * 2 + uy * s).toFixed(1)} ${(ty - uy * s * 2 - ux * s).toFixed(1)}`;
-        }
-        return <Path d={d} stroke={CHALK} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.4} />;
-      })()}
       {Array.from({ length: 8 }, (_, i) => {
         const a = (i * Math.PI) / 4;
         const r = cell * 0.36;
@@ -126,10 +104,10 @@ const BoardArt = React.memo(function BoardArt({
         const angle = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
         const len = Math.hypot(bx - ax, by - ay);
         return (
-          <G key={`in${side}`} transform={`translate(${ax} ${ay}) rotate(${angle})`} opacity={0.92}>
-            <Path d={`M${len * 0.14} 0 L${len * 0.62} 0`} stroke="#000" strokeOpacity={0.35} strokeWidth={6} strokeLinecap="round" />
-            <Path d={`M${len * 0.14} 0 L${len * 0.62} 0`} stroke={CHAMMA_COLORS[side].hex} strokeWidth={4} strokeLinecap="round" />
-            <Path d={`M${len * 0.6} ${-cell * 0.13} L${len * 0.84} 0 L${len * 0.6} ${cell * 0.13} Z`} fill={CHAMMA_COLORS[side].hex} stroke="#000" strokeOpacity={0.3} strokeWidth={1} />
+          <G key={`in${side}`} transform={`translate(${ax} ${ay}) rotate(${angle})`} opacity={0.75}>
+            {/* Just a small arrow showing the way into the inner ring. */}
+            <Path d={`M${len * 0.36} 0 L${len * 0.56} 0`} stroke={CHAMMA_COLORS[side].hex} strokeWidth={2.5} strokeLinecap="round" />
+            <Path d={`M${len * 0.54} ${-cell * 0.07} L${len * 0.66} 0 L${len * 0.54} ${cell * 0.07} Z`} fill={CHAMMA_COLORS[side].hex} />
           </G>
         );
       })}
@@ -154,8 +132,8 @@ export function ChammaBoard({
   seconds: number;
   busy: boolean;
   onThrow: () => void;
-  /** Resolves true when the server accepted the move. */
-  onMove: (pawn: number) => Promise<boolean>;
+  /** Move a pawn (or count pawns from its square); resolves true when the server accepted it. */
+  onMove: (pawn: number, count: number) => Promise<boolean>;
 }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
@@ -181,14 +159,22 @@ export function ChammaBoard({
   const canMove = isMyTurn && g.phase === 'move' && throwValue !== null;
   const myPawns = pawns[me] ?? [];
   const myCut = !!cut[me] || s.needCut === false;
-  const legal = canMove ? myPawns.map((p) => chammaTarget(p, throwValue!, myCut) !== null) : [false, false, false, false];
+  const options = canMove ? chammaOptions(myPawns, throwValue!, myCut, mySide, s.safe ?? 'corners') : [];
+  /** The moves for the pawns on pawn k's square (one pawn / the group / bring 1 or 2 in). */
+  const optionsFor = (k: number) => options.filter((o) => myPawns[o.pawn] === myPawns[k]);
+  const legal = myPawns.map((_, k) => optionsFor(k).length > 0);
   const outOf = (uid: string) => !state.players.find((p) => p.userId === uid)?.active;
   const nameOf = (uid?: string) => (uid === me ? t('party.you') : state.players.find((p) => p.userId === uid)?.name ?? '');
 
   /** The pawn I tapped (moving already, waiting for the server). */
   const [pending, setPending] = useState<number | null>(null);
-  const optimistic = useRef<{ key: string; from: number; to: number; endAt: number } | null>(null);
-  useEffect(() => setPending(null), [s.thrownAt, s.last?.at]);
+  const optimistic = useRef<{ keys: string[]; from: number; to: number; endAt: number } | null>(null);
+  /** Several moves possible for the tapped square: ask (bring 1 or 2 in / one pawn or the group). */
+  const [chooser, setChooser] = useState<{ k: number; list: ChammaOption[] } | null>(null);
+  useEffect(() => {
+    setPending(null);
+    setChooser(null);
+  }, [s.thrownAt, s.last?.at]);
 
   // Positions, in the wrap's coordinates (board + gutter).
   const cellOf = (uid: string, idx: number) => rotateCell(chammaCell(sides[uid] ?? 0, idx), view);
@@ -221,11 +207,27 @@ export function ChammaBoard({
     });
   }
   const targets: Record<string, { x: number; y: number }> = {};
+  /** Pawns sharing a square: all the same smaller size. */
+  const scaleOf: Record<string, number> = {};
+  /** My / their pairs and triples on plain squares get a count badge. */
+  const groups: { x: number; y: number; n: number; color: string }[] = [];
   for (const [cellNo, keys] of Object.entries(occupancy)) {
+    const shared = keys.length > 1;
     keys.forEach((key, i) => {
-      const [ox, oy] = keys.length > 1 ? SPOTS[i % SPOTS.length] : [0, 0];
-      targets[key] = cellXY(Number(cellNo), ox, oy);
+      const [ox, oy] = shared ? SPOTS[i % SPOTS.length] : [0, 0];
+      const sc = shared ? 0.74 : 1;
+      scaleOf[key] = sc;
+      const xy = cellXY(Number(cellNo), ox * 0.95, oy * 0.95);
+      targets[key] = { x: xy.x + (pawnSize * (1 - sc)) / 2, y: xy.y + (pawnSize * (1 - sc)) / 2 };
     });
+    const byOwner: Record<string, number> = {};
+    keys.forEach((key) => (byOwner[key.split(':')[0]] = (byOwner[key.split(':')[0]] ?? 0) + 1));
+    for (const [uid, n] of Object.entries(byOwner)) {
+      if (n < 2) continue;
+      const c = Number(cellNo);
+      if (chammaIsSafe(rotateCell(c, -view), s.safe ?? 'corners')) continue;
+      groups.push({ x: off + (c % 5) * cell + cell * 0.82, y: off + Math.floor(c / 5) * cell + cell * 0.18, n, color: colorOf(uid).hex });
+    }
   }
 
   const anims = useRef<Record<string, Animated.ValueXY>>({});
@@ -276,84 +278,127 @@ export function ChammaBoard({
   }, [throwing]);
 
   const last = s.last;
+  /** Where every pawn was drawn last (for the cut pawns' flight home). */
+  const lastXY = useRef<Record<string, { x: number; y: number }>>({});
+  const [burst, setBurst] = useState<{ x: number; y: number; at: number } | null>(null);
+  const [flying, setFlying] = useState<{ key: string; color: { hex: string; dark: string }; from: { x: number; y: number }; to: { x: number; y: number } }[]>([]);
   useEffect(() => {
     const isNew = last && last.at !== seenAt.current && last.pawn !== undefined;
-    const movingKey = isNew ? `${last!.userId}:${last!.pawn}` : null;
+    const movers = isNew ? (last!.pawns ?? [last!.pawn!, ...(last!.pawn2 != null ? [last!.pawn2] : [])]).map((k) => `${last!.userId}:${k}`) : [];
     const opt = optimistic.current;
     for (const [key, xy] of Object.entries(targets)) {
-      if (key === movingKey || key === opt?.key) continue;
+      if (movers.includes(key) || opt?.keys.includes(key)) continue;
       Animated.spring(anims.current[key], { toValue: xy, friction: 8, useNativeDriver: false }).start();
     }
-    if (!isNew || !last || !movingKey) return;
+    if (!isNew || !last || !movers.length) return;
     seenAt.current = last.at;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const finish = (wait: number) => {
       timers.push(
         setTimeout(() => {
-          const xy = targets[movingKey];
-          if (xy && anims.current[movingKey]) Animated.spring(anims.current[movingKey], { toValue: xy, friction: 7, useNativeDriver: false }).start();
-          if (last.captured?.length) playGameSound('cut');
-          else if (last.to === CHAMMA_HOME) playGameSound('home');
+          for (const key of movers) {
+            const xy = targets[key];
+            if (xy && anims.current[key]) Animated.spring(anims.current[key], { toValue: xy, friction: 7, useNativeDriver: false }).start();
+          }
+          if (last.captured?.length) {
+            // A cut: a burst on the square and the cut pawns fly back to their half-circle.
+            playGameSound('cut');
+            const n = cellOf(last.userId, last.to);
+            setBurst({ x: off + (n % 5) * cell + cell / 2, y: off + Math.floor(n / 5) * cell + cell / 2, at: Date.now() });
+            setFlying(
+              last.captured.map((c) => ({
+                key: `${c.userId}:${c.pawn}`,
+                color: colorOf(c.userId),
+                from: lastXY.current[`${c.userId}:${c.pawn}`] ?? cellXY(n),
+                to: semiSpot(c.userId, c.pawn),
+              })),
+            );
+            timers.push(setTimeout(() => setFlying([]), 900));
+          } else if (last.to === CHAMMA_HOME) playGameSound('home');
         }, wait),
       );
     };
-    if (opt && opt.key === movingKey && opt.from === last.from && opt.to === last.to) {
+    if (opt && movers.every((k) => opt.keys.includes(k)) && opt.from === last.from && opt.to === last.to) {
       // My own move: already walking — just settle it when the walk ends.
       optimistic.current = null;
       finish(Math.max(0, opt.endAt - Date.now()));
     } else {
       optimistic.current = null;
-      const { steps, ms } = walk(movingKey, last.userId, last.from, last.to, 0);
-      for (let i = 0; i < steps; i++) timers.push(setTimeout(() => playGameSound('move'), i * STEP + STEP - 30));
-      finish(ms);
-    }
-    if (last.pawn2 !== undefined && last.pawn2 !== null) {
-      const key2 = `${last.userId}:${last.pawn2}`;
-      const w2 = walk(key2, last.userId, -1, 0, 260);
-      timers.push(
-        setTimeout(() => {
-          const xy = targets[key2];
-          if (xy && anims.current[key2]) Animated.spring(anims.current[key2], { toValue: xy, friction: 7, useNativeDriver: false }).start();
-        }, w2.ms),
-      );
+      let longest = 0;
+      movers.forEach((key, i) => {
+        const { steps, ms } = walk(key, last.userId, last.from, last.to, i * 90);
+        longest = Math.max(longest, ms);
+        if (i === 0) for (let j = 0; j < steps; j++) timers.push(setTimeout(() => playGameSound('move'), j * STEP + STEP - 30));
+      });
+      finish(longest);
     }
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [last?.at, JSON.stringify(pawns), size, view]);
+  // Remember where pawns stand (for the next cut).
+  useEffect(() => {
+    lastXY.current = { ...lastXY.current, ...targets };
+  });
 
-  /** Tap a pawn: it moves straight away; the server confirms behind it. */
-  const tapPawn = (k: number) => {
-    if (!canMove || pending !== null || !legal[k]) return;
+  /** Move pawn k (and count − 1 more from its square) at once; the server confirms behind it. */
+  const doMove = (k: number, count: number) => {
+    const opt = optionsFor(k).find((o) => o.count === count);
+    if (!opt) return;
+    setChooser(null);
     const from = myPawns[k];
-    const to = chammaTarget(from, throwValue!, myCut);
-    if (to === null) return;
-    const key = `${me}:${k}`;
+    const group = [k, ...myPawns.map((p, i) => (p === from && i !== k ? i : -1)).filter((i) => i >= 0)].slice(0, count);
+    const keys = group.map((i) => `${me}:${i}`);
     setPending(k);
-    const { steps, ms } = walk(key, me, from, to, 0);
-    for (let i = 0; i < steps; i++) setTimeout(() => playGameSound('move'), i * STEP + STEP - 30);
-    optimistic.current = { key, from, to, endAt: Date.now() + ms };
-    onMove(k).then((ok) => {
+    let longest = 0;
+    group.forEach((i, n) => {
+      const { steps, ms } = walk(`${me}:${i}`, me, from, opt.to, n * 90);
+      longest = Math.max(longest, ms);
+      if (n === 0) for (let j = 0; j < steps; j++) setTimeout(() => playGameSound('move'), j * STEP + STEP - 30);
+    });
+    optimistic.current = { keys, from, to: opt.to, endAt: Date.now() + longest };
+    onMove(k, count).then((ok) => {
       if (ok) return;
       // Refused: put everything back where the server has it.
       optimistic.current = null;
       setPending(null);
-      if (from < 0) anims.current[key]?.setValue(semiSpot(me, k));
-      else if (targets[key]) Animated.spring(anims.current[key], { toValue: targets[key], friction: 8, useNativeDriver: false }).start();
+      group.forEach((i) => {
+        const key = `${me}:${i}`;
+        if (from < 0) anims.current[key]?.setValue(semiSpot(me, i));
+        else if (targets[key]) Animated.spring(anims.current[key], { toValue: targets[key], friction: 8, useNativeDriver: false }).start();
+      });
     });
   };
+  /** Tap a pawn: one way to move → it moves; more (bring 1 or 2 in, one pawn or the group) → ask. */
+  const tapPawn = (k: number) => {
+    if (!canMove || pending !== null) return;
+    const list = optionsFor(k);
+    if (!list.length) return;
+    if (list.length === 1) doMove(k, list[0].count);
+    else setChooser({ k, list });
+  };
 
-  // Only one possible move (or all the same): make it for me, like in Ludo.
+  // Only one possible move: make it for me, like in Ludo.
   const autoFor = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!canMove || pending !== null || autoFor.current === s.thrownAt) return;
-    const options = myPawns.map((p, k) => ({ p, k })).filter(({ k }) => legal[k]);
-    const distinct = new Set(options.map((o) => o.p));
-    if (distinct.size !== 1) return;
+    if (options.length !== 1) return;
     autoFor.current = s.thrownAt;
-    const id = setTimeout(() => tapPawn(options[0].k), 850);
+    const id = setTimeout(() => doMove(options[0].pawn, options[0].count), 850);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canMove, s.thrownAt, pending]);
+
+  // A 4 (Chamma) or an 8 (Ashta): a lucky jingle.
+  const luckyFor = useRef(s.thrownAt);
+  useEffect(() => {
+    if (!s.thrownAt || luckyFor.current === s.thrownAt) return;
+    luckyFor.current = s.thrownAt;
+    const v = (s.seeds ?? []).filter(Boolean).length || 8;
+    if (v === 4 || v === 8) {
+      const id = setTimeout(() => playGameSound('lucky'), 650);
+      return () => clearTimeout(id);
+    }
+  }, [s.thrownAt, s.seeds]);
 
   const glow = useRef(new Animated.Value(0)).current;
   const showGlow = canMove && pending === null;
@@ -467,12 +512,56 @@ export function ChammaBoard({
               ]}
             >
               <Pressable onPress={() => tapPawn(Number(k))} disabled={!movable} hitSlop={10}>
-                {movable ? <Animated.View style={[styles.halo, haloStyle(pawnSize, glow)]} /> : null}
-                <Token color={c.hex} dark={c.dark} size={pawnSize} glow={idx === CHAMMA_HOME || chosen} />
+                {movable ? <Animated.View style={[styles.halo, haloStyle(pawnSize * (scaleOf[key] ?? 1), glow)]} /> : null}
+                <Token color={c.hex} dark={c.dark} size={pawnSize * (scaleOf[key] ?? 1)} glow={idx === CHAMMA_HOME || chosen} />
               </Pressable>
             </Animated.View>
           );
         })}
+
+        {/* Pairs / triples on plain squares: a small count badge in the owner's colour. */}
+        {groups.map((gr, i) => (
+          <View key={`g${i}`} pointerEvents="none" style={[styles.groupBadge, { left: gr.x - 9, top: gr.y - 9, borderColor: gr.color }]}>
+            <T style={styles.groupText} maxFontSizeMultiplier={1}>
+              ×{gr.n}
+            </T>
+          </View>
+        ))}
+
+        {/* A cut: a burst on the square… */}
+        {burst ? <CutBurst key={burst.at} x={burst.x} y={burst.y} size={cell} onDone={() => setBurst(null)} /> : null}
+        {/* …and the cut pawns fly back to their half-circle, spinning. */}
+        {flying.map((fp) => (
+          <FlyHome key={fp.key} from={fp.from} to={fp.to} color={fp.color} size={pawnSize * 0.8} />
+        ))}
+
+        {/* More than one way to move: choose (bring 1 or 2 in / one pawn or the group). */}
+        {chooser ? (
+          <View style={styles.chooser}>
+            <T style={styles.chooserTitle} maxFontSizeMultiplier={1}>
+              {t('party.chamma.chooseMove')}
+            </T>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {chooser.list.map((o) => (
+                <Pressable key={o.count} onPress={() => doMove(chooser.k, o.count)} style={({ pressed }) => [styles.chooserBtn, pressed && { opacity: 0.8 }]}>
+                  <T style={styles.chooserBig} maxFontSizeMultiplier={1}>
+                    {myPawns[chooser.k] < 0 ? t('party.chamma.bringIn', { count: o.count }) : o.count === 1 ? t('party.chamma.moveOne') : t('party.chamma.moveGroup', { count: o.count })}
+                  </T>
+                  {myPawns[chooser.k] >= 0 ? (
+                    <T style={styles.chooserSmall} maxFontSizeMultiplier={1}>
+                      {t('party.chamma.squares', { count: (throwValue ?? 0) / o.count })}
+                    </T>
+                  ) : null}
+                </Pressable>
+              ))}
+            </View>
+            <Pressable onPress={() => setChooser(null)} hitSlop={8}>
+              <T style={styles.chooserCancel} maxFontSizeMultiplier={1}>
+                {t('common.cancel')}
+              </T>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       {/* A series: which game this is. */}
@@ -497,6 +586,7 @@ export function ChammaBoard({
         actLabel={t('party.board.tapThrow')}
         seconds={seconds}
         felt="rgba(42,27,18,0.92)"
+        hideTimer={pending !== null}
         status={status}
         center={<SeedPad seeds={s.seeds ?? [true, false, true, false]} throwKey={s.thrownAt} throwing={throwing} value={lastValue} />}
       />
@@ -504,6 +594,69 @@ export function ChammaBoard({
         {s.needCut === false ? t('party.chamma.noCutNeeded') : myCut ? t('party.chamma.innerOpen') : t('party.chamma.needCut')}
       </T>
     </View>
+  );
+}
+
+/** A cut: a bright ring bursts out of the square with a 💥 that pops and fades. */
+function CutBurst({ x, y, size, onDone }: { x: number; y: number; size: number; onDone: () => void }) {
+  const p = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(p, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(onDone);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <View pointerEvents="none" style={[styles.abs, { left: x - size, top: y - size, width: size * 2, height: size * 2, alignItems: 'center', justifyContent: 'center' }]}>
+      <Animated.View
+        style={{
+          position: 'absolute',
+          width: size * 1.6,
+          height: size * 1.6,
+          borderRadius: size,
+          borderWidth: 5,
+          borderColor: '#FDE047',
+          backgroundColor: 'rgba(239,68,68,0.35)',
+          opacity: p.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+          transform: [{ scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1.4] }) }],
+        }}
+      />
+      <Animated.Text
+        style={{
+          fontSize: size * 0.7,
+          opacity: p.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }),
+          transform: [{ scale: p.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.3, 1.3, 1] }) }],
+        }}
+      >
+        💥
+      </Animated.Text>
+    </View>
+  );
+}
+
+/** A cut pawn flies back to its half-circle in an arc, spinning. */
+function FlyHome({ from, to, color, size }: { from: { x: number; y: number }; to: { x: number; y: number }; color: { hex: string; dark: string }; size: number }) {
+  const p = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(p, { toValue: 1, duration: 750, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
+  }, [p]);
+  const midY = Math.min(from.y, to.y) - 60;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.abs,
+        {
+          zIndex: 9,
+          transform: [
+            { translateX: p.interpolate({ inputRange: [0, 1], outputRange: [from.x, to.x] }) },
+            { translateY: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [from.y, midY, to.y] }) },
+            { rotate: p.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '720deg'] }) },
+            { scale: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.4, 0.8] }) },
+          ],
+        },
+      ]}
+    >
+      <Token color={color.hex} dark={color.dark} size={size} />
+    </Animated.View>
   );
 }
 
@@ -523,4 +676,12 @@ const styles = StyleSheet.create({
   frame: { position: 'absolute', padding: FRAME - 2, borderRadius: 12, backgroundColor: '#1C120C', borderWidth: 2, borderColor: '#F5D06F' },
   abs: { position: 'absolute', left: 0, top: 0 },
   halo: { position: 'absolute', backgroundColor: 'rgba(253,230,138,0.6)' },
+  groupBadge: { position: 'absolute', minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 3, backgroundColor: '#1C120C', borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', zIndex: 6 },
+  groupText: { color: '#FDE68A', fontSize: 10, lineHeight: 13, fontWeight: '800' },
+  chooser: { position: 'absolute', left: 16, right: 16, bottom: '38%', zIndex: 10, alignItems: 'center', gap: 10, padding: 14, borderRadius: 18, backgroundColor: 'rgba(28,18,12,0.95)', borderWidth: 2, borderColor: '#F5D06F' },
+  chooserTitle: { color: '#FDE68A', fontSize: 14, lineHeight: 18, fontWeight: '800' },
+  chooserBtn: { minWidth: 110, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, alignItems: 'center', backgroundColor: '#F5B700', borderWidth: 1.5, borderColor: '#FFF1A8' },
+  chooserBig: { color: '#3B1D00', fontSize: 14, lineHeight: 18, fontWeight: '800', textAlign: 'center' },
+  chooserSmall: { color: 'rgba(59,29,0,0.8)', fontSize: 11, lineHeight: 14, fontWeight: '600' },
+  chooserCancel: { color: 'rgba(255,255,255,0.75)', fontSize: 12, lineHeight: 16, fontWeight: '600' },
 });
