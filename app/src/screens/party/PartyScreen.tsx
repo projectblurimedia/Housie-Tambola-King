@@ -38,7 +38,8 @@ const buzz = (kind: 'light' | 'heavy' | 'success') => {
 export function PartyScreen(props: ScreenProps<'Party'>) {
   // Reads the cached game (filled by useParty inside) to theme the whole screen in its colours.
   const cached = useQuery<PartyState>({ queryKey: partyKey(props.route.params.partyId), enabled: false });
-  const kind = cached.data?.game.kind;
+  // Before the game loads, the kind passed by the opener keeps Housie's colours from flashing.
+  const kind = cached.data?.game.kind ?? props.route.params.kind;
   return (
     <ThemeOverride colors={kind ? PARTY_THEME[kind].palette : null}>
       <PartyContent {...props} />
@@ -190,7 +191,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
 
   const title = state ? t(`party.${state.game.kind}.title`) : '';
   // Every state of this screen (loading, closed, finished) keeps the game's own colours.
-  const kind = state?.game.kind ?? qc.getQueryData<PartyState>(partyKey(partyId))?.game.kind;
+  const kind = state?.game.kind ?? qc.getQueryData<PartyState>(partyKey(partyId))?.game.kind ?? route.params.kind;
   const look = kind ? PARTY_LOOK[kind] : undefined;
   const page = kind ? PARTY_THEME[kind].page : undefined;
 

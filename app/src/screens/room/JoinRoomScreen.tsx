@@ -49,7 +49,8 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
       if (toAppError(err).code === 'ROOM_NOT_FOUND') {
         try {
           const partyId = await partyService.joinByCode(code);
-          navigation.replace('Party', { partyId });
+          const s = await partyService.state(partyId).catch(() => null);
+          navigation.replace('Party', { partyId, kind: s?.game.kind });
           return;
         } catch (partyErr) {
           if (toAppError(partyErr).code !== 'PARTY_NOT_FOUND') {

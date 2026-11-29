@@ -16,7 +16,8 @@ export type RootStackParamList = {
   HowToPlay: undefined;
   /** A party game's details: create (rounds) or join with a code. */
   PartyIntro: { kind: 'seeta' | 'show' | 'snakes' | 'chamma' };
-  Party: { partyId: string };
+  /** kind (when known) themes the screen in the game's colours before it has loaded. */
+  Party: { partyId: string; kind?: 'seeta' | 'show' | 'snakes' | 'chamma' };
 };
 
 export type ScreenProps<K extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, K>;

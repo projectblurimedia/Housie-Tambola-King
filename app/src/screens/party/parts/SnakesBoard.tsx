@@ -632,7 +632,7 @@ export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyStat
         actLabel={t('party.board.tapRoll')}
         seconds={seconds}
         status={rolling ? t('party.board.rolling') : !moving && canRoll ? t('party.board.yourTurnRoll') : message}
-        center={<RollingDie value={last?.roll ?? 1} rollKey={last?.at} rolling={rolling} size={50} />}
+        center={<RollingDie value={last?.roll ?? 1} rollKey={last?.at} rolling={rolling} size={50} design={design} />}
       />
     </View>
   );

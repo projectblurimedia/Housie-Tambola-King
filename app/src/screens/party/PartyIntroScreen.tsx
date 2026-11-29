@@ -238,7 +238,7 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
       const kindOpts = kind === 'chamma' ? opts : kind === 'snakes' ? { board: boardNo, theme: design, icons: pictures } : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
       const res = await partyService.create(kind, kind === 'chamma' ? (series ? seriesGames : 1) : board ? 1 : rounds, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor });
-      navigation.navigate('Party', { partyId: res.id });
+      navigation.navigate('Party', { partyId: res.id, kind });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
     } finally {
@@ -250,7 +250,9 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
     setBusy('join');
     try {
       const id = await partyService.joinByCode(code);
-      navigation.navigate('Party', { partyId: id });
+      // Know the game first, so its screen opens in its own colours (not Housie's).
+      const s = await partyService.state(id).catch(() => null);
+      navigation.navigate('Party', { partyId: id, kind: s?.game.kind });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
     } finally {
@@ -270,7 +272,8 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
       <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.7 }} style={StyleSheet.absoluteFill} />
         <Animated.View style={{ alignSelf: 'center', transform: [{ translateY: drift.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }] }}>
-          <SvgXml xml={GAME_ART[kind]} width={232} height={174} />
+          {/* The art waits for the slide-in to finish (parsing it mid-slide made the screen stall). */}
+          {opened ? <SvgXml xml={GAME_ART[kind]} width={232} height={174} /> : <View style={{ width: 232, height: 174 }} />}
         </Animated.View>
         <T style={styles.heroTitle} center>
           {t(`party.${kind}.title`)}
@@ -612,7 +615,7 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
             {myGames.map((g) => (
               <Pressable
                 key={g.id}
-                onPress={() => navigation.navigate('Party', { partyId: g.id })}
+                onPress={() => navigation.navigate('Party', { partyId: g.id, kind: g.kind })}
                 style={({ pressed }) => [styles.mine, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.8 }]}
               >
                 <LinearGradient colors={look.colors} style={styles.mineBadge}>
