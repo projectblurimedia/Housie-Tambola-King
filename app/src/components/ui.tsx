@@ -21,7 +21,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { goldGradient, heroGradient, radius, spacing, typography, useThemeColors } from '@/theme';
@@ -157,7 +157,7 @@ export function Header({
       end={{ x: 1, y: 1 }}
       style={[styles.header, { paddingTop: insets.top + spacing.md }]}
     >
-      <IconButton icon="chevron-back" onPress={onBack ?? (() => navigation.goBack())} color="#fff" accessibilityLabel="back" />
+      <BackButton onPress={onBack ?? (() => navigation.goBack())} />
       <T variant="h2" color="#fff" style={styles.headerTitle} numberOfLines={1}>
         {title ?? ''}
       </T>
@@ -232,6 +232,24 @@ export function Button({
       style={({ pressed }) => [base, { backgroundColor: bg }, pressed && styles.pressed, style]}
     >
       {content}
+    </Pressable>
+  );
+}
+
+/**
+ * The back button used everywhere (same as the school app, CampuSphere): a bold white chevron in a
+ * round, softly see-through white button.
+ */
+export function BackButton({ onPress, accessibilityLabel = 'back' }: { onPress: () => void; accessibilityLabel?: string }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7, transform: [{ scale: 0.94 }] }]}
+    >
+      <FontAwesome5 name="chevron-left" size={18} color="#fff" style={{ marginLeft: -2 }} />
     </Pressable>
   );
 }
@@ -521,6 +539,7 @@ export function Pill({
 }
 
 const styles = StyleSheet.create({
+  backBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
   // Every screen header: a little taller, back · title · action centred on one line.
   header: {
     flexDirection: 'row',

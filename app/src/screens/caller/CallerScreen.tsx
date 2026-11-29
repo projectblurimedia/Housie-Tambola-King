@@ -10,7 +10,7 @@ import { Landscape } from '@/components/Landscape';
 import { loadVoices, VoicePicker } from '@/components/VoicePicker';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { MiniBall, NumberBall } from '@/components/NumberBall';
-import { Button, Chip, IconButton, Row, T } from '@/components/ui';
+import { Button, Chip, BackButton, IconButton, Row, T } from '@/components/ui';
 import { speakNumber, useCaller, speakSample } from '@/hooks/useCaller';
 import { useSettingsStore } from '@/state/settingsStore';
 import { CALLER_SPEEDS, minSpeedFor, useCallerStore } from '@/state/callerStore';
@@ -199,7 +199,7 @@ function CallerScreenInner({ navigation }: ScreenProps<'Caller'>) {
               <View style={styles.left}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Row gap={4}>
-                    <IconButton icon="chevron-back" color="#fff" onPress={() => navigation.goBack()} />
+                    <BackButton onPress={() => navigation.goBack()} />
                     <T variant="h3" color="#fff">
                       {t('caller.title')}
                     </T>

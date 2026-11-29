@@ -12,7 +12,7 @@ import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { formatRupees } from '@/components/Money';
 import { PrizeList } from '@/components/PrizeList';
 import { TicketView } from '@/components/TicketView';
-import { Button, Card, IconButton, Loading, Pill, Row, Screen, Segmented, Spacer, T } from '@/components/ui';
+import { Button, Card, BackButton, IconButton, Loading, Pill, Row, Screen, Segmented, Spacer, T } from '@/components/ui';
 import { RoomEvent, roomKey, useRoom } from '@/hooks/useRoom';
 import { useMe } from '@/hooks/useMe';
 import { useCaller } from '@/hooks/useCaller';
@@ -59,7 +59,7 @@ function RoomHeader({ state, onBack }: { state: RoomState; onBack: () => void })
     <LinearGradient colors={heroGradient} style={styles.header}>
       <SafeAreaView edges={['top']}>
         <Row style={{ paddingHorizontal: spacing.md, paddingTop: spacing.lg - 4, minHeight: 56, alignItems: 'center', justifyContent: 'space-between' }}>
-          <IconButton icon="chevron-back" color="#fff" onPress={onBack} />
+          <BackButton onPress={onBack} />
           <T variant="h3" color="#fff" numberOfLines={1} style={{ flex: 1, textAlign: 'center', marginHorizontal: spacing.sm }}>
             {room.title}
           </T>

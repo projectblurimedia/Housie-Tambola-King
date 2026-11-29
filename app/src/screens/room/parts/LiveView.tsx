@@ -16,7 +16,7 @@ import { isFreeRoom } from '@/state/stakeStore';
 import { MiniBall, NumberBall } from '@/components/NumberBall';
 import { PrizeList, PrizeRow } from '@/components/PrizeList';
 import { TicketView } from '@/components/TicketView';
-import { Card, IconButton, Row, Segmented, T } from '@/components/ui';
+import { Card, BackButton, IconButton, Row, Segmented, T } from '@/components/ui';
 import { useCaller } from '@/hooks/useCaller';
 import { roomKey } from '@/hooks/useRoom';
 import { useNow } from '@/hooks/useNow';
@@ -265,7 +265,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
               paddingHorizontal: spacing.md,
             }}
           >
-            <IconButton icon="chevron-back" color="#fff" onPress={leave} />
+            <BackButton onPress={leave} />
             <View style={{ alignItems: 'center', flex: 1 }}>
               <T variant="h3" color="#fff" numberOfLines={1}>
                 {room.title}

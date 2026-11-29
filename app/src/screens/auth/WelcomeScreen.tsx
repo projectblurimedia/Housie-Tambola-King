@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Button, centeredInput, T } from '@/components/ui';
@@ -328,7 +328,7 @@ export function WelcomeScreen() {
                     style={styles.back}
                     hitSlop={8}
                   >
-                    <Ionicons name="chevron-back" size={18} color="#fff" />
+                    <FontAwesome5 name="chevron-left" size={14} color="#fff" />
                     <T variant="smallBold" color="#fff">
                       {t('common.back')}
                     </T>

@@ -12,7 +12,7 @@ import { PullToRefresh } from '@/components/PullToRefresh';
 import { Wordmark } from '@/components/Wordmark';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { formatCoins, formatRupees } from '@/components/Money';
-import { Card, IconButton, Pill, Row, T } from '@/components/ui';
+import { Card, BackButton, IconButton, Pill, Row, T } from '@/components/ui';
 import { useAppSettings, useMe } from '@/hooks/useMe';
 import { roomService } from '@/services/roomService';
 import { partyService, type PartyKind } from '@/services/partyService';
@@ -398,7 +398,7 @@ function MyRoomsStack({ rooms, onOpen }: { rooms: MyRoomSummary[]; onOpen: (room
             end={{ x: 1, y: 1 }}
             style={[styles.listHeader, { paddingTop: insets.top + 12 }]}
           >
-            <IconButton icon="chevron-back" color="#fff" onPress={() => setListOpen(false)} />
+            <BackButton onPress={() => setListOpen(false)} />
             <View style={{ flex: 1 }}>
               <T variant="h2" color="#fff">
                 {t('home.myRooms')}
