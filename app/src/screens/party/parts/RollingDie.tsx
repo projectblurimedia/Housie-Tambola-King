@@ -162,7 +162,7 @@ export function RollingDie({ value, rollKey, rolling, size = 54 }: { value: numb
         }}
       >
         {/* A real 3D die: it tumbles while waiting and lands with the number facing the player. */}
-        <Die3D value={face} rollKey={rollKey} rolling={rolling} size={size * 1.25} />
+        <Die3D value={face} rollKey={rollKey} rolling={rolling} size={size * 1.35} />
       </Animated.View>
     </View>
   );
