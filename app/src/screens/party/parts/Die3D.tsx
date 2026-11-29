@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 
 /**
  * The die (owner, 2026-11-29: picked die 7 "Ludo Flat" + animation A "Classic tumble" from the
  * dice gallery). Drawn in code: every side is a flat drawing (rounded square + pips); the 3D tumble
- * turns those sides natively (see QuarterTurn), so it stays smooth while the game is busy. It lands
+ * turns those sides natively (see sampleTumble), so it stays smooth while the game is busy. It lands
  * flat with the number facing the player. Every Snakes board design has its own die skin (flowers
  * on the flower board, gold diamonds on Royal Folk, glowing pips in the Deep Sea…); design 0
  * (Folk Bright) is the plain die 7.
@@ -116,137 +116,144 @@ const SideArt = React.memo(function SideArt({ n, skin, size }: { n: number; skin
   );
 });
 
-// ---------------------------------------------------------------- the tumble as quarter turns
+// ---------------------------------------------------------------- the free tumble (same maths as the dice gallery)
 /**
- * The roll is a run of quarter turns (forward, back, left, right), like a die tumbling over its
- * edges. During one quarter turn only two sides show: the one leaving and the one coming in, each
- * a flat drawing turned in 3D with translate + rotate. All of it runs on the native animation
- * driver (one Animated value), so the game's own work can never freeze the die mid-roll.
+ * The gallery's animation A, exactly: the cube turns on all three axes at once, slowing down, with
+ * two bounces. Android can't place a flat view in depth, so before each roll the whole tumble is
+ * worked out here — for every side and ~120 moments: where its centre is, how it is turned
+ * (rotateX/Y/Z), whether it faces the player, and how much light it gets — and handed to the native
+ * animation driver as interpolations of one value. Nothing runs on the JS thread while it rolls,
+ * so it never stops mid-roll.
  */
-type Dir = 'fwd' | 'back' | 'right' | 'left';
-type Orient = { F: number; B: number; T: number; D: number; L: number; R: number };
-const turnCube = (o: Orient, d: Dir): Orient => {
-  switch (d) {
-    case 'fwd': // top comes to the front
-      return { ...o, F: o.T, T: o.B, B: o.D, D: o.F };
-    case 'back': // bottom comes to the front
-      return { ...o, F: o.D, D: o.B, B: o.T, T: o.F };
-    case 'right': // left comes to the front
-      return { ...o, F: o.L, L: o.B, B: o.R, R: o.F };
-    default: // right comes to the front
-      return { ...o, F: o.R, R: o.B, B: o.L, L: o.F };
-  }
+type M3 = number[];
+const mul = (A: M3, B: M3): M3 => {
+  const C = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j];
+  return C;
 };
-const UNDO: Record<Dir, Dir> = { fwd: 'back', back: 'fwd', right: 'left', left: 'right' };
-type Step = { dir: Dir; leave: number; enter: number };
+const RAD = Math.PI / 180;
+const Rx = (a: number): M3 => [1, 0, 0, 0, Math.cos(a * RAD), -Math.sin(a * RAD), 0, Math.sin(a * RAD), Math.cos(a * RAD)];
+const Ry = (a: number): M3 => [Math.cos(a * RAD), 0, Math.sin(a * RAD), 0, 1, 0, -Math.sin(a * RAD), 0, Math.cos(a * RAD)];
+const Rz = (a: number): M3 => [Math.cos(a * RAD), -Math.sin(a * RAD), 0, Math.sin(a * RAD), Math.cos(a * RAD), 0, 0, 0, 1];
+/** Where each side sits on the cube (CSS: front 1, back 6, right 3, left 4, top 2, bottom 5). */
+const SIDE_ROT: Record<number, M3> = { 1: Rx(0), 6: Ry(180), 3: Ry(90), 4: Ry(-90), 2: Rx(90), 5: Rx(-90) };
+/** Cube turns that bring each number to the front. */
+const FRONT: Record<number, [number, number]> = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+const LIGHT = (() => {
+  const l = [-0.35, -0.5, 0.79];
+  const m = Math.hypot(l[0], l[1], l[2]);
+  return [l[0] / m, l[1] / m, l[2] / m];
+})();
 
-/** Quarter turns that end with `value` facing the player (worked out backwards from the end). */
-function planRoll(value: number, count: number): Step[] {
-  const v = Math.min(6, Math.max(1, value || 1));
-  const others = [1, 2, 3, 4, 5, 6].filter((x) => x !== v && x !== 7 - v);
-  const top = others[Math.floor(Math.random() * others.length)];
-  const side = others.filter((x) => x !== top && x !== 7 - top)[Math.random() < 0.5 ? 0 : 1];
-  const dirs: Dir[] = [];
-  const all: Dir[] = ['fwd', 'back', 'right', 'left'];
-  for (let i = 0; i < count; i++) {
-    const prev = dirs[i - 1];
-    // Never undo the last turn, and switch axis now and then so it tumbles, not just flips.
-    const pool = all.filter((d) => d !== (prev ? UNDO[prev] : undefined) && (i % 3 !== 2 || !prev || (d === 'fwd' || d === 'back') !== (prev === 'fwd' || prev === 'back')));
-    dirs.push(pool[Math.floor(Math.random() * pool.length)]);
+type Track = { x: number[]; y: number[]; ax: number[]; ay: number[]; az: number[]; vis: number[]; shade: number[] };
+type Tumble = { input: number[]; sides: Record<number, Track>; lift: number[] };
+type Pose = { rx: number; ry: number; rz: number; lift: number };
+
+/** Samples a motion (pose at progress p) into per-side tracks. */
+function sampleTumble(value: number, half: number, n: number, poseAt: (p: number) => Pose): Tumble {
+  const [bx, by] = FRONT[value] ?? FRONT[1];
+  const input: number[] = [];
+  const lift: number[] = [];
+  const sides: Record<number, Track> = {};
+  for (const k of [1, 2, 3, 4, 5, 6]) sides[k] = { x: [], y: [], ax: [], ay: [], az: [], vis: [], shade: [] };
+  for (let i = 0; i <= n; i++) {
+    const p = i / n;
+    const pose = poseAt(p);
+    input.push(p);
+    lift.push(pose.lift);
+    const M = mul(Rx(bx + pose.rx), mul(Ry(by + pose.ry), Rz(pose.rz)));
+    for (const k of [1, 2, 3, 4, 5, 6]) {
+      const F = mul(M, SIDE_ROT[k]);
+      const tr = sides[k];
+      // Centre of the side = F · (0, 0, half); its facing = F's third column.
+      tr.x.push(F[2] * half);
+      tr.y.push(F[5] * half);
+      const nz = F[8];
+      tr.vis.push(nz > 0.04 ? 1 : 0);
+      const lit = F[2] * LIGHT[0] + F[5] * LIGHT[1] + F[8] * LIGHT[2];
+      tr.shade.push(Math.max(0, Math.min(1, 0.8 - lit)) * 0.5);
+      // F = Rx(a)·Ry(b)·Rz(c) → b = asin(F02), a = atan2(−F12, F22), c = atan2(−F01, F00); kept continuous.
+      let b = Math.asin(Math.max(-1, Math.min(1, F[2]))) / RAD;
+      let a = Math.atan2(-F[5], F[8]) / RAD;
+      let c = Math.atan2(-F[1], F[0]) / RAD;
+      if (tr.ax.length) {
+        const near = (v: number, prev: number) => v + 360 * Math.round((prev - v) / 360);
+        a = near(a, tr.ax[tr.ax.length - 1]);
+        b = near(b, tr.ay[tr.ay.length - 1]);
+        c = near(c, tr.az[tr.az.length - 1]);
+      }
+      tr.ax.push(a);
+      tr.ay.push(b);
+      tr.az.push(c);
+    }
   }
-  let o: Orient = { F: v, B: 7 - v, T: top, D: 7 - top, L: side, R: 7 - side };
-  const orients: Orient[] = [o];
-  for (let i = count - 1; i >= 0; i--) {
-    o = turnCube(o, UNDO[dirs[i]]);
-    orients.unshift(o);
-  }
-  return dirs.map((dir, i) => ({ dir, leave: orients[i].F, enter: orients[i + 1].F }));
+  return { input, sides, lift };
 }
 
-const SAMPLES = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => k / 8);
-const PERSPECTIVE = 520;
+const easeOut3 = (p: number) => 1 - Math.pow(1 - p, 3);
+/** Gallery animation A: 720° / 360° / 360° slowing to rest, three decaying bounces. */
+const rollPose = (s: number, height: number) => (p: number): Pose => {
+  const e = 1 - easeOut3(p);
+  return { rx: 720 * e, ry: 360 * e * s, rz: 360 * e, lift: Math.abs(Math.sin(p * Math.PI * 3)) * Math.pow(1 - p, 1.6) * height };
+};
+/** Waiting for the server: one seamless turn on two axes, hovering. */
+const spinPose = (height: number) => (p: number): Pose => ({ rx: 360 * p, ry: 360 * p, rz: 0, lift: height });
 
-/** The two sides of quarter turn `i` (t from i to i + 1), positioned and turned natively. */
-function QuarterTurn({ step, i, t, side, half, skin }: { step: Step; i: number; t: Animated.Value; side: number; half: number; skin: DieSkin }) {
-  const input = SAMPLES.map((k) => i + k);
-  const vis = t.interpolate({ inputRange: [i - 0.001, i, i + 1, i + 1.001], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
-  const sin = SAMPLES.map((k) => Math.sin((k * Math.PI) / 2));
-  const cos = SAMPLES.map((k) => Math.cos((k * Math.PI) / 2));
-  const deg = (a: number[]) => t.interpolate({ inputRange: input, outputRange: a.map((x) => `${x}deg`), extrapolate: 'clamp' });
-  const px = (a: number[]) => t.interpolate({ inputRange: input, outputRange: a, extrapolate: 'clamp' });
-  const vertical = step.dir === 'fwd' || step.dir === 'back';
-  // Leaving side: turns away (0 → ±90°) and slides out by half·sin. Entering side: ∓90 → 0 and slides in from half·cos.
-  const sgn = step.dir === 'fwd' || step.dir === 'left' ? -1 : 1;
-  const leaveRot = deg(SAMPLES.map((k) => sgn * 90 * k));
-  const enterRot = deg(SAMPLES.map((k) => -sgn * 90 * (1 - k)));
-  const away = step.dir === 'fwd' || step.dir === 'right' ? 1 : -1;
-  const leaveMove = px(sin.map((s) => away * half * s));
-  const enterMove = px(cos.map((c) => -away * half * c));
-  const leaveShade = t.interpolate({ inputRange: [i, i + 1], outputRange: [0, 0.5], extrapolate: 'clamp' });
-  const enterShade = t.interpolate({ inputRange: [i, i + 1], outputRange: [0.5, 0], extrapolate: 'clamp' });
-  const face = (n: number, rot: Animated.AnimatedInterpolation<string>, move: Animated.AnimatedInterpolation<number>, shade: Animated.AnimatedInterpolation<number>) => (
+const PERSPECTIVE = 600;
+
+function TumbleSide({ n, track, input, t, side, skin }: { n: number; track: Track; input: number[]; t: Animated.Value; side: number; skin: DieSkin }) {
+  const num = (out: number[]) => t.interpolate({ inputRange: input, outputRange: out, extrapolate: 'clamp' });
+  const deg = (out: number[]) => t.interpolate({ inputRange: input, outputRange: out.map((v) => `${v}deg`), extrapolate: 'clamp' });
+  return (
     <Animated.View
       style={{
         position: 'absolute',
         width: side,
         height: side,
-        opacity: vis,
-        backfaceVisibility: 'hidden',
-        transform: vertical ? [{ perspective: PERSPECTIVE }, { translateY: move }, { rotateX: rot }] : [{ perspective: PERSPECTIVE }, { translateX: move }, { rotateY: rot }],
+        opacity: num(track.vis),
+        transform: [{ perspective: PERSPECTIVE }, { translateX: num(track.x) }, { translateY: num(track.y) }, { rotateX: deg(track.ax) }, { rotateY: deg(track.ay) }, { rotateZ: deg(track.az) }],
       }}
     >
       <SideArt n={n} skin={skin} size={side} />
-      <Animated.View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: side * 0.17, backgroundColor: '#000', opacity: shade }} />
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: side * 0.17, backgroundColor: '#000', opacity: num(track.shade) }} />
     </Animated.View>
-  );
-  return (
-    <>
-      {face(step.leave, leaveRot, leaveMove, leaveShade)}
-      {face(step.enter, enterRot, enterMove, enterShade)}
-    </>
   );
 }
 
 // ---------------------------------------------------------------- the die in play
-const STEPS = 7;
 const ROLL_MS = 1300;
-/** While waiting for the server: endless forward tumble over four sides. */
-const SPIN_RING: Step[] = [1, 3, 6, 4].map((n, i, a) => ({ dir: 'fwd' as Dir, leave: n, enter: a[(i + 1) % 4] }));
+const SPIN_MS = 700;
+const SAMPLES = 120;
 
 /**
- * The die in play (owner, 2026-11-29: die 7 + animation A from the dice gallery), in a
- * `size` × `size` box with its shadow. `rolling` = tumbling in the air while the server answers;
- * a new `rollKey` = the classic tumble — quarter turns slowing down, two bounces — landing flat on
- * `value` facing the player. Each board design has its own skin (`design`).
+ * The die in play (owner, 2026-11-29: die 7 + animation A from the dice gallery, "as it is in the
+ * list"), in a `size` × `size` box with its shadow. `rolling` = turning in the air while the server
+ * answers; a new `rollKey` = the gallery tumble landing flat on `value` facing the player. Each
+ * board design has its own skin (`design`).
  */
 export function Die3D({ value, rollKey, rolling, size, design, onLanded }: { value: number; rollKey?: number; rolling: boolean; size: number; design?: number; onLanded?: () => void }) {
   const skin = skinFor(design);
   const side = Math.round(size * 0.58);
   const half = side / 2;
+  const bounce = side * 0.62;
   const t = useRef(new Animated.Value(0)).current;
   const spinT = useRef(new Animated.Value(0)).current;
-  const lift = useRef(new Animated.Value(0)).current;
-  const [plan, setPlan] = useState<Step[] | null>(null);
-  const [planKey, setPlanKey] = useState(0);
+  const [roll, setRoll] = useState<{ key: number; tumble: Tumble } | null>(null);
+  const spin = useMemo(() => sampleTumble(1, half, 60, spinPose(side * 0.3)), [half, side]);
   const first = useRef(true);
   const landedRef = useRef(onLanded);
   landedRef.current = onLanded;
 
-  // Waiting: tumble in the air.
+  // Waiting: turn in the air.
   useEffect(() => {
-    if (!rolling || plan) return;
+    if (!rolling || roll) return;
     spinT.setValue(0);
-    Animated.timing(lift, { toValue: side * 0.35, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-    const loop = Animated.loop(Animated.timing(spinT, { toValue: 4, duration: 560, easing: Easing.linear, useNativeDriver: true }));
+    const loop = Animated.loop(Animated.timing(spinT, { toValue: 1, duration: SPIN_MS, easing: Easing.linear, useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
-  }, [rolling, plan, spinT, lift, side]);
+  }, [rolling, roll, spinT]);
 
-  useEffect(() => {
-    if (!rolling && !plan) Animated.timing(lift, { toValue: 0, duration: 160, useNativeDriver: true }).start();
-  }, [rolling, plan, lift]);
-
-  // The result: plan the quarter turns that end on the number…
+  // The result: work out the whole tumble ending on the number…
   useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -254,36 +261,27 @@ export function Die3D({ value, rollKey, rolling, size, design, onLanded }: { val
     }
     if (!rollKey) return;
     t.setValue(0);
-    setPlan(planRoll(value, STEPS));
-    setPlanKey((k) => k + 1);
+    const s = Math.random() < 0.5 ? -1 : 1;
+    setRoll({ key: rollKey, tumble: sampleTumble(Math.min(6, Math.max(1, value || 1)), half, SAMPLES, rollPose(s, bounce)) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rollKey]);
 
-  // …then play them (after they are drawn), with two bounces on the pad.
+  // …then play it once it is drawn.
   useEffect(() => {
-    if (!plan) return;
-    const anim = Animated.parallel([
-      Animated.timing(t, { toValue: STEPS, duration: ROLL_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.sequence([
-        Animated.timing(lift, { toValue: side * 0.55, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(lift, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-        Animated.timing(lift, { toValue: side * 0.3, duration: 190, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(lift, { toValue: 0, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-        Animated.timing(lift, { toValue: side * 0.1, duration: 110, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(lift, { toValue: 0, duration: 110, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-      ]),
-    ]);
+    if (!roll) return;
+    const anim = Animated.timing(t, { toValue: 1, duration: ROLL_MS, easing: Easing.linear, useNativeDriver: true });
     anim.start(({ finished }) => {
       if (!finished) return;
-      setPlan(null);
+      setRoll(null);
       landedRef.current?.();
     });
     return () => anim.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planKey]);
+  }, [roll?.key]);
 
-  const up = lift.interpolate({ inputRange: [0, side * 0.6], outputRange: [1, 0.55], extrapolate: 'clamp' });
-  const centre = { position: 'absolute' as const, left: (size - side) / 2, top: (size - side) / 2, width: side, height: side };
+  const active = roll ? { tumble: roll.tumble, t } : rolling ? { tumble: spin, t: spinT } : null;
+  const liftOut = active ? active.t.interpolate({ inputRange: active.tumble.input, outputRange: active.tumble.lift.map((v) => -v), extrapolate: 'clamp' }) : 0;
+  const shadowK = active ? active.t.interpolate({ inputRange: active.tumble.input, outputRange: active.tumble.lift.map((v) => 1 - Math.min(1, v / bounce) * 0.45), extrapolate: 'clamp' }) : 1;
   return (
     <View style={{ width: size, height: size }}>
       <Animated.View
@@ -295,15 +293,13 @@ export function Die3D({ value, rollKey, rolling, size, design, onLanded }: { val
           height: side * 0.2,
           borderRadius: side,
           backgroundColor: '#000',
-          opacity: up.interpolate({ inputRange: [0.55, 1], outputRange: [0.12, 0.28] }),
-          transform: [{ scaleX: up }],
+          opacity: 0.26,
+          transform: [{ scaleX: shadowK }, { scaleY: shadowK }],
         }}
       />
-      <Animated.View style={[centre, { transform: [{ translateY: Animated.multiply(lift, -1) }] }]}>
-        {plan ? (
-          plan.map((step, i) => <QuarterTurn key={`${planKey}-${i}`} step={step} i={i} t={t} side={side} half={half} skin={skin} />)
-        ) : rolling ? (
-          SPIN_RING.map((step, i) => <QuarterTurn key={`spin-${i}`} step={step} i={i} t={spinT} side={side} half={half} skin={skin} />)
+      <Animated.View style={{ position: 'absolute', left: (size - side) / 2, top: (size - side) / 2, width: side, height: side, transform: [{ translateY: liftOut }] }}>
+        {active ? (
+          [1, 2, 3, 4, 5, 6].map((k) => <TumbleSide key={`${roll ? roll.key : 'spin'}-${k}`} n={k} track={active.tumble.sides[k]} input={active.tumble.input} t={active.t} side={side} skin={skin} />)
         ) : (
           <SideArt n={Math.min(6, Math.max(1, value || 1))} skin={skin} size={side} />
         )}
