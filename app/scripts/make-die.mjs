@@ -2,14 +2,15 @@
 // ivory cube with rounded edges, dimpled pips, soft key + fill light, specular gloss and ambient
 // occlusion. Rows: sequence 0 = a seamless tumble loop (waiting for the server), sequences 1–6 =
 // a roll that slows down, wobbles and lands with that number facing the player.
-// Run: node scripts/make-die.mjs  (from app/)
+// Run: node scripts/make-die.mjs  (from app/), then convert the PNG to WebP (the app ships
+// assets/dice/die-sheet.webp, ~0.5 MB): sharp(png).webp({ quality: 88, alphaQuality: 90 }).
 import fs from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
 
-const FRAME = 160; // px per frame
-const FRAMES = 20; // frames per sequence
-const COLS = 10;
+const FRAME = 176; // px per frame
+const FRAMES = 32; // frames per sequence
+const COLS = 15; // square sheet: drawn under 4096 px on 3x phones (GPU texture limit)
 const SS = 3; // supersampling per axis
 
 // ---- vector / matrix helpers (3×3 row-major) ----
@@ -41,7 +42,7 @@ const FACES = [
   { n: 3, c: [1, 0, 0], u: [0, 0, -1], v: [0, 1, 0] },
   { n: 4, c: [-1, 0, 0], u: [0, 0, 1], v: [0, 1, 0] },
 ];
-const G = 0.52;
+const G = 0.5;
 const PIPS = {
   1: [[0, 0]],
   2: [[-G, G], [G, -G]],
@@ -54,8 +55,8 @@ const PIPS = {
 const pipList = {}; // keyed by face normal axis index + sign
 for (const f of FACES) {
   const big = f.n === 1;
-  const R = big ? 0.3 : 0.2;
-  const out = big ? 0.13 : 0.085;
+  const R = big ? 0.32 : 0.23;
+  const out = big ? 0.13 : 0.1;
   const list = PIPS[f.n].map(([a, b]) => ({
     c: [f.c[0] * (1 + out) + f.u[0] * a + f.v[0] * b, f.c[1] * (1 + out) + f.u[1] * a + f.v[1] * b, f.c[2] * (1 + out) + f.u[2] * a + f.v[2] * b],
     R,
@@ -90,7 +91,7 @@ function pipAt(q) {
 
 // ---- camera + lights (world space: x right, y up, camera on +z) ----
 const CAM = [0, 0, 6];
-const TAN = 0.31;
+const TAN = 0.29;
 const KEY = norm([-0.55, 0.75, 0.75]);
 const FILL = norm([0.7, -0.2, 0.6]);
 const srgb = (x) => Math.round(255 * Math.pow(Math.min(1, Math.max(0, x)), 1 / 2.2));
@@ -150,7 +151,7 @@ function render(M) {
 
 // Final pose: value v faces the player, tipped so the top and right side show a little.
 const FRONT = { 1: [0, 0, 0], 6: [0, Math.PI, 0], 2: [Math.PI / 2, 0, 0], 5: [-Math.PI / 2, 0, 0], 3: [0, -Math.PI / 2, 0], 4: [0, Math.PI / 2, 0] };
-const TILT = mul(Ry(-0.3), Rx(0.27));
+const TILT = mul(Ry(-0.1), Rx(0.1));
 const faceFront = (v) => { const [a, b, c] = FRONT[v]; return mul(Rz(c), mul(Ry(b), Rx(a))); };
 const AXES = { 1: [1, 0.7, 0.2], 2: [0.8, -1, 0.3], 3: [-1, 0.6, 0.4], 4: [0.6, 1, -0.3], 5: [1, -0.4, 0.5], 6: [-0.7, -1, 0.2] };
 
@@ -161,15 +162,15 @@ for (let v = 1; v <= 6; v++) {
   seqs.push(
     Array.from({ length: FRAMES }, (_, i) => {
       const p = i / (FRAMES - 1);
-      const e = 1 - Math.pow(1 - p, 2.4);
-      const wob = p > 0.62 ? -0.22 * Math.sin(((p - 0.62) / 0.38) * Math.PI) * (1 - p) * 2.6 : 0;
-      const th = 3.2 * Math.PI * (1 - e) + wob;
+      const e = 1 - Math.pow(1 - p, 2);
+      const wob = p > 0.78 ? -0.12 * Math.sin(((p - 0.78) / 0.22) * Math.PI) : 0;
+      const th = 5 * Math.PI * (1 - e) + wob;
       return mul(TILT, mul(faceFront(v), axisAngle(AXES[v], th)));
     }),
   );
 }
 
-const ROWS = (seqs.length * FRAMES) / COLS;
+const ROWS = Math.ceil((seqs.length * FRAMES) / COLS);
 const png = new PNG({ width: FRAME * COLS, height: FRAME * ROWS });
 const inv = 1 / (SS * SS);
 seqs.forEach((seq, si) => {

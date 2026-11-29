@@ -108,7 +108,7 @@ export function RollingDie({ value, rollKey, rolling, size = 54 }: { value: numb
     const timers: ReturnType<typeof setTimeout>[] = [];
     setFace(value || 1);
     Animated.parallel([
-      Animated.timing(slide, { toValue: 0, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(slide, { toValue: 0, duration: 1150, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
       Animated.sequence([
         Animated.timing(hop, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
         Animated.timing(hop, { toValue: 0.4, duration: 150, easing: Easing.out(Easing.quad), useNativeDriver: true }),
@@ -162,7 +162,7 @@ export function RollingDie({ value, rollKey, rolling, size = 54 }: { value: numb
         }}
       >
         {/* A real 3D die: it tumbles while waiting and lands with the number facing the player. */}
-        <Die3D value={face} rollKey={rollKey} rolling={rolling} size={size * 1.35} />
+        <Die3D value={face} rollKey={rollKey} rolling={rolling} size={size * 1.55} />
       </Animated.View>
     </View>
   );

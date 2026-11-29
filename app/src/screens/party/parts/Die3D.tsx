@@ -4,17 +4,18 @@ import { Image, View } from 'react-native';
 /**
  * The die (owner, 2026-11-29: "realistic, neat"): real 3D renders, not drawn shapes.
  * scripts/make-die.mjs ray-traces an ivory die with rounded edges, dimpled pips (red 1), gloss and
- * soft shadows into one sprite sheet (assets/dice/die-sheet.png, 160 px frames, 10 per row):
+ * soft shadows into one sprite sheet (assets/dice/die-sheet.webp, 176 px frames, 15 per row, 32
+ * frames per sequence):
  * sequence 0 = a seamless tumble loop, sequences 1–6 = a roll that slows down, wobbles and lands
- * with that number facing the player. One image for everything, so switching sequences never
+ * with that number facing the player, straight on. One image for everything, so switching sequences never
  * flickers; we only move which frame shows.
  */
-const SHEET = require('../../../../assets/dice/die-sheet.png');
-const FRAMES = 20;
-const COLS = 10;
-const ROWS = 14;
-const LOOP_MS = 620; // one tumble turn while waiting
-const ROLL_MS = 950; // the landing (frames already slow down inside the sequence)
+const SHEET = require('../../../../assets/dice/die-sheet.webp');
+const FRAMES = 32;
+const COLS = 15;
+const ROWS = 15;
+const LOOP_MS = 560; // one tumble turn while waiting
+const ROLL_MS = 1250; // the landing (frames already slow down inside the sequence)
 
 type Shown = { seq: number; frame: number };
 const restOn = (v: number): Shown => ({ seq: Math.min(6, Math.max(1, v || 1)), frame: FRAMES - 1 });
@@ -26,6 +27,7 @@ function Frame({ seq, frame, size }: Shown & { size: number }) {
       <Image
         source={SHEET}
         fadeDuration={0}
+        resizeMethod="scale"
         style={{
           width: size * COLS,
           height: size * ROWS,
