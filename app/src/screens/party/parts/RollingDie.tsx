@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
+import { playGameSound } from '@/services/sounds';
 import { Die3D } from './Die3D';
 
 /**
@@ -31,7 +32,7 @@ export function RollingDie({ value, rollKey, rolling, size = 54, design }: { val
           },
         ]}
       />
-      <Die3D value={value || 1} rollKey={rollKey} rolling={rolling} size={box} design={design} onLanded={landed} />
+      <Die3D value={value || 1} rollKey={rollKey} rolling={rolling} size={box} design={design} onStart={() => playGameSound('dice')} onLanded={landed} />
     </View>
   );
 }

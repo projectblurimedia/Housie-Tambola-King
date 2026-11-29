@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -51,14 +50,13 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const { partyId } = route.params;
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<'leave' | 'end' | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const soundsOn = useSettingsStore((x) => x.sounds);
   const setSettings = useSettingsStore((x) => x.set);
-  /** Chat panel open: the floating Leave button hides. */
-  const [chatOpen, setChatOpen] = useState(false);
+  /** Chat panel open / closed (PartyChat reports it; nothing floats over the game any more). */
+  const [, setChatOpen] = useState(false);
   /** This phone is already leaving (its own End / Leave) — don't go back twice. */
   const leaving = useRef(false);
 
@@ -262,6 +260,15 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         </>
       ) : (
         <>
+          {/* Leave: a small pill at the top right, out of the way of the board and the dock. */}
+          <View style={styles.topRow}>
+            <Pressable onPress={() => setConfirm('leave')} accessibilityLabel={t('party.leave')} hitSlop={8} style={({ pressed }) => [styles.leave, pressed && { opacity: 0.85 }]}>
+              <Ionicons name="exit-outline" size={15} color="#fff" />
+              <T variant="smallBold" color="#fff">
+                {t('party.leave')}
+              </T>
+            </Pressable>
+          </View>
           {g.kind === 'seeta' ? (
             <SeetaBoard state={state} seconds={seconds} onGuess={(id) => act(() => partyService.guess(partyId, id))} />
           ) : g.kind === 'snakes' ? (
@@ -326,15 +333,6 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         onCancel={() => setConfirm(null)}
       />
     </Screen>
-      {/* During a game, Leave sits at the bottom centre of the screen, not under the board. */}
-      {g.status === 'playing' && !chatOpen ? (
-        <Pressable onPress={() => setConfirm('leave')} accessibilityLabel={t('party.leave')} style={({ pressed }) => [styles.leave, { bottom: spacing.lg + insets.bottom + 4 }, pressed && { opacity: 0.85 }]}>
-          <Ionicons name="exit-outline" size={18} color="#fff" />
-          <T variant="smallBold" color="#fff">
-            {t('party.leave')}
-          </T>
-        </Pressable>
-      ) : null}
       <PartyChat onOpenChange={setChatOpen} partyId={partyId} meId={state.me.userId} colors={PARTY_LOOK[g.kind].colors} players={state.players.filter((p) => p.active).length} />
     </View>
   );
@@ -342,5 +340,6 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
 
 const styles = StyleSheet.create({
   // Centred at the bottom (the chat button is bottom-left).
-  leave: { position: 'absolute', alignSelf: 'center', height: 48, paddingHorizontal: 18, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(185,28,28,0.92)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)', elevation: 6, zIndex: 20 },
+  topRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 6 },
+  leave: { height: 32, paddingHorizontal: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(185,28,28,0.92)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
 });

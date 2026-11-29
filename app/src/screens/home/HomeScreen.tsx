@@ -17,8 +17,7 @@ import { useAppSettings, useMe } from '@/hooks/useMe';
 import { roomService } from '@/services/roomService';
 import { partyService, type PartyKind } from '@/services/partyService';
 import { PARTY_LOOK } from '@/screens/party/parts/Premium';
-import { GAME_ART } from '@/screens/party/parts/gameArt';
-import { SvgXml } from 'react-native-svg';
+import { GameArtView } from '@/screens/party/parts/GameArtView';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import { APP_NAME } from '@/constants/config';
@@ -274,7 +273,7 @@ function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: numb
         <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyGradient}>
           <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
           <Animated.View style={{ alignItems: 'center', transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [2, -2] }) }] }}>
-            <SvgXml xml={GAME_ART[kind]} width={128} height={96} />
+            <GameArtView kind={kind} width={128} height={96} />
           </Animated.View>
           {opening ? (
             <View style={styles.partyOpening}>

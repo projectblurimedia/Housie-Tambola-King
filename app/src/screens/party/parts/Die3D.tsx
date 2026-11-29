@@ -231,7 +231,7 @@ const SAMPLES = 120;
  * answers; a new `rollKey` = the gallery tumble landing flat on `value` facing the player. Each
  * board design has its own skin (`design`).
  */
-export function Die3D({ value, rollKey, rolling, size, design, onLanded }: { value: number; rollKey?: number; rolling: boolean; size: number; design?: number; onLanded?: () => void }) {
+export function Die3D({ value, rollKey, rolling, size, design, onStart, onLanded }: { value: number; rollKey?: number; rolling: boolean; size: number; design?: number; onStart?: () => void; onLanded?: () => void }) {
   const skin = skinFor(design);
   const side = Math.round(size * 0.58);
   const half = side / 2;
@@ -243,6 +243,8 @@ export function Die3D({ value, rollKey, rolling, size, design, onLanded }: { val
   const first = useRef(true);
   const landedRef = useRef(onLanded);
   landedRef.current = onLanded;
+  const startRef = useRef(onStart);
+  startRef.current = onStart;
 
   // Waiting: turn in the air.
   useEffect(() => {
@@ -270,6 +272,8 @@ export function Die3D({ value, rollKey, rolling, size, design, onLanded }: { val
   useEffect(() => {
     if (!roll) return;
     const anim = Animated.timing(t, { toValue: 1, duration: ROLL_MS, easing: Easing.linear, useNativeDriver: true });
+    // The dice sound is cut to this tumble (hits at 0, ⅓, ⅔ and the end), so start them together.
+    startRef.current?.();
     anim.start(({ finished }) => {
       if (!finished) return;
       setRoll(null);

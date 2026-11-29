@@ -7,7 +7,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { CoinIcon } from '@/components/CoinIcon';
 import { Button, centeredInput, IconButton, Row, Screen, Stepper, T, Toggle } from '@/components/ui';
-import { SvgXml } from 'react-native-svg';
+import { GameArtView } from './parts/GameArtView';
 import { useMe } from '@/hooks/useMe';
 import { isBoardGame, PARTY_LIMITS, partyService, type PartyOptions } from '@/services/partyService';
 import { errorMessage } from '@/localization/errorMessages';
@@ -15,7 +15,6 @@ import { showToast } from '@/state/toastStore';
 import { fonts, radius, spacing, ThemeOverride, useThemeColors } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
 import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
-import { GAME_ART } from './parts/gameArt';
 import { RulesModal } from './parts/RulesModal';
 import { MiniBoard } from './parts/SnakesBoard';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
@@ -272,8 +271,8 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
       <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.7 }} style={StyleSheet.absoluteFill} />
         <Animated.View style={{ alignSelf: 'center', transform: [{ translateY: drift.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }] }}>
-          {/* The art waits for the slide-in to finish (parsing it mid-slide made the screen stall). */}
-          {opened ? <SvgXml xml={GAME_ART[kind]} width={232} height={174} /> : <View style={{ width: 232, height: 174 }} />}
+          {/* Parsed once for the whole app (GameArtView), so it shows straight away. */}
+          <GameArtView kind={kind} width={232} height={174} />
         </Animated.View>
         <T style={styles.heroTitle} center>
           {t(`party.${kind}.title`)}

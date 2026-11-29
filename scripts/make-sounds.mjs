@@ -112,16 +112,26 @@ function sweep(buf, startSec, durSec, fromHz, toHz, { vol = 0.4, decay = 2, vibr
 /** A plucked-string note (harp-like): bright attack, warm fast decay. */
 const pluck = (b, at, midi, vol = 0.4) => tone(b, at, 0.9, midi, { vol, decay: 5, harmonics: [1, 0.5, 0.3, 0.15, 0.08], attack: 0.003 });
 
-// Dice: a real die rolling on a wooden board — clacks getting closer, a body thud, the settle.
-write('dice', 0.9, (b) => {
-  const hits = [0, 0.11, 0.2, 0.27, 0.33, 0.38, 0.42, 0.45];
-  hits.forEach((t, i) => {
-    const v = 0.9 - i * 0.08;
-    band(b, t, 0.05, 2800 + Math.random() * 1200, { vol: v, decay: 90, q: 3 });
-    band(b, t, 0.08, 180 + Math.random() * 60, { vol: v * 0.9, decay: 45, q: 2 });
+// Dice: matches the die's tumble (Die3D, 1.3 s): it touches the board at 0, 0.43, 0.87 and 1.3 s —
+// a wooden clack + body thud each time (softer every bounce), a few edge rattles after each hit,
+// and a last soft settle as it lands flat.
+write('dice', 1.55, (b) => {
+  const hits = [
+    { t: 0.0, v: 1.0, rattle: 4 },
+    { t: 0.433, v: 0.82, rattle: 4 },
+    { t: 0.867, v: 0.6, rattle: 3 },
+    { t: 1.3, v: 0.42, rattle: 1 },
+  ];
+  hits.forEach(({ t, v, rattle }) => {
+    band(b, t, 0.05, 2600 + Math.random() * 900, { vol: v, decay: 85, q: 3 });
+    band(b, t, 0.1, 170 + Math.random() * 40, { vol: v * 0.95, decay: 38, q: 2 });
+    for (let k = 1; k <= rattle; k++) {
+      const at = t + k * (0.028 + Math.random() * 0.012);
+      band(b, at, 0.03, 3200 + Math.random() * 1400, { vol: v * (0.5 - k * 0.09), decay: 140, q: 4 });
+    }
   });
-  band(b, 0.52, 0.12, 2200, { vol: 0.5, decay: 60, q: 3 });
-  band(b, 0.52, 0.18, 150, { vol: 0.7, decay: 30, q: 2 });
+  // Settle: a short low knock as it lies flat.
+  band(b, 1.36, 0.14, 140, { vol: 0.32, decay: 30, q: 2 });
 });
 
 // Step: a soft bubble pop for each square (pitch rises a little — friendly, not a click).

@@ -478,7 +478,6 @@ export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyStat
     const lift = lifts.current[uid];
     const sc = scales.current[uid];
     if (!a || !lift || !sc) return;
-    if (uid !== state.me.userId) playGameSound('dice');
     const timers: ReturnType<typeof setTimeout>[] = [];
     const sound = (kind: Parameters<typeof playGameSound>[0], ms: number) => timers.push(setTimeout(() => playGameSound(kind), ms));
 
@@ -555,7 +554,6 @@ export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyStat
   const roll = () => {
     if (!canRoll) return;
     setRolling(true);
-    playGameSound('dice');
     onRoll();
   };
 
