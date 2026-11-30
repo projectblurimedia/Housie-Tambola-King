@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { BigAction, SectionHeading } from '@/screens/home/HomeScreen';
+import { PartyGameRow, PartyPublicCard } from './parts/PartyLists';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -187,11 +189,20 @@ export function PartyCreateScreen({ navigation, route }: ScreenProps<'PartyCreat
   );
 }
 
+/** Join game (like Housie's Join Room): the code and every public game waiting. */
+export function PartyJoinScreen({ navigation, route }: ScreenProps<'PartyJoin'>) {
+  return (
+    <ThemeOverride colors={PARTY_THEME[route.params.kind].palette}>
+      <PartyIntroContent kind={route.params.kind} mode="join" navigation={navigation as unknown as ScreenProps<'PartyIntro'>['navigation']} />
+    </ThemeOverride>
+  );
+}
+
 /**
  * intro = the game's page: picture, rules, a Create game button, join with a code, public games
  * waiting, your games. create = the Create screen: all the options and Create.
  */
-function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 'intro' | 'create'; navigation: ScreenProps<'PartyIntro'>['navigation'] }) {
+function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 'intro' | 'create' | 'join'; navigation: ScreenProps<'PartyIntro'>['navigation'] }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const me = useMe();
@@ -232,11 +243,11 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
     }, [refetchMine]),
   );
   const myGames = (mine.data ?? []).filter((g) => g.kind === kind);
-  const publicGames = useQuery({ queryKey: ['publicParties', kind], queryFn: () => partyService.publicGames(kind), enabled: mode === 'intro', refetchInterval: 10000 });
+  const publicGames = useQuery({ queryKey: ['publicParties', kind], queryFn: () => partyService.publicGames(kind), enabled: mode !== 'create', refetchInterval: 10000 });
   const refetchPublic = publicGames.refetch;
   useFocusEffect(
     React.useCallback(() => {
-      if (mode === 'intro') refetchPublic();
+      if (mode !== 'create') refetchPublic();
     }, [refetchPublic, mode]),
   );
   const coins = Number(me.data?.coins ?? 0);
@@ -285,7 +296,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   return (
     <Screen
       scroll
-      title={mode === 'create' ? t('party.createTitle') : t(`party.${kind}.title`)}
+      title={mode === 'create' ? t('party.createTitle') : mode === 'join' ? t('party.joinGame') : t(`party.${kind}.title`)}
       headerColors={look.colors}
       backgroundColors={PARTY_THEME[kind].page}
       right={<IconButton icon="information-circle-outline" color="#fff" onPress={() => setRulesOpen(true)} accessibilityLabel={t('party.howItWorks')} />}
@@ -328,28 +339,35 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       ) : null}
       <RulesModal kind={kind} visible={rulesOpen} onClose={() => setRulesOpen(false)} />
 
-      {/* New game: a featured card — gold edge, a header strip in the game's colours, then the options. */}
-      <LinearGradient colors={['#FFF1A8', '#D4A017', '#8A6100', '#F5D06F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.newEdge}>
-        <View style={[styles.newCard, { backgroundColor: colors.surface }]}>
-          <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.newHead}>
-            <View style={styles.newHeadIcon}>
-              <Ionicons name="sparkles" size={18} color="#FDE68A" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <T style={styles.newTitle}>{t('party.newGame')}</T>
-              <T variant="tiny" color="rgba(255,255,255,0.88)">
-                {t('party.newGameSub')}
-              </T>
-            </View>
-            <T style={{ fontSize: 26, lineHeight: 32 }} maxFontSizeMultiplier={1}>
-              {look.emoji}
-            </T>
-          </LinearGradient>
-          <View style={{ padding: spacing.md, gap: spacing.md }}>
-        {mode === 'intro' ? (
-          <Button title={t('party.create')} variant="gold" icon="add-circle" onPress={() => navigation.navigate('PartyCreate', { kind })} />
-        ) : (
-        <>
+      {mode === 'intro' ? (
+        // Create game · Join game — the same two cards as Housie's Home.
+        <Row gap={spacing.md} style={{ marginTop: spacing.lg, alignItems: 'stretch' }}>
+          <BigAction icon="add-circle" title={t('party.createTitle')} desc={t('party.createDesc')} colors={['#F59E0B', '#EA580C']} delay={0} onPress={() => navigation.navigate('PartyCreate', { kind })} />
+          <BigAction icon="enter" title={t('party.joinGame')} desc={t('party.joinGameDesc')} colors={['#EC4899', '#9333EA']} delay={120} onPress={() => navigation.navigate('PartyJoin', { kind })} />
+        </Row>
+      ) : mode === 'create' ? (
+        // The Create screen: Who can join first, then the game's options, then Create.
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, gap: spacing.md }]}>
+        {/* Who can join — like Housie: public games are listed on the game's page. */}
+        <View>
+          <T variant="bodyMedium" style={{ marginBottom: 6 }}>
+            {t('create.visibility')}
+          </T>
+          <Row gap={spacing.sm} style={{ alignItems: 'stretch' }}>
+            {([true, false] as const).map((pub) => (
+              <ChoiceTile
+                key={String(pub)}
+                active={isPublic === pub}
+                gradient={look.colors}
+                icon={pub ? 'globe-outline' : 'lock-closed-outline'}
+                title={t(pub ? 'visibility.public' : 'visibility.private')}
+                desc={t(pub ? 'party.publicDesc' : 'party.privateDesc')}
+                onPress={() => setIsPublic(pub)}
+              />
+            ))}
+          </Row>
+        </View>
+
         {board ? null : (
           <Row gap={spacing.md}>
             <View style={{ flex: 1 }}>
@@ -617,112 +635,72 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           </>
         ) : null}
 
-        {/* Who can join — like Housie: public games are listed on the game's page. */}
-        <View>
-          <T variant="bodyMedium" style={{ marginBottom: 6 }}>
-            {t('create.visibility')}
-          </T>
-          <Row gap={spacing.sm} style={{ alignItems: 'stretch' }}>
-            {([true, false] as const).map((pub) => (
-              <ChoiceTile
-                key={String(pub)}
-                active={isPublic === pub}
-                gradient={look.colors}
-                icon={pub ? 'globe-outline' : 'lock-closed-outline'}
-                title={t(pub ? 'visibility.public' : 'visibility.private')}
-                desc={t(pub ? 'party.publicDesc' : 'party.privateDesc')}
-                onPress={() => setIsPublic(pub)}
-              />
-            ))}
-          </Row>
-        </View>
-
         {/* Same plain gold button as Housie's Start game. */}
         <Button title={t('party.create')} variant="gold" icon="add-circle" loading={busy === 'create'} disabled={busy !== null && busy !== 'create'} onPress={create} />
-        </>
-        )}
-          </View>
         </View>
-      </LinearGradient>
-
-      {mode === 'intro' ? (
-      <>
-      {/* Join */}
-      <T variant="smallBold" muted style={styles.label}>
-        {t('party.joinTitle').toUpperCase()}
-      </T>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <T variant="tiny" muted style={{ marginBottom: spacing.sm }}>
-          {t('party.joinHint')}
-        </T>
-        <CodeInput value={code} onChange={setCode} onSubmit={() => join()} busy={busy === 'join'} accent={look.colors[1]} />
-      </View>
-      {/* Public games waiting in the lobby (like Housie's public rooms). */}
-      <T variant="smallBold" muted style={styles.label}>
-        {t('party.publicGames').toUpperCase()}
-      </T>
-      {(publicGames.data ?? []).length ? (
-        <View style={{ gap: spacing.sm }}>
-          {(publicGames.data ?? []).map((p) => (
-            <View key={p.id} style={[styles.mine, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Avatar avatarKey={p.hostAvatar} size={40} />
-              <View style={{ flex: 1 }}>
-                <T variant="bodyMedium" numberOfLines={1}>
-                  {t('party.hostedBy', { name: p.host })}
-                </T>
-                <T variant="tiny" muted numberOfLines={1}>
-                  {t('party.playersCount', { count: p.players })} / {p.max}
-                  {p.stake === 'coins' ? ` · ${p.entry} 🪙` : p.stake === 'amount' ? ` · ₹${p.amount ?? 0}` : ''}
-                </T>
-              </View>
-              <Pressable onPress={() => join(p.code)} disabled={busy !== null} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
-                <LinearGradient colors={look.colors} style={styles.joinPill}>
-                  <T variant="smallBold" color="#fff">
-                    {t('party.joinNow')}
-                  </T>
-                </LinearGradient>
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      ) : (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <T variant="small" muted center>
-            {t('party.publicEmpty')}
-          </T>
-        </View>
-      )}
-      {/* Your open games */}
-      {myGames.length ? (
-        <>
-          <T variant="smallBold" muted style={styles.label}>
-            {t('party.yourGames').toUpperCase()}
-          </T>
-          <View style={{ gap: spacing.sm }}>
-            {myGames.map((g) => (
-              <Pressable
-                key={g.id}
-                onPress={() => navigation.navigate('Party', { partyId: g.id, kind: g.kind })}
-                style={({ pressed }) => [styles.mine, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.8 }]}
-              >
-                <LinearGradient colors={look.colors} style={styles.mineBadge}>
-                  <T style={{ fontSize: 18, lineHeight: 24 }}>{look.emoji}</T>
-                </LinearGradient>
-                <View style={{ flex: 1 }}>
-                  <T variant="bodyMedium" style={{ letterSpacing: 2 }}>
-                    {g.code}
-                  </T>
-                  <T variant="tiny" muted>
-                    {t(`party.status_${g.status}`)} · {t('party.playersCount', { count: g.players })}
-                  </T>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-              </Pressable>
-            ))}
-          </View>
-        </>
       ) : null}
-      </>
+
+      {mode === 'join' ? (
+        <>
+          {/* Join game: the code, then every public game waiting (like Housie's Join Room). */}
+          <T variant="smallBold" muted style={styles.label}>
+            {t('party.joinTitle').toUpperCase()}
+          </T>
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <T variant="tiny" muted style={{ marginBottom: spacing.sm }}>
+              {t('party.joinHint')}
+            </T>
+            <CodeInput value={code} onChange={setCode} onSubmit={() => join()} busy={busy === 'join'} accent={look.colors[1]} />
+          </View>
+          <View style={{ marginTop: spacing.xl }}>
+            <SectionHeading icon="earth" title={t('party.publicGames')} count={publicGames.data?.length || undefined} gradient={look.colors} />
+          </View>
+          {(publicGames.data ?? []).length ? (
+            <View style={{ gap: spacing.md }}>
+              {(publicGames.data ?? []).map((p) => (
+                <PartyPublicCard key={p.id} game={p} wide onJoin={() => join(p.code)} />
+              ))}
+            </View>
+          ) : (
+            <T muted>{t('party.publicEmpty')}</T>
+          )}
+        </>
+      ) : mode === 'intro' ? (
+        <>
+          {/* Public games — Housie's public room cards, in the game's colours. */}
+          <View style={{ marginTop: spacing.xl }}>
+            <SectionHeading
+              icon="earth"
+              title={t('party.publicGames')}
+              count={publicGames.data?.length || undefined}
+              gradient={look.colors}
+              onSeeAll={() => navigation.navigate('PartyJoin', { kind })}
+            />
+          </View>
+          {(publicGames.data ?? []).length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -spacing.lg }} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
+              {(publicGames.data ?? []).slice(0, 10).map((p) => (
+                <PartyPublicCard key={p.id} game={p} onJoin={() => join(p.code)} />
+              ))}
+            </ScrollView>
+          ) : (
+            <T muted>{t('party.publicEmpty')}</T>
+          )}
+
+          {/* Your games — Housie's My rooms rows. */}
+          <View style={{ marginTop: spacing.xl }}>
+            <SectionHeading icon="albums" title={t('party.yourGames')} count={myGames.length || undefined} gradient={look.colors} />
+          </View>
+          {myGames.length ? (
+            <View style={{ gap: spacing.sm }}>
+              {myGames.map((g) => (
+                <PartyGameRow key={g.id} game={g} onPress={() => navigation.navigate('Party', { partyId: g.id, kind: g.kind })} />
+              ))}
+            </View>
+          ) : (
+            <T muted>{t('party.yourGamesEmpty')}</T>
+          )}
+        </>
       ) : null}
 
       <View style={{ height: spacing.xl }} />
@@ -740,11 +718,6 @@ const styles = StyleSheet.create({
   amountInner: { borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 60 },
   amountRupee: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34 },
   amountInput: { fontFamily: fonts.display, fontSize: 30, height: 56, paddingVertical: 0, textAlign: 'center' },
-  newEdge: { marginTop: spacing.lg, borderRadius: 22, padding: 2 },
-  newCard: { borderRadius: 20, overflow: 'hidden' },
-  newHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.md, paddingVertical: 12 },
-  newHeadIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.25)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(253,230,138,0.6)' },
-  newTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, color: '#FFFFFF' },
   designRing: { borderRadius: 14, padding: 3 },
   designFrame: { width: 94, height: 94, borderRadius: 11, borderWidth: 2, padding: 4, alignItems: 'center', justifyContent: 'center' },
   mosaic: { width: 80, height: 80, flexDirection: 'row', flexWrap: 'wrap', borderRadius: 4, overflow: 'hidden' },

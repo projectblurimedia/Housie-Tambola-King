@@ -18,6 +18,8 @@ export type RootStackParamList = {
   PartyIntro: { kind: 'seeta' | 'show' | 'snakes' | 'chamma' };
   /** A party game's Create screen (all options, public / private), like Housie's Create Room. */
   PartyCreate: { kind: 'seeta' | 'show' | 'snakes' | 'chamma' };
+  /** Join a party game: code + public games (like Housie's Join Room). */
+  PartyJoin: { kind: 'seeta' | 'show' | 'snakes' | 'chamma' };
   /** kind (when known) themes the screen in the game's colours before it has loaded. */
   Party: { partyId: string; kind?: 'seeta' | 'show' | 'snakes' | 'chamma' };
 };

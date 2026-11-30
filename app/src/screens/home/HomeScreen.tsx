@@ -27,7 +27,7 @@ import type { ScreenProps } from '@/navigation/types';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-function BigAction({
+export function BigAction({
   icon,
   title,
   desc,
@@ -300,12 +300,12 @@ function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: numb
   );
 }
 
-function SectionHeading({ icon, title, count, onSeeAll }: { icon: IconName; title: string; count?: number; onSeeAll?: () => void }) {
+export function SectionHeading({ icon, title, count, onSeeAll, gradient = heroGradient }: { icon: IconName; title: string; count?: number; onSeeAll?: () => void; /** Party pages pass their own colours. */ gradient?: readonly [string, string, ...string[]] }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   return (
     <Row gap={10} style={{ marginBottom: 10 }}>
-      <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.headIcon}>
+      <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.headIcon}>
         <Ionicons name={icon} size={15} color="#fff" />
       </LinearGradient>
       <T variant="h3" numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -325,7 +325,7 @@ function SectionHeading({ icon, title, count, onSeeAll }: { icon: IconName; titl
             {t('home.seeAll')}
           </T>
           {count !== undefined ? (
-            <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.seeAllCount}>
+            <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.seeAllCount}>
               <T variant="tiny" color="#fff">
                 {count}
               </T>

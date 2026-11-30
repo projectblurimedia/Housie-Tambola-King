@@ -1089,6 +1089,10 @@
     "joinNow": "Join",
     "publicDesc": "Anyone can find & join",
     "privateDesc": "Only with the game code",
-    "createTitle": "Create game"
+    "createTitle": "Create game",
+    "createDesc": "Pick options, invite friends",
+    "joinGame": "Join game",
+    "joinGameDesc": "Code or a public game",
+    "yourGamesEmpty": "Games you create or join show here."
   }
 }
