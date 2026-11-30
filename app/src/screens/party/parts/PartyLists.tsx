@@ -1,10 +1,12 @@
-import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
-import { Card, Row, T } from '@/components/ui';
+import { BackButton, Card, Row, T } from '@/components/ui';
+import { SectionHeading } from '@/screens/home/HomeScreen';
 import { radius, spacing, useThemeColors } from '@/theme';
 import type { MyParty, PartyKind, PublicParty } from '@/services/partyService';
 import { PARTY_LOOK } from './Premium';
@@ -146,7 +148,97 @@ export function PartyGameRow({ game, onPress }: { game: MyParty; onPress: () => 
   );
 }
 
+// Cards peeking out under the front one, like a stack of iPhone notifications (as Housie's My rooms).
+const PEEK_CARDS = 2;
+const PEEK_OFFSET = 9;
+const PEEK_SHRINK = 0.05;
+
+/** "Your games": heading with See all · N, the latest game in front and up to two peeking behind. */
+export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; games: MyParty[]; onOpen: (g: MyParty) => void }) {
+  const { t } = useTranslation();
+  const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const look = PARTY_LOOK[kind];
+  const [listOpen, setListOpen] = useState(false);
+  const [frontHeight, setFrontHeight] = useState(0);
+  const front = games[0];
+  const behind = games.slice(1, 1 + PEEK_CARDS);
+  return (
+    <View style={{ marginTop: spacing.xl }}>
+      <SectionHeading
+        icon="albums"
+        title={t('party.yourGames')}
+        count={games.length || undefined}
+        gradient={look.colors}
+        onSeeAll={games.length ? () => setListOpen(true) : undefined}
+      />
+      {front ? (
+        <View style={{ paddingBottom: behind.length * PEEK_OFFSET }}>
+          {frontHeight > 0
+            ? behind
+                .map((g, index) => {
+                  const depth = index + 1;
+                  return (
+                    <View
+                      key={g.id}
+                      pointerEvents="none"
+                      style={[
+                        styles.peek,
+                        {
+                          height: frontHeight,
+                          backgroundColor: colors.surface,
+                          borderColor: colors.border,
+                          opacity: depth === 1 ? 0.9 : 0.7,
+                          transform: [{ translateY: depth * PEEK_OFFSET }, { scaleX: 1 - depth * PEEK_SHRINK }],
+                        },
+                      ]}
+                    />
+                  );
+                })
+                .reverse()
+            : null}
+          <View onLayout={(e) => setFrontHeight(e.nativeEvent.layout.height)}>
+            <PartyGameRow game={front} onPress={() => (games.length > 1 ? setListOpen(true) : onOpen(front))} />
+          </View>
+        </View>
+      ) : (
+        <T muted>{t('party.yourGamesEmpty')}</T>
+      )}
+
+      <Modal visible={listOpen} transparent animationType="fade" onRequestClose={() => setListOpen(false)} statusBarTranslucent>
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+          <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.listHeader, { paddingTop: insets.top + 12 }]}>
+            <BackButton onPress={() => setListOpen(false)} />
+            <View style={{ flex: 1 }}>
+              <T variant="h2" color="#fff">
+                {t('party.yourGames')}
+              </T>
+              <T variant="tiny" color="rgba(255,255,255,0.85)">
+                {t(`party.${kind}.title`)} · {games.length}
+              </T>
+            </View>
+          </LinearGradient>
+          <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
+            {games.map((g) => (
+              <PartyGameRow
+                key={g.id}
+                game={g}
+                onPress={() => {
+                  setListOpen(false);
+                  onOpen(g);
+                }}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  peek: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: radius.lg, borderWidth: 1.5 },
+  listHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
   pubCard: { width: 240, borderRadius: radius.lg + 2, borderWidth: 1, overflow: 'hidden' },
   pubBand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingVertical: 10 },
   pubBandIcon: { width: 24, height: 24, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },

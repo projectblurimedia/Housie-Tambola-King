@@ -86,6 +86,7 @@ _Last updated: 2026-11-19_
 - 2026-11-29 round (migration 20261224000001_snakes_six_must_move, applied): a 6 that goes past 100 gives no extra roll. Snakes: the winning pawn walks to 100, coins spin out of the square (WinBurst), then the result + winner card (PartyScreen holds the board: holdWin / onWinShown); die tumble 0.95 s (pawn starts at 1 s); the turn banner, highlighted card, pawn glow and timer stay with the roller until the roll has played out (settling), same in Ashta Chamma. Winner music swapped: Find Seeta = X6 shehnai + dhol, Show = X11 rock victory.
 - 2026-11-30 (migration 20261225000001_party_public, applied): party games like Housie — each game's page (PartyIntro) = picture, rules, a Create game button, join with a code, **Public games** list (get_public_parties, refreshed every 10 s, Join) and Your games; the options moved to their own **Create game** screen (PartyCreate, same component in create mode) with **Public / Private** (default Public, options.public); after Create the form is replaced by the game.
 - 2026-11-30 party pages like Housie's Home: the game's page = picture + rules, then **Create game / Join game** cards (Housie's BigAction, same orange / pink-purple), **Public games** as Housie public-room cards in the game's colours (horizontal, See all → Join game) and **Your games** as Housie My-rooms rows (parts/PartyLists: PartyPublicCard, PartyGameRow); the "New game" container is gone. Create game screen (PartyCreate): Who can join (Public / Private) first, then the options, Create. Join game screen (PartyJoin): code + every public game.
+- 2026-11-30 (migration 20261226000001_party_final_players, applied): party Create / Join cards in the game's own colours (Create = PARTY_LOOK colours, Join = colour → palette primary); Your games = Housie's iPhone-notification stack with See all (PartyGamesStack, full list in the game's colours); a finished game's player count = how many played (party_games.final_players set by trigger; get_my_parties uses it). Housie + party BigAction zooming icon moved top-right; See all pill has room right of the count.
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts
@@ -95,7 +96,7 @@ Admin web: mobile + password (temporary), admin 7093054784.
 ## Status
 | Area | State |
 |---|---|
-| DB (47 migrations, latest 20261225000001_party_public) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
+| DB (48 migrations, latest 20261226000001_party_final_players) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
 | Edge Function send-sms-hook | Written; not deployed (phone OTP optional; guests use anonymous sign-in) |
 | App | typecheck clean, 24 unit tests; EAS project @projectblurimedia/housie-tambola-king; latest preview APK versionCode 5 (2026-11-19: PIN login, expo-audio, screen-orientation, blank native splash, new icon) via EAS (local keystore in app/credentials/, gitignored — back it up) |
 | Admin web | Live: https://housie-tambola-king-admin.vercel.app (Vercel account projectblurimedia@gmail.com) |

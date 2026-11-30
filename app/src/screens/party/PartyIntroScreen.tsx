@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { BigAction, SectionHeading } from '@/screens/home/HomeScreen';
-import { PartyGameRow, PartyPublicCard } from './parts/PartyLists';
+import { PartyGamesStack, PartyPublicCard } from './parts/PartyLists';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -342,8 +342,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       {mode === 'intro' ? (
         // Create game · Join game — the same two cards as Housie's Home.
         <Row gap={spacing.md} style={{ marginTop: spacing.lg, alignItems: 'stretch' }}>
-          <BigAction icon="add-circle" title={t('party.createTitle')} desc={t('party.createDesc')} colors={['#F59E0B', '#EA580C']} delay={0} onPress={() => navigation.navigate('PartyCreate', { kind })} />
-          <BigAction icon="enter" title={t('party.joinGame')} desc={t('party.joinGameDesc')} colors={['#EC4899', '#9333EA']} delay={120} onPress={() => navigation.navigate('PartyJoin', { kind })} />
+          <BigAction icon="add-circle" title={t('party.createTitle')} desc={t('party.createDesc')} colors={look.colors} delay={0} onPress={() => navigation.navigate('PartyCreate', { kind })} />
+          <BigAction icon="enter" title={t('party.joinGame')} desc={t('party.joinGameDesc')} colors={[look.colors[1], PARTY_THEME[kind].palette.primary]} delay={120} onPress={() => navigation.navigate('PartyJoin', { kind })} />
         </Row>
       ) : mode === 'create' ? (
         // The Create screen: Who can join first, then the game's options, then Create.
@@ -687,19 +687,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             <T muted>{t('party.publicEmpty')}</T>
           )}
 
-          {/* Your games — Housie's My rooms rows. */}
-          <View style={{ marginTop: spacing.xl }}>
-            <SectionHeading icon="albums" title={t('party.yourGames')} count={myGames.length || undefined} gradient={look.colors} />
-          </View>
-          {myGames.length ? (
-            <View style={{ gap: spacing.sm }}>
-              {myGames.map((g) => (
-                <PartyGameRow key={g.id} game={g} onPress={() => navigation.navigate('Party', { partyId: g.id, kind: g.kind })} />
-              ))}
-            </View>
-          ) : (
-            <T muted>{t('party.yourGamesEmpty')}</T>
-          )}
+          {/* Your games — Housie's My rooms: the latest in front, two peeking behind, See all = the full list. */}
+          <PartyGamesStack kind={kind} games={myGames} onOpen={(g) => navigation.navigate('Party', { partyId: g.id, kind: g.kind })} />
         </>
       ) : null}
 
