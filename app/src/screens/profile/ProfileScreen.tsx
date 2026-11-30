@@ -259,6 +259,12 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
         <SettingRow icon="musical-notes" label={t('profile.sounds')} tint={TINT.sounds}>
           <Toggle value={settings.sounds} onValueChange={(sounds) => settings.set({ sounds })} />
         </SettingRow>
+        <SettingRow icon="musical-note" label={t('profile.music')} tint={TINT.sounds}>
+          <Toggle value={settings.music} onValueChange={(music) => settings.set({ music })} />
+        </SettingRow>
+        <SettingRow icon="hand-left" label={t('profile.buttonSounds')} tint={TINT.sounds}>
+          <Toggle value={settings.buttonSounds} onValueChange={(buttonSounds) => settings.set({ buttonSounds })} />
+        </SettingRow>
         <SettingRow icon="radio-button-on" label={t('profile.strikeSound')} tint={TINT.strike}>
           <Toggle value={settings.strikeSound} onValueChange={(strikeSound) => settings.set({ strikeSound })} />
         </SettingRow>

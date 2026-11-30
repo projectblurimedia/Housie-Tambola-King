@@ -15,6 +15,7 @@ import { formatCoins, formatRupees } from '@/components/Money';
 import { Card, BackButton, IconButton, Pill, Row, T } from '@/components/ui';
 import { useAppSettings, useMe } from '@/hooks/useMe';
 import { roomService } from '@/services/roomService';
+import { withTap } from '@/services/sounds';
 import { partyService, type PartyKind } from '@/services/partyService';
 import { PARTY_LOOK } from '@/screens/party/parts/Premium';
 import { GameArtView } from '@/screens/party/parts/GameArtView';
@@ -60,7 +61,7 @@ export function BigAction({
       style={{ flex: 1, opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}
     >
       <Pressable
-        onPress={onPress}
+        onPress={withTap(onPress)}
         style={({ pressed }) => [styles.qaTile, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
       >
         <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.qaGradient}>
@@ -95,7 +96,7 @@ function PublicRoomCard({ room, onPress }: { room: PublicRoomSummary; onPress: (
   const fill = Math.min(1, room.memberCount / Math.max(1, room.maxPlayers));
   return (
     <Pressable
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={({ pressed }) => [
         styles.pubCard,
         { backgroundColor: colors.surface, borderColor: colors.border, transform: [{ scale: pressed ? 0.97 : 1 }] },
@@ -269,7 +270,7 @@ function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: numb
   }, [enter, float, delay]);
   return (
     <Animated.View style={{ width: '48%', opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}>
-      <Pressable onPress={open} style={({ pressed }) => [styles.partyTile, { transform: [{ scale: pressed || opening ? 0.97 : 1 }] }]}>
+      <Pressable onPress={withTap(open)} style={({ pressed }) => [styles.partyTile, { transform: [{ scale: pressed || opening ? 0.97 : 1 }] }]}>
         <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyGradient}>
           <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
           <Animated.View style={{ alignItems: 'center', transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [2, -2] }) }] }}>
@@ -314,7 +315,7 @@ export function SectionHeading({ icon, title, count, onSeeAll, gradient = heroGr
       <View style={[styles.rule, { backgroundColor: `${colors.primary}1F` }]} />
       {onSeeAll ? (
         <Pressable
-          onPress={onSeeAll}
+          onPress={withTap(onSeeAll)}
           hitSlop={8}
           style={({ pressed }) => [
             styles.seeAll,
@@ -718,8 +719,8 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 15,
     borderWidth: 1,
-    paddingLeft: 12,
-    paddingRight: 5,
+    paddingLeft: 10,
+    paddingRight: 10,
     marginRight: 6,
   },
   seeAllCount: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },

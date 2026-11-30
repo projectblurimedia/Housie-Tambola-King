@@ -565,7 +565,9 @@
     "help": "Help",
     "account": "Account",
     "soundVoice": "Sound & voice",
-    "lookTitle": "Language & look"
+    "lookTitle": "Language & look",
+    "music": "Background music",
+    "buttonSounds": "Button sounds"
   },
   "howToPlay": {
     "title": "How to play",
@@ -1095,5 +1097,15 @@
     "joinGameDesc": "Code or a public game",
     "yourGamesEmpty": "Games you create or join show here.",
     "leaveGame": "Leave game"
+  },
+  "offline": {
+    "title": "No internet connection",
+    "message": "The game needs the internet to open. Check your connection and try again; your games are safe.",
+    "tip1": "Turn on mobile data or Wi-Fi",
+    "tip2": "Turn off Airplane mode",
+    "tip3": "Move to a place with better signal",
+    "retry": "Try again",
+    "checking": "Checking…",
+    "auto": "This closes by itself when you are back online."
   }
 }

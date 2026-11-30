@@ -29,6 +29,8 @@ import { IS_CONFIGURED } from '@/constants/config';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { ToastHost } from '@/components/ToastHost';
 import { WinnerOverlay } from '@/components/WinnerOverlay';
+import { OfflineWatch } from '@/components/OfflineWatch';
+import { setMusicPlaying } from '@/services/sounds';
 import { UpdateOverlay } from '@/components/UpdateOverlay';
 import { LaunchIntro } from '@/components/Wordmark';
 import { Screen, T } from '@/components/ui';
@@ -73,6 +75,24 @@ const queryClient = new QueryClient({
 // game state and the wallet refetch after the phone was locked (same fix as NearbyU).
 function onAppStateChange(status: AppStateStatus) {
   if (Platform.OS !== 'web') focusManager.setFocused(status === 'active');
+}
+
+/**
+ * Background music (owner's pick N5, Bouncy party): plays softly on every screen while the app is
+ * open and Music is on — but never in a Housie room or Caller Mode, where numbers are spoken.
+ */
+function MusicController({ route }: { route?: string }) {
+  const music = useSettingsStore((s) => s.music);
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => setActive(s === 'active'));
+    return () => sub.remove();
+  }, []);
+  const quiet = route === 'Room' || route === 'Caller';
+  useEffect(() => {
+    setMusicPlaying(music && active && !!route && !quiet);
+  }, [music, active, route, quiet]);
+  return null;
 }
 
 /** Gates that need the signed-in profile: banned accounts see only a notice. */
@@ -205,6 +225,8 @@ export default function App() {
   const [downloadProgress, setDownloadProgress] = useState(0);
   // Logo intro when the app opens (once per launch).
   const [introDone, setIntroDone] = useState(false);
+  /** The screen showing now (music stays off in a Housie room and Caller Mode). */
+  const [routeName, setRouteName] = useState<string | undefined>(undefined);
   const finishIntro = useCallback(() => setIntroDone(true), []);
   const appStateRef = useRef(AppState.currentState);
 
@@ -305,14 +327,20 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <NavigationContainer theme={navTheme} ref={navigationRef} onReady={() => {
             trackScreen();
+            setRouteName(navigationRef.getCurrentRoute()?.name);
             setNavReady(true);
-          }} onStateChange={trackScreen}>
+          }} onStateChange={() => {
+            trackScreen();
+            setRouteName(navigationRef.getCurrentRoute()?.name);
+          }}>
           {/* Always white: every screen has the purple gradient behind the status bar. */}
           <StatusBar style="light" />
           {IS_CONFIGURED ? <SessionGate /> : <NotConfigured />}
         </NavigationContainer>
         <WinnerOverlay />
         <ToastHost />
+        <OfflineWatch />
+        <MusicController route={introDone ? routeName : undefined} />
         {showUpdateOverlay ? <UpdateOverlay progress={downloadProgress} /> : null}
         {introDone ? null : <LaunchIntro onDone={finishIntro} ready />}
       </QueryClientProvider>

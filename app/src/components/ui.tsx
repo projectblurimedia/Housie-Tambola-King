@@ -1,3 +1,4 @@
+import { withTap } from '@/services/sounds';
 /**
  * Small shared building blocks. Anything used on 2+ screens lives here or in its own file
  * in components/ — screens only compose.
@@ -213,7 +214,7 @@ export function Button({
   };
   if (variant === 'gold') {
     return (
-      <Pressable onPress={onPress} disabled={isDisabled} style={({ pressed }) => [base, pressed && styles.pressed, style]}>
+      <Pressable onPress={withTap(onPress)} disabled={isDisabled} style={({ pressed }) => [base, pressed && styles.pressed, style]}>
         <LinearGradient colors={goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
           {content}
         </LinearGradient>
@@ -230,7 +231,7 @@ export function Button({
           : 'transparent';
   return (
     <Pressable
-      onPress={onPress}
+      onPress={withTap(onPress)}
       disabled={isDisabled}
       style={({ pressed }) => [base, { backgroundColor: bg }, pressed && styles.pressed, style]}
     >
@@ -246,7 +247,7 @@ export function Button({
 export function BackButton({ onPress, accessibilityLabel = 'back' }: { onPress: () => void; accessibilityLabel?: string }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={withTap(onPress)}
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -275,7 +276,7 @@ export function IconButton({
   const { colors } = useThemeColors();
   return (
     <Pressable
-      onPress={onPress}
+      onPress={withTap(onPress)}
       hitSlop={10}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -300,7 +301,7 @@ export function Card({
   const cardStyle = [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style];
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [cardStyle, pressed && styles.pressed]}>
+      <Pressable onPress={withTap(onPress)} style={({ pressed }) => [cardStyle, pressed && styles.pressed]}>
         {children}
       </Pressable>
     );
@@ -365,7 +366,7 @@ export function Toggle({
   return (
     <Switch
       value={value}
-      onValueChange={onValueChange}
+      onValueChange={withTap(onValueChange)}
       disabled={disabled}
       trackColor={{ false: colors.border, true: tint ?? (onDark ? 'rgba(255,255,255,0.55)' : colors.primaryLight) }}
       thumbColor={value ? (tint ? '#FFFFFF' : onDark ? '#FBBF24' : colors.primary) : '#f4f3f4'}
@@ -379,7 +380,7 @@ export function Chip({ label, active, onPress }: { label: string; active: boolea
   const { colors } = useThemeColors();
   return (
     <Pressable
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={({ pressed }) => [
         styles.chip,
         { backgroundColor: active ? colors.primary : colors.surface, borderColor: active ? colors.primary : colors.border },
@@ -442,7 +443,7 @@ export function Segmented<V extends string | number>({
         return (
           <Pressable
             key={String(o.value)}
-            onPress={() => onChange(o.value)}
+            onPress={withTap(() => onChange(o.value))}
             style={[styles.segment, active && { backgroundColor: colors.primary }]}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -480,7 +481,7 @@ export function Stepper({
         icon="remove-circle"
         size={34}
         color={value <= min ? colors.border : colors.primary}
-        onPress={() => onChange(Math.max(min, value - step))}
+        onPress={withTap(() => onChange(Math.max(min, value - step)))}
       />
       <T variant="h1" center style={{ width }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
         {value}
@@ -489,7 +490,7 @@ export function Stepper({
         icon="add-circle"
         size={34}
         color={value >= max ? colors.border : colors.primary}
-        onPress={() => onChange(Math.min(max, value + step))}
+        onPress={withTap(() => onChange(Math.min(max, value + step)))}
       />
     </Row>
   );

@@ -34,6 +34,10 @@ interface SettingsState {
   sounds: boolean;
   /** A short pop for every number struck. */
   strikeSound: boolean;
+  /** Soft background music on Home, lobbies and party games (never during a Housie game). */
+  music: boolean;
+  /** The cork-pop sound on every button tap. */
+  buttonSounds: boolean;
   /** Number cell shape on tickets. */
   ticketShape: TicketShape;
   ticketTheme: TicketThemeKey;
@@ -47,7 +51,7 @@ interface SettingsState {
   isHydrated: boolean;
   setLanguage: (language: SupportedLanguage) => void;
   confirmLanguage: () => void;
-  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor'>>) => void;
+  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor'>>) => void;
   setVoiceFor: (language: SupportedLanguage, voiceId: string | null) => void;
 }
 
@@ -64,6 +68,8 @@ export const useSettingsStore = create<SettingsState>()(
       voiceStyle: 'normal',
       sounds: true,
       strikeSound: true,
+      music: true,
+      buttonSounds: true,
       ticketShape: 'box',
       ticketTheme: 'purple',
       strikeColor: 'purple',

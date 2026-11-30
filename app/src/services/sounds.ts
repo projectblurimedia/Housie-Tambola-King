@@ -153,3 +153,62 @@ export function playGameSound(kind: GameSound) {
     // No audio in this build.
   }
 }
+
+// ─── App-wide sounds (owner, 2026-11-30; scripts/make-app-sounds.cjs) ─────────────────────────
+// Every button: the cork pop (L7). No internet: the "oops" tone (B13). Music: Bouncy party (N5), looped.
+type UiSound = 'tap' | 'error';
+const UI_SOURCES: Record<UiSound, number> = {
+  tap: require('../../assets/sounds/ui_tap.wav'),
+  error: require('../../assets/sounds/ui_error.wav'),
+};
+const UI_VOLUME: Record<UiSound, number> = { tap: 0.55, error: 0.9 };
+const uiPlayers: Partial<Record<UiSound, Player>> = {};
+
+/** Button tap / error sound — only when Sounds is on; silent on builds without the audio module. */
+export function playUiSound(kind: UiSound) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { useSettingsStore } = require('@/state/settingsStore') as typeof import('@/state/settingsStore');
+  const st = useSettingsStore.getState();
+  // Taps follow the Button sounds switch; the error tone follows Sounds.
+  if (kind === 'tap' ? !st.buttonSounds : !st.sounds) return;
+  const mod = loadAudio();
+  if (!mod) return;
+  try {
+    const p = uiPlayers[kind] ?? (uiPlayers[kind] = mod.createAudioPlayer(UI_SOURCES[kind]));
+    p.volume = UI_VOLUME[kind];
+    Promise.resolve(p.seekTo(0)).catch(() => undefined);
+    p.play();
+  } catch {
+    // No audio in this build.
+  }
+}
+
+/** Wraps a press handler so the tap sound plays first (undefined stays undefined). */
+export function withTap<A extends unknown[]>(fn?: (...args: A) => void): ((...args: A) => void) | undefined {
+  if (!fn) return undefined;
+  return (...args: A) => {
+    playUiSound('tap');
+    fn(...args);
+  };
+}
+
+const MUSIC_SOURCE: number = require('../../assets/sounds/music_party.wav');
+type LoopPlayer = Player & { loop?: boolean; pause?: () => void };
+let musicPlayer: LoopPlayer | null = null;
+/** Background music on / off (looped, soft). */
+export function setMusicPlaying(on: boolean) {
+  const mod = loadAudio();
+  if (!mod) return;
+  try {
+    if (on) {
+      if (!musicPlayer) {
+        musicPlayer = mod.createAudioPlayer(MUSIC_SOURCE) as LoopPlayer;
+        musicPlayer.loop = true;
+      }
+      musicPlayer.volume = 0.22;
+      musicPlayer.play();
+    } else musicPlayer?.pause?.();
+  } catch {
+    // No audio in this build.
+  }
+}

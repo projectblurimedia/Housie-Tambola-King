@@ -10,6 +10,7 @@ import { SectionHeading } from '@/screens/home/HomeScreen';
 import { radius, spacing, useThemeColors } from '@/theme';
 import type { MyParty, PartyKind, PublicParty } from '@/services/partyService';
 import { PARTY_LOOK } from './Premium';
+import { withTap } from '@/services/sounds';
 
 /**
  * Party games' lists drawn like Housie's Home (owner, 2026-11-30): a public game = Housie's public
@@ -32,7 +33,7 @@ export function PartyPublicCard({ game, onJoin, wide = false }: { game: PublicPa
   const fill = Math.min(1, game.players / Math.max(1, game.max));
   return (
     <Pressable
-      onPress={onJoin}
+      onPress={withTap(onJoin)}
       style={({ pressed }) => [
         styles.pubCard,
         wide ? { width: '100%' } : null,
