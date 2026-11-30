@@ -342,8 +342,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       {mode === 'intro' ? (
         // Create game · Join game — the same two cards as Housie's Home.
         <Row gap={spacing.md} style={{ marginTop: spacing.lg, alignItems: 'stretch' }}>
-          <BigAction icon="add-circle" title={t('party.createTitle')} desc={t('party.createDesc')} colors={look.colors} delay={0} onPress={() => navigation.navigate('PartyCreate', { kind })} />
-          <BigAction icon="enter" title={t('party.joinGame')} desc={t('party.joinGameDesc')} colors={[look.colors[1], PARTY_THEME[kind].palette.primary]} delay={120} onPress={() => navigation.navigate('PartyJoin', { kind })} />
+          <BigAction icon="add-circle" title={t('party.createTitle')} desc={t('party.createDesc')} colors={[look.colors[1], PARTY_THEME[kind].palette.primary]} delay={0} onPress={() => navigation.navigate('PartyCreate', { kind })} />
+          <BigAction icon="enter" title={t('party.joinGame')} desc={t('party.joinGameDesc')} colors={look.colors} delay={120} onPress={() => navigation.navigate('PartyJoin', { kind })} />
         </Row>
       ) : mode === 'create' ? (
         // The Create screen: Who can join first, then the game's options, then Create.

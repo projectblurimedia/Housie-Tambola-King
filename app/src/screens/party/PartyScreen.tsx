@@ -274,15 +274,6 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         </>
       ) : (
         <>
-          {/* Leave: a small pill at the top right, out of the way of the board and the dock. */}
-          <View style={styles.topRow}>
-            <Pressable onPress={() => setConfirm('leave')} accessibilityLabel={t('party.leave')} hitSlop={8} style={({ pressed }) => [styles.leave, pressed && { opacity: 0.85 }]}>
-              <Ionicons name="exit-outline" size={15} color="#fff" />
-              <T variant="smallBold" color="#fff">
-                {t('party.leave')}
-              </T>
-            </Pressable>
-          </View>
           {g.kind === 'seeta' ? (
             <SeetaBoard state={state} seconds={seconds} onGuess={(id) => act(() => partyService.guess(partyId, id))} />
           ) : g.kind === 'snakes' ? (
@@ -325,6 +316,13 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
             />
           )}
           {isBoardGame(g.kind) ? null : <ScoreStrip players={state.players} meId={state.me.userId} />}
+          {/* Leave game: under the game, out of the way while playing (owner, 2026-11-30). */}
+          <Pressable onPress={() => setConfirm('leave')} accessibilityLabel={t('party.leave')} style={({ pressed }) => [styles.leave, pressed && { opacity: 0.85 }]}>
+            <Ionicons name="exit-outline" size={18} color="#FCA5A5" />
+            <T variant="bodyMedium" color="#FCA5A5">
+              {t('party.leaveGame')}
+            </T>
+          </Pressable>
         </>
       )}
       {/* Room for the floating chat button below the last item. */}
@@ -355,6 +353,5 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
 
 const styles = StyleSheet.create({
   // Centred at the bottom (the chat button is bottom-left).
-  topRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 6 },
-  leave: { height: 32, paddingHorizontal: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(185,28,28,0.92)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
+  leave: { marginTop: spacing.lg, height: 50, borderRadius: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: 'rgba(248,113,113,0.7)', backgroundColor: 'rgba(127,29,29,0.25)' },
 });

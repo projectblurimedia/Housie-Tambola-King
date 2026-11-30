@@ -1093,6 +1093,7 @@
     "createDesc": "Pick options, invite friends",
     "joinGame": "Join game",
     "joinGameDesc": "Code or a public game",
-    "yourGamesEmpty": "Games you create or join show here."
+    "yourGamesEmpty": "Games you create or join show here.",
+    "leaveGame": "Leave game"
   }
 }
