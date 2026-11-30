@@ -9,7 +9,7 @@ import { CoinIcon } from '@/components/CoinIcon';
 import { Button, centeredInput, IconButton, Row, Screen, Stepper, T, Toggle } from '@/components/ui';
 import { GameArtView } from './parts/GameArtView';
 import { useMe } from '@/hooks/useMe';
-import { isBoardGame, PARTY_LIMITS, partyService, type PartyOptions } from '@/services/partyService';
+import { isBoardGame, PARTY_LIMITS, partyService, type PartyKind, type PartyOptions } from '@/services/partyService';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import { fonts, radius, spacing, ThemeOverride, useThemeColors } from '@/theme';
@@ -22,6 +22,7 @@ import { BOARD_DESIGNS, designTile } from './parts/snakesThemes';
 import { CodeInput } from './parts/CodeInput';
 import { SNL_BOARDS, SNL_LEVELS, SNL_PER_LEVEL, snlLevelOf } from '@/game/engine/board';
 import { ChoiceTile } from '@/screens/room/CreateRoomScreen';
+import { Avatar } from '@/components/Avatar';
 
 const COIN_PRESETS = [10, 25, 50, 100, 200];
 const AMOUNT_PRESETS = [10, 20, 50, 100, 200];
@@ -168,17 +169,29 @@ const DesignCard = React.memo(function DesignCard({ index, active, name, picture
   );
 });
 
-export function PartyIntroScreen(props: ScreenProps<'PartyIntro'>) {
+export function PartyIntroScreen({ navigation, route }: ScreenProps<'PartyIntro'>) {
   // The whole page in the game's own colours (cards, text, pop-ups) — not just the header.
   return (
-    <ThemeOverride colors={PARTY_THEME[props.route.params.kind].palette}>
-      <PartyIntroContent {...props} />
+    <ThemeOverride colors={PARTY_THEME[route.params.kind].palette}>
+      <PartyIntroContent kind={route.params.kind} mode="intro" navigation={navigation} />
     </ThemeOverride>
   );
 }
 
-function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
-  const { kind } = route.params;
+/** The game's Create screen (owner, 2026-11-30: like Housie's Create Room): every option, public / private. */
+export function PartyCreateScreen({ navigation, route }: ScreenProps<'PartyCreate'>) {
+  return (
+    <ThemeOverride colors={PARTY_THEME[route.params.kind].palette}>
+      <PartyIntroContent kind={route.params.kind} mode="create" navigation={navigation as unknown as ScreenProps<'PartyIntro'>['navigation']} />
+    </ThemeOverride>
+  );
+}
+
+/**
+ * intro = the game's page: picture, rules, a Create game button, join with a code, public games
+ * waiting, your games. create = the Create screen: all the options and Create.
+ */
+function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 'intro' | 'create'; navigation: ScreenProps<'PartyIntro'>['navigation'] }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const me = useMe();
@@ -207,6 +220,8 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
     needCut: true,
   });
   const [code, setCode] = useState('');
+  // Public by default, like Housie rooms.
+  const [isPublic, setIsPublic] = useState(true);
   const [busy, setBusy] = useState<'create' | 'join' | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const mine = useQuery({ queryKey: ['myParties'], queryFn: partyService.mine });
@@ -217,6 +232,13 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
     }, [refetchMine]),
   );
   const myGames = (mine.data ?? []).filter((g) => g.kind === kind);
+  const publicGames = useQuery({ queryKey: ['publicParties', kind], queryFn: () => partyService.publicGames(kind), enabled: mode === 'intro', refetchInterval: 10000 });
+  const refetchPublic = publicGames.refetch;
+  useFocusEffect(
+    React.useCallback(() => {
+      if (mode === 'intro') refetchPublic();
+    }, [refetchPublic, mode]),
+  );
   const coins = Number(me.data?.coins ?? 0);
 
   const drift = useRef(new Animated.Value(0)).current;
@@ -236,8 +258,9 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
     try {
       const kindOpts = kind === 'chamma' ? opts : kind === 'snakes' ? { board: boardNo, theme: design, icons: pictures } : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
-      const res = await partyService.create(kind, kind === 'chamma' ? (series ? seriesGames : 1) : board ? 1 : rounds, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor });
-      navigation.navigate('Party', { partyId: res.id, kind });
+      const res = await partyService.create(kind, kind === 'chamma' ? (series ? seriesGames : 1) : board ? 1 : rounds, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor, public: isPublic });
+      // Back from the game goes to the game's page, not to this form.
+      navigation.replace('Party', { partyId: res.id, kind });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
     } finally {
@@ -245,10 +268,10 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
     }
   };
 
-  const join = async () => {
+  const join = async (withCode: string = code) => {
     setBusy('join');
     try {
-      const id = await partyService.joinByCode(code);
+      const id = await partyService.joinByCode(withCode);
       // Know the game first, so its screen opens in its own colours (not Housie's).
       const s = await partyService.state(id).catch(() => null);
       navigation.navigate('Party', { partyId: id, kind: s?.game.kind });
@@ -262,12 +285,13 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
   return (
     <Screen
       scroll
-      title={t(`party.${kind}.title`)}
+      title={mode === 'create' ? t('party.createTitle') : t(`party.${kind}.title`)}
       headerColors={look.colors}
       backgroundColors={PARTY_THEME[kind].page}
       right={<IconButton icon="information-circle-outline" color="#fff" onPress={() => setRulesOpen(true)} accessibilityLabel={t('party.howItWorks')} />}
     >
       {/* Hero: the game's illustration on its own colours, name, line, and quick facts */}
+      {mode === 'intro' ? (
       <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.7 }} style={StyleSheet.absoluteFill} />
         <Animated.View style={{ alignSelf: 'center', transform: [{ translateY: drift.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }] }}>
@@ -301,6 +325,7 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
           </Pressable>
         </Row>
       </LinearGradient>
+      ) : null}
       <RulesModal kind={kind} visible={rulesOpen} onClose={() => setRulesOpen(false)} />
 
       {/* New game: a featured card — gold edge, a header strip in the game's colours, then the options. */}
@@ -321,6 +346,10 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
             </T>
           </LinearGradient>
           <View style={{ padding: spacing.md, gap: spacing.md }}>
+        {mode === 'intro' ? (
+          <Button title={t('party.create')} variant="gold" icon="add-circle" onPress={() => navigation.navigate('PartyCreate', { kind })} />
+        ) : (
+        <>
         {board ? null : (
           <Row gap={spacing.md}>
             <View style={{ flex: 1 }}>
@@ -588,12 +617,36 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
           </>
         ) : null}
 
+        {/* Who can join — like Housie: public games are listed on the game's page. */}
+        <View>
+          <T variant="bodyMedium" style={{ marginBottom: 6 }}>
+            {t('create.visibility')}
+          </T>
+          <Row gap={spacing.sm} style={{ alignItems: 'stretch' }}>
+            {([true, false] as const).map((pub) => (
+              <ChoiceTile
+                key={String(pub)}
+                active={isPublic === pub}
+                gradient={look.colors}
+                icon={pub ? 'globe-outline' : 'lock-closed-outline'}
+                title={t(pub ? 'visibility.public' : 'visibility.private')}
+                desc={t(pub ? 'party.publicDesc' : 'party.privateDesc')}
+                onPress={() => setIsPublic(pub)}
+              />
+            ))}
+          </Row>
+        </View>
+
         {/* Same plain gold button as Housie's Start game. */}
         <Button title={t('party.create')} variant="gold" icon="add-circle" loading={busy === 'create'} disabled={busy !== null && busy !== 'create'} onPress={create} />
+        </>
+        )}
           </View>
         </View>
       </LinearGradient>
 
+      {mode === 'intro' ? (
+      <>
       {/* Join */}
       <T variant="smallBold" muted style={styles.label}>
         {t('party.joinTitle').toUpperCase()}
@@ -602,8 +655,43 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
         <T variant="tiny" muted style={{ marginBottom: spacing.sm }}>
           {t('party.joinHint')}
         </T>
-        <CodeInput value={code} onChange={setCode} onSubmit={join} busy={busy === 'join'} accent={look.colors[1]} />
+        <CodeInput value={code} onChange={setCode} onSubmit={() => join()} busy={busy === 'join'} accent={look.colors[1]} />
       </View>
+      {/* Public games waiting in the lobby (like Housie's public rooms). */}
+      <T variant="smallBold" muted style={styles.label}>
+        {t('party.publicGames').toUpperCase()}
+      </T>
+      {(publicGames.data ?? []).length ? (
+        <View style={{ gap: spacing.sm }}>
+          {(publicGames.data ?? []).map((p) => (
+            <View key={p.id} style={[styles.mine, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Avatar avatarKey={p.hostAvatar} size={40} />
+              <View style={{ flex: 1 }}>
+                <T variant="bodyMedium" numberOfLines={1}>
+                  {t('party.hostedBy', { name: p.host })}
+                </T>
+                <T variant="tiny" muted numberOfLines={1}>
+                  {t('party.playersCount', { count: p.players })} / {p.max}
+                  {p.stake === 'coins' ? ` · ${p.entry} 🪙` : p.stake === 'amount' ? ` · ₹${p.amount ?? 0}` : ''}
+                </T>
+              </View>
+              <Pressable onPress={() => join(p.code)} disabled={busy !== null} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
+                <LinearGradient colors={look.colors} style={styles.joinPill}>
+                  <T variant="smallBold" color="#fff">
+                    {t('party.joinNow')}
+                  </T>
+                </LinearGradient>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <T variant="small" muted center>
+            {t('party.publicEmpty')}
+          </T>
+        </View>
+      )}
       {/* Your open games */}
       {myGames.length ? (
         <>
@@ -633,6 +721,8 @@ function PartyIntroContent({ navigation, route }: ScreenProps<'PartyIntro'>) {
             ))}
           </View>
         </>
+      ) : null}
+      </>
       ) : null}
 
       <View style={{ height: spacing.xl }} />
@@ -672,6 +762,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.md },
   stepNum: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   mine: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
+  joinPill: { height: 36, paddingHorizontal: 18, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   mineBadge: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   entryChip: { height: 38, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
   choice: { borderRadius: radius.md, padding: spacing.sm, alignItems: 'center', minHeight: 70, justifyContent: 'center' },

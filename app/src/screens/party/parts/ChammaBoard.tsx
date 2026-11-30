@@ -281,6 +281,15 @@ export function ChammaBoard({
   /** Where every pawn was drawn last (for the cut pawns' flight home). */
   const lastXY = useRef<Record<string, { x: number; y: number }>>({});
   const [burst, setBurst] = useState<{ x: number; y: number; at: number } | null>(null);
+  /** A move is still playing out: the turn shown stays with the mover until it is done (owner). */
+  const [settling, setSettling] = useState(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const settleFor = (ms: number) => {
+    setSettling(true);
+    clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => setSettling(false), ms);
+  };
+  useEffect(() => () => clearTimeout(settleTimer.current), []);
   const [flying, setFlying] = useState<{ key: string; color: { hex: string; dark: string }; from: { x: number; y: number }; to: { x: number; y: number } }[]>([]);
   useEffect(() => {
     const isNew = last && last.at !== seenAt.current && last.pawn !== undefined;
@@ -294,6 +303,7 @@ export function ChammaBoard({
     seenAt.current = last.at;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const finish = (wait: number) => {
+      settleFor(wait + 350);
       timers.push(
         setTimeout(() => {
           for (const key of movers) {
@@ -416,7 +426,9 @@ export function ChammaBoard({
 
   const sidesInUse = order.map((u) => sides[u] ?? 0);
   const lastValue = s.thrownAt ? (s.seeds ?? []).filter(Boolean).length || 8 : null;
-  const canThrow = isMyTurn && g.phase === 'throw' && !throwing;
+  const canThrow = isMyTurn && g.phase === 'throw' && !throwing && !settling;
+  /** Whose turn to show: the mover until their move has played out, then the next player. */
+  const shownTurn = settling && last ? last.userId : s.turn;
   const pendingKey = pending !== null ? `${me}:${pending}` : null;
   const boardKeys = Object.keys(targets);
   if (pendingKey && !boardKeys.includes(pendingKey)) boardKeys.push(pendingKey);
@@ -575,7 +587,7 @@ export function ChammaBoard({
       <GameDock
         players={dockPlayers}
         meId={me}
-        turnId={s.turn}
+        turnId={shownTurn}
         canAct={canThrow}
         busy={busy}
         onAct={() => {
@@ -586,7 +598,7 @@ export function ChammaBoard({
         actLabel={t('party.board.tapThrow')}
         seconds={seconds}
         felt="rgba(42,27,18,0.92)"
-        hideTimer={pending !== null}
+        hideTimer={pending !== null || settling}
         status={status}
         center={<SeedPad seeds={s.seeds ?? [true, false, true, false]} throwKey={s.thrownAt} throwing={throwing} value={lastValue} />}
       />

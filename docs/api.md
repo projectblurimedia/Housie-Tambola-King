@@ -72,6 +72,7 @@ Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta C
 | `join_party_by_code` | `p_code` | party id (no approval; lobby only) | `PARTY_NOT_FOUND`, `PARTY_STARTED`, `PARTY_FULL` |
 | `get_party_state` | `p_game` | `{game{…, phase, turnNo, state, deadline}, players[{…, score, active, picked}], me{role, hand, pick}, serverNow}` | `NOT_A_MEMBER` |
 | `get_my_parties` | – | my open / finished party games | – |
+| `get_public_parties` | kind | public party games waiting in the lobby with room (host, players / max, entry, stake), newest first, max 30; create_party p_options.public = true lists a game (default private) | – |
 | `start_party` / `play_party_again` / `end_party` | `p_game` | – (host) | `NOT_HOST`, `NEED_3_PLAYERS`, `PARTY_STARTED` |
 | `leave_party` / `remove_party_player` | `p_game` (+ `p_user`) | – (mid-game: inactive; < 3 left ends the game) | `NOT_HOST` |
 | `seeta_guess` | `p_game, p_target` | – (Ram only; reveals all roles + scores) | `NOT_RAM`, `NOT_NOW`, `INVALID_TARGET` |

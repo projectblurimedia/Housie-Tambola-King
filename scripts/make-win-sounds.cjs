@@ -1,5 +1,5 @@
 // Party game winner sounds (owner's picks, 2026-11-29, from the sound board):
-// Find Seeta = X11 rock victory, Show = X6 shehnai + dhol, Snakes & Ladders = X9 guitar hero,
+// Find Seeta = X6 shehnai + dhol, Show = X11 rock victory, Snakes & Ladders = X9 guitar hero,
 // Ashta Chamma = X2 steel drum party. Run: node scripts/make-win-sounds.cjs
 const fs = require('fs');
 const path = require('path');
@@ -81,9 +81,9 @@ const strum = (b, t, notes, v, gap = 0.012, dur = 1.8) => notes.forEach((m, i) =
 const E = [52, 59, 64, 68, 71, 76], A = [57, 64, 69, 73, 76, 81], B = [59, 66, 71, 75, 78, 83], D = [50, 57, 62, 66, 69, 74], G = [55, 59, 62, 67, 71, 79];
 
 // X11 Rock victory: power chords with drums, ta-ta-TAAA.
-{ seed = 111; const b = mk(2.8); const pow = (t, root, v, len = 0.4) => [root, root + 7, root + 12].forEach((m) => { osc(b, t, len, m, { wave: 'saw', vol: v, d: len > 1 ? 1.2 : 4, rel: 0.05 }); osc(b, t, len, m + 0.08, { wave: 'saw', vol: v * 0.7, d: len > 1 ? 1.2 : 4, rel: 0.05 }); }); pow(0, 52, 0.09, 0.16); pow(0.18, 52, 0.09, 0.16); pow(0.36, 55, 0.09, 0.16); pow(0.56, 57, 0.1, 1.9); lp(b, 3200); [0, 0.18, 0.36, 0.56].forEach((t) => kick(b, t, 0.8)); snare(b, 0.56, 0.5); noise(b, 0.56, 1.8, { vol: 0.15, d: 2, fc: 7000, q: 0.6 }); finish('win_seeta', b, 0.6); }
+{ seed = 111; const b = mk(2.8); const pow = (t, root, v, len = 0.4) => [root, root + 7, root + 12].forEach((m) => { osc(b, t, len, m, { wave: 'saw', vol: v, d: len > 1 ? 1.2 : 4, rel: 0.05 }); osc(b, t, len, m + 0.08, { wave: 'saw', vol: v * 0.7, d: len > 1 ? 1.2 : 4, rel: 0.05 }); }); pow(0, 52, 0.09, 0.16); pow(0.18, 52, 0.09, 0.16); pow(0.36, 55, 0.09, 0.16); pow(0.56, 57, 0.1, 1.9); lp(b, 3200); [0, 0.18, 0.36, 0.56].forEach((t) => kick(b, t, 0.8)); snare(b, 0.56, 0.5); noise(b, 0.56, 1.8, { vol: 0.15, d: 2, fc: 7000, q: 0.6 }); finish('win_show', b, 0.6); }
 // X6 Shehnai celebration: an Indian reed melody over a dhol beat, like a wedding win.
-{ seed = 66; const b = mk(2.8); reed(b, 0.05, [[67, 0.18], [69, 0.18], [71, 0.18], [72, 0.36], [74, 0.18], [72, 0.18], [71, 0.18], [72, 0.9]], 0.32); [0, 0.36, 0.54, 0.72, 1.08, 1.26, 1.44, 1.8].forEach((t, i) => { kick(b, t, i % 2 ? 0.5 : 0.8); if (i % 2) noise(b, t, 0.08, { vol: 0.25, d: 50, fc: 900, q: 1.5 }); }); finish('win_show', b, 0.5); }
+{ seed = 66; const b = mk(2.8); reed(b, 0.05, [[67, 0.18], [69, 0.18], [71, 0.18], [72, 0.36], [74, 0.18], [72, 0.18], [71, 0.18], [72, 0.9]], 0.32); [0, 0.36, 0.54, 0.72, 1.08, 1.26, 1.44, 1.8].forEach((t, i) => { kick(b, t, i % 2 ? 0.5 : 0.8); if (i % 2) noise(b, t, 0.08, { vol: 0.25, d: 50, fc: 900, q: 1.5 }); }); finish('win_seeta', b, 0.5); }
 // X9 Guitar hero: fast down-up strums climbing D – E – A, big final chord with a cymbal.
 { seed = 91; const b = mk(2.8); [[0, D, 0.2], [0.18, D, 0.14], [0.36, E, 0.22], [0.54, E, 0.15], [0.72, A, 0.3]].forEach(([t, c, v]) => strum(b, t, c, v, 0.01)); [0, 0.36, 0.72].forEach((t) => kick(b, t, 0.6)); snare(b, 0.18, 0.3); snare(b, 0.54, 0.3); noise(b, 0.72, 1.6, { vol: 0.12, d: 2.2, fc: 7000, q: 0.6 }); finish('win_snakes', b, 0.6); }
 // X2 Steel drum party: a happy calypso phrase on steel pans with a shaker.

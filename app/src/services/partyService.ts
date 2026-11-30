@@ -105,6 +105,8 @@ export interface PartyOptions {
   // Play for ₹ Amount (score only; no coins move)
   stake?: 'amount';
   amount?: number;
+  /** Public = listed on the game's page for anyone to join; private (default) = code only. */
+  public?: boolean;
   // Ashta Chamma
   start?: 'enter' | 'board';
   safe?: 'corners' | 'straight';
@@ -148,6 +150,21 @@ export interface PartyChatMessage {
   at: string;
 }
 
+/** A public game waiting in the lobby (listed on the game's page). */
+export interface PublicParty {
+  id: string;
+  code: string;
+  kind: PartyKind;
+  host: string;
+  hostAvatar: string;
+  players: number;
+  max: number;
+  entry: number;
+  rounds: number;
+  stake: 'free' | 'coins' | 'amount';
+  amount: number | null;
+}
+
 export interface MyParty {
   id: string;
   code: string;
@@ -167,6 +184,9 @@ export const partyService = {
   },
   async state(id: string): Promise<PartyState> {
     return unwrap(await supabase.rpc('get_party_state', { p_game: id })) as PartyState;
+  },
+  async publicGames(kind: PartyKind): Promise<PublicParty[]> {
+    return (unwrap(await supabase.rpc('get_public_parties', { p_kind: kind })) as PublicParty[]) ?? [];
   },
   async mine(): Promise<MyParty[]> {
     return (unwrap(await supabase.rpc('get_my_parties')) as MyParty[]) ?? [];

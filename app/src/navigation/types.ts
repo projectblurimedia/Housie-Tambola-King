@@ -16,6 +16,8 @@ export type RootStackParamList = {
   HowToPlay: undefined;
   /** A party game's details: create (rounds) or join with a code. */
   PartyIntro: { kind: 'seeta' | 'show' | 'snakes' | 'chamma' };
+  /** A party game's Create screen (all options, public / private), like Housie's Create Room. */
+  PartyCreate: { kind: 'seeta' | 'show' | 'snakes' | 'chamma' };
   /** kind (when known) themes the screen in the game's colours before it has loaded. */
   Party: { partyId: string; kind?: 'seeta' | 'show' | 'snakes' | 'chamma' };
 };

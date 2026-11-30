@@ -108,8 +108,8 @@ const GAME_SOURCES: Record<GameSound, number> = {
   step: require('../../assets/sounds/step.wav'),
   ladder: require('../../assets/sounds/ladder.wav'),
   snake: require('../../assets/sounds/snake.wav'),
-  // Each party game's winner (owner's picks; scripts/make-win-sounds.cjs): Find Seeta = rock victory,
-  // Show = shehnai + dhol, Snakes & Ladders = guitar hero, Ashta Chamma = steel drum party.
+  // Each party game's winner (owner's picks; scripts/make-win-sounds.cjs): Find Seeta = shehnai + dhol,
+  // Show = rock victory, Snakes & Ladders = guitar hero, Ashta Chamma = steel drum party.
   winSeeta: require('../../assets/sounds/win_seeta.wav'),
   winShow: require('../../assets/sounds/win_show.wav'),
   winSnakes: require('../../assets/sounds/win_snakes.wav'),

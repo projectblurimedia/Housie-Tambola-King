@@ -459,6 +459,15 @@ try {
       await host.rpc('leave_party', { p_game: amt.id });
     }
     {
+      // Public / private party games: only public ones are listed for other players.
+      const pub = await host.rpc('create_party', { p_kind: 'show', p_rounds: 3, p_options: { public: true } });
+      const priv = await host.rpc('create_party', { p_kind: 'show', p_rounds: 3, p_options: { public: false } });
+      const listed = await friend.rpc('get_public_parties', { p_kind: 'show' });
+      check(listed.some((x) => x.id === pub.id) && !listed.some((x) => x.id === priv.id), 'a public party game is listed for others, a private one is not');
+      await host.rpc('leave_party', { p_game: pub.id });
+      await host.rpc('leave_party', { p_game: priv.id });
+    }
+    {
       const ser = await host.rpc('create_party', { p_kind: 'chamma', p_rounds: 3, p_entry: 0, p_options: {} });
       const serState = await host.rpc('get_party_state', { p_game: ser.id });
       check(serState.game.rounds === 3, 'Ashta Chamma series of 3 games is saved');

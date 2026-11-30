@@ -221,7 +221,8 @@ function TumbleSide({ n, track, input, t, side, skin }: { n: number; track: Trac
 }
 
 // ---------------------------------------------------------------- the die in play
-const ROLL_MS = 1300;
+/** Short enough to keep the game moving (owner: "animation is too long"). */
+const ROLL_MS = 950;
 const SPIN_MS = 700;
 const SAMPLES = 120;
 

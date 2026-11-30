@@ -15,6 +15,7 @@ import { Pawn, TOKEN_COLORS } from './BoardBits';
 import { GameDock, type DockPlayer } from './GameDock';
 import { RollingDie } from './RollingDie';
 import { BOARD_DESIGNS, designIcons, designTile, LADDER_LOOKS, SNAKE_PAINTS, type LadderLook, type SnakePaint, type SnakeStyle } from './snakesThemes';
+import { CoinIcon } from '@/components/CoinIcon';
 
 const CLASSIC: SnlBoard = { ladders: LADDERS, snakes: SNAKES };
 const f1 = (v: number) => v.toFixed(1);
@@ -393,7 +394,10 @@ export const BoardArt = React.memo(
 
 const STEP_MS = 210;
 /** Time the die needs to land before the pawn starts walking. */
-const LAND_MS = 820;
+/** The pawn starts walking once the die has landed (Die3D tumbles for 950 ms). */
+const LAND_MS = 1000;
+/** The win celebration on square 100 before the winner card. */
+const WIN_MS = 1700;
 
 /**
  * Snakes & Ladders. Everyone starts off the board (a 1 brings you onto square 1). On your turn
@@ -401,7 +405,7 @@ const LAND_MS = 820;
  * (lifting a little on each, with a pop), climbs a ladder or slides down along the snake's body.
  * Up to 10 pawns share a square, smaller the more there are. Names sit either side of the die.
  */
-export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyState; seconds: number; busy: boolean; onRoll: () => void }) {
+export function SnakesBoard({ state, seconds, busy, onRoll, onWinShown }: { state: PartyState; seconds: number; busy: boolean; onRoll: () => void; /** The winning pawn has reached 100 and been celebrated: the result can show now. */ onWinShown?: () => void }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const g = state.game;
@@ -450,6 +454,11 @@ export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyStat
   const lifts = useRef<Record<string, Animated.Value>>({});
   const seenAt = useRef<number | undefined>(last?.at);
   const [moving, setMoving] = useState<string | null>(null);
+  /** A roll is still playing out (die landing, pawn walking): the turn shown stays with the roller until it is done. */
+  const [settling, setSettling] = useState(false);
+  const [winAt, setWinAt] = useState<number | null>(null);
+  const winShownRef = useRef(onWinShown);
+  winShownRef.current = onWinShown;
   const movingRef = useRef<string | null>(null);
   for (const uid of order) {
     if (!anims.current[uid]) {
@@ -473,6 +482,7 @@ export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyStat
     }
     if (!isNew || !last) return;
     seenAt.current = last.at;
+    setSettling(true);
     const uid = last.userId;
     const a = anims.current[uid];
     const lift = lifts.current[uid];
@@ -485,7 +495,10 @@ export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyStat
     const steps = last.from === 0 ? (mid === 1 ? [1] : []) : snlSteps(last.from, mid);
     // Still waiting for a 1, or no move at all: the pawn stays where it is (off the board, under
     // the board in the dock) — never shown on square 1 and taken back.
-    if (steps.length === 0 && last.to === last.from) return () => timers.forEach(clearTimeout);
+    if (steps.length === 0 && last.to === last.from) {
+      timers.push(setTimeout(() => setSettling(false), LAND_MS));
+      return () => timers.forEach(clearTimeout);
+    }
     const seq: Animated.CompositeAnimation[] = [Animated.delay(LAND_MS)];
     let t0 = LAND_MS;
     // Coming onto the board: from just left of square 1.
@@ -528,9 +541,19 @@ export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyStat
     );
     movingRef.current = uid;
     setMoving(uid);
+    const won = last.to === 100;
     Animated.sequence(seq).start(() => {
       movingRef.current = null;
       setMoving(null);
+      if (won) {
+        // On square 100: coins burst out, then the result and the winner card.
+        setWinAt(Date.now());
+        playGameSound('ladder');
+        setTimeout(() => {
+          setSettling(false);
+          winShownRef.current?.();
+        }, WIN_MS);
+      } else setSettling(false);
     });
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -550,7 +573,9 @@ export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyStat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [last, state.players, state.me.userId, t]);
 
-  const canRoll = isMyTurn && g.phase === 'turn' && !moving && !rolling;
+  const canRoll = isMyTurn && g.phase === 'turn' && !moving && !rolling && !settling;
+  /** Whose turn to show: the roller until their roll has played out, then the next player. */
+  const shownTurn = settling && last ? last.userId : s.turn;
   const roll = () => {
     if (!canRoll) return;
     setRolling(true);
@@ -612,10 +637,11 @@ export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyStat
                   },
                 ]}
               >
-                <Pawn color={c.hex} dark={c.dark} size={pawnSize} glow={uid === s.turn} />
+                <Pawn color={c.hex} dark={c.dark} size={pawnSize} glow={uid === shownTurn} />
               </Animated.View>
             );
           })}
+          {winAt ? <WinBurst key={winAt} at={snlCentre(100, size)} cell={cell} /> : null}
           </View>
         </View>
       </View>
@@ -623,8 +649,9 @@ export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyStat
       <GameDock
         players={dockPlayers}
         meId={state.me.userId}
-        turnId={s.turn}
+        turnId={shownTurn}
         canAct={canRoll}
+        hideTimer={settling}
         busy={busy}
         onAct={roll}
         actLabel={t('party.board.tapRoll')}
@@ -632,6 +659,48 @@ export function SnakesBoard({ state, seconds, busy, onRoll }: { state: PartyStat
         status={rolling ? t('party.board.rolling') : !moving && canRoll ? t('party.board.yourTurnRoll') : message}
         center={<RollingDie value={last?.roll ?? 1} rollKey={last?.at} rolling={rolling} size={50} design={design} />}
       />
+    </View>
+  );
+}
+
+/** The win on square 100: a gold glow spreads and coins spin up out of the square. */
+function WinBurst({ at, cell }: { at: Pt; cell: number }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(a, { toValue: 1, duration: WIN_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [a]);
+  const coins = [-1, 0, 1];
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: at.x, top: at.y, width: 0, height: 0, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View
+        style={{
+          position: 'absolute',
+          width: cell * 2.4,
+          height: cell * 2.4,
+          borderRadius: cell * 1.2,
+          backgroundColor: 'rgba(253,224,71,0.55)',
+          opacity: a.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.9, 0] }),
+          transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.3, 2.2] }) }],
+        }}
+      />
+      {coins.map((k) => (
+        <Animated.View
+          key={k}
+          style={{
+            position: 'absolute',
+            opacity: a.interpolate({ inputRange: [0, 0.1, 0.8, 1], outputRange: [0, 1, 1, 0] }),
+            transform: [
+              { translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, k * cell * 0.9] }) },
+              { translateY: a.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -cell * (1.5 - Math.abs(k) * 0.35), -cell * (1.1 - Math.abs(k) * 0.3)] }) },
+              // Spinning coin: its width turns over and over.
+              { scaleX: a.interpolate({ inputRange: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 1], outputRange: [1, -1, 1, -1, 1, -1, 1] }) },
+              { scale: k === 0 ? 1.25 : 0.9 },
+            ],
+          }}
+        >
+          <CoinIcon size={cell * 0.8} />
+        </Animated.View>
+      ))}
     </View>
   );
 }

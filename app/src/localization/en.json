@@ -1082,6 +1082,13 @@
     "amountEach": "₹{{amount}} each (score only)",
     "amountPot": "Pot ₹{{amount}}",
     "soundsOff": "Turn game sounds off",
-    "soundsOn": "Turn game sounds on"
+    "soundsOn": "Turn game sounds on",
+    "publicGames": "Public games",
+    "publicEmpty": "No public games waiting right now. Create one, or join with a code.",
+    "hostedBy": "{{name}}'s game",
+    "joinNow": "Join",
+    "publicDesc": "Anyone can find & join",
+    "privateDesc": "Only with the game code",
+    "createTitle": "Create game"
   }
 }

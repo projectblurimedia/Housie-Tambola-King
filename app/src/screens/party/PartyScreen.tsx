@@ -171,7 +171,21 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
 
   // Game over: show the result (winner card, podium) for a while, then leave by ourselves.
   // The host's "Play again" in that time turns the game back to the lobby and stops this.
-  const finished = state?.game.status === 'finished';
+  // Snakes & Ladders: the winning roll keeps the board on screen until the pawn has walked to 100
+  // and the win is celebrated there (SnakesBoard onWinShown) — only then the result and winner card.
+  const wasPlaying = useRef(false);
+  if (state?.game.status === 'playing') wasPlaying.current = true;
+  const lastMove = (state?.game.state as { last?: { at?: number; to?: number } } | undefined)?.last;
+  const [celebratedAt, setCelebratedAt] = useState<number | undefined>(undefined);
+  const holdWin =
+    state?.game.kind === 'snakes' && state.game.status === 'finished' && wasPlaying.current && lastMove?.to === 100 && celebratedAt !== lastMove?.at;
+  useEffect(() => {
+    if (!holdWin) return;
+    // Never hold longer than the longest walk + celebration.
+    const id = setTimeout(() => setCelebratedAt(lastMove?.at), 9000);
+    return () => clearTimeout(id);
+  }, [holdWin, lastMove?.at]);
+  const finished = state?.game.status === 'finished' && !holdWin;
   const [leaveIn, setLeaveIn] = useState<number | null>(null);
   useEffect(() => {
     if (!finished) {
@@ -241,7 +255,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
             ) : null
           }
         />
-      ) : g.status === 'finished' ? (
+      ) : g.status === 'finished' && !holdWin ? (
         <>
           <PartyFinished
             state={state}
@@ -274,6 +288,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
           ) : g.kind === 'snakes' ? (
             <SnakesBoard
               state={state}
+              onWinShown={() => setCelebratedAt(lastMove?.at)}
               seconds={seconds}
               busy={busy}
               onRoll={() => {
@@ -315,7 +330,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
       {/* Room for the floating chat button below the last item. */}
       <View style={{ height: 96 }} />
       <RulesModal kind={g.kind} visible={rulesOpen} onClose={() => setRulesOpen(false)} />
-      <PartyWinner state={state} />
+      {holdWin ? null : <PartyWinner state={state} />}
 
       <ConfirmModal
         visible={confirm !== null}
