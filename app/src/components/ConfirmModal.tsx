@@ -1,3 +1,4 @@
+import { accentGradient } from '@/theme';
 import React from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -6,7 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { fonts, typography, useThemeColors } from '@/theme';
 
 export const DANGER_GRADIENT = ['#DC2626', '#F43F5E'] as const;
-export const BRAND_GRADIENT = ['#4338CA', '#6366F1'] as const;
+/** Follows the app theme (its accent pair). */
+export const BRAND_GRADIENT = accentGradient;
 
 interface ConfirmModalProps {
   visible: boolean;

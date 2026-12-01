@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { T, Toggle } from '@/components/ui';
 import { useSettingsStore } from '@/state/settingsStore';
 import { playUiSound } from '@/services/sounds';
-import { fonts, radius, spacing } from '@/theme';
+import { fonts, radius, spacing, useThemeColors } from '@/theme';
 
 type Key = 'music' | 'buttonSounds' | 'sounds' | 'strikeSound' | 'voice' | 'haptics';
 type Item = { key: Key; icon: keyof typeof Ionicons.glyphMap; colors: [string, string]; title: string };
@@ -28,6 +28,7 @@ const VOICE_ITEMS: Item[] = [
  */
 export function SoundSwitches({ variant = 'cards' }: { variant?: 'cards' | 'rows' }) {
   const { t } = useTranslation();
+  const { colors } = useThemeColors();
   const settings = useSettingsStore();
   const flip = (key: Key) => {
     const on = !settings[key];
@@ -53,6 +54,7 @@ export function SoundSwitches({ variant = 'cards' }: { variant?: 'cards' | 'rows
     );
   }
 
+  // Owner, 2026-12-01: plain cards — only the icon is coloured; a switch tinted to match.
   return (
     <View style={{ gap: spacing.sm }}>
       {[...SOUND_ITEMS, ...VOICE_ITEMS].map((it) => {
@@ -64,25 +66,16 @@ export function SoundSwitches({ variant = 'cards' }: { variant?: 'cards' | 'rows
             accessibilityRole="switch"
             accessibilityState={{ checked: on }}
             accessibilityLabel={t(it.title)}
-            style={({ pressed }) => [pressed && { transform: [{ scale: 0.98 }] }]}
+            style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, borderColor: on ? `${it.colors[0]}55` : colors.border }, pressed && { transform: [{ scale: 0.98 }] }]}
           >
-            <LinearGradient colors={it.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, !on && styles.cardOff]}>
-              <LinearGradient colors={['rgba(255,255,255,0.24)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.shine} />
-              {!on ? <View style={styles.dim} /> : null}
-              {/* A big faded icon on the right edge. */}
-              <Ionicons name={it.icon} size={70} color="rgba(255,255,255,0.12)" style={styles.watermark} />
-              <View style={styles.icon}>
-                <Ionicons name={it.icon} size={20} color={it.colors[0]} />
-              </View>
-              <T style={styles.title} numberOfLines={1}>
-                {t(it.title)}
-              </T>
-              <View style={[styles.track, on ? styles.trackOn : styles.trackOff]}>
-                <View style={[styles.knob, on ? { alignSelf: 'flex-end' } : { alignSelf: 'flex-start', backgroundColor: '#CBD5E1' }]}>
-                  {on ? <Ionicons name="checkmark" size={12} color={it.colors[1]} /> : null}
-                </View>
-              </View>
+            <LinearGradient colors={on ? it.colors : ['#CBD5E1', '#94A3B8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.icon}>
+              <LinearGradient colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.iconGloss} />
+              <Ionicons name={it.icon} size={20} color="#fff" />
             </LinearGradient>
+            <T style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+              {t(it.title)}
+            </T>
+            <Toggle value={on} onValueChange={() => flip(it.key)} tint={it.colors[0]} />
           </Pressable>
         );
       })}
@@ -91,17 +84,10 @@ export function SoundSwitches({ variant = 'cards' }: { variant?: 'cards' | 'rows
 }
 
 const styles = StyleSheet.create({
-  card: { height: 62, borderRadius: radius.lg, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },
-  cardOff: { opacity: 0.6 },
-  shine: { position: 'absolute', left: 0, right: 0, top: 0, height: 30 },
-  dim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(15,23,42,0.4)' },
-  watermark: { position: 'absolute', right: 62, top: -6 },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 15.5, lineHeight: 20 },
-  track: { width: 46, height: 26, borderRadius: 13, padding: 3, justifyContent: 'center' },
-  trackOn: { backgroundColor: 'rgba(255,255,255,0.45)' },
-  trackOff: { backgroundColor: 'rgba(15,23,42,0.5)' },
-  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  card: { height: 62, borderRadius: radius.lg, borderWidth: 1.5, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  icon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  iconGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: 20 },
+  title: { flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 7 },
   rowIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
 });

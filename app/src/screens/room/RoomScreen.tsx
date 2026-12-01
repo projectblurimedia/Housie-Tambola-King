@@ -1,3 +1,5 @@
+import { HeaderStars } from '@/components/HeaderStars';
+import { accentGradient, seriesGradient } from '@/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -57,6 +59,7 @@ function RoomHeader({ state, onBack }: { state: RoomState; onBack: () => void })
   // Just back · room name · share. The room code has its own card in the lobby.
   return (
     <LinearGradient colors={heroGradient} style={styles.header}>
+      <HeaderStars />
       <SafeAreaView edges={['top']}>
         <Row style={{ paddingHorizontal: spacing.md, paddingTop: spacing.lg - 4, minHeight: 56, alignItems: 'center', justifyContent: 'space-between' }}>
           <BackButton onPress={onBack} />
@@ -81,7 +84,7 @@ function RoomInfoCard({ state }: { state: RoomState }) {
     <Card style={{ paddingVertical: spacing.md }}>
       <Row gap={spacing.md}>
         <LinearGradient
-          colors={series ? ['#F472B6', '#DB2777'] : ['#6366F1', '#312E81']}
+          colors={series ? seriesGradient : accentGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.infoTile}
@@ -763,7 +766,7 @@ function EndedPanel({
       )}
       {/* The room has ended: no Quit — just its chat and a simple Delete (from my rooms). */}
       <Row gap={spacing.sm}>
-        {room.chatEnabled ? <ActionTile icon="chatbubbles" label={t('chat.title')} tint={['#4338CA', '#6366F1']} onPress={onChat} /> : null}
+        {room.chatEnabled ? <ActionTile icon="chatbubbles" label={t('chat.title')} tint={[accentGradient[0], accentGradient[1]]} onPress={onChat} /> : null}
         <ActionTile icon="trash" label={t('room.delete')} tint={['#F87171', '#DC2626']} onPress={askDelete} />
         <ConfirmModal
           visible={confirmDelete}
@@ -1165,7 +1168,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: '#0B1026',
+    backgroundColor: '#12041F',
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: 'rgba(253,230,138,0.55)',
@@ -1197,7 +1200,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: '#0B1026',
+    backgroundColor: '#12041F',
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: 'rgba(253,230,138,0.55)',

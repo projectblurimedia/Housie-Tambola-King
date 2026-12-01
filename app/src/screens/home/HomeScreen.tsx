@@ -23,7 +23,7 @@ import { GameArtView } from '@/screens/party/parts/GameArtView';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import { APP_NAME } from '@/constants/config';
-import { currentAppTheme, fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import { accentGradient, currentAppTheme, fonts, heroGradient, radius, seriesGradient, spacing, useThemeColors } from '@/theme';
 import type { MyRoomSummary, PublicRoomSummary } from '@/types/api';
 import type { ScreenProps } from '@/navigation/types';
 
@@ -105,7 +105,7 @@ function PublicRoomCard({ room, onPress }: { room: PublicRoomSummary; onPress: (
     >
       {/* Coloured band: mode + status. */}
       <LinearGradient
-        colors={series ? ['#F472B6', '#DB2777'] : ['#6366F1', '#312E81']}
+        colors={series ? seriesGradient : accentGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.pubBand}
@@ -183,7 +183,7 @@ function MyRoomRow({ room, onPress }: { room: MyRoomSummary; onPress: () => void
     <Card onPress={onPress} style={styles.roomCard}>
       <Row gap={spacing.md}>
         <LinearGradient
-          colors={series ? ['#F472B6', '#DB2777'] : ['#6366F1', '#312E81']}
+          colors={series ? seriesGradient : accentGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.roomTile}
@@ -198,8 +198,8 @@ function MyRoomRow({ room, onPress }: { room: MyRoomSummary; onPress: () => void
             {room.isHost ? <T style={{ fontSize: 14, lineHeight: 18 }}>👑</T> : null}
           </Row>
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
-            <View style={[styles.chip, { backgroundColor: series ? 'rgba(219,39,119,0.12)' : 'rgba(109,40,217,0.12)' }]}>
-              <T variant="tiny" color={series ? '#DB2777' : colors.primary}>
+            <View style={[styles.chip, { backgroundColor: series ? 'rgba(245,183,0,0.16)' : `${colors.primary}1F` }]}>
+              <T variant="tiny" color={series ? colors.goldDark : colors.primary}>
                 {series ? t('kind.series') : t('kind.normal')}
               </T>
             </View>
@@ -302,37 +302,40 @@ function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: numb
   );
 }
 
-export function SectionHeading({ icon, title, count, onSeeAll, gradient = heroGradient }: { icon: IconName; title: string; count?: number; onSeeAll?: () => void; /** Party pages pass their own colours. */ gradient?: readonly [string, string, ...string[]] }) {
+export function SectionHeading({ icon, title, count, onSeeAll, gradient = accentGradient }: { icon: IconName; title: string; count?: number; onSeeAll?: () => void; /** Party pages pass their own colours. */ gradient?: readonly [string, string, ...string[]] }) {
   const { t } = useTranslation();
-  const { colors } = useThemeColors();
+  // Owner, 2026-12-01: a richer heading — glossy icon with a gold spark, bigger title with a gold
+  // underline, and a filled See all pill in the theme colours.
   return (
-    <Row gap={10} style={{ marginBottom: 10 }}>
+    <Row gap={10} style={{ marginBottom: 12, alignItems: 'center' }}>
       <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.headIcon}>
-        <Ionicons name={icon} size={15} color="#fff" />
+        <LinearGradient colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.headGloss} />
+        <Ionicons name={icon} size={17} color="#fff" />
+        <View style={styles.headSpark} />
       </LinearGradient>
-      <T variant="h3" numberOfLines={1} style={{ flexShrink: 1 }}>
-        {title}
-      </T>
-      <View style={[styles.rule, { backgroundColor: `${colors.primary}1F` }]} />
+      <View style={{ flexShrink: 1 }}>
+        <T style={styles.headTitle} numberOfLines={1}>
+          {title}
+        </T>
+        <LinearGradient colors={['#FDE68A', '#F5B700', 'rgba(245,183,0,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.headLine} />
+      </View>
+      <View style={{ flex: 1 }} />
       {onSeeAll ? (
-        <Pressable
-          onPress={withTap(onSeeAll)}
-          hitSlop={8}
-          style={({ pressed }) => [
-            styles.seeAll,
-            { borderColor: `${colors.primary}40`, backgroundColor: `${colors.primary}10`, opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <T variant="smallBold" color={colors.primary}>
-            {t('home.seeAll')}
-          </T>
-          {count !== undefined ? (
-            <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.seeAllCount}>
-              <T variant="tiny" color="#fff">
-                {count}
-              </T>
-            </LinearGradient>
-          ) : null}
+        <Pressable onPress={withTap(onSeeAll)} hitSlop={8} style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
+          <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.seeAll}>
+            <T variant="smallBold" color="#fff">
+              {t('home.seeAll')}
+            </T>
+            {count !== undefined ? (
+              <View style={styles.seeAllCount}>
+                <T variant="tiny" color={gradient[gradient.length - 1]} style={{ fontFamily: fonts.bold }}>
+                  {count}
+                </T>
+              </View>
+            ) : (
+              <Ionicons name="chevron-forward" size={14} color="#fff" />
+            )}
+          </LinearGradient>
         </Pressable>
       ) : null}
     </Row>
@@ -713,20 +716,14 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   liveDot: { width: 7, height: 7, borderRadius: 4 },
-  headIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  headIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  headGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: 18 },
+  headSpark: { position: 'absolute', right: 4, top: 4, width: 5, height: 5, borderRadius: 3, backgroundColor: '#FDE68A' },
+  headTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 23 },
+  headLine: { height: 3, width: 34, borderRadius: 2, marginTop: 1 },
   rule: { flex: 1, height: 1, minWidth: 8 },
-  seeAll: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 1,
-    paddingLeft: 10,
-    paddingRight: 10,
-    marginRight: 6,
-  },
-  seeAllCount: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, borderRadius: 15, paddingLeft: 12, paddingRight: 6, marginRight: 4 },
+  seeAllCount: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   peek: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: radius.lg, borderWidth: 1.5 },
   listHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
   hero: { paddingBottom: spacing.lg, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, overflow: 'hidden' },

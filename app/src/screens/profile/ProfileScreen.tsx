@@ -1,3 +1,5 @@
+import { accentGradient, heroGradient } from '@/theme';
+import { HeaderStars } from '@/components/HeaderStars';
 import { AppThemePicker } from '@/components/AppThemePicker';
 import { withTap } from '@/services/sounds';
 import { SoundSwitches } from '@/components/SoundSwitches';
@@ -35,8 +37,8 @@ const TINT = {
   caller: '#EA580C',
   sounds: '#059669',
   strike: '#0891B2',
-  haptics: '#4F46E5',
-  edit: '#4338CA',
+  haptics: '#7C3AED',
+  edit: '#A21CAF',
   help: '#F59E0B',
   support: '#0EA5E9',
   terms: '#64748B',
@@ -64,7 +66,7 @@ function ChoiceTile({ active, onPress, children }: { active: boolean; onPress: (
       style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.97 }] }]}
     >
       {active ? (
-        <LinearGradient colors={['#312E81', '#6366F1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.choice, { borderColor: '#FDE68A' }]}>
+        <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.choice, { borderColor: '#FDE68A' }]}>
           {children}
           <Ionicons name="checkmark-circle" size={16} color="#FDE68A" style={styles.choiceTick} />
         </LinearGradient>
@@ -159,7 +161,8 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       {/* Profile card: a gradient cover with soft rays, the gold-ringed photo overlapping it,
           name + phone, an Edit button, then three stat tiles (games, prizes, coins). */}
       <View style={[styles.profileCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <LinearGradient colors={['#0B1026', '#312E81', '#6366F1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
+        <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
+          <HeaderStars />
           <View style={styles.rays} pointerEvents="none">
             <Rays size={520} opacity={0.1} count={22} />
           </View>
@@ -204,7 +207,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
               {s.icon === 'coin' ? (
                 <CoinIcon size={30} />
               ) : (
-                <LinearGradient colors={s.icon === 'trophy' ? ['#FFE27A', '#E9A400'] : ['#818CF8', '#312E81']} style={styles.statIcon}>
+                <LinearGradient colors={s.icon === 'trophy' ? ['#FFE27A', '#E9A400'] : accentGradient} style={styles.statIcon}>
                   <Ionicons name={s.icon} size={15} color={s.icon === 'trophy' ? '#3B1D00' : '#fff'} />
                 </LinearGradient>
               )}
@@ -268,15 +271,15 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       <SoundSwitches />
       {/* The caller's voice: a matching card that opens the voice list. */}
       <Pressable onPress={withTap(() => setVoicesOpen((v) => !v))} style={({ pressed }) => [{ marginTop: spacing.sm }, pressed && { transform: [{ scale: 0.98 }] }]}>
-        <LinearGradient colors={['#EA580C', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.voiceCard}>
-          <View style={styles.voiceIcon}>
-            <Ionicons name="mic" size={20} color="#EA580C" />
-          </View>
-          <T style={styles.voiceTitle} numberOfLines={1}>
+        <View style={[styles.voiceCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <LinearGradient colors={['#F59E0B', '#EA580C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.voiceIcon}>
+            <Ionicons name="mic" size={20} color="#fff" />
+          </LinearGradient>
+          <T style={[styles.voiceTitle, { color: colors.text }]} numberOfLines={1}>
             {t('profile.callerVoice')}
           </T>
-          <Ionicons name={voicesOpen ? 'chevron-up' : 'chevron-down'} size={22} color="#fff" />
-        </LinearGradient>
+          <Ionicons name={voicesOpen ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textMuted} />
+        </View>
       </Pressable>
       {voicesOpen ? (
         <Card style={{ marginTop: spacing.sm }}>
@@ -346,9 +349,9 @@ const styles = StyleSheet.create({
   choiceTick: { position: 'absolute', right: 6, top: 6 },
   glyph: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28 },
   sectionLabel: { marginTop: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: 4 },
-  voiceCard: { height: 62, borderRadius: radius.lg, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  voiceIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  voiceTitle: { flex: 1, color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 15.5, lineHeight: 20 },
+  voiceCard: { height: 62, borderRadius: radius.lg, borderWidth: 1.5, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  voiceIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  voiceTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
   settingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
   settingIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 });

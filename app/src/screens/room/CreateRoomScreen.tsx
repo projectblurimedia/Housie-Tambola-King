@@ -11,7 +11,8 @@ import { roomService } from '@/services/roomService';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import type { PrizeType } from '@/game/engine/ticket';
-import { fonts, goldGradient, heroGradient, radius, spacing, useThemeColors, typography } from '@/theme';
+import { accentGradient, fonts, goldGradient, heroGradient, radius, spacing, useThemeColors, typography } from '@/theme';
+import { HeaderStars } from '@/components/HeaderStars';
 import type { ClaimRule, HintMode, RoomKind, RoomVisibility } from '@/types/api';
 import { RuleOptions, RulePicker } from './parts/RoomSettingsModal';
 import type { ScreenProps } from '@/navigation/types';
@@ -39,7 +40,7 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint: st
   return (
     <Card style={styles.step}>
       <Row gap={spacing.md} style={{ marginBottom: spacing.md }}>
-        <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.badge}>
+        <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.badge}>
           <T variant="h3" color="#fff">
             {n}
           </T>
@@ -106,7 +107,7 @@ export function ChoiceTile({
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.85 }]} accessibilityRole="radio" accessibilityState={{ selected: active }}>
       {active ? (
-        <LinearGradient colors={gradient ?? heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, compact && styles.tileSm, { borderColor: '#FDE68A' }]}>
+        <LinearGradient colors={gradient ?? accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, compact && styles.tileSm, { borderColor: '#FDE68A' }]}>
           {body}
         </LinearGradient>
       ) : (
@@ -214,6 +215,7 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
     <Screen scroll title={t('create.title')}>
       {/* Banner: what this screen is for. */}
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <HeaderStars />
         <AppIcon size={54} />
         <View style={{ flex: 1 }}>
           <T variant="h2" color="#fff">
@@ -340,7 +342,7 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
             return (
               <Pressable key={p} onPress={() => setPrice(String(p))} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.8 }]}>
                 {on ? (
-                  <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.preset, { borderColor: '#FDE68A' }]}>
+                  <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.preset, { borderColor: '#FDE68A' }]}>
                     {stake === 'coins' ? <CoinAmount value={p} variant="bodyMedium" color="#fff" size={14} gap={3} /> : <T variant="bodyMedium" color="#fff">₹{p}</T>}
                   </LinearGradient>
                 ) : (

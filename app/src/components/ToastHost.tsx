@@ -8,7 +8,7 @@ import { fonts, radius } from '@/theme';
 const VARIANTS = {
   success: { bg: '#16A34A', icon: 'checkmark-circle' },
   error: { bg: '#DC2626', icon: 'alert-circle' },
-  info: { bg: '#1E1B4B', icon: 'information-circle' },
+  info: { bg: '#4A044E', icon: 'information-circle' },
   prize: { bg: '#B45309', icon: 'trophy' },
 } as const;
 

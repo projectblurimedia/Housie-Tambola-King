@@ -1,3 +1,4 @@
+import { accentGradient } from '@/theme';
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -164,7 +165,7 @@ export function GameSettingsSheet({
               </Section>
             ) : null}
 
-            <Section icon="volume-high" tint={['#4338CA', '#6366F1']} title={t('game.callerVoice')}>
+            <Section icon="volume-high" tint={[accentGradient[0], accentGradient[1]]} title={t('game.callerVoice')}>
               <SettingToggle icon="mic" label={t('profile.voice')} value={voice} onChange={(v) => set({ voice: v })} />
               {voice ? (
                 <>

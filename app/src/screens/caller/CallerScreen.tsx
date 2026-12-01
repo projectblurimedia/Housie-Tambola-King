@@ -19,7 +19,7 @@ import { fonts, goldGradient, radius, spacing, useThemeColors } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
-const STAGE = ['#0B1026', '#1E1B4B', '#4338CA'] as const;
+const STAGE = ['#12041F', '#3B0764', '#86198F'] as const;
 
 /**
  * In-tree overlay with a smooth fade (a <Modal> would not rotate with the landscape view).

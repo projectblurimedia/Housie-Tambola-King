@@ -104,6 +104,12 @@ export const DEFAULT_APP_THEME: AppThemeKey = 'velvet';
 
 /** Headers across the app — follows the chosen app theme (filled in by applyAppTheme). */
 const heroStops: string[] = [...APP_THEMES.velvet.hero];
+const accentStops: string[] = [...APP_THEMES.velvet.join];
+const seriesStops: string[] = [...APP_THEMES.velvet.create];
+/** Icons, tiles, chips and modal tops: the theme's bright colour pair. */
+export const accentGradient = accentStops as unknown as readonly [string, string];
+/** Series rooms and other gold highlights: the theme's gold pair. */
+export const seriesGradient = seriesStops as unknown as readonly [string, string];
 export const heroGradient = heroStops as unknown as readonly [string, string, string];
 let current: AppTheme = APP_THEMES.velvet;
 export const currentAppTheme = () => current;
@@ -113,6 +119,8 @@ export function applyAppTheme(key: AppThemeKey | undefined) {
   const t = APP_THEMES[key ?? DEFAULT_APP_THEME] ?? APP_THEMES[DEFAULT_APP_THEME];
   current = t;
   t.hero.forEach((c, i) => (heroStops[i] = c));
+  t.join.forEach((c, i) => (accentStops[i] = c));
+  t.create.forEach((c, i) => (seriesStops[i] = c));
   for (const p of [lightColors, darkColors]) {
     p.primary = t.primary;
     p.primaryDark = t.primaryDark;

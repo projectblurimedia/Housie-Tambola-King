@@ -1,3 +1,4 @@
+import { HeaderStars } from '@/components/HeaderStars';
 import { withTap } from '@/services/sounds';
 /**
  * Small shared building blocks. Anything used on 2+ screens lives here or in its own file
@@ -158,6 +159,8 @@ export function Header({
       end={{ x: 1, y: 1 }}
       style={[styles.header, { paddingTop: insets.top + spacing.md }]}
     >
+      {/* Twinkling stars on every header (owner, 2026-12-01). */}
+      <HeaderStars />
       {/* Both sides the same width, so the title sits in the exact centre. */}
       <View style={styles.headerSide}>
         <BackButton onPress={onBack ?? (() => navigation.goBack())} />

@@ -1,4 +1,4 @@
-export { lightColors, darkColors, heroGradient, goldGradient, APP_THEMES, DEFAULT_APP_THEME, applyAppTheme, currentAppTheme } from './colors';
+export { lightColors, darkColors, heroGradient, accentGradient, seriesGradient, goldGradient, APP_THEMES, DEFAULT_APP_THEME, applyAppTheme, currentAppTheme } from './colors';
 export type { AppTheme, AppThemeKey } from './colors';
 export type { ThemeColors } from './colors';
 export { fonts, typography } from './typography';

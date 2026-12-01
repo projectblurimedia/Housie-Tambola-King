@@ -36,8 +36,6 @@ export function AppThemePicker() {
           >
             <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#B87400'] : ['rgba(0,0,0,0)', 'rgba(0,0,0,0)']} style={styles.ring}>
               <LinearGradient colors={th.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
-                {th.aurora ? <View style={[styles.blob, { backgroundColor: th.aurora[0], left: -10, top: -14 }]} /> : null}
-                {th.aurora ? <View style={[styles.blob, { backgroundColor: th.aurora[1], right: -12, bottom: -16 }]} /> : null}
                 {DOTS.map(([x, y], i) => (
                   <View key={i} style={[styles.star, { left: `${x}%`, top: `${y}%` }]} />
                 ))}

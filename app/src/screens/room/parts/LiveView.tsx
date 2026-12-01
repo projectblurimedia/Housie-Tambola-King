@@ -1,3 +1,4 @@
+import { HeaderStars } from '@/components/HeaderStars';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
@@ -258,6 +259,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <LinearGradient colors={heroGradient} style={styles.top}>
+        <HeaderStars />
         <SafeAreaView edges={['top']}>
           <Row
             style={{
