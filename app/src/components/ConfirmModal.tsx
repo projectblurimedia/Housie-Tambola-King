@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { fonts, typography, useThemeColors } from '@/theme';
 
 export const DANGER_GRADIENT = ['#DC2626', '#F43F5E'] as const;
-export const BRAND_GRADIENT = ['#7C3AED', '#C026D3'] as const;
+export const BRAND_GRADIENT = ['#4338CA', '#6366F1'] as const;
 
 interface ConfirmModalProps {
   visible: boolean;

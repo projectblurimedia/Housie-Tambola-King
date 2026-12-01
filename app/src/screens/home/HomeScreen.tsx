@@ -105,7 +105,7 @@ function PublicRoomCard({ room, onPress }: { room: PublicRoomSummary; onPress: (
     >
       {/* Coloured band: mode + status. */}
       <LinearGradient
-        colors={series ? ['#F472B6', '#DB2777'] : ['#8B5CF6', '#6D28D9']}
+        colors={series ? ['#F472B6', '#DB2777'] : ['#6366F1', '#312E81']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.pubBand}
@@ -183,7 +183,7 @@ function MyRoomRow({ room, onPress }: { room: MyRoomSummary; onPress: () => void
     <Card onPress={onPress} style={styles.roomCard}>
       <Row gap={spacing.md}>
         <LinearGradient
-          colors={series ? ['#F472B6', '#DB2777'] : ['#8B5CF6', '#6D28D9']}
+          colors={series ? ['#F472B6', '#DB2777'] : ['#6366F1', '#312E81']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.roomTile}
@@ -477,7 +477,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
               <AppIcon size={44} />
             </View>
             <View style={{ flex: 1, alignItems: 'center' }}>
-              <Logo105 height={58} />
+              <Logo105 height={68} />
             </View>
             {/* Photo with the play-coins balance as a small gold pill hanging under it. */}
             <View style={{ width: 52, alignItems: 'flex-end' }}>
@@ -520,7 +520,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="enter"
             title={t('home.joinRoom')}
             desc={t('home.joinRoomDesc')}
-            colors={['#EC4899', '#9333EA']}
+            colors={['#EC4899', '#4F46E5']}
             delay={120}
             onPress={() => navigation.navigate('JoinRoom')}
           />
@@ -644,7 +644,7 @@ function compactCoins(n: number): string {
 
 const styles = StyleSheet.create({
   coinEdge: { borderRadius: 999, padding: 1.5 },
-  coinChip: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 999, paddingLeft: 1.5, paddingRight: 6, paddingVertical: 1.5, backgroundColor: '#1E0B3B' },
+  coinChip: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 999, paddingLeft: 1.5, paddingRight: 6, paddingVertical: 1.5, backgroundColor: '#0B1026' },
   qaTile: { borderRadius: 20, overflow: 'hidden' },
   partyGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.md },
   partyTile: { borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 5 },

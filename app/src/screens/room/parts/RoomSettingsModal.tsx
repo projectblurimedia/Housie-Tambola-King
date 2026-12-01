@@ -123,7 +123,7 @@ export function RuleOptions({
         <>
           <OptionRow
             icon="hourglass"
-            color="#7C3AED"
+            color="#4338CA"
             title={t('create.checkTime')}
             meaning={checkSeconds === 0 ? t('create.checkMeansReady') : t('create.checkMeansSeconds', { count: checkSeconds })}
           >

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
 
-const COLORS = ['#F5B700', '#EC4899', '#7C3AED', '#22C55E', '#38BDF8', '#F97316', '#FDE68A'];
+const COLORS = ['#F5B700', '#EC4899', '#4338CA', '#22C55E', '#38BDF8', '#F97316', '#FDE68A'];
 
 /** A one-shot confetti burst (native-driver animations only, so it stays smooth). */
 export function Confetti({ count = 46, burstKey }: { count?: number; burstKey: string | number }) {

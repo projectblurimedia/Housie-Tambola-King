@@ -64,7 +64,7 @@ export function BingoBall({ n, size = 54, color = 'red' }: { n: number | string;
             transform: [{ translateY: ballFont(n, size) * 0.153 }],
             textAlign: 'center',
             textAlignVertical: 'center',
-            color: '#2E1065',
+            color: '#0B1026',
             includeFontPadding: false,
           }}
         >
@@ -102,8 +102,8 @@ export function AppIcon({ size = 46 }: { size?: number }) {
       <Defs>
         <RadialGradient id="ic-tile" cx="50%" cy="40%" r="70%">
           <Stop offset="0" stopColor="#B83AF0" />
-          <Stop offset="0.6" stopColor="#6D28D9" />
-          <Stop offset="1" stopColor="#3B0A6B" />
+          <Stop offset="0.6" stopColor="#312E81" />
+          <Stop offset="1" stopColor="#111827" />
         </RadialGradient>
         <SvgGradient id="ic-edge" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#FFF1B8" />
@@ -189,7 +189,7 @@ export function CrownArt({ id, jewels = true }: { id: string; jewels?: boolean }
         </RadialGradient>
       </Defs>
       {/* Shadow */}
-      <Path d="M14 74 L8 26 L38 50 L60 12 L82 50 L112 26 L106 74 Z" fill="#3B0764" opacity={0.35} transform="translate(0 4)" />
+      <Path d="M14 74 L8 26 L38 50 L60 12 L82 50 L112 26 L106 74 Z" fill="#0F172A" opacity={0.35} transform="translate(0 4)" />
       {/* Body */}
       <Path
         d="M14 74 L8 26 L38 50 L60 12 L82 50 L112 26 L106 74 Z"
@@ -313,17 +313,17 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
 
   return (
     <Animated.View
-      style={[StyleSheet.absoluteFill, { opacity: fade, zIndex: 100, elevation: 100, backgroundColor: '#24073F' }]}
+      style={[StyleSheet.absoluteFill, { opacity: fade, zIndex: 100, elevation: 100, backgroundColor: '#0B1026' }]}
       pointerEvents="none"
     >
       {/* Radial glow: bright in the middle, one solid colour outside. */}
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
           <RadialGradient id="glow" cx="50%" cy="46%" r="60%">
-            <Stop offset="0" stopColor="#C026D3" />
-            <Stop offset="0.35" stopColor="#7E22CE" />
-            <Stop offset="0.75" stopColor="#3B0A6B" />
-            <Stop offset="1" stopColor="#24073F" />
+            <Stop offset="0" stopColor="#312E81" />
+            <Stop offset="0.35" stopColor="#1E1B4B" />
+            <Stop offset="0.75" stopColor="#111827" />
+            <Stop offset="1" stopColor="#030712" />
           </RadialGradient>
         </Defs>
         <Rect x={0} y={0} width={width} height={height} fill="url(#glow)" />

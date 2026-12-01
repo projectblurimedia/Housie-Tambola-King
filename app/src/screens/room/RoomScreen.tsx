@@ -81,7 +81,7 @@ function RoomInfoCard({ state }: { state: RoomState }) {
     <Card style={{ paddingVertical: spacing.md }}>
       <Row gap={spacing.md}>
         <LinearGradient
-          colors={series ? ['#F472B6', '#DB2777'] : ['#8B5CF6', '#6D28D9']}
+          colors={series ? ['#F472B6', '#DB2777'] : ['#6366F1', '#312E81']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.infoTile}
@@ -763,7 +763,7 @@ function EndedPanel({
       )}
       {/* The room has ended: no Quit — just its chat and a simple Delete (from my rooms). */}
       <Row gap={spacing.sm}>
-        {room.chatEnabled ? <ActionTile icon="chatbubbles" label={t('chat.title')} tint={['#7C3AED', '#C026D3']} onPress={onChat} /> : null}
+        {room.chatEnabled ? <ActionTile icon="chatbubbles" label={t('chat.title')} tint={['#4338CA', '#6366F1']} onPress={onChat} /> : null}
         <ActionTile icon="trash" label={t('room.delete')} tint={['#F87171', '#DC2626']} onPress={askDelete} />
         <ConfirmModal
           visible={confirmDelete}
@@ -1165,7 +1165,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: '#1E0B3B',
+    backgroundColor: '#0B1026',
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: 'rgba(253,230,138,0.55)',
@@ -1197,7 +1197,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: '#1E0B3B',
+    backgroundColor: '#0B1026',
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: 'rgba(253,230,138,0.55)',

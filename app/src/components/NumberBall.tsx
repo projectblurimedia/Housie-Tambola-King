@@ -14,7 +14,7 @@ const DECADE_COLORS: [string, string][] = [
   ['#4ADE80', '#15803D'],
   ['#2DD4BF', '#0F766E'],
   ['#60A5FA', '#1D4ED8'],
-  ['#A78BFA', '#6D28D9'],
+  ['#818CF8', '#312E81'],
   ['#F472B6', '#BE185D'],
   ['#94A3B8', '#334155'],
 ];
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', borderWidth: 3 },
   inner: { backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   text: { fontFamily: fonts.display, color: '#1B1030' },
-  waitingFace: { backgroundColor: '#3B0764', gap: 2 },
+  waitingFace: { backgroundColor: '#0F172A', gap: 2 },
   waitingText: { fontFamily: fonts.bold, color: '#FDE68A', letterSpacing: 1.5, includeFontPadding: false, maxWidth: '86%' },
   subtitle: { marginTop: 8, fontFamily: fonts.medium, fontSize: 14, color: '#fff', opacity: 0.9, fontStyle: 'italic' },
 });

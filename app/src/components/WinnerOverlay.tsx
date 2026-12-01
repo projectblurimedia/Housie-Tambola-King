@@ -162,7 +162,7 @@ export function WinnerOverlay() {
   const iWon = current.items.some((i) => i.winners.some((w) => w.userId === me.data?.id));
   const hasFullHouse = current.items.some((i) => i.prize === 'full_house');
   // Same radial glow as the opening screen; Full Housie burns orange-gold.
-  const glow = hasFullHouse ? ['#FBBF24', '#EA580C', '#7C2D12', '#3B0A0A'] : ['#E879F9', '#9333EA', '#4C1D95', '#24073F'];
+  const glow = hasFullHouse ? ['#FBBF24', '#EA580C', '#7C2D12', '#3B0A0A'] : ['#A5B4FC', '#4F46E5', '#1E1B4B', '#0B1026'];
   const turn = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
   return (

@@ -13,7 +13,7 @@ const TOP_LINE = new Set([4, 21, 45, 63, 85]);
 
 /** The steps, in the order a game happens (texts in howToPlay.s<n>t / s<n>). */
 const STEPS: { icon: keyof typeof Ionicons.glyphMap; colors: [string, string] }[] = [
-  { icon: 'enter', colors: ['#A78BFA', '#6D28D9'] },
+  { icon: 'enter', colors: ['#818CF8', '#312E81'] },
   { icon: 'pricetags', colors: ['#FDE68A', '#D97706'] },
   { icon: 'list', colors: ['#93C5FD', '#2563EB'] },
   { icon: 'ticket', colors: ['#F9A8D4', '#DB2777'] },

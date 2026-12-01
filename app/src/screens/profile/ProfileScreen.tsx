@@ -34,7 +34,7 @@ const TINT = {
   sounds: '#059669',
   strike: '#0891B2',
   haptics: '#4F46E5',
-  edit: '#7C3AED',
+  edit: '#4338CA',
   help: '#F59E0B',
   support: '#0EA5E9',
   terms: '#64748B',
@@ -62,7 +62,7 @@ function ChoiceTile({ active, onPress, children }: { active: boolean; onPress: (
       style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.97 }] }]}
     >
       {active ? (
-        <LinearGradient colors={['#6D28D9', '#A855F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.choice, { borderColor: '#FDE68A' }]}>
+        <LinearGradient colors={['#312E81', '#6366F1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.choice, { borderColor: '#FDE68A' }]}>
           {children}
           <Ionicons name="checkmark-circle" size={16} color="#FDE68A" style={styles.choiceTick} />
         </LinearGradient>
@@ -157,7 +157,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       {/* Profile card: a gradient cover with soft rays, the gold-ringed photo overlapping it,
           name + phone, an Edit button, then three stat tiles (games, prizes, coins). */}
       <View style={[styles.profileCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <LinearGradient colors={['#2A0A4F', '#6D28D9', '#A855F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
+        <LinearGradient colors={['#0B1026', '#312E81', '#6366F1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
           <View style={styles.rays} pointerEvents="none">
             <Rays size={520} opacity={0.1} count={22} />
           </View>
@@ -202,7 +202,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
               {s.icon === 'coin' ? (
                 <CoinIcon size={30} />
               ) : (
-                <LinearGradient colors={s.icon === 'trophy' ? ['#FFE27A', '#E9A400'] : ['#A78BFA', '#6D28D9']} style={styles.statIcon}>
+                <LinearGradient colors={s.icon === 'trophy' ? ['#FFE27A', '#E9A400'] : ['#818CF8', '#312E81']} style={styles.statIcon}>
                   <Ionicons name={s.icon} size={15} color={s.icon === 'trophy' ? '#3B1D00' : '#fff'} />
                 </LinearGradient>
               )}

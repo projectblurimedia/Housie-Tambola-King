@@ -164,7 +164,7 @@ export function GameSettingsSheet({
               </Section>
             ) : null}
 
-            <Section icon="volume-high" tint={['#7C3AED', '#C026D3']} title={t('game.callerVoice')}>
+            <Section icon="volume-high" tint={['#4338CA', '#6366F1']} title={t('game.callerVoice')}>
               <SettingToggle icon="mic" label={t('profile.voice')} value={voice} onChange={(v) => set({ voice: v })} />
               {voice ? (
                 <>

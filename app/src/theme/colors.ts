@@ -1,11 +1,11 @@
 /**
- * Festive tambola palette: royal violet + marigold gold. Brand colors stay constant;
+ * Tambola palette: midnight navy + marigold gold (owner, 2026-12-01; was royal violet). Brand colors stay constant;
  * only surfaces/text change between light and dark (same model as NearbyU).
  */
 const brand = {
-  primary: '#7C3AED',
-  primaryDark: '#4C1D95',
-  primaryLight: '#A78BFA',
+  primary: '#4338CA',
+  primaryDark: '#1E1B4B',
+  primaryLight: '#818CF8',
   gold: '#F5B700',
   goldDark: '#B45309',
   pink: '#EC4899',
@@ -43,31 +43,31 @@ export interface ThemeColors {
 
 export const lightColors: ThemeColors = {
   ...brand,
-  background: '#F7F3FF',
+  background: '#F3F5FA',
   surface: '#FFFFFF',
-  surfaceAlt: '#EFE7FF',
-  text: '#1B1030',
-  textMuted: '#6B6380',
-  border: '#E2D9F3',
+  surfaceAlt: '#E8ECF5',
+  text: '#0F172A',
+  textMuted: '#64748B',
+  border: '#DCE2EE',
   ticketBg: '#FFFDF5',
   ticketBlank: '#F3EDE0',
   ticketNumber: '#1B1030',
-  marked: '#7C3AED',
+  marked: '#4338CA',
   overlay: 'rgba(20,8,40,0.55)',
 };
 
 export const darkColors: ThemeColors = {
   ...brand,
-  background: '#120824',
-  surface: '#1E1236',
-  surfaceAlt: '#2A1A4A',
-  text: '#F4EEFF',
-  textMuted: '#A99BC7',
-  border: '#33245A',
+  background: '#070B16',
+  surface: '#111827',
+  surfaceAlt: '#1E2433',
+  text: '#F1F5F9',
+  textMuted: '#94A3B8',
+  border: '#2A3346',
   ticketBg: '#FFF8E6',
   ticketBlank: '#E9DFC7',
   ticketNumber: '#1B1030',
-  marked: '#7C3AED',
+  marked: '#4338CA',
   overlay: 'rgba(0,0,0,0.65)',
 };
 

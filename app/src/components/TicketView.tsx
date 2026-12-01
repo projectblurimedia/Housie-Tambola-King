@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
   frame: {
     borderRadius: radius.lg,
     padding: 3,
-    shadowColor: '#2E1065',
+    shadowColor: '#0B1026',
     shadowOpacity: 0.25,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 5 },

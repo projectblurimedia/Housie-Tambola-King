@@ -816,7 +816,7 @@ function ClaimHeader({ state, me, serverNow }: { state: RoomState; me: Me; serve
       {notice ? (
         <Row gap={6} style={styles.notice}>
           <T style={{ fontSize: 14, lineHeight: 18 }}>{notice === 'strikeFirst' ? '📝' : notice === 'late' ? '⏱️' : '🔍'}</T>
-          <T variant="tiny" color="#3B0764" style={{ flex: 1, fontFamily: fonts.semibold }} numberOfLines={2}>
+          <T variant="tiny" color="#0F172A" style={{ flex: 1, fontFamily: fonts.semibold }} numberOfLines={2}>
             {notice === 'strikeFirst'
               ? t('game.strikeMissedFirst')
               : notice === 'late'

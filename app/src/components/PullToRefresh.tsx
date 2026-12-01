@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#3B0764',
+    shadowColor: '#0F172A',
     elevation: 4,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.16,
