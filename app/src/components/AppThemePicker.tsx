@@ -40,7 +40,6 @@ export function AppThemePicker() {
                   <View key={i} style={[styles.star, { left: `${x}%`, top: `${y}%` }]} />
                 ))}
                 <Logo105 height={46} />
-                {th.goldLine ? <LinearGradient colors={['rgba(253,230,138,0)', '#FDE68A', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.gold} /> : null}
                 {on ? (
                   <View style={styles.tick}>
                     <Ionicons name="checkmark" size={13} color="#3B1D00" />

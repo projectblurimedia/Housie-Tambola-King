@@ -90,10 +90,11 @@ export function HeaderFx({ theme }: { theme: AppTheme }) {
       ) : null}
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
-          <RadialGradient id="hdrGlow" cx="50%" cy="58%" r="70%">
-            <Stop offset="0" stopColor={theme.ray} stopOpacity={0.18} />
-            <Stop offset="0.45" stopColor={theme.ray} stopOpacity={0} />
-            <Stop offset="1" stopColor="#000" stopOpacity={0.35} />
+          {/* A soft even glow from the middle; light edges only, so the top is not darker than the rest. */}
+          <RadialGradient id="hdrGlow" cx="50%" cy="50%" r="75%">
+            <Stop offset="0" stopColor={theme.ray} stopOpacity={0.12} />
+            <Stop offset="0.5" stopColor={theme.ray} stopOpacity={0} />
+            <Stop offset="1" stopColor="#000" stopOpacity={0.1} />
           </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#hdrGlow)" />

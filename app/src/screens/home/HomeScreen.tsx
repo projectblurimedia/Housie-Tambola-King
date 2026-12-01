@@ -472,7 +472,8 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <LinearGradient colors={heroGradient} style={styles.hero}>
+      {/* Diagonal, so the header reads as one even piece (top-to-bottom made it look like two halves). */}
+      <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         {/* The app theme's header effects: turning rays, stars, aurora light, gold line. */}
         <HeaderFx theme={appTheme} />
         <SafeAreaView edges={['top']}>
