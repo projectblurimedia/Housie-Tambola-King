@@ -410,7 +410,7 @@ function MyRoomsStack({ rooms, onOpen }: { rooms: MyRoomSummary[]; onOpen: (room
             end={{ x: 1, y: 1 }}
             style={[styles.listHeader, { paddingTop: insets.top + 12 }]}
           >
-            <HeaderStars top={insets.top} avoid={(w, h) => [{ x1: 0, y1: insets.top, x2: Math.min(w, 230), y2: h }]} />
+            <HeaderStars top={insets.top} avoid={(_w, h) => [{ x1: 0, y1: insets.top, x2: 62, y2: h }]} />
             <GoldLine />
             <BackButton onPress={() => setListOpen(false)} />
             <View style={{ flex: 1 }}>

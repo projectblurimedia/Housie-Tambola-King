@@ -120,7 +120,7 @@ export function GameSettingsSheet({
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
         <Pressable style={[styles.card, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
-            <HeaderStars avoid={(w, h) => [{ x1: 0, y1: 0, x2: Math.min(w * 0.7, 250), y2: h }, { x1: w - 64, y1: 0, x2: w, y2: h }]} />
+            <HeaderStars avoid={(w, h) => [{ x1: w - 60, y1: 0, x2: w, y2: h }]} />
             <GoldLine />
             <View style={styles.headIcon}>
               <Ionicons name="settings-sharp" size={20} color="#fff" />

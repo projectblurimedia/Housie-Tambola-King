@@ -259,7 +259,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <LinearGradient colors={heroGradient} style={styles.top}>
-        <HeaderStars top={insets.top} avoid={(w, h) => [{ x1: 0, y1: 0, x2: w, y2: h - 16 }]} />
+        <HeaderStars top={insets.top} avoid={(_w, h) => [{ x1: 0, y1: insets.top, x2: 62, y2: h }]} />
         <GoldLine />
         <SafeAreaView edges={['top']}>
           <Row

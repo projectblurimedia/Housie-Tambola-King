@@ -93,16 +93,13 @@ export function GoldLine() {
 }
 
 /**
- * The usual header: back button on the left, a centred title, buttons on the right.
- * `titleChars` sizes the title box (about 11 px per character at the header title size).
+ * The usual header: keep the back button (left) and the right-side buttons clear of stars.
  */
 export const centredHeaderAvoid =
-  (top: number, titleChars: number, rightW = 108) =>
-  (w: number, h: number): StarRect[] => {
-    const tw = Math.min(w - 2 * 92, titleChars * 11 + 12);
-    return [
-      { x1: 0, y1: top, x2: 66, y2: h },
-      { x1: w - rightW, y1: top, x2: w, y2: h },
-      { x1: (w - tw) / 2, y1: top, x2: (w + tw) / 2, y2: h - 10 },
-    ];
-  };
+  (top: number, _titleChars: number, rightW = 108) =>
+  (w: number, h: number): StarRect[] => [
+    // Owner, 2026-12-01: stars spread as before; only the back button and the right-side buttons
+    // stay clear, so the buttons sit above the stars.
+    { x1: 0, y1: top, x2: 62, y2: h },
+    { x1: w - rightW, y1: top, x2: w, y2: h },
+  ];
