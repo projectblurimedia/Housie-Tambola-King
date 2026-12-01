@@ -1,3 +1,4 @@
+import { HeaderStars } from '@/components/HeaderStars';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { ActivityIndicator, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -66,6 +67,10 @@ export function BigAction({
         style={({ pressed }) => [styles.qaTile, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
       >
         <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.qaGradient}>
+          {/* Owner, 2026-12-01: richer cards in the app theme — soft light orb, top gloss, stars. */}
+          <View pointerEvents="none" style={styles.qaOrb} />
+          <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.26)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.qaGloss} />
+          <HeaderStars opacity={0.8} />
           {/* A large faded copy of the icon, gently zooming in and out. */}
           <Animated.View
             pointerEvents="none"
@@ -521,7 +526,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="add-circle"
             title={t('home.createRoom')}
             desc={t('home.createRoomDesc')}
-            colors={accentGradient}
+            colors={[appTheme.hero[2], appTheme.join[0]]}
             delay={0}
             onPress={() => navigation.navigate('CreateRoom')}
           />
@@ -529,7 +534,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="enter"
             title={t('home.joinRoom')}
             desc={t('home.joinRoomDesc')}
-            colors={seriesGradient}
+            colors={[appTheme.hero[0], appTheme.hero[2]]}
             delay={120}
             onPress={() => navigation.navigate('JoinRoom')}
           />
@@ -654,7 +659,7 @@ function compactCoins(n: number): string {
 const styles = StyleSheet.create({
   coinEdge: { borderRadius: 999, padding: 1.5 },
   coinChip: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 999, paddingLeft: 1.5, paddingRight: 6, paddingVertical: 1.5, backgroundColor: '#0B1026' },
-  qaTile: { borderRadius: 20, overflow: 'hidden' },
+  qaTile: { borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   partyGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.md },
   partyTile: { borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 5 },
   partyGradient: { paddingTop: 8, paddingBottom: 12, paddingHorizontal: 12 },
@@ -673,7 +678,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qaLabel: { fontSize: 15 },
+  qaLabel: { fontSize: 15.5, fontFamily: fonts.bold },
+  qaOrb: { position: 'absolute', width: 120, height: 120, borderRadius: 60, left: -30, bottom: -60, backgroundColor: 'rgba(255,255,255,0.12)' },
+  qaGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: 46 },
   pickCard: {
     flex: 1,
     flexDirection: 'row',
