@@ -9,7 +9,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CoinIcon } from '@/components/CoinIcon';
 import { Avatar } from '@/components/Avatar';
 import { PullToRefresh } from '@/components/PullToRefresh';
-import { Wordmark } from '@/components/Wordmark';
+import { AppIcon } from '@/components/Wordmark';
+import { Logo105, TurningRays } from '@/components/HeaderLogo';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { formatCoins, formatRupees } from '@/components/Money';
 import { Card, BackButton, IconButton, Pill, Row, T } from '@/components/ui';
@@ -467,20 +468,19 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <LinearGradient colors={heroGradient} style={styles.hero}>
+        {/* Gold light rays slowly turning behind the whole header (owner's pick 105-C). */}
+        <TurningRays />
         <SafeAreaView edges={['top']}>
-          {/* One icon + "Housie Tambola King" on one line; photo on the right. */}
+          {/* App icon on the left · the title logo small in the centre · photo on the right. */}
           <Row style={{ alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
-            <View style={{ flex: 1, marginRight: spacing.md }}>
-              <Wordmark
-                size="small"
-                subtitle={(() => {
-                  const first = (me.data?.displayName ?? '').trim().split(/\s+/)[0];
-                  return first ? t('home.greeting', { name: first }) : t('home.greetingNoName');
-                })()}
-              />
+            <View style={styles.headSide}>
+              <AppIcon size={44} />
+            </View>
+            <View style={{ flex: 1, alignItems: 'center' }}>
+              <Logo105 height={58} />
             </View>
             {/* Photo with the play-coins balance as a small gold pill hanging under it. */}
-            <View style={{ alignItems: 'center' }}>
+            <View style={{ width: 52, alignItems: 'flex-end' }}>
               <Pressable onPress={() => navigation.navigate('Profile')}>
                 <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={46} ring="#FDE68A" />
               </Pressable>
@@ -726,7 +726,8 @@ const styles = StyleSheet.create({
   seeAllCount: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   peek: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: radius.lg, borderWidth: 1.5 },
   listHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
-  hero: { paddingBottom: spacing.lg, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md },
+  hero: { paddingBottom: spacing.lg, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, overflow: 'hidden' },
+  headSide: { width: 52, alignItems: 'flex-start' },
   // No elevation: Android's shadow turns into a dark smear when a system dialog dims the screen.
   big: { borderRadius: radius.xl, padding: spacing.md + 2, minHeight: 118 },
   greeting: { fontFamily: fonts.bold, fontSize: 17, color: '#fff', includeFontPadding: false },

@@ -71,5 +71,6 @@ export const darkColors: ThemeColors = {
   overlay: 'rgba(0,0,0,0.65)',
 };
 
-export const heroGradient = ['#4C1D95', '#7C3AED', '#C026D3'] as const;
+/** Headers across the app: midnight (owner's pick 105-C, 2026-12-01; was purple). */
+export const heroGradient = ['#030712', '#111827', '#1E1B4B'] as const;
 export const goldGradient = ['#FDE68A', '#F5B700', '#D97706'] as const;
