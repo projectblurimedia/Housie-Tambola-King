@@ -11,10 +11,15 @@ import { fonts, useThemeColors } from '@/theme';
 /** Can we reach our server? (No network module in the current build: a quick ping with a timeout.) */
 async function online(): Promise<boolean> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 6000);
+  const timer = setTimeout(() => ctrl.abort(), 5000);
   try {
-    await fetch(`${SUPABASE_URL}/auth/v1/health`, { headers: { apikey: SUPABASE_ANON_KEY }, signal: ctrl.signal });
-    return true;
+    // A fresh answer every time (no cache), on a new connection (old ones can be dead after the network changed).
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/health?t=${Date.now()}`, {
+      headers: { apikey: SUPABASE_ANON_KEY, "Cache-Control": "no-cache", Connection: "close" },
+      cache: "no-store",
+      signal: ctrl.signal,
+    });
+    return res.status > 0;
   } catch {
     return false;
   } finally {
@@ -71,11 +76,27 @@ export function OfflineWatch() {
     });
     return () => sub.remove();
   }, [check]);
-  // Every 4 s while offline (closes itself when back), every 20 s otherwise.
+  // Owner (2026-12-01): the window stayed open after the internet came back until Try again.
+  // Checks now run one after another (the next starts when the last has finished, so a hung
+  // request can't stall them): every 2.5 s while offline, every 20 s otherwise.
+  const offlineRef = useRef(offline);
+  offlineRef.current = offline;
   useEffect(() => {
-    const id = setInterval(() => check(), offline ? 4000 : 20000);
-    return () => clearInterval(id);
-  }, [offline, check]);
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const next = () => {
+      timer = setTimeout(async () => {
+        if (stop) return;
+        await check();
+        if (!stop) next();
+      }, offlineRef.current ? 2500 : 20000);
+    };
+    next();
+    return () => {
+      stop = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [check, offline]);
 
   useEffect(() => {
     if (!offline) return;

@@ -23,6 +23,7 @@ import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { RulesModal } from './parts/RulesModal';
 import { PartyWinner } from './parts/PartyWinner';
 import { PartyChat } from './parts/PartyChat';
+import { PartyMenu } from './parts/PartyMenu';
 
 /** Seconds a finished game stays on screen before everyone leaves by themselves. */
 const AUTO_LEAVE_S = 12;
@@ -230,11 +231,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   return (
     <View style={{ flex: 1 }}>
     <Screen scroll title={title} headerColors={PARTY_LOOK[g.kind].colors} backgroundColors={PARTY_THEME[g.kind].page} right={
-        <Row gap={6}>
-          {/* Game sounds on / off (this phone) — off = no game sounds at all. */}
-          <IconButton icon={soundsOn ? 'volume-high' : 'volume-mute'} color="#fff" onPress={() => setSettings({ sounds: !soundsOn })} accessibilityLabel={t(soundsOn ? 'party.soundsOff' : 'party.soundsOn')} />
-          <IconButton icon="information-circle-outline" color="#fff" onPress={() => setRulesOpen(true)} />
-        </Row>
+        // One menu (owner, 2026-12-01): rules, the four sound switches, Leave game.
+        <PartyMenu kind={g.kind} onRules={() => setRulesOpen(true)} onLeave={g.status === 'finished' ? undefined : () => setConfirm('leave')} />
       }>
       {g.status === 'lobby' ? (
         <PartyLobby

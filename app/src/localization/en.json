@@ -567,7 +567,14 @@
     "soundVoice": "Sound & voice",
     "lookTitle": "Language & look",
     "music": "Background music",
-    "buttonSounds": "Button sounds"
+    "buttonSounds": "Button sounds",
+    "musicDesc": "Soft music while you play and browse",
+    "buttonSoundsDesc": "A little pop on every tap",
+    "prizeSounds": "Prize & game sounds",
+    "prizeSoundsDesc": "Winners, dice, ladders and more",
+    "strikeSoundDesc": "A pop when you strike a number",
+    "on": "ON",
+    "off": "OFF"
   },
   "howToPlay": {
     "title": "How to play",
@@ -1096,7 +1103,8 @@
     "joinGame": "Join game",
     "joinGameDesc": "Code or a public game",
     "yourGamesEmpty": "Games you create or join show here.",
-    "leaveGame": "Leave game"
+    "leaveGame": "Leave game",
+    "menu": "Menu"
   },
   "offline": {
     "title": "No internet connection",

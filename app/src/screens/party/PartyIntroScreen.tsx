@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { BigAction, SectionHeading } from '@/screens/home/HomeScreen';
 import { PartyGamesStack, PartyPublicCard } from './parts/PartyLists';
+import { PartyMenu } from './parts/PartyMenu';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -299,7 +300,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       title={mode === 'create' ? t('party.createTitle') : mode === 'join' ? t('party.joinGame') : t(`party.${kind}.title`)}
       headerColors={look.colors}
       backgroundColors={PARTY_THEME[kind].page}
-      right={<IconButton icon="information-circle-outline" color="#fff" onPress={() => setRulesOpen(true)} accessibilityLabel={t('party.howItWorks')} />}
+      right={<PartyMenu kind={kind} onRules={() => setRulesOpen(true)} />}
     >
       {/* Hero: the game's illustration on its own colours, name, line, and quick facts */}
       {mode === 'intro' ? (

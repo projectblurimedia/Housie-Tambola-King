@@ -1,3 +1,4 @@
+import { SoundSwitches } from '@/components/SoundSwitches';
 import React, { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
@@ -255,19 +256,11 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       </Card>
 
       <Section icon="volume-high" title={t('profile.soundVoice')} />
+      {/* Each sound on its own tile: music, button sounds, prize & game sounds, strike sound. */}
+      <Card style={{ marginBottom: spacing.sm }}>
+        <SoundSwitches />
+      </Card>
       <Card style={{ paddingVertical: spacing.xs }}>
-        <SettingRow icon="musical-notes" label={t('profile.sounds')} tint={TINT.sounds}>
-          <Toggle value={settings.sounds} onValueChange={(sounds) => settings.set({ sounds })} />
-        </SettingRow>
-        <SettingRow icon="musical-note" label={t('profile.music')} tint={TINT.sounds}>
-          <Toggle value={settings.music} onValueChange={(music) => settings.set({ music })} />
-        </SettingRow>
-        <SettingRow icon="hand-left" label={t('profile.buttonSounds')} tint={TINT.sounds}>
-          <Toggle value={settings.buttonSounds} onValueChange={(buttonSounds) => settings.set({ buttonSounds })} />
-        </SettingRow>
-        <SettingRow icon="radio-button-on" label={t('profile.strikeSound')} tint={TINT.strike}>
-          <Toggle value={settings.strikeSound} onValueChange={(strikeSound) => settings.set({ strikeSound })} />
-        </SettingRow>
         <SettingRow icon="phone-portrait" label={t('profile.haptics')} tint={TINT.haptics}>
           <Toggle value={settings.haptics} onValueChange={(haptics) => settings.set({ haptics })} />
         </SettingRow>
