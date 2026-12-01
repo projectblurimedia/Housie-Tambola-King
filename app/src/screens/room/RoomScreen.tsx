@@ -1,4 +1,4 @@
-import { centredHeaderAvoid, GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import { accentGradient, seriesGradient } from '@/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -60,17 +60,27 @@ function RoomHeader({ state, onBack }: { state: RoomState; onBack: () => void })
   // Just back · room name · share. The room code has its own card in the lobby.
   return (
     <LinearGradient colors={heroGradient} style={styles.header}>
-      <HeaderStars top={insets.top} avoid={centredHeaderAvoid(insets.top, room.title.length, 70)} />
-      <GoldLine />
-      <SafeAreaView edges={['top']}>
-        <Row style={{ paddingHorizontal: spacing.md, paddingTop: spacing.lg - 4, minHeight: 56, alignItems: 'center', justifyContent: 'space-between' }}>
-          <BackButton onPress={onBack} />
-          <T variant="h3" color="#fff" numberOfLines={1} style={{ flex: 1, textAlign: 'center', marginHorizontal: spacing.sm }}>
-            {room.title}
-          </T>
-          <IconButton icon="share-social" color="#fff" onPress={share} />
-        </Row>
-      </SafeAreaView>
+      <StarScope>
+        <HeaderStars top={insets.top} />
+        <GoldLine />
+        <SafeAreaView edges={['top']}>
+          <Row style={{ paddingHorizontal: spacing.md, paddingTop: spacing.lg - 4, minHeight: 56, alignItems: 'center', justifyContent: 'space-between' }}>
+            <StarBox>
+              <BackButton onPress={onBack} />
+            </StarBox>
+            <View style={{ flex: 1, alignItems: 'center', marginHorizontal: spacing.sm }}>
+              <StarBox style={{ maxWidth: '100%' }}>
+                <T variant="h3" color="#fff" numberOfLines={1} style={{ textAlign: 'center' }}>
+                  {room.title}
+                </T>
+              </StarBox>
+            </View>
+            <StarBox>
+              <IconButton icon="share-social" color="#fff" onPress={share} />
+            </StarBox>
+          </Row>
+        </SafeAreaView>
+      </StarScope>
     </LinearGradient>
   );
 }

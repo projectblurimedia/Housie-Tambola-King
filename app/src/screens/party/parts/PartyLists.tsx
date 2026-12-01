@@ -1,5 +1,5 @@
 import { EmptyCard } from '@/components/EmptyCard';
-import { GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -211,17 +211,25 @@ export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; game
       <Modal visible={listOpen} transparent animationType="fade" onRequestClose={() => setListOpen(false)} statusBarTranslucent>
         <View style={{ flex: 1, backgroundColor: colors.background }}>
           <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.listHeader, { paddingTop: insets.top + 12 }]}>
-            <HeaderStars top={insets.top} avoid={(_w, h) => [{ x1: 0, y1: insets.top, x2: 62, y2: h }]} />
-            <GoldLine />
-            <BackButton onPress={() => setListOpen(false)} />
-            <View style={{ flex: 1 }}>
-              <T variant="h2" color="#fff">
-                {t('party.yourGames')}
-              </T>
-              <T variant="tiny" color="rgba(255,255,255,0.85)">
-                {t(`party.${kind}.title`)} · {games.length}
-              </T>
-            </View>
+            <StarScope>
+              <HeaderStars top={insets.top} />
+              <GoldLine />
+              <StarBox>
+                <BackButton onPress={() => setListOpen(false)} />
+              </StarBox>
+              <View style={{ flex: 1, alignItems: 'flex-start' }}>
+                <StarBox>
+                  <T variant="h2" color="#fff">
+                    {t('party.yourGames')}
+                  </T>
+                </StarBox>
+                <StarBox>
+                  <T variant="tiny" color="rgba(255,255,255,0.85)">
+                    {t(`party.${kind}.title`)} · {games.length}
+                  </T>
+                </StarBox>
+              </View>
+            </StarScope>
           </LinearGradient>
           <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
             {games.map((g) => (

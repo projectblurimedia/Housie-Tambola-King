@@ -1,4 +1,4 @@
-import { centredHeaderAvoid, GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import { withTap } from '@/services/sounds';
 /**
  * Small shared building blocks. Anything used on 2+ screens lives here or in its own file
@@ -159,18 +159,25 @@ export function Header({
       end={{ x: 1, y: 1 }}
       style={[styles.header, { paddingTop: insets.top + spacing.md }]}
     >
-      {/* Twinkling stars on every header (owner, 2026-12-01). */}
-      {/* Stars everywhere except the back button, the title and the right-side buttons. */}
-      <HeaderStars top={insets.top} avoid={centredHeaderAvoid(insets.top, (title ?? "").length, 100)} />
-      <GoldLine />
-      {/* Both sides the same width, so the title sits in the exact centre. */}
-      <View style={styles.headerSide}>
-        <BackButton onPress={onBack ?? (() => navigation.goBack())} />
-      </View>
-      <T variant="h2" color="#fff" style={styles.headerTitle} numberOfLines={1}>
-        {title ?? ''}
-      </T>
-      <View style={[styles.headerSide, { justifyContent: 'flex-end' }]}>{right}</View>
+      <StarScope>
+        {/* Twinkling stars in every empty spot — never on the back button, the title or the buttons. */}
+        <HeaderStars top={insets.top} />
+        <GoldLine />
+        {/* Both sides the same width, so the title sits in the exact centre. */}
+        <View style={styles.headerSide}>
+          <StarBox>
+            <BackButton onPress={onBack ?? (() => navigation.goBack())} />
+          </StarBox>
+        </View>
+        <View style={styles.headerTitleBox}>
+          <StarBox style={{ maxWidth: '100%' }}>
+            <T variant="h2" color="#fff" style={styles.headerTitle} numberOfLines={1}>
+              {title ?? ''}
+            </T>
+          </StarBox>
+        </View>
+        <View style={[styles.headerSide, { justifyContent: 'flex-end' }]}>{right ? <StarBox style={{ flexDirection: 'row', alignItems: 'center' }}>{right}</StarBox> : null}</View>
+      </StarScope>
     </LinearGradient>
   );
 }
@@ -586,7 +593,8 @@ const styles = StyleSheet.create({
   segmented: { flexDirection: 'row', borderRadius: radius.md, padding: 4 },
   segment: { flex: 1, paddingVertical: 10, borderRadius: radius.sm, alignItems: 'center', paddingHorizontal: 4 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
-  headerTitle: { flex: 1, textAlign: 'center', textAlignVertical: 'center', includeFontPadding: false },
+  headerTitleBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { textAlign: 'center', textAlignVertical: 'center', includeFontPadding: false },
   segDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#EF4444' },
   pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, alignSelf: 'flex-start' },
 });

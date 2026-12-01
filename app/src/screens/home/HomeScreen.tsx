@@ -1,4 +1,4 @@
-import { GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import { EmptyCard } from '@/components/EmptyCard';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
@@ -410,17 +410,25 @@ function MyRoomsStack({ rooms, onOpen }: { rooms: MyRoomSummary[]; onOpen: (room
             end={{ x: 1, y: 1 }}
             style={[styles.listHeader, { paddingTop: insets.top + 12 }]}
           >
-            <HeaderStars top={insets.top} avoid={(_w, h) => [{ x1: 0, y1: insets.top, x2: 62, y2: h }]} />
-            <GoldLine />
-            <BackButton onPress={() => setListOpen(false)} />
-            <View style={{ flex: 1 }}>
-              <T variant="h2" color="#fff">
-                {t('home.myRooms')}
-              </T>
-              <T variant="tiny" color="rgba(255,255,255,0.85)">
-                {t('home.roomsCount', { count: rooms.length })}
-              </T>
-            </View>
+            <StarScope>
+              <HeaderStars top={insets.top} />
+              <GoldLine />
+              <StarBox>
+                <BackButton onPress={() => setListOpen(false)} />
+              </StarBox>
+              <View style={{ flex: 1, alignItems: 'flex-start' }}>
+                <StarBox>
+                  <T variant="h2" color="#fff">
+                    {t('home.myRooms')}
+                  </T>
+                </StarBox>
+                <StarBox>
+                  <T variant="tiny" color="rgba(255,255,255,0.85)">
+                    {t('home.roomsCount', { count: rooms.length })}
+                  </T>
+                </StarBox>
+              </View>
+            </StarScope>
           </LinearGradient>
           <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
             {rooms.map((r) => (
@@ -485,19 +493,25 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       {/* Diagonal, so the header reads as one even piece (top-to-bottom made it look like two halves). */}
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         {/* The app theme's header effects: turning rays, stars, aurora light, gold line. */}
+        <StarScope>
         <HeaderFx theme={appTheme} top={insets.top} />
         <SafeAreaView edges={['top']}>
           {/* App icon on the left · the title logo small in the centre · photo on the right. */}
           <Row style={{ alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: 2 }}>
             <View style={styles.headSide}>
-              <AppIcon size={44} />
+              <StarBox>
+                <AppIcon size={44} />
+              </StarBox>
             </View>
             {/* Big title, same header height: the logo overlaps the header padding a little. */}
             <View style={{ flex: 1, alignItems: 'center', marginVertical: -6 }}>
-              <Logo105 height={70} />
+              <StarBox>
+                <Logo105 height={70} />
+              </StarBox>
             </View>
             {/* Photo with the play-coins balance as a small gold pill hanging under it. */}
             <View style={{ width: 56, alignItems: 'flex-end' }}>
+              <StarBox style={{ alignItems: 'center' }}>
               <Pressable onPress={() => navigation.navigate('Profile')}>
                 <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={44} ring="#FDE68A" />
               </Pressable>
@@ -517,9 +531,11 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
                   </LinearGradient>
                 </Pressable>
               ) : null}
+              </StarBox>
             </View>
           </Row>
         </SafeAreaView>
+        </StarScope>
       </LinearGradient>
 
       <PullToRefresh refreshing={me.isRefetching || publicRooms.isRefetching || myRooms.isRefetching} onRefresh={refresh}>
