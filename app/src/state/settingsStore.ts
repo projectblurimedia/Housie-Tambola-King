@@ -1,3 +1,4 @@
+import { applyAppTheme } from '@/theme/colors';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Me } from '@/types/api';
@@ -38,6 +39,8 @@ interface SettingsState {
   music: boolean;
   /** The cork-pop sound on every button tap. */
   buttonSounds: boolean;
+  /** The app's colour theme (Profile → App theme). */
+  appTheme: 'velvet' | 'mystic' | 'amethyst' | 'cosmicRose' | 'blackAmethyst';
   /** Number cell shape on tickets. */
   ticketShape: TicketShape;
   ticketTheme: TicketThemeKey;
@@ -51,7 +54,7 @@ interface SettingsState {
   isHydrated: boolean;
   setLanguage: (language: SupportedLanguage) => void;
   confirmLanguage: () => void;
-  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor'>>) => void;
+  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor'>>) => void;
   setVoiceFor: (language: SupportedLanguage, voiceId: string | null) => void;
 }
 
@@ -70,6 +73,7 @@ export const useSettingsStore = create<SettingsState>()(
       strikeSound: true,
       music: true,
       buttonSounds: true,
+      appTheme: 'velvet',
       ticketShape: 'box',
       ticketTheme: 'purple',
       strikeColor: 'purple',
@@ -113,6 +117,8 @@ export const useSettingsStore = create<SettingsState>()(
       partialize: ({ isHydrated: _h, setLanguage: _a, confirmLanguage: _b, set: _c, setVoiceFor: _d, setLastMe: _e, setCallLanguage: _f, ...rest }) => rest,
       onRehydrateStorage: () => (state) => {
         if (state) i18n.changeLanguage(state.language);
+        // The saved app theme applies before anything draws (the opening scene uses it too).
+        applyAppTheme(state?.appTheme);
         useSettingsStore.setState({ isHydrated: true });
       },
     },

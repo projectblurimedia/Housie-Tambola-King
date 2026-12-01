@@ -1115,5 +1115,13 @@
     "retry": "Try again",
     "checking": "Checking…",
     "auto": "This closes by itself when you are back online."
+  },
+  "appTheme": {
+    "title": "App theme",
+    "velvet": "Velvet night",
+    "mystic": "Mystic",
+    "amethyst": "Dark amethyst",
+    "cosmicRose": "Cosmic rose",
+    "blackAmethyst": "Black amethyst"
   }
 }

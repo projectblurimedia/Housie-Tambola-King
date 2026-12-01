@@ -10,7 +10,7 @@ import { CoinIcon } from '@/components/CoinIcon';
 import { Avatar } from '@/components/Avatar';
 import { PullToRefresh } from '@/components/PullToRefresh';
 import { AppIcon } from '@/components/Wordmark';
-import { Logo105, TurningRays } from '@/components/HeaderLogo';
+import { HeaderFx, Logo105 } from '@/components/HeaderLogo';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { formatCoins, formatRupees } from '@/components/Money';
 import { Card, BackButton, IconButton, Pill, Row, T } from '@/components/ui';
@@ -23,7 +23,7 @@ import { GameArtView } from '@/screens/party/parts/GameArtView';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import { APP_NAME } from '@/constants/config';
-import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import { currentAppTheme, fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import type { MyRoomSummary, PublicRoomSummary } from '@/types/api';
 import type { ScreenProps } from '@/navigation/types';
 
@@ -430,6 +430,8 @@ function MyRoomsStack({ rooms, onOpen }: { rooms: MyRoomSummary[]; onOpen: (room
 export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
+  // The chosen app theme (Profile → App theme): header effects and the Create / Join card colours.
+  const appTheme = currentAppTheme();
   // Keeps the last cards above the phone's Back / Home / Recents bar.
   const insets = useSafeAreaInsets();
   const me = useMe();
@@ -468,21 +470,22 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <LinearGradient colors={heroGradient} style={styles.hero}>
-        {/* Gold light rays slowly turning behind the whole header (owner's pick 105-C). */}
-        <TurningRays />
+        {/* The app theme's header effects: turning rays, stars, aurora light, gold line. */}
+        <HeaderFx theme={appTheme} />
         <SafeAreaView edges={['top']}>
           {/* App icon on the left · the title logo small in the centre · photo on the right. */}
           <Row style={{ alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
             <View style={styles.headSide}>
-              <AppIcon size={44} />
+              <AppIcon size={50} />
             </View>
-            <View style={{ flex: 1, alignItems: 'center' }}>
-              <Logo105 height={68} />
+            {/* Big title, same header height: the logo overlaps the header padding a little. */}
+            <View style={{ flex: 1, alignItems: 'center', marginVertical: -10 }}>
+              <Logo105 height={86} />
             </View>
             {/* Photo with the play-coins balance as a small gold pill hanging under it. */}
-            <View style={{ width: 52, alignItems: 'flex-end' }}>
+            <View style={{ width: 56, alignItems: 'flex-end' }}>
               <Pressable onPress={() => navigation.navigate('Profile')}>
-                <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={46} ring="#FDE68A" />
+                <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={50} ring="#FDE68A" />
               </Pressable>
               {me.data ? (
                 <Pressable
@@ -512,7 +515,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="add-circle"
             title={t('home.createRoom')}
             desc={t('home.createRoomDesc')}
-            colors={['#F59E0B', '#EA580C']}
+            colors={appTheme.create}
             delay={0}
             onPress={() => navigation.navigate('CreateRoom')}
           />
@@ -520,7 +523,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="enter"
             title={t('home.joinRoom')}
             desc={t('home.joinRoomDesc')}
-            colors={['#EC4899', '#4F46E5']}
+            colors={appTheme.join}
             delay={120}
             onPress={() => navigation.navigate('JoinRoom')}
           />
@@ -727,7 +730,7 @@ const styles = StyleSheet.create({
   peek: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: radius.lg, borderWidth: 1.5 },
   listHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
   hero: { paddingBottom: spacing.lg, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, overflow: 'hidden' },
-  headSide: { width: 52, alignItems: 'flex-start' },
+  headSide: { width: 56, alignItems: 'flex-start' },
   // No elevation: Android's shadow turns into a dark smear when a system dialog dims the screen.
   big: { borderRadius: radius.xl, padding: spacing.md + 2, minHeight: 118 },
   greeting: { fontFamily: fonts.bold, fontSize: 17, color: '#fff', includeFontPadding: false },

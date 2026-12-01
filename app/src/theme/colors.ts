@@ -1,5 +1,5 @@
 /**
- * Tambola palette: midnight navy + marigold gold (owner, 2026-12-01; was royal violet). Brand colors stay constant;
+ * Tambola palette: deep purple + marigold gold; the exact purples come from the chosen app theme. Brand colors stay constant;
  * only surfaces/text change between light and dark (same model as NearbyU).
  */
 const brand = {
@@ -46,8 +46,8 @@ export const lightColors: ThemeColors = {
   background: '#F3F5FA',
   surface: '#FFFFFF',
   surfaceAlt: '#E8ECF5',
-  text: '#0F172A',
-  textMuted: '#64748B',
+  text: '#1B1030',
+  textMuted: '#6B6380',
   border: '#DCE2EE',
   ticketBg: '#FFFDF5',
   ticketBlank: '#F3EDE0',
@@ -58,12 +58,12 @@ export const lightColors: ThemeColors = {
 
 export const darkColors: ThemeColors = {
   ...brand,
-  background: '#070B16',
-  surface: '#111827',
-  surfaceAlt: '#1E2433',
-  text: '#F1F5F9',
-  textMuted: '#94A3B8',
-  border: '#2A3346',
+  background: '#0A0512',
+  surface: '#160C24',
+  surfaceAlt: '#22133A',
+  text: '#F4EEFF',
+  textMuted: '#A99BC7',
+  border: '#2E1D4A',
   ticketBg: '#FFF8E6',
   ticketBlank: '#E9DFC7',
   ticketNumber: '#1B1030',
@@ -71,6 +71,58 @@ export const darkColors: ThemeColors = {
   overlay: 'rgba(0,0,0,0.65)',
 };
 
-/** Headers across the app: midnight (owner's pick 105-C, 2026-12-01; was purple). */
-export const heroGradient = ['#030712', '#111827', '#1E1B4B'] as const;
+/**
+ * App themes (owner, 2026-12-01): Velvet night (33) is the default; Mystic (40), Dark amethyst (50),
+ * Cosmic rose (56) and Black amethyst (62) can be picked in Profile → App theme. A theme sets the
+ * header gradient, brand colours, page surfaces, the Create / Join cards and the header effects.
+ */
+export type AppThemeKey = 'velvet' | 'mystic' | 'amethyst' | 'cosmicRose' | 'blackAmethyst';
+export interface AppTheme {
+  code: string;
+  hero: [string, string, string];
+  primary: string;
+  primaryDark: string;
+  primaryLight: string;
+  page: string;
+  pageAlt: string;
+  pageBorder: string;
+  create: [string, string];
+  join: [string, string];
+  ray: string;
+  stars: boolean;
+  aurora?: [string, string];
+  goldLine?: boolean;
+}
+export const APP_THEMES: Record<AppThemeKey, AppTheme> = {
+  velvet: { code: '33', hero: ['#0F0518', '#3B0764', '#701A75'], primary: '#86198F', primaryDark: '#4A044E', primaryLight: '#E879F9', page: '#FDF4FF', pageAlt: '#F5E8FB', pageBorder: '#EBD5F2', create: ['#F5B700', '#B45309'], join: ['#A21CAF', '#701A75'], ray: '#FDE68A', stars: true },
+  mystic: { code: '40', hero: ['#1E1B4B', '#581C87', '#9D174D'], primary: '#7E22CE', primaryDark: '#3B0764', primaryLight: '#C084FC', page: '#FAF5FF', pageAlt: '#F1E8FC', pageBorder: '#E5D6F7', create: ['#F5B700', '#B45309'], join: ['#BE185D', '#581C87'], ray: '#FDE68A', stars: true },
+  amethyst: { code: '50', hero: ['#0F0518', '#2E1065', '#6D28D9'], primary: '#6D28D9', primaryDark: '#2E1065', primaryLight: '#A78BFA', page: '#F5F3FF', pageAlt: '#ECE8FD', pageBorder: '#DDD6FE', create: ['#FDE68A', '#D97706'], join: ['#6D28D9', '#2E1065'], ray: '#FDE68A', stars: true },
+  cosmicRose: { code: '56', hero: ['#0F0518', '#4A044E', '#9D174D'], primary: '#BE185D', primaryDark: '#500724', primaryLight: '#F9A8D4', page: '#FFF1F2', pageAlt: '#FCE7EC', pageBorder: '#F7D3DD', create: ['#F5B700', '#B45309'], join: ['#E11D48', '#9D174D'], ray: '#FBCFE8', stars: true, aurora: ['#F43F5E', '#A855F7'], goldLine: true },
+  blackAmethyst: { code: '62', hero: ['#000000', '#0F0518', '#3B0764'], primary: '#6D28D9', primaryDark: '#1E0A3C', primaryLight: '#A78BFA', page: '#F5F3FF', pageAlt: '#ECE8FD', pageBorder: '#DDD6FE', create: ['#FDE68A', '#B45309'], join: ['#6D28D9', '#1E0A3C'], ray: '#FDE68A', stars: true, aurora: ['#A855F7', '#FDE68A'], goldLine: true },
+};
+export const DEFAULT_APP_THEME: AppThemeKey = 'velvet';
+
+/** Headers across the app — follows the chosen app theme (filled in by applyAppTheme). */
+const heroStops: string[] = [...APP_THEMES.velvet.hero];
+export const heroGradient = heroStops as unknown as readonly [string, string, string];
+let current: AppTheme = APP_THEMES.velvet;
+export const currentAppTheme = () => current;
+
+/** Switches the whole app's colours to a theme (palettes are shared objects, read on every render). */
+export function applyAppTheme(key: AppThemeKey | undefined) {
+  const t = APP_THEMES[key ?? DEFAULT_APP_THEME] ?? APP_THEMES[DEFAULT_APP_THEME];
+  current = t;
+  t.hero.forEach((c, i) => (heroStops[i] = c));
+  for (const p of [lightColors, darkColors]) {
+    p.primary = t.primary;
+    p.primaryDark = t.primaryDark;
+    p.primaryLight = t.primaryLight;
+    p.marked = t.primary;
+  }
+  lightColors.background = t.page;
+  lightColors.surfaceAlt = t.pageAlt;
+  lightColors.border = t.pageBorder;
+}
 export const goldGradient = ['#FDE68A', '#F5B700', '#D97706'] as const;
+
+applyAppTheme(DEFAULT_APP_THEME);

@@ -1,3 +1,4 @@
+import { currentAppTheme } from '@/theme';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -101,9 +102,10 @@ export function AppIcon({ size = 46 }: { size?: number }) {
     <Svg width={size} height={size} viewBox="0 0 100 100">
       <Defs>
         <RadialGradient id="ic-tile" cx="50%" cy="40%" r="70%">
-          <Stop offset="0" stopColor="#B83AF0" />
-          <Stop offset="0.6" stopColor="#312E81" />
-          <Stop offset="1" stopColor="#111827" />
+          {/* Follows the app theme (owner, 2026-12-01). */}
+          <Stop offset="0" stopColor={currentAppTheme().primaryLight} />
+          <Stop offset="0.6" stopColor={currentAppTheme().hero[1]} />
+          <Stop offset="1" stopColor={currentAppTheme().hero[0]} />
         </RadialGradient>
         <SvgGradient id="ic-edge" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#FFF1B8" />
@@ -313,17 +315,18 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
 
   return (
     <Animated.View
-      style={[StyleSheet.absoluteFill, { opacity: fade, zIndex: 100, elevation: 100, backgroundColor: '#0B1026' }]}
+      style={[StyleSheet.absoluteFill, { opacity: fade, zIndex: 100, elevation: 100, backgroundColor: currentAppTheme().hero[0] }]}
       pointerEvents="none"
     >
       {/* Radial glow: bright in the middle, one solid colour outside. */}
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
           <RadialGradient id="glow" cx="50%" cy="46%" r="60%">
-            <Stop offset="0" stopColor="#312E81" />
-            <Stop offset="0.35" stopColor="#1E1B4B" />
-            <Stop offset="0.75" stopColor="#111827" />
-            <Stop offset="1" stopColor="#030712" />
+            {/* The opening follows the app theme: its header colours, bright in the middle. */}
+            <Stop offset="0" stopColor={currentAppTheme().hero[2]} />
+            <Stop offset="0.35" stopColor={currentAppTheme().hero[1]} />
+            <Stop offset="0.75" stopColor={currentAppTheme().hero[0]} />
+            <Stop offset="1" stopColor={currentAppTheme().hero[0]} />
           </RadialGradient>
         </Defs>
         <Rect x={0} y={0} width={width} height={height} fill="url(#glow)" />

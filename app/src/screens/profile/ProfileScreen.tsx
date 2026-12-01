@@ -1,3 +1,5 @@
+import { AppThemePicker } from '@/components/AppThemePicker';
+import { withTap } from '@/services/sounds';
 import { SoundSwitches } from '@/components/SoundSwitches';
 import React, { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -255,26 +257,32 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
         </Row>
       </Card>
 
+      {/* The app's colour theme (owner's five picks). */}
+      <Section icon="color-palette" title={t('appTheme.title')} />
+      <Card>
+        <AppThemePicker />
+      </Card>
+
       <Section icon="volume-high" title={t('profile.soundVoice')} />
-      {/* Each sound on its own tile: music, button sounds, prize & game sounds, strike sound. */}
-      <Card style={{ marginBottom: spacing.sm }}>
-        <SoundSwitches />
-      </Card>
-      <Card style={{ paddingVertical: spacing.xs }}>
-        <SettingRow icon="phone-portrait" label={t('profile.haptics')} tint={TINT.haptics}>
-          <Toggle value={settings.haptics} onValueChange={(haptics) => settings.set({ haptics })} />
-        </SettingRow>
-        {/* Calling numbers aloud, then the caller's voice, come last. */}
-        <SettingRow icon="volume-high" label={t('profile.voice')} tint={TINT.voice}>
-          <Toggle value={settings.voice} onValueChange={(voice) => settings.set({ voice })} />
-        </SettingRow>
-        <Pressable onPress={() => setVoicesOpen((v) => !v)}>
-          <SettingRow icon="mic" label={t('profile.callerVoice')} tint={TINT.caller}>
-            <Ionicons name={voicesOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
-          </SettingRow>
-        </Pressable>
-        {voicesOpen ? <VoicePicker language={settings.language} /> : null}
-      </Card>
+      {/* One big card per row: music, button sounds, prize & game sounds, strike sound, calling numbers aloud, vibration. */}
+      <SoundSwitches />
+      {/* The caller's voice: a matching card that opens the voice list. */}
+      <Pressable onPress={withTap(() => setVoicesOpen((v) => !v))} style={({ pressed }) => [{ marginTop: spacing.sm }, pressed && { transform: [{ scale: 0.98 }] }]}>
+        <LinearGradient colors={['#EA580C', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.voiceCard}>
+          <View style={styles.voiceIcon}>
+            <Ionicons name="mic" size={20} color="#EA580C" />
+          </View>
+          <T style={styles.voiceTitle} numberOfLines={1}>
+            {t('profile.callerVoice')}
+          </T>
+          <Ionicons name={voicesOpen ? 'chevron-up' : 'chevron-down'} size={22} color="#fff" />
+        </LinearGradient>
+      </Pressable>
+      {voicesOpen ? (
+        <Card style={{ marginTop: spacing.sm }}>
+          <VoicePicker language={settings.language} />
+        </Card>
+      ) : null}
 
       <Section icon="grid" title={t('ticketStyle.title')} />
       <Card>
@@ -338,6 +346,9 @@ const styles = StyleSheet.create({
   choiceTick: { position: 'absolute', right: 6, top: 6 },
   glyph: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28 },
   sectionLabel: { marginTop: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: 4 },
+  voiceCard: { height: 62, borderRadius: radius.lg, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  voiceIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  voiceTitle: { flex: 1, color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 15.5, lineHeight: 20 },
   settingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
   settingIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 });
