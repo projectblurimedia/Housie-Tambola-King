@@ -534,7 +534,8 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="enter"
             title={t('home.joinRoom')}
             desc={t('home.joinRoomDesc')}
-            colors={[appTheme.primary, appTheme.primaryLight]}
+            // A purple Join card, so it stands apart from Create (owner, 2026-12-01).
+            colors={['#5B21B6', '#8B5CF6']}
             delay={120}
             onPress={() => navigation.navigate('JoinRoom')}
           />

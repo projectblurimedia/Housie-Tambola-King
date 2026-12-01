@@ -94,7 +94,7 @@ export interface AppTheme {
   goldLine?: boolean;
 }
 export const APP_THEMES: Record<AppThemeKey, AppTheme> = {
-  velvet: { code: '33', hero: ['#0F0518', '#3B0764', '#701A75'], primary: '#86198F', primaryDark: '#4A044E', primaryLight: '#E879F9', page: '#FDF4FF', pageAlt: '#F5E8FB', pageBorder: '#EBD5F2', create: ['#F5B700', '#B45309'], join: ['#A21CAF', '#701A75'], ray: '#FDE68A', stars: true },
+  velvet: { code: '33', hero: ['#0F0518', '#3B0764', '#701A75'], primary: '#86198F', primaryDark: '#4A044E', primaryLight: '#E879F9', page: '#FDF4FF', pageAlt: '#F5E8FB', pageBorder: '#EBD5F2', create: ['#F5B700', '#B45309'], join: ['#A21CAF', '#701A75'], ray: '#FDE68A', stars: true, goldLine: true },
   mystic: { code: '40', hero: ['#1E1B4B', '#581C87', '#9D174D'], primary: '#7E22CE', primaryDark: '#3B0764', primaryLight: '#C084FC', page: '#FAF5FF', pageAlt: '#F1E8FC', pageBorder: '#E5D6F7', create: ['#F5B700', '#B45309'], join: ['#BE185D', '#581C87'], ray: '#FDE68A', stars: true },
   amethyst: { code: '50', hero: ['#0F0518', '#2E1065', '#6D28D9'], primary: '#6D28D9', primaryDark: '#2E1065', primaryLight: '#A78BFA', page: '#F5F3FF', pageAlt: '#ECE8FD', pageBorder: '#DDD6FE', create: ['#FDE68A', '#D97706'], join: ['#6D28D9', '#2E1065'], ray: '#FDE68A', stars: true },
   cosmicRose: { code: '56', hero: ['#0F0518', '#4A044E', '#9D174D'], primary: '#BE185D', primaryDark: '#500724', primaryLight: '#F9A8D4', page: '#FFF1F2', pageAlt: '#FCE7EC', pageBorder: '#F7D3DD', create: ['#F5B700', '#B45309'], join: ['#E11D48', '#9D174D'], ray: '#FBCFE8', stars: true, aurora: ['#F43F5E', '#A855F7'], goldLine: true },
