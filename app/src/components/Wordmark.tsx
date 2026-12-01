@@ -369,7 +369,7 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
           style={{
             alignItems: 'center',
             // Close under the crown (the logo drawing has its own top margin).
-            marginTop: -18,
+            marginTop: -8,
             opacity: title,
             transform: [{ translateY: title.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }],
           }}
