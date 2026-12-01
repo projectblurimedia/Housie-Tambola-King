@@ -105,7 +105,7 @@ function PublicRoomCard({ room, onPress }: { room: PublicRoomSummary; onPress: (
     >
       {/* Coloured band: mode + status. */}
       <LinearGradient
-        colors={series ? seriesGradient : accentGradient}
+        colors={accentGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.pubBand}
@@ -183,7 +183,7 @@ function MyRoomRow({ room, onPress }: { room: MyRoomSummary; onPress: () => void
     <Card onPress={onPress} style={styles.roomCard}>
       <Row gap={spacing.md}>
         <LinearGradient
-          colors={series ? seriesGradient : accentGradient}
+          colors={accentGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.roomTile}
@@ -198,11 +198,13 @@ function MyRoomRow({ room, onPress }: { room: MyRoomSummary; onPress: () => void
             {room.isHost ? <T style={{ fontSize: 14, lineHeight: 18 }}>👑</T> : null}
           </Row>
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
-            <View style={[styles.chip, { backgroundColor: series ? `${colors.primaryDark}1F` : `${colors.primary}1F` }]}>
-              <T variant="tiny" color={series ? colors.primaryDark : colors.primary}>
+            {/* A filled chip in the theme colours: readable on any background (owner, 2026-12-01). */}
+            <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chip}>
+              <Ionicons name={series ? 'layers' : 'grid'} size={10} color="#fff" />
+              <T variant="tiny" color="#fff" style={{ fontFamily: fonts.semibold }}>
                 {series ? t('kind.series') : t('kind.normal')}
               </T>
-            </View>
+            </LinearGradient>
             <View style={[styles.chip, { backgroundColor: colors.surfaceAlt }]}>
               <Ionicons name="key" size={10} color={colors.textMuted} />
               <T variant="tiny" muted>

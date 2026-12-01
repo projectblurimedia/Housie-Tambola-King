@@ -84,7 +84,7 @@ function RoomInfoCard({ state }: { state: RoomState }) {
     <Card style={{ paddingVertical: spacing.md }}>
       <Row gap={spacing.md}>
         <LinearGradient
-          colors={series ? seriesGradient : accentGradient}
+          colors={accentGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.infoTile}
