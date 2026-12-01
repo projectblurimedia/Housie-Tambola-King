@@ -1,4 +1,4 @@
-import { HeaderStars } from '@/components/HeaderStars';
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { accentGradient, seriesGradient } from '@/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -60,6 +60,7 @@ function RoomHeader({ state, onBack }: { state: RoomState; onBack: () => void })
   return (
     <LinearGradient colors={heroGradient} style={styles.header}>
       <HeaderStars />
+      <GoldLine />
       <SafeAreaView edges={['top']}>
         <Row style={{ paddingHorizontal: spacing.md, paddingTop: spacing.lg - 4, minHeight: 56, alignItems: 'center', justifyContent: 'space-between' }}>
           <BackButton onPress={onBack} />

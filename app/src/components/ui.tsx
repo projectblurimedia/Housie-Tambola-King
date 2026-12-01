@@ -1,4 +1,4 @@
-import { HeaderStars } from '@/components/HeaderStars';
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { withTap } from '@/services/sounds';
 /**
  * Small shared building blocks. Anything used on 2+ screens lives here or in its own file
@@ -161,6 +161,7 @@ export function Header({
     >
       {/* Twinkling stars on every header (owner, 2026-12-01). */}
       <HeaderStars />
+      <GoldLine />
       {/* Both sides the same width, so the title sits in the exact centre. */}
       <View style={styles.headerSide}>
         <BackButton onPress={onBack ?? (() => navigation.goBack())} />

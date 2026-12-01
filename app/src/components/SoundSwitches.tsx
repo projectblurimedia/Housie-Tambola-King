@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   card: { height: 62, borderRadius: radius.lg, borderWidth: 1.5, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   iconGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: 20 },
-  title: { flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
+  title: { flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 7 },
   rowIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 
 /** Fixed star spots (x %, y %, radius). */
 const STARS: [number, number, number][] = [
@@ -35,5 +36,18 @@ export function HeaderStars({ opacity = 1 }: { opacity?: number }) {
         </Animated.View>
       ))}
     </View>
+  );
+}
+
+/** The thin gold line along the bottom of every header (owner, 2026-12-01). */
+export function GoldLine() {
+  return (
+    <LinearGradient
+      pointerEvents="none"
+      colors={['rgba(253,230,138,0)', '#FDE68A', '#F5B700', '#FDE68A', 'rgba(253,230,138,0)']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 0 }}
+      style={{ position: 'absolute', left: '10%', right: '10%', bottom: 0, height: 2, borderRadius: 1 }}
+    />
   );
 }

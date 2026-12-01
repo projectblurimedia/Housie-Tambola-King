@@ -485,9 +485,9 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         <HeaderFx theme={appTheme} />
         <SafeAreaView edges={['top']}>
           {/* App icon on the left · the title logo small in the centre · photo on the right. */}
-          <Row style={{ alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
+          <Row style={{ alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: 2 }}>
             <View style={styles.headSide}>
-              <AppIcon size={50} />
+              <AppIcon size={44} />
             </View>
             {/* Big title, same header height: the logo overlaps the header padding a little. */}
             <View style={{ flex: 1, alignItems: 'center', marginVertical: -6 }}>
@@ -496,7 +496,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             {/* Photo with the play-coins balance as a small gold pill hanging under it. */}
             <View style={{ width: 56, alignItems: 'flex-end' }}>
               <Pressable onPress={() => navigation.navigate('Profile')}>
-                <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={50} ring="#FDE68A" />
+                <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={44} ring="#FDE68A" />
               </Pressable>
               {me.data ? (
                 <Pressable
@@ -534,8 +534,8 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="enter"
             title={t('home.joinRoom')}
             desc={t('home.joinRoomDesc')}
-            // A purple Join card, so it stands apart from Create (owner, 2026-12-01).
-            colors={['#5B21B6', '#8B5CF6']}
+            // Purple blended into the theme colour: always different from Create, still in the theme.
+            colors={['#6D28D9', appTheme.primary]}
             delay={120}
             onPress={() => navigation.navigate('JoinRoom')}
           />
@@ -737,7 +737,7 @@ const styles = StyleSheet.create({
   seeAllCount: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   peek: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: radius.lg, borderWidth: 1.5 },
   listHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
-  hero: { paddingBottom: spacing.lg, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, overflow: 'hidden' },
+  hero: { paddingBottom: spacing.sm + 2, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, overflow: 'hidden' },
   headSide: { width: 56, alignItems: 'flex-start' },
   // No elevation: Android's shadow turns into a dark smear when a system dialog dims the screen.
   big: { borderRadius: radius.xl, padding: spacing.md + 2, minHeight: 118 },

@@ -100,6 +100,7 @@ _Last updated: 2026-11-19_
 - 2026-12-01: Create Room / Join Room cards (BigAction, also on party pages) — bold title, white hairline edge, top gloss, soft light orb and twinkling stars; Home colours from the app theme: Create = hero[2] → join[0], Join = hero[0] → hero[2]. No new build yet (owner); the media-notification fix needs one.
 - 2026-12-01: logo 105 without the crown (components/logo105.ts regenerated, ratio 2.31; LogoTitle.tsx = Logo105, shared by the Home header at 70 px — shorter header — and the opening scene, which now shows the same logo instead of the plain HOUSIE TAMBOLA / KING text). Create / Join: semibold titles, 40 px icon box (card size unchanged), Join = theme primary → primaryLight (was too dark).
 - 2026-12-01: Velvet night also has the gold line under the Home header; Home Join Room card = fixed purple [#5B21B6, #8B5CF6] so it differs from Create in every theme.
+- 2026-12-01: gold line (HeaderStars GoldLine) under every header — Screen header, Home (all themes), Housie room, live game, Create Room, Profile cover. Home header: app icon + photo 44 px, less padding (title unchanged at 70). Join Room = purple #6D28D9 → theme primary. Sound & voice card titles medium weight.
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts

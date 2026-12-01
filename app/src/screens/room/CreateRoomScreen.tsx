@@ -12,7 +12,7 @@ import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import type { PrizeType } from '@/game/engine/ticket';
 import { accentGradient, fonts, goldGradient, heroGradient, radius, spacing, useThemeColors, typography } from '@/theme';
-import { HeaderStars } from '@/components/HeaderStars';
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import type { ClaimRule, HintMode, RoomKind, RoomVisibility } from '@/types/api';
 import { RuleOptions, RulePicker } from './parts/RoomSettingsModal';
 import type { ScreenProps } from '@/navigation/types';
@@ -216,6 +216,7 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
       {/* Banner: what this screen is for. */}
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <HeaderStars />
+        <GoldLine />
         <AppIcon size={54} />
         <View style={{ flex: 1 }}>
           <T variant="h2" color="#fff">

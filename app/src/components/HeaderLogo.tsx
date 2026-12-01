@@ -88,7 +88,8 @@ export function HeaderFx({ theme }: { theme: AppTheme }) {
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#hdrGlow)" />
       </Svg>
-      {theme.goldLine ? <LinearGradient colors={['rgba(253,230,138,0)', '#FDE68A', '#F5B700', '#FDE68A', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.goldLine} /> : null}
+      {/* The gold line in every theme (owner, 2026-12-01). */}
+      {theme ? <LinearGradient colors={['rgba(253,230,138,0)', '#FDE68A', '#F5B700', '#FDE68A', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.goldLine} /> : null}
     </View>
   );
 }

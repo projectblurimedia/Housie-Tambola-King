@@ -1,5 +1,5 @@
 import { accentGradient, heroGradient } from '@/theme';
-import { HeaderStars } from '@/components/HeaderStars';
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { AppThemePicker } from '@/components/AppThemePicker';
 import { withTap } from '@/services/sounds';
 import { SoundSwitches } from '@/components/SoundSwitches';
@@ -163,6 +163,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       <View style={[styles.profileCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
           <HeaderStars />
+          <GoldLine />
           <View style={styles.rays} pointerEvents="none">
             <Rays size={520} opacity={0.1} count={22} />
           </View>
@@ -351,7 +352,7 @@ const styles = StyleSheet.create({
   sectionLabel: { marginTop: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: 4 },
   voiceCard: { height: 62, borderRadius: radius.lg, borderWidth: 1.5, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   voiceIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  voiceTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
+  voiceTitle: { flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20 },
   settingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
   settingIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 });
