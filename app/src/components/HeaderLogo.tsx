@@ -67,7 +67,7 @@ export function HeaderFx({ theme }: { theme: AppTheme }) {
         </Animated.View>
       </View>
       {/* The same spread stars as every header. */}
-      {theme.stars ? <HeaderStars /> : null}
+      {theme.stars ? <HeaderStars height={11} /> : null}
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
           {/* A soft even glow from the middle; light edges only, so the top is not darker than the rest. */}

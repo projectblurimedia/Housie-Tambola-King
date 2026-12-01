@@ -59,7 +59,7 @@ function RoomHeader({ state, onBack }: { state: RoomState; onBack: () => void })
   // Just back · room name · share. The room code has its own card in the lobby.
   return (
     <LinearGradient colors={heroGradient} style={styles.header}>
-      <HeaderStars clearLeft clearRight />
+      <HeaderStars />
       <GoldLine />
       <SafeAreaView edges={['top']}>
         <Row style={{ paddingHorizontal: spacing.md, paddingTop: spacing.lg - 4, minHeight: 56, alignItems: 'center', justifyContent: 'space-between' }}>

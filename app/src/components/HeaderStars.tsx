@@ -3,32 +3,20 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 
-/** Star spots (x %, y %, radius): spread across the whole width, from just under the status bar to the bottom edge. */
-const STARS: [number, number, number][] = [
-  [4, 48, 1.5], [10, 80, 1.6], [17, 38, 1.3], [23, 64, 1.8], [29, 90, 1.3], [35, 46, 1.4], [41, 74, 1.9], [47, 36, 1.2], [53, 86, 1.5],
-  [59, 56, 1.7], [65, 92, 1.3], [71, 42, 1.5], [77, 70, 1.8], [83, 88, 1.3], [89, 52, 1.6], [95, 78, 1.4], [44, 58, 1.1], [80, 34, 1.2],
+/** Stars along a header's bottom strip (x %, y % of the strip, radius): spread across the whole width. */
+const STRIP: [number, number, number][] = [
+  [3, 40, 1.3], [9, 75, 1.6], [15, 30, 1.2], [21, 65, 1.7], [27, 35, 1.3], [33, 80, 1.5], [39, 45, 1.2], [45, 70, 1.8], [51, 30, 1.3],
+  [57, 65, 1.5], [63, 40, 1.2], [69, 80, 1.7], [75, 35, 1.3], [81, 70, 1.5], [87, 40, 1.2], [93, 75, 1.6], [98, 45, 1.2],
 ];
-/** A light sprinkle for small cards. */
+/** A light sprinkle for small cards (x %, y %, radius). */
 const FEW: [number, number, number][] = [[14, 70, 1.4], [42, 84, 1.2], [70, 64, 1.5], [88, 86, 1.1], [58, 40, 1]];
 
 /**
- * Twinkling stars for every header (owner, 2026-12-01): two groups fading in turn, on the native
- * driver. Drawn behind the header's content; it never catches touches.
+ * Twinkling stars (owner, 2026-12-01). Headers: a thin strip along the bottom edge, under the
+ * buttons and titles (never on them) and away from the status bar. few = a light sprinkle over a
+ * small card (Create / Join, picture cards). Two groups fade in turn, on the native driver.
  */
-export function HeaderStars({
-  opacity = 1,
-  few = false,
-  clearLeft = false,
-  clearRight = false,
-}: {
-  opacity?: number;
-  /** a light sprinkle (cards) */
-  few?: boolean;
-  /** no stars behind the back button (left) / header buttons (right) */
-  clearLeft?: boolean;
-  clearRight?: boolean;
-}) {
-  const spots = (few ? FEW : STARS).filter(([x]) => !(clearLeft && x < 17) && !(clearRight && x > 83));
+export function HeaderStars({ opacity = 1, few = false, height = 16 }: { opacity?: number; few?: boolean; /** strip height (headers) */ height?: number }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -40,14 +28,18 @@ export function HeaderStars({
     loop.start();
     return () => loop.stop();
   }, [v]);
+  const spots = few ? FEW : STRIP;
+  const box = few ? StyleSheet.absoluteFill : { position: 'absolute' as const, left: 0, right: 0, bottom: 3, height };
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>
+    <View pointerEvents="none" style={[box, { opacity }]}>
       {[0, 1].map((g) => (
         <Animated.View key={g} style={[StyleSheet.absoluteFill, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: g ? [1, 0.3] : [0.3, 1] }) }]}>
           <Svg width="100%" height="100%">
-            {spots.filter((_, i) => i % 2 === g).map(([x, y, r], i) => (
-              <Circle key={i} cx={`${x}%`} cy={`${y}%`} r={r} fill="#FFFFFF" />
-            ))}
+            {spots
+              .filter((_, i) => i % 2 === g)
+              .map(([x, y, r], i) => (
+                <Circle key={i} cx={`${x}%`} cy={`${y}%`} r={r} fill="#FFFFFF" />
+              ))}
           </Svg>
         </Animated.View>
       ))}
