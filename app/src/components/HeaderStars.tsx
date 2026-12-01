@@ -68,6 +68,8 @@ const FIELD: [number, number, number][] = [
   [0.53, 0.94, 1.2], [0.63, 0.25, 1.1], [0.73, 0.72, 1.1], [0.88, 0.05, 1.1], [0.33, 0.95, 1.1], [0.94, 0.88, 1.2], [0.79, 0.45, 1.2], [0.69, 0.05, 1.1],
   [0.84, 0.62, 1.1], [0.92, 0.38, 1.1], [0.58, 0.78, 1.1], [0.23, 0.9, 1.1],
 ];
+/** A few stars in the status-bar strip (x 0–1, y 0–1 of the strip, radius) — the middle only, clear of the clock and battery. */
+const TOP: [number, number, number][] = [[0.32, 0.55, 1.1], [0.45, 0.3, 1.2], [0.58, 0.65, 1.1], [0.7, 0.35, 1.2]];
 /** A light sprinkle for small cards (x %, y %, radius). */
 const FEW: [number, number, number][] = [[14, 70, 1.4], [42, 84, 1.2], [70, 64, 1.5], [88, 86, 1.1], [58, 40, 1]];
 
@@ -138,8 +140,8 @@ export function HeaderStars({
     const span = Math.max(0, h - 3 - y0);
     const rects = [...boxes, ...(avoid ? avoid(w, h) : [])];
     const pad = 5;
-    return (dense ? FIELD : FIELD.filter((_, i) => i % 2 === 0))
-      .map(([fx, fy, r]) => ({ px: fx * w, py: y0 + fy * span, r }))
+    const up = top > 12 ? (dense ? TOP : TOP.filter((_, i) => i % 2 === 1)).map(([fx, fy, r]) => ({ px: fx * w, py: 4 + fy * (top - 8), r })) : [];
+    return [...up, ...(dense ? FIELD : FIELD.filter((_, i) => i % 2 === 0)).map(([fx, fy, r]) => ({ px: fx * w, py: y0 + fy * span, r }))]
       .filter(({ px, py }) => !rects.some((b) => px > b.x1 - pad && px < b.x2 + pad && py > b.y1 - pad && py < b.y2 + pad))
       .map(({ px, py, r }) => ({ x: px as string | number, y: py as string | number, r }));
   }, [few, size, top, boxes, avoid, dense]);

@@ -317,22 +317,21 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
 
   return (
     <Animated.View
-      style={[StyleSheet.absoluteFill, { opacity: fade, zIndex: 100, elevation: 100, backgroundColor: currentAppTheme().hero[0] }]}
+      style={[StyleSheet.absoluteFill, { opacity: fade, zIndex: 100, elevation: 100, backgroundColor: currentAppTheme().hero[1] }]}
       pointerEvents="none"
     >
-      {/* Radial glow: bright in the middle, one solid colour outside. */}
+      {/* The theme's header colours across the whole page (diagonal, like the headers — no round
+          glow, which looked like an oval), with a light dark shade on top (owner, 2026-12-01). */}
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
-          <RadialGradient id="glow" cx="50%" cy="46%" r="60%">
-            {/* The opening follows the app theme: its header colours, bright in the middle. */}
-            {/* The theme's header colours with a soft dark edge (lighter than the first version). */}
-            <Stop offset="0" stopColor={currentAppTheme().hero[2]} />
-            <Stop offset="0.42" stopColor={currentAppTheme().hero[1]} />
-            <Stop offset="0.8" stopColor={currentAppTheme().hero[1]} />
-            <Stop offset="1" stopColor={currentAppTheme().hero[0]} stopOpacity={0.85} />
-          </RadialGradient>
+          <SvgGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={currentAppTheme().hero[0]} />
+            <Stop offset="0.5" stopColor={currentAppTheme().hero[1]} />
+            <Stop offset="1" stopColor={currentAppTheme().hero[2]} />
+          </SvgGradient>
         </Defs>
         <Rect x={0} y={0} width={width} height={height} fill="url(#glow)" />
+        <Rect x={0} y={0} width={width} height={height} fill="#000000" opacity={0.18} />
       </Svg>
 
       <View style={[StyleSheet.absoluteFill, styles.center]}>
