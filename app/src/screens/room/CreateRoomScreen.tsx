@@ -215,7 +215,7 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
     <Screen scroll title={t('create.title')}>
       {/* Banner: what this screen is for. */}
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        <HeaderStars />
+        <HeaderStars few />
         <GoldLine />
         <AppIcon size={54} />
         <View style={{ flex: 1 }}>

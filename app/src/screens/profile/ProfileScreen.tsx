@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
   sectionLabel: { marginTop: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: 4 },
   voiceCard: { height: 62, borderRadius: radius.lg, borderWidth: 1.5, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   voiceIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  voiceTitle: { flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20 },
+  voiceTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20 },
   settingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
   settingIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 });

@@ -82,9 +82,12 @@ export function HeaderStars({
   few = false,
   top = 0,
   avoid,
+  dense = false,
 }: {
   opacity?: number;
   few?: boolean;
+  /** Home: the full field; other headers get about half as many stars */
+  dense?: boolean;
   /** keep this many px at the top clear (the status bar) */
   top?: number;
   /** extra boxes to keep clear (rarely needed — prefer <StarBox>) */
@@ -135,10 +138,11 @@ export function HeaderStars({
     const span = Math.max(0, h - 3 - y0);
     const rects = [...boxes, ...(avoid ? avoid(w, h) : [])];
     const pad = 5;
-    return FIELD.map(([fx, fy, r]) => ({ px: fx * w, py: y0 + fy * span, r }))
+    return (dense ? FIELD : FIELD.filter((_, i) => i % 2 === 0))
+      .map(([fx, fy, r]) => ({ px: fx * w, py: y0 + fy * span, r }))
       .filter(({ px, py }) => !rects.some((b) => px > b.x1 - pad && px < b.x2 + pad && py > b.y1 - pad && py < b.y2 + pad))
       .map(({ px, py, r }) => ({ x: px as string | number, y: py as string | number, r }));
-  }, [few, size, top, boxes, avoid]);
+  }, [few, size, top, boxes, avoid, dense]);
 
   return (
     <View

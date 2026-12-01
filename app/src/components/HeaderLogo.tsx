@@ -68,7 +68,7 @@ export function HeaderFx({ theme, top = 0 }: { theme: AppTheme; /** status bar h
       </View>
       {/* The same spread stars as every header. */}
       {theme.stars ? (
-        <HeaderStars top={top} />
+        <HeaderStars top={top} dense />
       ) : null}
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
