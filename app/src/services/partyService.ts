@@ -44,6 +44,8 @@ export interface PartyRoundState {
   firstId?: string;
   color?: number;
   shows?: string[];
+  /** Show: the kind each player showed with (userId → card) */
+  showColors?: Record<string, number>;
   results?: ShowResult[];
   // Board games
   order?: string[];
@@ -165,13 +167,29 @@ export interface PublicParty {
   amount: number | null;
 }
 
+/** One player's line in a saved finished game. */
+export interface PartyStanding {
+  userId: string;
+  name: string;
+  avatarKey: string;
+  score: number;
+  wins: number;
+  left: boolean;
+}
+
+/** "Your games": a game I'm in now, or (historyId set) a finished game saved for me. */
 export interface MyParty {
-  id: string;
+  id: string | null;
   code: string;
   kind: PartyKind;
   status: PartyStatus;
   isHost: boolean;
   players: number;
+  historyId?: string;
+  rounds?: number;
+  finishedAt?: string;
+  standings?: PartyStanding[];
+  winners?: string[];
 }
 
 /** Party games (Find Seeta, Show): points only. Every rule runs on the server. */
@@ -190,6 +208,10 @@ export const partyService = {
   },
   async mine(): Promise<MyParty[]> {
     return (unwrap(await supabase.rpc('get_my_parties')) as MyParty[]) ?? [];
+  },
+  /** Remove a finished game from my "Your games" (others keep theirs). */
+  async hideHistory(historyId: string): Promise<void> {
+    unwrap(await supabase.rpc('hide_party_history', { p_id: historyId }));
   },
   async leave(id: string): Promise<void> {
     unwrap(await supabase.rpc('leave_party', { p_game: id }));

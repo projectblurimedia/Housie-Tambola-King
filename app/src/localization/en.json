@@ -884,7 +884,9 @@
       "missed": "{{ram}} missed!",
       "foundDesc": "It was {{seeta}}. Ram keeps 1000 points.",
       "missedDesc": "{{guess}} wasn’t Seeta — it was {{seeta}}. Seeta takes 1000 points.",
-      "isItHer": "Is this Seeta?"
+      "isItHer": "Is this Seeta?",
+      "findSeeta": "Find Seeta",
+      "pickSub": "Tap the player you think is Seeta"
     },
     "show": {
       "title": "Show",
@@ -892,18 +894,24 @@
       "tagline": "Pass cards round the table. Collect four of one colour and shout SHOW!",
       "step1": "Everyone sits round the table with 4 colour cards.",
       "step2": "Each turn, pick one card to pass. When all have picked, every card moves to the next player at once.",
-      "step3": "Got 4 of one colour? Tap SHOW! Then everyone races to tap SHOW too.",
-      "step4": "Points by speed: the first gets the most, the last one to tap gets nothing.",
+      "step3": "Got 4 of one kind? Tap SHOW! You take the next place and the rest play on.",
+      "step4": "Points by place: 1st gets the most; the last one left gets nothing.",
       "turn": "Turn {{n}}",
       "picked": "{{count}} / {{total}} picked",
       "pickOne": "Tap a card to pass to {{name}}",
       "waitingOthers": "Card chosen — waiting for the others… (tap another to change)",
       "youHaveShow": "Four of a kind! Tap SHOW now!",
-      "someoneShowed": "{{name}} called SHOW!",
-      "tapFast": "Quick — tap SHOW! The last one loses.",
-      "youShowed": "You tapped SHOW ✓",
+      "someoneShowed": "{{name}} showed — #{{place}}!",
+      "youShowed": "You showed ✓ — #{{place}}. Watch the others finish.",
       "roundOver": "Round over",
-      "button": "SHOW!"
+      "button": "SHOW!",
+      "playOn": "The rest play on",
+      "tapToSee": "Tap to see your cards",
+      "yourCards": "Your cards",
+      "tapOutside": "Tap anywhere to close",
+      "cardSent": "Card sent to {{name}} — waiting for the others",
+      "stillPlaying_one": "{{count}} still playing",
+      "stillPlaying_other": "{{count}} still playing"
     },
     "role": {
       "ram": "Ram",
@@ -1086,8 +1094,6 @@
     "rules": "Rules",
     "congrats": "CONGRATULATIONS!",
     "joinHint": "Enter the 6-letter code your friend shared",
-    "autoLeave_one": "Leaving the game in {{count}} s",
-    "autoLeave_other": "Leaving the game in {{count}} s",
     "newGameSub": "Pick your options and invite your friends",
     "amountDesc": "₹ per player, for the score only — the app moves no money; players settle among themselves.",
     "amountEach": "₹{{amount}} each (score only)",
@@ -1112,7 +1118,14 @@
     "menuSubtitle": "Rules, sounds and more",
     "gameSection": "Game",
     "soundsSection": "Sounds",
-    "rulesSub": "How to play this game"
+    "rulesSub": "How to play this game",
+    "resultTitle": "Game result",
+    "removeFromList": "Remove from Your games",
+    "removeGameTitle": "Remove this game?",
+    "removeGameMessage": "It goes from Your games on this account. Other players keep theirs.",
+    "leftGame": "Left",
+    "winsN_one": "{{count}} win",
+    "winsN_other": "{{count}} wins"
   },
   "offline": {
     "title": "No internet connection",

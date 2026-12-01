@@ -25,9 +25,6 @@ import { PartyWinner } from './parts/PartyWinner';
 import { PartyChat } from './parts/PartyChat';
 import { PartyMenu } from './parts/PartyMenu';
 
-/** Seconds a finished game stays on screen before everyone leaves by themselves. */
-const AUTO_LEAVE_S = 12;
-
 const buzz = (kind: 'light' | 'heavy' | 'success') => {
   if (!useSettingsStore.getState().haptics) return;
   if (kind === 'success') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
@@ -64,6 +61,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const onEvent = (e: PartyEvent) => {
     // Entries are paid at the start and the pot at the end: refresh the coin balance.
     if (e.type === 'round' || e.type === 'finished' || e.type === 'closed') qc.invalidateQueries({ queryKey: ['me'] });
+    // A finished game is saved in Your games.
+    if (e.type === 'finished') qc.invalidateQueries({ queryKey: ['myParties'] });
     if (e.type === 'show') buzz(e.first ? 'heavy' : 'light');
     else if (e.type === 'reveal' || e.type === 'finished') buzz('success');
     else if (e.type === 'round') buzz('light');
@@ -170,8 +169,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
     navigation.goBack();
   };
 
-  // Game over: show the result (winner card, podium) for a while, then leave by ourselves.
-  // The host's "Play again" in that time turns the game back to the lobby and stops this.
+  // Game over: the result stays (owner, 2026-12-01: no leaving by itself — the game is saved in
+  // Your games like a Housie room); the host can Play again.
   // Snakes & Ladders: the winning roll keeps the board on screen until the pawn has walked to 100
   // and the win is celebrated there (SnakesBoard onWinShown) — only then the result and winner card.
   const wasPlaying = useRef(false);
@@ -187,20 +186,9 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
     return () => clearTimeout(id);
   }, [holdWin, lastMove?.at]);
   const finished = state?.game.status === 'finished' && !holdWin;
-  const [leaveIn, setLeaveIn] = useState<number | null>(null);
   useEffect(() => {
-    if (!finished) {
-      setLeaveIn(null);
-      return;
-    }
-    setLeaveIn(AUTO_LEAVE_S);
-    const id = setInterval(() => setLeaveIn((n) => (n === null ? null : Math.max(0, n - 1))), 1000);
-    return () => clearInterval(id);
-  }, [finished]);
-  useEffect(() => {
-    if (leaveIn === 0 && !leaving.current) leave();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leaveIn]);
+    if (finished) qc.invalidateQueries({ queryKey: ['myParties'] });
+  }, [finished, qc]);
 
   const title = state ? t(`party.${state.game.kind}.title`) : '';
   // Every state of this screen (loading, closed, finished) keeps the game's own colours.
@@ -262,13 +250,6 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
             onEnd={() => setConfirm('end')}
             onLeave={() => setConfirm('leave')}
           />
-          {leaveIn !== null ? (
-            <View style={{ marginTop: spacing.md, alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.35)' }}>
-              <T variant="small" color="#fff" center>
-                {t('party.autoLeave', { count: leaveIn })}
-              </T>
-            </View>
-          ) : null}
         </>
       ) : (
         <>
@@ -331,6 +312,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
       <ConfirmModal
         visible={confirm !== null}
         icon={confirm === 'end' ? 'stop-circle' : 'exit'}
+        gradient={PARTY_LOOK[g.kind].colors}
         title={confirm === 'end' ? t('party.endGame') : t('party.leave')}
         message={confirm === 'end' ? t('party.endConfirm') : playing ? t('party.leaveMidConfirm') : t('party.leaveConfirm')}
         confirmLabel={confirm === 'end' ? t('party.endGame') : t('party.leave')}

@@ -71,13 +71,14 @@ Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta C
 | `chamma_move_group` | `p_game, p_pawn, p_count` (1 = one pawn; n = n pawns from that square together / bring n in on an 8) | — | `NOT_NOW`, `NOT_YOUR_TURN`, `INVALID_PAWN`, `INVALID_MOVE` |
 | `join_party_by_code` | `p_code` | party id (no approval; lobby only) | `PARTY_NOT_FOUND`, `PARTY_STARTED`, `PARTY_FULL` |
 | `get_party_state` | `p_game` | `{game{…, phase, turnNo, state, deadline}, players[{…, score, active, picked}], me{role, hand, pick}, serverNow}` | `NOT_A_MEMBER` |
-| `get_my_parties` | – | my open / finished party games (players = still in it; for a finished game, how many played — party_games.final_players) | – |
+| `get_my_parties` | – | my party games: lobby / playing ones I'm in + my saved finished games (party_history: historyId, finishedAt, standings, winners; kept for the room clean-up days) | – |
+| `hide_party_history` | `p_id` | – (removes a finished game from my Your games only) | – |
 | `get_public_parties` | kind | public party games waiting in the lobby with room (host, players / max, entry, stake), newest first, max 30; create_party p_options.public = true lists a game (default private) | – |
 | `start_party` / `play_party_again` / `end_party` | `p_game` | – (host) | `NOT_HOST`, `NEED_3_PLAYERS`, `PARTY_STARTED` |
 | `leave_party` / `remove_party_player` | `p_game` (+ `p_user`) | – (mid-game: inactive; < 3 left ends the game) | `NOT_HOST` |
 | `seeta_guess` | `p_game, p_target` | – (Ram only; reveals all roles + scores) | `NOT_RAM`, `NOT_NOW`, `INVALID_TARGET` |
 | `show_pick` | `p_game, p_index (0–3)` | – (all picked → every card passes to the next seat) | `NOT_NOW`, `INVALID_CARD` |
-| `show_call` | `p_game` | – (first needs 4 of a colour; then everyone races) | `NOT_A_SHOW`, `NOT_NOW` |
+| `show_call` | `p_game` | – (needs 4 of a kind; that player takes the next place and leaves the circle, the rest play on; one left = round over) | `NOT_A_SHOW`, `NOT_NOW` |
 | `set_party_options` | `p_game, p_category ('colors'·'fruits'·'animals'·'flowers'·'sweets'·'vehicles'·'custom'), p_items [{e, n}] (custom: 3–10), p_title` | – (Show, host, lobby) | `INVALID_CATEGORY`, `NOT_HOST`, `NOT_NOW` |
 | `snakes_roll` | `p_game` | – (your turn; die 1–6, ladders / snakes, 6 = again) | `NOT_YOUR_TURN`, `NOT_NOW` |
 | `chamma_throw` | `p_game` | – (4 seeds; none up = 8) | `NOT_YOUR_TURN`, `NOT_NOW` |

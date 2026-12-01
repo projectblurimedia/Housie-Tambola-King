@@ -1,6 +1,11 @@
 import { EmptyCard } from '@/components/EmptyCard';
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ConfirmModal } from '@/components/ConfirmModal';
+import { partyService } from '@/services/partyService';
+import { showToast } from '@/state/toastStore';
+import { errorMessage } from '@/localization/errorMessages';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -103,6 +108,125 @@ export function PartyPublicCard({ game, onJoin, wide = false }: { game: PublicPa
   );
 }
 
+/** "02/12 · 18:40" */
+const when = (iso: string) => {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)} · ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+const winnerNames = (g: MyParty) =>
+  (g.winners ?? [])
+    .map((id) => g.standings?.find((s) => s.userId === id)?.name ?? '')
+    .filter(Boolean)
+    .join(' & ');
+const keyOf = (g: MyParty) => g.historyId ?? g.id ?? g.code;
+
+/**
+ * A finished game's result (owner, 2026-12-01: party games are kept like Housie rooms): who
+ * played, places and scores (or game wins), and Remove from Your games.
+ */
+function PartyResult({ game, onClose }: { game: MyParty | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const qc = useQueryClient();
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const kind = (game?.kind ?? 'show') as PartyKind;
+  const look = PARTY_LOOK[kind];
+  const board = kind === 'snakes' || kind === 'chamma';
+  const rows = game?.standings ?? [];
+  const winners = game?.winners ?? [];
+  const MEDAL = ['🥇', '🥈', '🥉'];
+  const remove = async () => {
+    if (!game?.historyId) return;
+    setBusy(true);
+    try {
+      await partyService.hideHistory(game.historyId);
+      qc.setQueryData<MyParty[]>(['myParties'], (old) => (old ?? []).filter((g) => g.historyId !== game.historyId));
+      qc.invalidateQueries({ queryKey: ['myParties'] });
+      setAsk(false);
+      onClose();
+    } catch (err) {
+      showToast({ variant: 'error', title: errorMessage(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal visible={game !== null} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable style={styles.resBackdrop} onPress={onClose}>
+        <Pressable style={[styles.resCard, { backgroundColor: colors.surface, marginBottom: insets.bottom + spacing.lg }]} onPress={(e) => e.stopPropagation()}>
+          <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.resHead}>
+            <HeaderStars few />
+            <GoldLine />
+            <View style={styles.resBadge}>
+              <T style={{ fontSize: 22, lineHeight: 28 }} maxFontSizeMultiplier={1}>
+                {look.emoji}
+              </T>
+            </View>
+            <View style={{ flex: 1 }}>
+              <T variant="h3" color="#fff" numberOfLines={1}>
+                {t(`party.${kind}.title`)}
+              </T>
+              <T variant="tiny" color="rgba(255,255,255,0.85)">
+                {t('party.resultTitle')} · {game?.code}
+                {game?.finishedAt ? ` · ${when(game.finishedAt)}` : ''}
+              </T>
+            </View>
+            <Pressable onPress={withTap(onClose)} hitSlop={8} style={styles.resClose} accessibilityLabel={t('common.close')}>
+              <Ionicons name="close" size={20} color="#fff" />
+            </Pressable>
+          </LinearGradient>
+          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ padding: spacing.md, gap: 6 }}>
+            {rows.map((r, i) => {
+              const won = winners.includes(r.userId);
+              return (
+                <Row key={r.userId} gap={spacing.sm} style={[styles.resRow, { backgroundColor: won ? 'rgba(245,183,0,0.12)' : colors.surfaceAlt, borderColor: won ? 'rgba(245,183,0,0.6)' : 'transparent' }]}>
+                  <T style={{ width: 28, textAlign: 'center', fontSize: 18, lineHeight: 24 }} maxFontSizeMultiplier={1}>
+                    {won ? '🏆' : !board && i < 3 && !r.left ? MEDAL[i] : `${i + 1}`}
+                  </T>
+                  <Avatar avatarKey={r.avatarKey} size={32} />
+                  <View style={{ flex: 1 }}>
+                    <T variant="bodyMedium" numberOfLines={1}>
+                      {r.name}
+                    </T>
+                    {r.left ? (
+                      <T variant="tiny" color={colors.error}>
+                        {t('party.leftGame')}
+                      </T>
+                    ) : null}
+                  </View>
+                  <T variant="smallBold" color={won ? colors.goldDark : colors.text}>
+                    {board ? (game?.rounds ?? 1) > 1 ? t('party.winsN', { count: r.wins }) : '' : r.score.toLocaleString('en-IN')}
+                  </T>
+                </Row>
+              );
+            })}
+          </ScrollView>
+          <Pressable onPress={withTap(() => setAsk(true))} style={({ pressed }) => [styles.resRemove, pressed && { opacity: 0.85 }]}>
+            <Ionicons name="trash-outline" size={18} color="#EF4444" />
+            <T variant="bodyMedium" color="#EF4444">
+              {t('party.removeFromList')}
+            </T>
+          </Pressable>
+        </Pressable>
+      </Pressable>
+      <ConfirmModal
+        visible={ask}
+        icon="trash"
+        gradient={look.colors}
+        title={t('party.removeGameTitle')}
+        message={t('party.removeGameMessage')}
+        confirmLabel={t('party.remove')}
+        loading={busy}
+        onConfirm={remove}
+        onCancel={() => setAsk(false)}
+      />
+    </Modal>
+  );
+}
+
 export function PartyGameRow({ game, onPress }: { game: MyParty; onPress: () => void }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
@@ -138,6 +262,21 @@ export function PartyGameRow({ game, onPress }: { game: MyParty; onPress: () => 
                 {game.players}
               </T>
             </View>
+            {game.finishedAt ? (
+              <View style={[styles.chip, { backgroundColor: colors.surfaceAlt }]}>
+                <Ionicons name="time" size={10} color={colors.textMuted} />
+                <T variant="tiny" muted>
+                  {when(game.finishedAt)}
+                </T>
+              </View>
+            ) : null}
+            {winnerNames(game) ? (
+              <View style={[styles.chip, { backgroundColor: 'rgba(245,183,0,0.14)' }]}>
+                <T variant="tiny" color={colors.goldDark} numberOfLines={1}>
+                  🏆 {winnerNames(game)}
+                </T>
+              </View>
+            ) : null}
           </Row>
         </View>
         <View style={[styles.statusPill, { borderColor: statusColor }]}>
@@ -164,6 +303,8 @@ export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; game
   const look = PARTY_LOOK[kind];
   const [listOpen, setListOpen] = useState(false);
   const [frontHeight, setFrontHeight] = useState(0);
+  const [result, setResult] = useState<MyParty | null>(null);
+  const open = (g: MyParty) => (g.historyId ? setResult(g) : onOpen(g));
   const front = games[0];
   const behind = games.slice(1, 1 + PEEK_CARDS);
   return (
@@ -183,7 +324,7 @@ export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; game
                   const depth = index + 1;
                   return (
                     <View
-                      key={g.id}
+                      key={keyOf(g)}
                       pointerEvents="none"
                       style={[
                         styles.peek,
@@ -201,7 +342,7 @@ export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; game
                 .reverse()
             : null}
           <View onLayout={(e) => setFrontHeight(e.nativeEvent.layout.height)}>
-            <PartyGameRow game={front} onPress={() => (games.length > 1 ? setListOpen(true) : onOpen(front))} />
+            <PartyGameRow game={front} onPress={() => (games.length > 1 ? setListOpen(true) : open(front))} />
           </View>
         </View>
       ) : (
@@ -234,17 +375,22 @@ export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; game
           <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
             {games.map((g) => (
               <PartyGameRow
-                key={g.id}
+                key={keyOf(g)}
                 game={g}
                 onPress={() => {
-                  setListOpen(false);
-                  onOpen(g);
+                  if (g.historyId) setResult(g);
+                  else {
+                    setListOpen(false);
+                    onOpen(g);
+                  }
                 }}
               />
             ))}
           </ScrollView>
         </View>
+        {listOpen ? <PartyResult game={result} onClose={() => setResult(null)} /> : null}
       </Modal>
+      {listOpen ? null : <PartyResult game={result} onClose={() => setResult(null)} />}
     </View>
   );
 }
@@ -264,4 +410,11 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   liveDot: { width: 7, height: 7, borderRadius: 4 },
+  resBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', paddingHorizontal: spacing.lg },
+  resCard: { borderRadius: 22, overflow: 'hidden' },
+  resHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: spacing.md, paddingBottom: spacing.md + 2, overflow: 'hidden' },
+  resBadge: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.32)', alignItems: 'center', justifyContent: 'center' },
+  resClose: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.32)', alignItems: 'center', justifyContent: 'center' },
+  resRow: { borderRadius: 14, borderWidth: 1, paddingVertical: 8, paddingHorizontal: 10 },
+  resRemove: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(148,163,184,0.4)' },
 });

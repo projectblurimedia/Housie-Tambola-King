@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Defs, G, LinearGradient as SvgGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
@@ -14,25 +15,26 @@ import { RoundBar } from './PartyCommon';
 import { GoldFrame, ShineSweep } from './Premium';
 import { playGameSound } from '@/services/sounds';
 
-const SEAT = 60;
-/** Place in the SHOW race, e.g. "#1" (same in every language). */
+const SEAT = 64;
+const MEDALS = ['🥇', '🥈', '🥉'];
+/** Place in the SHOW order, e.g. "#1" (same in every language). */
 const ord = (n: number) => `#${n}`;
 
 /** The face of card n: the category's emoji + name (or the colour's icon), on its colour. */
-function CardFace({ n, options, small }: { n: number; options: PartyOptions; small?: boolean }) {
+function CardFace({ n, options, small, height = 100 }: { n: number; options: PartyOptions; small?: boolean; height?: number }) {
   const { t } = useTranslation();
   const c = showColor(n);
   const colorsCat = (options.category ?? 'colors') === 'colors';
   const item = showItem(options, n, t);
   return (
-    <LinearGradient colors={[c.hex, c.dark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.face}>
+    <LinearGradient colors={[c.hex, c.dark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.face, { height }]}>
       {/* Gloss */}
       <LinearGradient colors={['rgba(255,255,255,0.38)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.2, y: 0.7 }} style={StyleSheet.absoluteFill} />
       {colorsCat ? (
         <>
-          <Ionicons name={c.icon} size={11} color="rgba(255,255,255,0.9)" style={styles.cornerTL} />
+          <Ionicons name={c.icon} size={small ? 8 : 11} color="rgba(255,255,255,0.9)" style={styles.cornerTL} />
           <Ionicons name={c.icon} size={small ? 22 : 36} color="#fff" />
-          <Ionicons name={c.icon} size={11} color="rgba(255,255,255,0.9)" style={styles.cornerBR} />
+          <Ionicons name={c.icon} size={small ? 8 : 11} color="rgba(255,255,255,0.9)" style={styles.cornerBR} />
         </>
       ) : (
         <>
@@ -97,9 +99,118 @@ function HandCard({
 }
 
 /**
- * Show, one round: everyone sits evenly round a wooden table (me at the bottom). Each turn I pick
- * a card to pass to the next player (on my left); when all have picked, every card moves at once.
- * Four of a kind → SHOW; then everyone races to tap SHOW — the last one gets nothing.
+ * My cards folded into a small fan (owner, 2026-12-01: like iPhone notifications, sideways) once
+ * my card is sent or I have shown. Tap to see them big; tap anywhere to close.
+ */
+function FoldedHand({ hand, options, pick, onOpen }: { hand: number[]; options: PartyOptions; pick: number | null; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const fold = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(fold, { toValue: 1, friction: 7, tension: 60, useNativeDriver: true }).start();
+  }, [fold]);
+  const n = hand.length;
+  return (
+    <Pressable onPress={onOpen} style={({ pressed }) => [{ alignItems: 'center' }, pressed && { opacity: 0.85 }]}>
+      <View style={styles.fan}>
+        {hand.map((c, i) => {
+          const mid = (n - 1) / 2;
+          const off = i - mid;
+          return (
+            <Animated.View
+              key={i}
+              style={[
+                styles.fanCard,
+                {
+                  zIndex: i,
+                  transform: [
+                    { translateX: fold.interpolate({ inputRange: [0, 1], outputRange: [off * 70, off * 26] }) },
+                    { translateY: (pick === i ? -10 : Math.abs(off) * 3) },
+                    { rotate: fold.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${off * 7}deg`] }) },
+                  ],
+                },
+              ]}
+            >
+              <View style={[styles.cardFrame, { padding: 2 }, pick === i && styles.cardSelected]}>
+                <CardFace n={c} options={options} small height={70} />
+              </View>
+            </Animated.View>
+          );
+        })}
+      </View>
+      <Row gap={6} style={{ marginTop: 6 }}>
+        <Ionicons name="eye" size={14} color="rgba(255,255,255,0.8)" />
+        <T variant="tiny" color="rgba(255,255,255,0.8)">
+          {t('party.show.tapToSee')}
+        </T>
+      </Row>
+    </Pressable>
+  );
+}
+
+/**
+ * The table (owner, 2026-12-01: redesigned): a soft shadow, a polished rosewood rim with gold studs
+ * and a gold inlay, deep green felt lit in the middle, a chalk-gold rangoli in the centre.
+ */
+const TableArt = React.memo(function TableArt({ size }: { size: number }) {
+  const c = size / 2;
+  const R = c - 4;
+  const rim = Math.max(10, size * 0.05);
+  const feltR = R - rim - 2;
+  const petals = 12;
+  const pr = feltR * 0.4;
+  const petal = `M 0 0 C ${pr * 0.28} ${-pr * 0.35} ${pr * 0.22} ${-pr * 0.8} 0 ${-pr} C ${-pr * 0.22} ${-pr * 0.8} ${-pr * 0.28} ${-pr * 0.35} 0 0 Z`;
+  return (
+    <Svg width={size} height={size}>
+      <Defs>
+        <RadialGradient id="tShadow" cx="50%" cy="54%" r="50%">
+          <Stop offset="0.82" stopColor="#000" stopOpacity={0.55} />
+          <Stop offset="1" stopColor="#000" stopOpacity={0} />
+        </RadialGradient>
+        <RadialGradient id="tWood" cx="42%" cy="30%" r="75%">
+          <Stop offset="0" stopColor="#B7653A" />
+          <Stop offset="0.55" stopColor="#7A3A1C" />
+          <Stop offset="1" stopColor="#3D1A0A" />
+        </RadialGradient>
+        <SvgGradient id="tGold" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#FFF1A8" />
+          <Stop offset="0.4" stopColor="#D4A017" />
+          <Stop offset="0.7" stopColor="#8A6100" />
+          <Stop offset="1" stopColor="#F5D06F" />
+        </SvgGradient>
+        <RadialGradient id="tFelt" cx="50%" cy="44%" r="58%">
+          <Stop offset="0" stopColor="#22B07A" />
+          <Stop offset="0.55" stopColor="#0B6B47" />
+          <Stop offset="1" stopColor="#043322" />
+        </RadialGradient>
+      </Defs>
+      <Circle cx={c} cy={c + 4} r={R + 4} fill="url(#tShadow)" />
+      <Circle cx={c} cy={c} r={R} fill="url(#tWood)" />
+      {/* Lacquer shine on the rim */}
+      <Path d={`M ${c - R * 0.78} ${c - R * 0.5} A ${R - 3} ${R - 3} 0 0 1 ${c + R * 0.35} ${c - R * 0.9}`} stroke="rgba(255,255,255,0.28)" strokeWidth={2.5} strokeLinecap="round" fill="none" />
+      {Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        return <Circle key={i} cx={c + Math.cos(a) * (R - rim / 2)} cy={c + Math.sin(a) * (R - rim / 2)} r={Math.max(1.8, rim * 0.16)} fill="url(#tGold)" />;
+      })}
+      <Circle cx={c} cy={c} r={feltR + 1.5} stroke="url(#tGold)" strokeWidth={3} fill="none" />
+      <Circle cx={c} cy={c} r={feltR} fill="url(#tFelt)" />
+      <Circle cx={c} cy={c} r={feltR * 0.86} stroke="rgba(253,230,138,0.35)" strokeWidth={1.2} strokeDasharray="2 6" fill="none" />
+      <Circle cx={c} cy={c} r={feltR * 0.62} stroke="rgba(253,230,138,0.18)" strokeWidth={1} fill="none" />
+      {/* Rangoli */}
+      <G x={c} y={c}>
+        {Array.from({ length: petals }, (_, i) => (
+          <Path key={i} d={petal} rotation={(i * 360) / petals} fill="rgba(253,230,138,0.06)" stroke="rgba(253,230,138,0.22)" strokeWidth={1} />
+        ))}
+        <Circle r={pr * 0.22} fill="rgba(253,230,138,0.08)" stroke="rgba(253,230,138,0.3)" strokeWidth={1} />
+      </G>
+    </Svg>
+  );
+});
+
+/**
+ * Show, one round: everyone sits evenly round the table (me at the bottom). Each turn I pick a card
+ * to pass to the next player still in (on my left); when all have picked, every card moves at once.
+ * Four of a kind → SHOW: that player takes the next place and leaves the circle; the rest play on
+ * until one is left (last place, no points).
  */
 export function ShowBoard({
   state,
@@ -119,13 +230,20 @@ export function ShowBoard({
   const me = state.me;
   const options = g.options ?? {};
   const active = state.players.filter((p) => p.active);
+  const shows = g.state.shows ?? [];
+  const playing = active.filter((p) => !shows.includes(p.userId));
   const mePlayer = active.find((p) => p.userId === me.userId);
   const hand = me.hand ?? [];
-  const shows = g.state.shows ?? [];
   const iShowed = shows.includes(me.userId);
-  const canShow = (g.phase === 'pass' && isShowHand(hand)) || (g.phase === 'show' && !iShowed);
-  const next = mePlayer ? nextSeatPlayer(active, mePlayer.seat) : undefined;
-  const pickedCount = active.filter((p) => p.picked).length;
+  const myPlace = shows.indexOf(me.userId) + 1;
+  const canShow = !iShowed && ((g.phase === 'pass' && isShowHand(hand)) || g.phase === 'show');
+  const next = mePlayer && !iShowed ? nextSeatPlayer(playing, mePlayer.seat) : undefined;
+  const pickedCount = playing.filter((p) => p.picked).length;
+  const folded = g.phase === 'pass' && (iShowed || me.pick !== null);
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    if (!folded) setPeek(false);
+  }, [folded]);
 
   // Slots that changed since the last turn slide in.
   const prevHand = useRef<number[]>(hand);
@@ -138,14 +256,14 @@ export function ShowBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.turnNo, g.roundNo, hand.join(',')]);
 
-  // Sounds: a swish when the cards pass round, a gong when SHOW is called.
-  const heard = useRef({ turn: g.turnNo, phase: g.phase, round: g.roundNo });
+  // Sounds: a swish when the cards pass round, a gong whenever someone shows.
+  const heard = useRef({ turn: g.turnNo, shows: shows.length, round: g.roundNo });
   useEffect(() => {
     const h = heard.current;
-    if (g.phase === 'show' && h.phase !== 'show') playGameSound('show');
+    if (g.roundNo === h.round && shows.length > h.shows) playGameSound('show');
     else if (g.phase === 'pass' && g.roundNo === h.round && g.turnNo > h.turn) playGameSound('pass');
-    heard.current = { turn: g.turnNo, phase: g.phase, round: g.roundNo };
-  }, [g.turnNo, g.phase, g.roundNo]);
+    heard.current = { turn: g.turnNo, shows: shows.length, round: g.roundNo };
+  }, [g.turnNo, g.phase, g.roundNo, shows.length]);
   const ring = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!canShow) return;
@@ -172,17 +290,19 @@ export function ShowBoard({
     return () => loop.stop();
   }, [canShow, pulse]);
 
-  const size = Math.min(width - spacing.lg * 2, 380);
-  const radiusPx = size / 2 - SEAT / 2 - 2;
+  const size = Math.min(width - spacing.md * 2, 400);
+  const radiusPx = size / 2 - SEAT / 2;
   const seats = mePlayer ? circleSeats(active, mePlayer.seat, radiusPx) : [];
-  const nameOf = (id?: string) => state.players.find((p) => p.userId === id)?.name ?? '';
-  const tableSize = size - SEAT - 6;
+  const nameOf = (id?: string) => (id === me.userId ? t('party.you') : state.players.find((p) => p.userId === id)?.name ?? '');
+  const tableSize = size - SEAT + 6;
+  const lastShow = shows[shows.length - 1];
+  const lastShowColor = lastShow ? g.state.showColors?.[lastShow] ?? (shows.length === 1 ? g.state.color : undefined) : undefined;
 
   const centre =
     g.phase === 'reveal'
       ? t('party.show.roundOver')
-      : g.phase === 'show'
-        ? t('party.show.someoneShowed', { name: nameOf(g.state.firstId) })
+      : lastShow
+        ? t('party.show.someoneShowed', { name: nameOf(lastShow), place: shows.length })
         : t('party.show.turn', { n: g.turnNo });
 
   return (
@@ -190,32 +310,27 @@ export function ShowBoard({
       <RoundBar state={state} seconds={seconds} label={g.phase === 'reveal' ? t('party.nextRoundIn', { count: seconds }) : undefined} />
 
       <View style={{ width: size, height: size, alignSelf: 'center' }}>
-        {/* Wooden rim → gold hairline → green felt */}
-        <LinearGradient
-          colors={['#8B5A2B', '#5C3A1A', '#3B2410']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.rim, { width: tableSize, height: tableSize, borderRadius: tableSize / 2, left: (size - tableSize) / 2, top: (size - tableSize) / 2 }]}
-        >
-          <LinearGradient colors={['#F5D06F', '#8A6100']} style={{ flex: 1, borderRadius: tableSize / 2, padding: 1.5 }}>
-            <LinearGradient colors={['#0F7A55', '#065F46', '#033D2D']} start={{ x: 0.3, y: 0.2 }} end={{ x: 0.8, y: 1 }} style={{ flex: 1, borderRadius: tableSize / 2 }} />
-          </LinearGradient>
-        </LinearGradient>
+        <View style={{ position: 'absolute', left: (size - tableSize) / 2, top: (size - tableSize) / 2 }} pointerEvents="none">
+          <TableArt size={tableSize} />
+        </View>
         {/* Centre */}
         <View style={styles.centre} pointerEvents="none">
-          {g.phase === 'show' && g.state.color !== undefined ? (
-            <View style={[styles.miniCard]}>
-              <CardFace n={g.state.color} options={options} small />
+          {lastShowColor !== undefined && g.phase !== 'reveal' ? (
+            <View style={styles.miniCard}>
+              <CardFace n={lastShowColor} options={options} small height={52} />
             </View>
           ) : (
-            <Ionicons name="sync" size={26} color="rgba(253,230,138,0.9)" />
+            <View style={styles.centreIcon}>
+              <Ionicons name={g.phase === 'reveal' ? 'trophy' : 'sync'} size={22} color="#FDE68A" />
+            </View>
           )}
           <T style={styles.centreText} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {centre}
           </T>
           {g.phase === 'pass' ? (
-            <T variant="tiny" color="rgba(255,255,255,0.75)" center maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {t('party.show.picked', { count: pickedCount, total: active.length })}
+            <T variant="tiny" color="rgba(255,255,255,0.8)" center maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {shows.length ? `${t('party.show.playOn')} · ` : ''}
+              {t('party.show.picked', { count: pickedCount, total: playing.length })}
             </T>
           ) : null}
         </View>
@@ -223,26 +338,37 @@ export function ShowBoard({
           const place = shows.indexOf(p.userId);
           const isMe = p.userId === me.userId;
           const isNext = p.userId === next?.userId;
+          const out = place >= 0;
+          const ringColors: [string, string] = out ? ['#FFF1A8', '#B87400'] : isMe ? ['#FFF1A8', '#D4A017'] : isNext ? ['#86EFAC', '#16A34A'] : ['rgba(255,255,255,0.85)', 'rgba(255,255,255,0.3)'];
           return (
             <View key={p.userId} style={[styles.seat, { left: size / 2 + x - SEAT / 2, top: size / 2 + y - SEAT / 2 }]}>
-              <LinearGradient colors={isMe ? ['#FFF1A8', '#D4A017'] : isNext ? ['#86EFAC', '#16A34A'] : ['rgba(255,255,255,0.7)', 'rgba(255,255,255,0.25)']} style={styles.seatRing}>
-                <Avatar avatarKey={p.avatarKey} size={40} />
-              </LinearGradient>
-              {g.phase === 'pass' && p.picked ? (
+              <View style={styles.chair}>
+                <LinearGradient colors={ringColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.seatRing}>
+                  <View style={{ opacity: out ? 0.75 : 1 }}>
+                    <Avatar avatarKey={p.avatarKey} size={42} />
+                  </View>
+                </LinearGradient>
+              </View>
+              {g.phase === 'pass' && !out && p.picked ? (
                 <View style={[styles.badge, { backgroundColor: colors.success }]}>
-                  <Ionicons name="checkmark" size={10} color="#fff" />
+                  <Ionicons name="checkmark" size={11} color="#fff" />
                 </View>
               ) : null}
-              {place >= 0 ? (
+              {out ? (
                 <View style={[styles.badge, styles.placeBadge]}>
                   <T style={styles.placeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {ord(place + 1)}
+                    {MEDALS[place] ?? ord(place + 1)}
                   </T>
                 </View>
               ) : null}
-              <T style={styles.seatName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {isMe ? t('party.you') : p.name}
-              </T>
+              <LinearGradient
+                colors={isMe ? ['#7A4B00', '#3B2400'] : ['rgba(15,10,30,0.92)', 'rgba(15,10,30,0.75)']}
+                style={[styles.namePlate, { borderColor: isMe || out ? 'rgba(253,230,138,0.8)' : isNext ? 'rgba(134,239,172,0.8)' : 'rgba(255,255,255,0.25)' }]}
+              >
+                <T style={styles.seatName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {isMe ? t('party.you') : p.name}
+                </T>
+              </LinearGradient>
             </View>
           );
         })}
@@ -257,7 +383,7 @@ export function ShowBoard({
               return (
                 <Row key={r.userId} gap={spacing.sm} style={{ paddingVertical: 5 }}>
                   <T variant="smallBold" color="#FDE68A" style={{ width: 34 }}>
-                    {r.place ? ord(r.place) : '—'}
+                    {r.place ? (r.points > 0 ? MEDALS[r.place - 1] ?? ord(r.place) : ord(r.place)) : '—'}
                   </T>
                   <Avatar avatarKey={p?.avatarKey ?? 'a1'} size={28} />
                   <T variant="small" color="#fff" style={{ flex: 1 }} numberOfLines={1}>
@@ -273,106 +399,141 @@ export function ShowBoard({
       ) : (
         <>
           <T variant="small" muted center style={{ marginTop: spacing.sm }}>
-            {g.phase === 'show'
-              ? iShowed
-                ? t('party.show.youShowed')
-                : t('party.show.tapFast')
+            {iShowed
+              ? t('party.show.youShowed', { place: myPlace })
               : isShowHand(hand)
                 ? t('party.show.youHaveShow')
                 : me.pick !== null
-                  ? t('party.show.waitingOthers')
+                  ? t('party.show.cardSent', { name: next?.name ?? '' })
                   : t('party.show.pickOne', { name: next?.name ?? '' })}
           </T>
 
-          {/* My hand on a dark velvet tray */}
-          <GoldFrame radius={20} style={{ marginTop: spacing.md }} innerStyle={{ paddingHorizontal: spacing.sm, paddingTop: spacing.lg, paddingBottom: spacing.sm }}>
-            <Row gap={spacing.sm}>
-              {hand.map((c, i) => (
-                <HandCard
-                  key={i}
-                  n={c}
-                  options={options}
-                  selected={me.pick === i}
-                  fresh={freshSlots.includes(i)}
-                  disabled={g.phase !== 'pass'}
-                  onPress={() => {
-                    playGameSound('pick');
-                    onPick(i);
-                  }}
-                />
-              ))}
-            </Row>
+          {/* My hand: big on my turn, folded once my card is sent (tap to see). */}
+          <GoldFrame radius={20} style={{ marginTop: spacing.md }} innerStyle={{ paddingHorizontal: spacing.sm, paddingTop: folded ? spacing.md : spacing.lg, paddingBottom: spacing.sm }}>
+            {folded ? (
+              <FoldedHand key={`${g.roundNo}:${g.turnNo}`} hand={hand} options={options} pick={me.pick} onOpen={() => setPeek(true)} />
+            ) : (
+              <Row gap={spacing.sm}>
+                {hand.map((c, i) => (
+                  <HandCard
+                    key={i}
+                    n={c}
+                    options={options}
+                    selected={me.pick === i}
+                    fresh={freshSlots.includes(i)}
+                    disabled={g.phase !== 'pass' || iShowed}
+                    onPress={() => {
+                      playGameSound('pick');
+                      onPick(i);
+                    }}
+                  />
+                ))}
+              </Row>
+            )}
           </GoldFrame>
 
-          {/* SHOW */}
-          <Animated.View style={{ marginTop: spacing.lg, transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
-            {/* A glowing ring spreads out from the button while SHOW can be pressed. */}
-            {canShow ? (
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.showRing,
-                  { opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] }), transform: [{ scaleX: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }, { scaleY: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 1.45] }) }] },
-                ]}
-              />
-            ) : null}
-            <Pressable
-              onPress={() => {
-                if (!canShow) return;
-                playGameSound('show');
-                onShow();
-              }}
-              disabled={!canShow}
-            >
-              <LinearGradient
-                colors={canShow ? ['#FF5F6D', '#F97316', '#FACC15'] : [colors.surfaceAlt, colors.surfaceAlt]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.showBtn, { borderColor: canShow ? '#FFF1A8' : colors.border }]}
+          {/* SHOW (or my place once I have shown) */}
+          {iShowed ? (
+            <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.showBtn, styles.placedBtn]}>
+              <T style={{ fontSize: 26, lineHeight: 32 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {MEDALS[myPlace - 1] ?? '🏅'}
+              </T>
+              <T style={[styles.showText, { color: '#3B1D00', fontSize: 22 }]}>{ord(myPlace)}</T>
+            </LinearGradient>
+          ) : (
+            <Animated.View style={{ marginTop: spacing.lg, transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
+              {/* A glowing ring spreads out from the button while SHOW can be pressed. */}
+              {canShow ? (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.showRing,
+                    { opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] }), transform: [{ scaleX: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }, { scaleY: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 1.45] }) }] },
+                  ]}
+                />
+              ) : null}
+              <Pressable
+                onPress={() => {
+                  if (!canShow) return;
+                  playGameSound('show');
+                  onShow();
+                }}
+                disabled={!canShow}
               >
-                {canShow ? <ShineSweep every={900} /> : null}
-                <View style={[styles.showIcon, { backgroundColor: canShow ? 'rgba(255,255,255,0.25)' : 'transparent' }]}>
-                  <Ionicons name="megaphone" size={22} color={canShow ? '#FFFFFF' : colors.textMuted} />
-                </View>
-                <T style={[styles.showText, { color: canShow ? '#FFFFFF' : colors.textMuted }, canShow && styles.showTextOn]}>{t('party.show.button')}</T>
-              </LinearGradient>
-            </Pressable>
-          </Animated.View>
+                <LinearGradient
+                  colors={canShow ? ['#FF5F6D', '#F97316', '#FACC15'] : [colors.surfaceAlt, colors.surfaceAlt]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={[styles.showBtn, { borderColor: canShow ? '#FFF1A8' : colors.border }]}
+                >
+                  {canShow ? <ShineSweep every={900} /> : null}
+                  <View style={[styles.showIcon, { backgroundColor: canShow ? 'rgba(255,255,255,0.25)' : 'transparent' }]}>
+                    <Ionicons name="megaphone" size={22} color={canShow ? '#FFFFFF' : colors.textMuted} />
+                  </View>
+                  <T style={[styles.showText, { color: canShow ? '#FFFFFF' : colors.textMuted }, canShow && styles.showTextOn]}>{t('party.show.button')}</T>
+                </LinearGradient>
+              </Pressable>
+            </Animated.View>
+          )}
         </>
       )}
+
+      {/* My cards, big — tap anywhere to close (a card can still be changed before the pass). */}
+      <Modal visible={peek && folded} transparent animationType="fade" onRequestClose={() => setPeek(false)} statusBarTranslucent>
+        <Pressable style={styles.peekBackdrop} onPress={() => setPeek(false)}>
+          <T variant="h3" color="#FDE68A" center>
+            {t('party.show.yourCards')}
+          </T>
+          <Row gap={spacing.sm} style={{ marginTop: spacing.xl, width: '100%' }}>
+            {hand.map((c, i) => (
+              <HandCard
+                key={i}
+                n={c}
+                options={options}
+                selected={me.pick === i}
+                fresh={false}
+                disabled={iShowed || g.phase !== 'pass'}
+                onPress={() => {
+                  playGameSound('pick');
+                  onPick(i);
+                  setPeek(false);
+                }}
+              />
+            ))}
+          </Row>
+          <T variant="small" color="rgba(255,255,255,0.75)" center style={{ marginTop: spacing.xl }}>
+            {t('party.show.tapOutside')}
+          </T>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  rim: { position: 'absolute', padding: 7 },
-  centre: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SEAT + 10 },
-  centreText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: '#fff', textAlign: 'center', marginTop: 4 },
-  miniCard: { width: 46, height: 60, borderRadius: 8, padding: 2, backgroundColor: '#fff' },
+  centre: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SEAT + 18 },
+  centreIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.5)' },
+  centreText: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 18, color: '#fff', textAlign: 'center', marginTop: 6, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
+  miniCard: { width: 44, borderRadius: 8, padding: 2, backgroundColor: '#FFFDF5' },
   seat: { position: 'absolute', width: SEAT, alignItems: 'center' },
-  seatRing: { padding: 2.5, borderRadius: 24 },
-  seatName: {
-    fontFamily: fonts.semibold,
-    fontSize: 10,
-    lineHeight: 13,
-    color: '#fff',
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: 6,
-    borderRadius: 6,
-    marginTop: 2,
-    maxWidth: SEAT + 8,
-    overflow: 'hidden',
-  },
-  badge: { position: 'absolute', right: 2, top: -2, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
-  placeBadge: { backgroundColor: '#FDE68A', borderWidth: 1, borderColor: '#B45309' },
-  placeText: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 12, color: '#3B1D00' },
+  chair: { padding: 3, borderRadius: 30, backgroundColor: 'rgba(20,10,5,0.55)', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  seatRing: { padding: 2.5, borderRadius: 26 },
+  namePlate: { marginTop: -6, paddingHorizontal: 7, paddingVertical: 1, borderRadius: 8, borderWidth: 1, maxWidth: SEAT + 12 },
+  seatName: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 14, color: '#fff', textAlign: 'center' },
+  badge: { position: 'absolute', right: 2, top: -2, minWidth: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
+  placeBadge: { backgroundColor: '#FDE68A', borderColor: '#B45309' },
+  placeText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: '#3B1D00' },
   cardFrame: { borderRadius: radius.md + 3, padding: 3, backgroundColor: '#FFFDF5', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 5 },
   cardSelected: { backgroundColor: '#FDE68A', padding: 3.5 },
-  face: { height: 100, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flex: 1 },
+  face: { borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', alignSelf: 'stretch' },
   faceName: { position: 'absolute', bottom: 5, left: 4, right: 4, textAlign: 'center', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#fff' },
   cornerTL: { position: 'absolute', left: 6, top: 6 },
   cornerBR: { position: 'absolute', right: 6, bottom: 6, transform: [{ rotate: '180deg' }] },
+  fan: { height: 92, width: 200, alignItems: 'center', justifyContent: 'center' },
+  fanCard: { position: 'absolute', width: 56 },
+  peekBackdrop: { flex: 1, backgroundColor: 'rgba(5,3,15,0.82)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.lg },
   showBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, height: 68, borderRadius: 34, borderWidth: 2.5, overflow: 'hidden' },
+  placedBtn: { marginTop: spacing.lg, borderColor: '#FFF1A8' },
   showRing: { position: 'absolute', left: 0, right: 0, top: 0, height: 68, borderRadius: 34, borderWidth: 3, borderColor: '#FACC15' },
   showIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   showTextOn: { textShadowColor: 'rgba(124,45,18,0.6)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 2 }, letterSpacing: 3 },

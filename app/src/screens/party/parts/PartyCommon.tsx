@@ -39,9 +39,11 @@ export function RoundBar({ state, seconds, label }: { state: PartyState; seconds
         <T variant="smallBold">{t('party.roundOf', { n: state.game.roundNo, total: state.game.rounds })}</T>
       </View>
       {label ? (
-        <T variant="tiny" muted style={{ flex: 1, textAlign: 'center' }} numberOfLines={1}>
-          {label}
-        </T>
+        <View pointerEvents="none" style={styles.roundLabel}>
+          <T variant="smallBold" color="#fff" center numberOfLines={1} style={styles.roundLabelText}>
+            {label}
+          </T>
+        </View>
       ) : null}
       {state.game.deadline ? (
         <View style={[styles.roundPill, { backgroundColor: urgent ? colors.error : colors.primary }]}>
@@ -504,6 +506,8 @@ export function PartyFinished({
 }
 
 const styles = StyleSheet.create({
+  roundLabel: { position: 'absolute', left: 96, right: 96, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  roundLabelText: { backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3, overflow: 'hidden' },
   lbCard: { marginTop: spacing.lg, borderRadius: 18, borderWidth: 1, padding: spacing.md },
   lbRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 6, borderWidth: 1, borderColor: 'transparent' },
   lbRank: { width: 26, alignItems: 'center' },
