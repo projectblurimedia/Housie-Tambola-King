@@ -79,7 +79,7 @@ export function BigAction({
             <Ionicons name={icon} size={86} color="rgba(255,255,255,0.17)" />
           </Animated.View>
           <View style={styles.qaIcon}>
-            <Ionicons name={icon} size={18} color="#fff" />
+            <Ionicons name={icon} size={23} color="#fff" />
           </View>
           <T variant="bodyMedium" color="#fff" numberOfLines={1} style={styles.qaLabel}>
             {title}
@@ -490,8 +490,8 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
               <AppIcon size={50} />
             </View>
             {/* Big title, same header height: the logo overlaps the header padding a little. */}
-            <View style={{ flex: 1, alignItems: 'center', marginVertical: -10 }}>
-              <Logo105 height={86} />
+            <View style={{ flex: 1, alignItems: 'center', marginVertical: -6 }}>
+              <Logo105 height={70} />
             </View>
             {/* Photo with the play-coins balance as a small gold pill hanging under it. */}
             <View style={{ width: 56, alignItems: 'flex-end' }}>
@@ -534,7 +534,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="enter"
             title={t('home.joinRoom')}
             desc={t('home.joinRoomDesc')}
-            colors={[appTheme.hero[0], appTheme.hero[2]]}
+            colors={[appTheme.primary, appTheme.primaryLight]}
             delay={120}
             onPress={() => navigation.navigate('JoinRoom')}
           />
@@ -667,18 +667,18 @@ const styles = StyleSheet.create({
   partyLive: { position: 'absolute', right: 10, top: 10, flexDirection: 'row', alignItems: 'center', gap: 4, height: 20, borderRadius: 10, paddingHorizontal: 7, backgroundColor: 'rgba(0,0,0,0.3)' },
   partyOpening: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 18 },
   partyLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#4ADE80' },
-  qaGradient: { padding: 14, paddingTop: 14, justifyContent: 'flex-start' },
+  qaGradient: { padding: 14, paddingTop: 12, paddingBottom: 12, justifyContent: 'flex-start' },
   qaWatermark: { position: 'absolute', right: -12, top: -14 },
   qaIcon: {
-    marginBottom: 10,
-    width: 34,
-    height: 34,
-    borderRadius: 11,
+    marginBottom: 8,
+    width: 40,
+    height: 40,
+    borderRadius: 13,
     backgroundColor: 'rgba(255,255,255,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qaLabel: { fontSize: 15.5, fontFamily: fonts.bold },
+  qaLabel: { fontSize: 15.5, fontFamily: fonts.semibold },
   qaOrb: { position: 'absolute', width: 120, height: 120, borderRadius: 60, left: -30, bottom: -60, backgroundColor: 'rgba(255,255,255,0.12)' },
   qaGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: 46 },
   pickCard: {

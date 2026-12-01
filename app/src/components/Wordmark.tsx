@@ -1,3 +1,4 @@
+import { Logo105 } from '@/components/LogoTitle';
 import { currentAppTheme } from '@/theme';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -373,8 +374,8 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
         >
           {ready ? (
             <>
-              <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.introTop}>HOUSIE TAMBOLA</Text>
-              <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.introKing}>KING</Text>
+              {/* The same game-style logo as the Home header (owner, 2026-12-01). */}
+              <Logo105 height={118} />
             </>
           ) : null}
         </Animated.View>

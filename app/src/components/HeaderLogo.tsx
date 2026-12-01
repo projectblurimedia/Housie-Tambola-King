@@ -1,22 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Defs, RadialGradient, Rect, Stop, parse, SvgAst } from 'react-native-svg';
+import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Rays } from '@/components/Wordmark';
-import { LOGO_105_RATIO, LOGO_105_SVG } from '@/components/logo105';
 import type { AppTheme } from '@/theme';
 
-/** The owner's title logo (105): parsed once for the whole app. */
-const LOGO_AST = parse(LOGO_105_SVG);
-
-export function Logo105({ height = 56 }: { height?: number }) {
-  const width = height * LOGO_105_RATIO;
-  return (
-    <View style={{ width, height }} accessibilityRole="header" accessibilityLabel="Housie Tambola King">
-      <SvgAst ast={LOGO_AST} override={{ width, height }} />
-    </View>
-  );
-}
+export { Logo105 } from '@/components/LogoTitle';
 
 const useLoop = (ms: number, reverse = false) => {
   const v = useRef(new Animated.Value(0)).current;

@@ -98,6 +98,7 @@ _Last updated: 2026-11-19_
 - 2026-12-01: Home header gradient diagonal + softer centre glow / edges (it looked like two halves top and bottom); theme preview cards all the same (no gold line on 56 / 62).
 - 2026-12-01: all room icons (My rooms, public rooms, room screen) use the one theme accent gradient; the Series / Normal chip in My rooms is a filled accent pill with white text + icon (it was hard to read).
 - 2026-12-01: Create Room / Join Room cards (BigAction, also on party pages) — bold title, white hairline edge, top gloss, soft light orb and twinkling stars; Home colours from the app theme: Create = hero[2] → join[0], Join = hero[0] → hero[2]. No new build yet (owner); the media-notification fix needs one.
+- 2026-12-01: logo 105 without the crown (components/logo105.ts regenerated, ratio 2.31; LogoTitle.tsx = Logo105, shared by the Home header at 70 px — shorter header — and the opening scene, which now shows the same logo instead of the plain HOUSIE TAMBOLA / KING text). Create / Join: semibold titles, 40 px icon box (card size unchanged), Join = theme primary → primaryLight (was too dark).
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts
