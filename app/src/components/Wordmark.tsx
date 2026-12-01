@@ -317,7 +317,7 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
 
   return (
     <Animated.View
-      style={[StyleSheet.absoluteFill, { opacity: fade, zIndex: 100, elevation: 100, backgroundColor: currentAppTheme().hero[0] }]}
+      style={[StyleSheet.absoluteFill, { opacity: fade, zIndex: 100, elevation: 100, backgroundColor: currentAppTheme().hero[1] }]}
       pointerEvents="none"
     >
       {/* Radial glow: bright in the middle, one solid colour outside. */}
@@ -325,9 +325,10 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
         <Defs>
           <RadialGradient id="glow" cx="50%" cy="46%" r="60%">
             {/* The opening follows the app theme: its header colours, bright in the middle. */}
+            {/* Same brightness as the app theme's headers (owner: it looked darker). */}
             <Stop offset="0" stopColor={currentAppTheme().hero[2]} />
-            <Stop offset="0.35" stopColor={currentAppTheme().hero[1]} />
-            <Stop offset="0.75" stopColor={currentAppTheme().hero[0]} />
+            <Stop offset="0.5" stopColor={currentAppTheme().hero[1]} />
+            <Stop offset="0.88" stopColor={currentAppTheme().hero[1]} />
             <Stop offset="1" stopColor={currentAppTheme().hero[0]} />
           </RadialGradient>
         </Defs>
