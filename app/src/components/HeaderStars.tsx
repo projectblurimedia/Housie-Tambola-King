@@ -3,10 +3,10 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 
-/** Star spots (x %, y %, radius): most in the lower half, few up top where the status bar is. */
+/** Star spots (x %, y %, radius): spread across the whole width, from just under the status bar to the bottom edge. */
 const STARS: [number, number, number][] = [
-  [8, 30, 1.3], [44, 26, 1.2], [86, 32, 1.4],
-  [6, 58, 1.6], [18, 72, 1.2], [29, 50, 2], [39, 84, 1.3], [50, 62, 1.5], [61, 78, 1.6], [70, 54, 1.8], [80, 70, 1.3], [92, 60, 1.6], [24, 90, 1.1], [56, 92, 1.2], [76, 88, 1.2], [14, 82, 1],
+  [4, 48, 1.5], [10, 80, 1.6], [17, 38, 1.3], [23, 64, 1.8], [29, 90, 1.3], [35, 46, 1.4], [41, 74, 1.9], [47, 36, 1.2], [53, 86, 1.5],
+  [59, 56, 1.7], [65, 92, 1.3], [71, 42, 1.5], [77, 70, 1.8], [83, 88, 1.3], [89, 52, 1.6], [95, 78, 1.4], [44, 58, 1.1], [80, 34, 1.2],
 ];
 /** A light sprinkle for small cards. */
 const FEW: [number, number, number][] = [[14, 70, 1.4], [42, 84, 1.2], [70, 64, 1.5], [88, 86, 1.1], [58, 40, 1]];
@@ -15,8 +15,20 @@ const FEW: [number, number, number][] = [[14, 70, 1.4], [42, 84, 1.2], [70, 64, 
  * Twinkling stars for every header (owner, 2026-12-01): two groups fading in turn, on the native
  * driver. Drawn behind the header's content; it never catches touches.
  */
-export function HeaderStars({ opacity = 1, few = false }: { opacity?: number; /** a light sprinkle (cards) */ few?: boolean }) {
-  const spots = few ? FEW : STARS;
+export function HeaderStars({
+  opacity = 1,
+  few = false,
+  clearLeft = false,
+  clearRight = false,
+}: {
+  opacity?: number;
+  /** a light sprinkle (cards) */
+  few?: boolean;
+  /** no stars behind the back button (left) / header buttons (right) */
+  clearLeft?: boolean;
+  clearRight?: boolean;
+}) {
+  const spots = (few ? FEW : STARS).filter(([x]) => !(clearLeft && x < 17) && !(clearRight && x > 83));
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(

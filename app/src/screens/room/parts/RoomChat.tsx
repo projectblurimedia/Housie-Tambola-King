@@ -1,3 +1,4 @@
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -303,6 +304,8 @@ export function RoomChat({
             {/* The whole header is the drag handle (tap the bar to switch half / full). */}
             <View {...drag.panHandlers}>
               <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+                <HeaderStars />
+                <GoldLine />
                 <Pressable onPress={() => snap(!full)} style={styles.handleArea} accessibilityLabel={t('chat.expand')}>
                   <View style={styles.handle} />
                 </Pressable>

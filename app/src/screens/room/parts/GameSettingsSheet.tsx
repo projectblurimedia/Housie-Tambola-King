@@ -1,3 +1,4 @@
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { accentGradient } from '@/theme';
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -119,6 +120,8 @@ export function GameSettingsSheet({
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
         <Pressable style={[styles.card, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
+            <HeaderStars />
+            <GoldLine />
             <View style={styles.headIcon}>
               <Ionicons name="settings-sharp" size={20} color="#fff" />
             </View>

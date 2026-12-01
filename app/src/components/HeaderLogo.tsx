@@ -1,3 +1,4 @@
+import { HeaderStars } from '@/components/HeaderStars';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -65,19 +66,8 @@ export function HeaderFx({ theme }: { theme: AppTheme }) {
           <Rays size={size} color={theme.ray} opacity={0.16} count={18} />
         </Animated.View>
       </View>
-      {theme.stars ? (
-        <>
-          {[0, 1].map((g) => (
-            <Animated.View key={g} style={[StyleSheet.absoluteFill, { opacity: twinkle.interpolate({ inputRange: [0, 1], outputRange: g ? [1, 0.35] : [0.35, 1] }) }]}>
-              <Svg width="100%" height="100%">
-                {STARS.filter((_, i) => i % 2 === g).map(([x, y, r], i) => (
-                  <Circle key={i} cx={`${x}%`} cy={`${y}%`} r={r} fill="#FFFFFF" />
-                ))}
-              </Svg>
-            </Animated.View>
-          ))}
-        </>
-      ) : null}
+      {/* The same spread stars as every header. */}
+      {theme.stars ? <HeaderStars /> : null}
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
           {/* A soft even glow from the middle; light edges only, so the top is not darker than the rest. */}

@@ -1,5 +1,5 @@
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { EmptyCard } from '@/components/EmptyCard';
-import { HeaderStars } from '@/components/HeaderStars';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { ActivityIndicator, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -410,6 +410,8 @@ function MyRoomsStack({ rooms, onOpen }: { rooms: MyRoomSummary[]; onOpen: (room
             end={{ x: 1, y: 1 }}
             style={[styles.listHeader, { paddingTop: insets.top + 12 }]}
           >
+            <HeaderStars />
+            <GoldLine />
             <BackButton onPress={() => setListOpen(false)} />
             <View style={{ flex: 1 }}>
               <T variant="h2" color="#fff">

@@ -1,4 +1,5 @@
 import { EmptyCard } from '@/components/EmptyCard';
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -210,6 +211,8 @@ export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; game
       <Modal visible={listOpen} transparent animationType="fade" onRequestClose={() => setListOpen(false)} statusBarTranslucent>
         <View style={{ flex: 1, backgroundColor: colors.background }}>
           <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.listHeader, { paddingTop: insets.top + 12 }]}>
+            <HeaderStars />
+            <GoldLine />
             <BackButton onPress={() => setListOpen(false)} />
             <View style={{ flex: 1 }}>
               <T variant="h2" color="#fff">

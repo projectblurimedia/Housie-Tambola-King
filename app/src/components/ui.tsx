@@ -160,7 +160,7 @@ export function Header({
       style={[styles.header, { paddingTop: insets.top + spacing.md }]}
     >
       {/* Twinkling stars on every header (owner, 2026-12-01). */}
-      <HeaderStars />
+      <HeaderStars clearLeft clearRight />
       <GoldLine />
       {/* Both sides the same width, so the title sits in the exact centre. */}
       <View style={styles.headerSide}>

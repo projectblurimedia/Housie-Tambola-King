@@ -1,3 +1,4 @@
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -76,6 +77,8 @@ export function TicketPicker({
           >
             <Pressable>
               <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
+                <HeaderStars />
+                <GoldLine />
                 <Ionicons name="ticket" size={18} color="#FDE68A" />
                 <T variant="smallBold" color="#fff" style={{ flex: 1 }}>
                   {gameLabel}

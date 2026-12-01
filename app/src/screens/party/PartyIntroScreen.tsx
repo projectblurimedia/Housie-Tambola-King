@@ -1,3 +1,4 @@
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { EmptyCard } from '@/components/EmptyCard';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
@@ -306,6 +307,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       {/* Hero: the game's illustration on its own colours, name, line, and quick facts */}
       {mode === 'intro' ? (
       <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <HeaderStars />
         <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.7 }} style={StyleSheet.absoluteFill} />
         <Animated.View style={{ alignSelf: 'center', transform: [{ translateY: drift.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }] }}>
           {/* Parsed once for the whole app (GameArtView), so it shows straight away. */}

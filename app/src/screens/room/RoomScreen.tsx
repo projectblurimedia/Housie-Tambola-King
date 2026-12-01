@@ -59,7 +59,7 @@ function RoomHeader({ state, onBack }: { state: RoomState; onBack: () => void })
   // Just back · room name · share. The room code has its own card in the lobby.
   return (
     <LinearGradient colors={heroGradient} style={styles.header}>
-      <HeaderStars />
+      <HeaderStars clearLeft clearRight />
       <GoldLine />
       <SafeAreaView edges={['top']}>
         <Row style={{ paddingHorizontal: spacing.md, paddingTop: spacing.lg - 4, minHeight: 56, alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1061,7 +1061,8 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <RoomHeader state={state} onBack={() => navigation.goBack()} />
-      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md }}>
+      {/* Game · Players · Standings: the same space below as above, so scrolled content never touches it. */}
+      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md }}>
         <Segmented
           value={tab}
           onChange={setTab}
@@ -1077,7 +1078,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
         />
       </View>
       <ScrollView
-        contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxl + insets.bottom + (state.room.chatEnabled ? 72 : 0) }}
+        contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xxl + insets.bottom + (state.room.chatEnabled ? 72 : 0) }}
       >
         <View style={{ marginBottom: spacing.md }}>
           <RoomInfoCard state={state} />

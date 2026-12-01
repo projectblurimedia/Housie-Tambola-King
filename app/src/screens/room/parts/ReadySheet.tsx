@@ -1,3 +1,4 @@
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -89,6 +90,8 @@ export function ReadySheet({
           ]}
         >
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
+            <HeaderStars />
+            <GoldLine />
             <View style={styles.headIcon}>
               <Ionicons name="flag" size={18} color="#3B1D00" />
             </View>
