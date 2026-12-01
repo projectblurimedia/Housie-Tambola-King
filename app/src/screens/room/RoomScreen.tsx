@@ -96,7 +96,7 @@ function RoomInfoCard({ state }: { state: RoomState }) {
             {room.title}
           </T>
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
-            <Pill label={t(`kind.${room.kind}`)} color={series ? '#DB2777' : colors.primary} style={styles.rowPill} />
+            <Pill label={t(`kind.${room.kind}`)} color={series ? colors.primaryDark : colors.primary} style={styles.rowPill} />
             <Pill label={t(`visibility.${room.visibility}`)} color={colors.textMuted} style={styles.rowPill} />
             {gameNo > 0 ? <Pill label={gameLabel(room, gameNo)} color={colors.goldDark} style={styles.rowPill} /> : null}
           </Row>

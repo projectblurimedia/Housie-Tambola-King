@@ -47,7 +47,9 @@ function loadAudio(): AudioModule | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     audio = require('expo-audio') as AudioModule;
-    audio.setAudioModeAsync?.({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => undefined);
+    // In-game sounds only: never background / lock-screen media (owner, 2026-12-01: a music-app
+    // style play / pause notification appeared, and closing it stopped the game music).
+    audio.setAudioModeAsync?.({ playsInSilentMode: true, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false }).catch(() => undefined);
   } catch {
     audio = null;
   }
@@ -193,7 +195,7 @@ export function withTap<A extends unknown[]>(fn?: (...args: A) => void): ((...ar
 }
 
 const MUSIC_SOURCE: number = require('../../assets/sounds/music_party.wav');
-type LoopPlayer = Player & { loop?: boolean; pause?: () => void };
+type LoopPlayer = Player & { loop?: boolean; pause?: () => void; setActiveForLockScreen?: (active: boolean) => void };
 let musicPlayer: LoopPlayer | null = null;
 /** Background music on / off (looped, soft). */
 export function setMusicPlaying(on: boolean) {
@@ -204,6 +206,12 @@ export function setMusicPlaying(on: boolean) {
       if (!musicPlayer) {
         musicPlayer = mod.createAudioPlayer(MUSIC_SOURCE) as LoopPlayer;
         musicPlayer.loop = true;
+        // No media notification / lock-screen controls for the background music.
+        try {
+          musicPlayer.setActiveForLockScreen?.(false);
+        } catch {
+          // Older audio module: nothing to switch off.
+        }
       }
       musicPlayer.volume = 0.22;
       musicPlayer.play();

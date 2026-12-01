@@ -198,8 +198,8 @@ function MyRoomRow({ room, onPress }: { room: MyRoomSummary; onPress: () => void
             {room.isHost ? <T style={{ fontSize: 14, lineHeight: 18 }}>👑</T> : null}
           </Row>
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
-            <View style={[styles.chip, { backgroundColor: series ? 'rgba(245,183,0,0.16)' : `${colors.primary}1F` }]}>
-              <T variant="tiny" color={series ? colors.goldDark : colors.primary}>
+            <View style={[styles.chip, { backgroundColor: series ? `${colors.primaryDark}1F` : `${colors.primary}1F` }]}>
+              <T variant="tiny" color={series ? colors.primaryDark : colors.primary}>
                 {series ? t('kind.series') : t('kind.normal')}
               </T>
             </View>
@@ -518,7 +518,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="add-circle"
             title={t('home.createRoom')}
             desc={t('home.createRoomDesc')}
-            colors={appTheme.create}
+            colors={accentGradient}
             delay={0}
             onPress={() => navigation.navigate('CreateRoom')}
           />
@@ -526,7 +526,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="enter"
             title={t('home.joinRoom')}
             desc={t('home.joinRoomDesc')}
-            colors={appTheme.join}
+            colors={seriesGradient}
             delay={120}
             onPress={() => navigation.navigate('JoinRoom')}
           />
@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
   headIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   headGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: 18 },
   headSpark: { position: 'absolute', right: 4, top: 4, width: 5, height: 5, borderRadius: 3, backgroundColor: '#FDE68A' },
-  headTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 23 },
+  headTitle: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22 },
   headLine: { height: 3, width: 34, borderRadius: 2, marginTop: 1 },
   rule: { flex: 1, height: 1, minWidth: 8 },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, borderRadius: 15, paddingLeft: 12, paddingRight: 6, marginRight: 4 },
