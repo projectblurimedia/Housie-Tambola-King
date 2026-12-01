@@ -128,6 +128,97 @@ export function ScoreStrip({ players, meId }: { players: PartyPlayer[]; meId: st
 }
 
 /** Lobby: the code to share, who's in, and Start (host, 3+) or "waiting for the host". */
+/**
+ * 1 vs 1 (Snakes & Ladders, owner 2026-12-01): me and my opponent face each other across a
+ * glowing VS on the game's colours; an empty side pulses "Waiting for an opponent…".
+ */
+function VsCard({
+  players,
+  meId,
+  hostId,
+  colors: bg,
+  onRemove,
+}: {
+  players: PartyPlayer[];
+  meId: string;
+  hostId: string | null;
+  colors: readonly [string, string];
+  onRemove?: (p: PartyPlayer) => void;
+}) {
+  const { t } = useTranslation();
+  const mine = players.find((p) => p.userId === meId) ?? players[0];
+  const other = players.find((p) => p !== mine);
+  const pop = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(pop, { toValue: 1, friction: 5, tension: 70, useNativeDriver: true }).start();
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pop, pulse]);
+  const side = (p: PartyPlayer | undefined, ring: [string, string], align: 'left' | 'right') => (
+    <View style={styles.vsSide}>
+      {p ? (
+        <>
+          <LinearGradient colors={ring} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.vsRing}>
+            <Avatar avatarKey={p.avatarKey} size={68} />
+          </LinearGradient>
+          {p.userId === hostId ? (
+            <View style={[styles.vsCrown, align === 'left' ? { left: 6 } : { right: 6 }]}>
+              <T style={{ fontSize: 16, lineHeight: 20 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                👑
+              </T>
+            </View>
+          ) : null}
+          {onRemove && p.userId !== meId ? (
+            <Pressable onPress={() => onRemove(p)} hitSlop={8} style={[styles.vsRemove, align === 'left' ? { left: 4 } : { right: 4 }]}>
+              <Ionicons name="close" size={12} color="#fff" />
+            </Pressable>
+          ) : null}
+          <T style={styles.vsName} numberOfLines={1}>
+            {p.userId === meId ? t('party.you') : p.name}
+          </T>
+        </>
+      ) : (
+        <>
+          <Animated.View style={[styles.vsEmpty, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }) }]}>
+            <Ionicons name="person-add" size={28} color="rgba(255,255,255,0.85)" />
+          </Animated.View>
+          <T style={[styles.vsName, { color: 'rgba(255,255,255,0.8)', fontSize: 12 }]} numberOfLines={2}>
+            {t('party.waitingOpponent')}
+          </T>
+        </>
+      )}
+    </View>
+  );
+  return (
+    <LinearGradient colors={['#FFF1A8', '#D4A017', '#8A6100', '#F5D06F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.vsEdge}>
+      <LinearGradient colors={[bg[0], bg[1], bg[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.vsCard}>
+        {/* Two halves: red on my side, blue on theirs, meeting at the VS */}
+        <LinearGradient colors={['rgba(239,68,68,0.45)', 'rgba(239,68,68,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[StyleSheet.absoluteFill, { right: '50%' }]} />
+        <LinearGradient colors={['rgba(59,130,246,0)', 'rgba(59,130,246,0.45)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[StyleSheet.absoluteFill, { left: '50%' }]} />
+        <T style={styles.vsTitle}>{t('party.vsTitle')}</T>
+        <View style={styles.vsRow}>
+          {side(mine, ['#FECACA', '#DC2626'], 'left')}
+          <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }, { rotate: pop.interpolate({ inputRange: [0, 1], outputRange: ['-30deg', '0deg'] }) }] }}>
+            <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.vsBadge}>
+              <T style={styles.vsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                VS
+              </T>
+            </LinearGradient>
+          </Animated.View>
+          {side(other, ['#BFDBFE', '#2563EB'], 'right')}
+        </View>
+      </LinearGradient>
+    </LinearGradient>
+  );
+}
+
 export function PartyLobby({
   state,
   title,
@@ -241,6 +332,16 @@ export function PartyLobby({
           </T>
         )}
       </Row>
+      {/* Snakes & Ladders with two (or one waiting for an opponent): a 1 vs 1 card (owner). */}
+      {state.game.kind === 'snakes' && players.length <= 2 ? (
+        <VsCard
+          players={players}
+          meId={state.me.userId}
+          hostId={state.game.hostId}
+          colors={look.colors}
+          onRemove={isHost ? (p) => setRemoving(p) : undefined}
+        />
+      ) : (
       <View style={styles.grid}>
         {players.map((p) => (
           <PlayerChip key={p.userId} player={p} host={p.userId === state.game.hostId} me={p.userId === state.me.userId}>
@@ -262,6 +363,7 @@ export function PartyLobby({
           </View>
         ))}
       </View>
+      )}
 
       {extra}
 
@@ -289,6 +391,7 @@ export function PartyLobby({
       <ConfirmModal
         visible={removing !== null}
         icon="person-remove"
+        gradient={look.colors}
         title={t('party.removeTitle')}
         message={t('party.removeMessage', { name: removing?.name ?? '' })}
         confirmLabel={t('party.remove')}
@@ -506,6 +609,18 @@ export function PartyFinished({
 }
 
 const styles = StyleSheet.create({
+  vsEdge: { borderRadius: 24, padding: 2, marginBottom: spacing.sm },
+  vsCard: { borderRadius: 22, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, overflow: 'hidden' },
+  vsTitle: { fontFamily: fonts.display, fontSize: 14, lineHeight: 18, color: '#FDE68A', letterSpacing: 3, textAlign: 'center', marginBottom: spacing.md },
+  vsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  vsSide: { flex: 1, alignItems: 'center', gap: 8 },
+  vsRing: { padding: 3, borderRadius: 40 },
+  vsEmpty: { width: 74, height: 74, borderRadius: 37, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.2)' },
+  vsName: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: '#fff', textAlign: 'center', maxWidth: '100%' },
+  vsCrown: { position: 'absolute', top: -10 },
+  vsRemove: { position: 'absolute', top: 0, width: 22, height: 22, borderRadius: 11, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' },
+  vsBadge: { width: 62, height: 62, borderRadius: 31, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#FFFFFF', shadowColor: '#FACC15', shadowOpacity: 0.9, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  vsText: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: '#3B1D00', letterSpacing: 1 },
   roundLabel: { position: 'absolute', left: 96, right: 96, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   roundLabelText: { backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3, overflow: 'hidden' },
   lbCard: { marginTop: spacing.lg, borderRadius: 18, borderWidth: 1, padding: spacing.md },

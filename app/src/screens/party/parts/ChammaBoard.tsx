@@ -291,12 +291,34 @@ export function ChammaBoard({
   };
   useEffect(() => () => clearTimeout(settleTimer.current), []);
   const [flying, setFlying] = useState<{ key: string; color: { hex: string; dark: string }; from: { x: number; y: number }; to: { x: number; y: number } }[]>([]);
+  /**
+   * Cut pawns stay drawn on their square until the attacker has walked there (owner, 2026-12-01:
+   * they used to jump home at once and then fly) — only then they fly home and appear there.
+   */
+  const [held, setHeld] = useState<{ key: string; color: { hex: string; dark: string }; xy: { x: number; y: number } }[]>([]);
+  const cutKeys = useRef<string[]>([]);
+  const cutFrom = useRef<Record<string, { x: number; y: number }>>({});
+  useEffect(() => {
+    if (!held.length) return;
+    const id = setTimeout(() => {
+      setHeld([]);
+      cutKeys.current = [];
+    }, 8000);
+    return () => clearTimeout(id);
+  }, [held]);
   useEffect(() => {
     const isNew = last && last.at !== seenAt.current && last.pawn !== undefined;
     const movers = isNew ? (last!.pawns ?? [last!.pawn!, ...(last!.pawn2 != null ? [last!.pawn2] : [])]).map((k) => `${last!.userId}:${k}`) : [];
+    const capKeys = isNew && last?.captured?.length ? last.captured.map((c) => `${c.userId}:${c.pawn}`) : [];
+    if (capKeys.length) {
+      cutKeys.current = capKeys;
+      const n0 = cellOf(last!.userId, last!.to);
+      cutFrom.current = Object.fromEntries(capKeys.map((k) => [k, lastXY.current[k] ?? cellXY(n0)]));
+      setHeld(last!.captured!.map((c) => ({ key: `${c.userId}:${c.pawn}`, color: colorOf(c.userId), xy: lastXY.current[`${c.userId}:${c.pawn}`] ?? cellXY(n0) })));
+    }
     const opt = optimistic.current;
     for (const [key, xy] of Object.entries(targets)) {
-      if (movers.includes(key) || opt?.keys.includes(key)) continue;
+      if (movers.includes(key) || opt?.keys.includes(key) || cutKeys.current.includes(key)) continue;
       Animated.spring(anims.current[key], { toValue: xy, friction: 8, useNativeDriver: false }).start();
     }
     if (!isNew || !last || !movers.length) return;
@@ -316,14 +338,23 @@ export function ChammaBoard({
             const n = cellOf(last.userId, last.to);
             setBurst({ x: off + (n % 5) * cell + cell / 2, y: off + Math.floor(n / 5) * cell + cell / 2, at: Date.now() });
             setFlying(
-              last.captured.map((c) => ({
-                key: `${c.userId}:${c.pawn}`,
-                color: colorOf(c.userId),
-                from: lastXY.current[`${c.userId}:${c.pawn}`] ?? cellXY(n),
-                to: semiSpot(c.userId, c.pawn),
-              })),
+              last.captured.map((c) => {
+                const key = `${c.userId}:${c.pawn}`;
+                return { key, color: colorOf(c.userId), from: cutFrom.current[key] ?? cellXY(n), to: semiSpot(c.userId, c.pawn) };
+              }),
             );
-            timers.push(setTimeout(() => setFlying([]), 900));
+            setHeld([]);
+            timers.push(
+              setTimeout(() => {
+                setFlying([]);
+                // Pawns sent back to the start square (start on the board) appear there now.
+                for (const key of cutKeys.current) {
+                  const xy = targets[key];
+                  if (xy && anims.current[key]) anims.current[key].setValue(xy);
+                }
+                cutKeys.current = [];
+              }, 900),
+            );
           } else if (last.to === CHAMMA_HOME) playGameSound('home');
         }, wait),
       );
@@ -349,6 +380,8 @@ export function ChammaBoard({
   useEffect(() => {
     lastXY.current = { ...lastXY.current, ...targets };
   });
+  /** Cut pawns not drawn in their usual place yet (still on the square, or in the air). */
+  const hiddenCut = new Set([...held.map((h) => h.key), ...flying.map((f) => f.key)]);
 
   /** Move pawn k (and count − 1 more from its square) at once; the server confirms behind it. */
   const doMove = (k: number, count: number) => {
@@ -455,7 +488,7 @@ export function ChammaBoard({
         name: nameOf(uid),
         avatarKey: p.avatarKey,
         color: colorOf(uid),
-        value: outOf(uid) ? t('party.board.out') : g.rounds > 1 ? `🏠 ${home}/4 · 🏆 ${s.wins?.[uid] ?? 0}` : `🏠 ${home}/4`,
+        value: outOf(uid) ? t('party.board.out') : g.rounds > 1 ? `🏆 ${s.wins?.[uid] ?? 0}` : '',
         misses: s.misses?.[uid] ?? 0,
         out: outOf(uid),
         badge: cut[uid] ? '⚔️' : undefined,
@@ -490,7 +523,7 @@ export function ChammaBoard({
           if (outOf(uid)) return null;
           const c = colorOf(uid);
           return (pawns[uid] ?? []).map((idx, k) => {
-            if (idx !== -1 || (uid === me && pending === k)) return null;
+            if (idx !== -1 || (uid === me && pending === k) || hiddenCut.has(`${uid}:${k}`)) return null;
             const spot = semiSpot(uid, k);
             const movable = uid === me && legal[k] && pending === null;
             return (
@@ -511,7 +544,7 @@ export function ChammaBoard({
           const chosen = key === pendingKey;
           const a = anims.current[key];
           const lift = lifts.current[key];
-          if (!a || !lift) return null;
+          if (!a || !lift || hiddenCut.has(key)) return null;
           return (
             <Animated.View
               key={key}
@@ -540,6 +573,12 @@ export function ChammaBoard({
           </View>
         ))}
 
+        {/* Cut pawns waiting on their square for the attacker to arrive */}
+        {held.map((h) => (
+          <View key={`held${h.key}`} pointerEvents="none" style={[styles.abs, { left: h.xy.x, top: h.xy.y }]}>
+            <Token color={h.color.hex} dark={h.color.dark} size={pawnSize} />
+          </View>
+        ))}
         {/* A cut: a burst on the square… */}
         {burst ? <CutBurst key={burst.at} x={burst.x} y={burst.y} size={cell} onDone={() => setBurst(null)} /> : null}
         {/* …and the cut pawns fly back to their half-circle, spinning. */}

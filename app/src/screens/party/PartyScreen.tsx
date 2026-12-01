@@ -24,6 +24,7 @@ import { RulesModal } from './parts/RulesModal';
 import { PartyWinner } from './parts/PartyWinner';
 import { PartyChat } from './parts/PartyChat';
 import { PartyMenu } from './parts/PartyMenu';
+import { withTap } from '@/services/sounds';
 
 const buzz = (kind: 'light' | 'heavy' | 'success') => {
   if (!useSettingsStore.getState().haptics) return;
@@ -220,7 +221,15 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
     <View style={{ flex: 1 }}>
     <Screen scroll title={title} headerColors={PARTY_LOOK[g.kind].colors} backgroundColors={PARTY_THEME[g.kind].page} right={
         // One menu (owner, 2026-12-01): rules, the four sound switches, Leave game.
-        <PartyMenu kind={g.kind} onRules={() => setRulesOpen(true)} onLeave={g.status === 'finished' ? undefined : () => setConfirm('leave')} />
+        <Row gap={6}>
+          {/* Leave game: a red exit button in the header while playing (owner, 2026-12-01). */}
+          {g.status === 'playing' ? (
+            <Pressable onPress={withTap(() => setConfirm('leave'))} accessibilityLabel={t('party.leaveGame')} hitSlop={4} style={({ pressed }) => [styles.leaveBtn, pressed && { opacity: 0.8 }]}>
+              <Ionicons name="exit-outline" size={20} color="#fff" />
+            </Pressable>
+          ) : null}
+          <PartyMenu kind={g.kind} onRules={() => setRulesOpen(true)} onLeave={g.status === 'finished' ? undefined : () => setConfirm('leave')} />
+        </Row>
       }>
       {g.status === 'lobby' ? (
         <PartyLobby
@@ -295,13 +304,6 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
             />
           )}
           {isBoardGame(g.kind) ? null : <ScoreStrip players={state.players} meId={state.me.userId} />}
-          {/* Leave game: under the game, out of the way while playing (owner, 2026-11-30). */}
-          <Pressable onPress={() => setConfirm('leave')} accessibilityLabel={t('party.leave')} style={({ pressed }) => [styles.leave, pressed && { opacity: 0.85 }]}>
-            <Ionicons name="exit-outline" size={18} color="#FCA5A5" />
-            <T variant="bodyMedium" color="#FCA5A5">
-              {t('party.leaveGame')}
-            </T>
-          </Pressable>
         </>
       )}
       {/* Room for the floating chat button below the last item. */}
@@ -332,6 +334,5 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
 }
 
 const styles = StyleSheet.create({
-  // Centred at the bottom (the chat button is bottom-left).
-  leave: { marginTop: spacing.lg, height: 50, borderRadius: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: 'rgba(248,113,113,0.7)', backgroundColor: 'rgba(127,29,29,0.25)' },
+  leaveBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(220,38,38,0.55)', borderWidth: 1.5, borderColor: 'rgba(254,202,202,0.8)' },
 });

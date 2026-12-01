@@ -14,7 +14,8 @@ import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
 import { BackButton, Card, Row, T } from '@/components/ui';
 import { SectionHeading } from '@/screens/home/HomeScreen';
-import { radius, spacing, useThemeColors } from '@/theme';
+import { fonts, radius, spacing, useThemeColors } from '@/theme';
+import { useSessionStore } from '@/state/sessionStore';
 import type { MyParty, PartyKind, PublicParty } from '@/services/partyService';
 import { PARTY_LOOK } from './Premium';
 import { withTap } from '@/services/sounds';
@@ -232,6 +233,18 @@ export function PartyGameRow({ game, onPress }: { game: MyParty; onPress: () => 
   const { colors } = useThemeColors();
   const look = PARTY_LOOK[game.kind as PartyKind];
   const live = game.status === 'playing';
+  const meId = useSessionStore((x) => x.session?.user.id);
+  // A finished game: my result (🏆 You won / #2 of 4) or who won — like Housie's kind chip.
+  const result = (() => {
+    if (!game.historyId) return null;
+    const rows = game.standings ?? [];
+    if (meId && (game.winners ?? []).includes(meId)) return { won: true, text: `🏆 ${t('party.youWon').replace(/!$/, '')}` };
+    const board = game.kind === 'snakes' || game.kind === 'chamma';
+    const at = rows.findIndex((r) => r.userId === meId);
+    if (!board && at >= 0) return { won: false, text: t('party.placeOf', { n: at + 1, total: rows.length }) };
+    const w = winnerNames(game);
+    return w ? { won: false, text: `🏆 ${w}` } : null;
+  })();
   // Live = green, ended = grey, waiting in the lobby = the game's colour (like Housie).
   const statusColor = live ? colors.success : game.status === 'finished' ? colors.textMuted : colors.primary;
   return (
@@ -262,20 +275,12 @@ export function PartyGameRow({ game, onPress }: { game: MyParty; onPress: () => 
                 {game.players}
               </T>
             </View>
-            {game.finishedAt ? (
-              <View style={[styles.chip, { backgroundColor: colors.surfaceAlt }]}>
-                <Ionicons name="time" size={10} color={colors.textMuted} />
-                <T variant="tiny" muted>
-                  {when(game.finishedAt)}
+            {result ? (
+              <LinearGradient colors={result.won ? ['#F5B700', '#B87400'] : look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chip}>
+                <T variant="tiny" color="#fff" numberOfLines={1} style={{ fontFamily: fonts.semibold }}>
+                  {result.text}
                 </T>
-              </View>
-            ) : null}
-            {winnerNames(game) ? (
-              <View style={[styles.chip, { backgroundColor: 'rgba(245,183,0,0.14)' }]}>
-                <T variant="tiny" color={colors.goldDark} numberOfLines={1}>
-                  🏆 {winnerNames(game)}
-                </T>
-              </View>
+              </LinearGradient>
             ) : null}
           </Row>
         </View>

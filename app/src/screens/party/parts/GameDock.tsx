@@ -184,42 +184,56 @@ export function GameDock({
   );
 }
 
+/**
+ * A player's name card (owner, 2026-12-01): the whole card in the player's own colour (so it's
+ * clear which colour is mine), a glossy top, a white-ringed photo, the first name in bold and the
+ * three hearts; a little dot of that colour on the outer side. Gold edge = whose turn.
+ */
 function Chip({ p, active, me, side }: { p: DockPlayer; active: boolean; me: boolean; side: 'left' | 'right' }) {
+  const { t } = useTranslation();
   const body = (
-    <LinearGradient colors={[p.color.dark, '#1A1030']} start={{ x: side === 'left' ? 0 : 1, y: 0 }} end={{ x: side === 'left' ? 1 : 0, y: 0 }} style={[styles.chip, side === 'right' ? { flexDirection: 'row-reverse' } : null]}>
-      <LinearGradient colors={[p.color.hex, p.color.dark]} style={styles.avatarRing}>
+    <LinearGradient
+      colors={[p.color.hex, p.color.dark]}
+      start={{ x: side === 'left' ? 0 : 1, y: 0 }}
+      end={{ x: side === 'left' ? 1 : 0, y: 1 }}
+      style={[styles.chip, side === 'right' ? { flexDirection: 'row-reverse' } : null]}
+    >
+      <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.38)', 'rgba(255,255,255,0)']} style={styles.gloss} />
+      <View style={styles.avatarRing}>
         <Avatar avatarKey={p.avatarKey} size={26} />
-      </LinearGradient>
+      </View>
       <View style={{ flex: 1, alignItems: side === 'right' ? 'flex-end' : 'flex-start' }}>
         <T style={styles.chipName} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
           {p.badge ? `${p.badge} ` : ''}
-          {firstName(p.name)}
+          {me ? t('party.you') : firstName(p.name)}
         </T>
         <View style={[styles.chipLine, side === 'right' ? { flexDirection: 'row-reverse' } : null]}>
-          <T style={styles.chipValue} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-            {p.value}
-          </T>
           {p.out ? null : (
-            <View style={{ flexDirection: 'row' }}>
+            <View style={styles.hearts}>
               {[0, 1, 2].map((i) => (
-                <Ionicons key={i} name="heart" size={8} color={i < 3 - p.misses ? '#F43F5E' : 'rgba(255,255,255,0.25)'} />
+                <Ionicons key={i} name="heart" size={8} color={i < 3 - p.misses ? '#FFFFFF' : 'rgba(0,0,0,0.3)'} />
               ))}
             </View>
           )}
+          {p.value ? (
+            <T style={styles.chipValue} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+              {p.value}
+            </T>
+          ) : null}
           {p.sub ? (
-            <T style={[styles.chipSub, { color: p.sub.color }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+            <T style={[styles.chipSub, { color: '#fff' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
               {p.sub.text}
             </T>
           ) : null}
         </View>
       </View>
-      {p.piece ? <View style={styles.piece}>{p.piece}</View> : null}
+      {p.piece ? <View style={styles.piece}>{p.piece}</View> : <View style={[styles.dot, { backgroundColor: p.color.hex }]} />}
     </LinearGradient>
   );
   return (
     <LinearGradient
-      colors={active ? GOLD_EDGE : me ? ['rgba(255,255,255,0.35)', 'rgba(255,255,255,0.2)'] : ['rgba(255,255,255,0.12)', 'rgba(255,255,255,0.12)']}
-      style={[styles.chipEdge, p.out && { opacity: 0.45 }]}
+      colors={active ? GOLD_EDGE : me ? ['#FFFFFF', 'rgba(255,255,255,0.55)'] : ['rgba(255,255,255,0.45)', 'rgba(255,255,255,0.18)']}
+      style={[styles.chipEdge, active && styles.chipActive, p.out && { opacity: 0.45 }]}
     >
       {body}
     </LinearGradient>
@@ -241,14 +255,18 @@ const styles = StyleSheet.create({
   secs: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 20, borderRadius: 10, borderWidth: 1.5, backgroundColor: 'rgba(0,0,0,0.55)' },
   secsText: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#fff' },
   chipEdge: { borderRadius: 14, padding: 1.5, width: '100%' },
-  chip: { height: CHIP_H - 2.4, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 13, paddingHorizontal: 5 },
+  chipActive: { padding: 2, shadowColor: '#FACC15', shadowOpacity: 0.8, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
+  chip: { height: CHIP_H - 2.4, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 13, paddingHorizontal: 5, overflow: 'hidden' },
+  gloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
+  hearts: { flexDirection: 'row', gap: 1, paddingHorizontal: 4, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.22)' },
+  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: '#FFFFFF', marginHorizontal: 2 },
   turnRow: { height: 34, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   turnPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 14, borderRadius: 15, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
   turnText: { fontFamily: fonts.display, fontSize: 14, lineHeight: 19 },
   piece: { paddingHorizontal: 1 },
-  avatarRing: { padding: 2, borderRadius: 16 },
-  chipName: { color: '#fff', fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16 },
+  avatarRing: { padding: 2, borderRadius: 16, backgroundColor: '#FFFFFF' },
+  chipName: { color: '#fff', fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   chipLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  chipValue: { color: '#FDE68A', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13 },
+  chipValue: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 2 },
   chipSub: { fontFamily: fonts.semibold, fontSize: 9, lineHeight: 12 },
 });

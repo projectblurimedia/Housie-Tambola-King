@@ -1125,7 +1125,10 @@
     "removeGameMessage": "It goes from Your games on this account. Other players keep theirs.",
     "leftGame": "Left",
     "winsN_one": "{{count}} win",
-    "winsN_other": "{{count}} wins"
+    "winsN_other": "{{count}} wins",
+    "vsTitle": "1 VS 1",
+    "waitingOpponent": "Waiting for an opponent…",
+    "placeOf": "#{{n}} of {{total}}"
   },
   "offline": {
     "title": "No internet connection",

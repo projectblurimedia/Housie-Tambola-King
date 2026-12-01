@@ -1125,7 +1125,10 @@
     "removeGameMessage": "ఈ ఖాతాలోని మీ గేమ్స్ నుంచి మాత్రమే పోతుంది. ఇతర ఆటగాళ్లకు ఉంటుంది.",
     "leftGame": "వెళ్లిపోయారు",
     "winsN_one": "{{count}} గెలుపు",
-    "winsN_other": "{{count}} గెలుపులు"
+    "winsN_other": "{{count}} గెలుపులు",
+    "vsTitle": "1 VS 1",
+    "waitingOpponent": "ప్రత్యర్థి కోసం వేచి ఉంది…",
+    "placeOf": "{{total}}లో #{{n}}"
   },
   "offline": {
     "title": "ఇంటర్నెట్ కనెక్షన్ లేదు",
