@@ -3,16 +3,20 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 
-/** Fixed star spots (x %, y %, radius). */
+/** Star spots (x %, y %, radius): most in the lower half, few up top where the status bar is. */
 const STARS: [number, number, number][] = [
-  [6, 24, 1.6], [16, 68, 1.2], [27, 18, 2], [38, 76, 1.2], [49, 30, 1.5], [60, 70, 1.6], [71, 20, 1.8], [82, 60, 1.3], [93, 28, 1.6], [12, 44, 1.1], [66, 46, 1.1], [88, 82, 1.2], [33, 48, 1], [55, 12, 1.2],
+  [8, 30, 1.3], [44, 26, 1.2], [86, 32, 1.4],
+  [6, 58, 1.6], [18, 72, 1.2], [29, 50, 2], [39, 84, 1.3], [50, 62, 1.5], [61, 78, 1.6], [70, 54, 1.8], [80, 70, 1.3], [92, 60, 1.6], [24, 90, 1.1], [56, 92, 1.2], [76, 88, 1.2], [14, 82, 1],
 ];
+/** A light sprinkle for small cards. */
+const FEW: [number, number, number][] = [[14, 70, 1.4], [42, 84, 1.2], [70, 64, 1.5], [88, 86, 1.1], [58, 40, 1]];
 
 /**
  * Twinkling stars for every header (owner, 2026-12-01): two groups fading in turn, on the native
  * driver. Drawn behind the header's content; it never catches touches.
  */
-export function HeaderStars({ opacity = 1 }: { opacity?: number }) {
+export function HeaderStars({ opacity = 1, few = false }: { opacity?: number; /** a light sprinkle (cards) */ few?: boolean }) {
+  const spots = few ? FEW : STARS;
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -29,7 +33,7 @@ export function HeaderStars({ opacity = 1 }: { opacity?: number }) {
       {[0, 1].map((g) => (
         <Animated.View key={g} style={[StyleSheet.absoluteFill, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: g ? [1, 0.3] : [0.3, 1] }) }]}>
           <Svg width="100%" height="100%">
-            {STARS.filter((_, i) => i % 2 === g).map(([x, y, r], i) => (
+            {spots.filter((_, i) => i % 2 === g).map(([x, y, r], i) => (
               <Circle key={i} cx={`${x}%`} cy={`${y}%`} r={r} fill="#FFFFFF" />
             ))}
           </Svg>

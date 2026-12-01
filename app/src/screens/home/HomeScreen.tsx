@@ -70,7 +70,7 @@ export function BigAction({
           {/* Owner, 2026-12-01: richer cards in the app theme — soft light orb, top gloss, stars. */}
           <View pointerEvents="none" style={styles.qaOrb} />
           <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.26)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.qaGloss} />
-          <HeaderStars opacity={0.8} />
+          <HeaderStars opacity={0.8} few />
           {/* A large faded copy of the icon, gently zooming in and out. */}
           <Animated.View
             pointerEvents="none"

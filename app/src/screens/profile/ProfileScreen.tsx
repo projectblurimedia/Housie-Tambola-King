@@ -1,4 +1,3 @@
-import { GameCrown } from '@/components/GameCrown';
 import { accentGradient, heroGradient } from '@/theme';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { AppThemePicker } from '@/components/AppThemePicker';
@@ -17,7 +16,7 @@ import { CoinIcon } from '@/components/CoinIcon';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { VoicePicker } from '@/components/VoicePicker';
 import { TicketStylePicker } from '@/components/TicketStylePicker';
-import { CrownArt, Rays } from '@/components/Wordmark';
+import { CrownArt, Rays, ShinyCrown } from '@/components/Wordmark';
 import { Card, Row, Screen, T, Toggle } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
 import { authService } from '@/services/authService';
@@ -168,9 +167,9 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           <View style={styles.rays} pointerEvents="none">
             <Rays size={520} opacity={0.1} count={22} />
           </View>
-          {/* The app's own crown (same as the game logo's), centred. */}
+          {/* The shiny crown from the opening scene, centred (owner, 2026-12-01). */}
           <View style={styles.coverCrown} pointerEvents="none">
-            <GameCrown width={52} />
+            <ShinyCrown width={58} id="pf-cr" />
           </View>
         </LinearGradient>
         <View style={styles.avatarWrap}>
