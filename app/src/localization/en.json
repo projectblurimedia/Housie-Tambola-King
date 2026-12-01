@@ -95,7 +95,9 @@
     "greetingNoName": "Namaste! 🙏",
     "deletesIn_one": "Deletes in {{count}} day",
     "deletesIn_other": "Deletes in {{count}} days",
-    "deletesToday": "Deletes today"
+    "deletesToday": "Deletes today",
+    "myRoomsEmptyTitle": "No rooms yet",
+    "publicRoomsEmptyTitle": "No public rooms available"
   },
   "kind": {
     "normal": "Normal",
@@ -1104,7 +1106,13 @@
     "joinGameDesc": "Code or a public game",
     "yourGamesEmpty": "Games you create or join show here.",
     "leaveGame": "Leave game",
-    "menu": "Menu"
+    "menu": "Menu",
+    "publicEmptyTitle": "No public games available",
+    "yourGamesEmptyTitle": "No games yet",
+    "menuSubtitle": "Rules, sounds and more",
+    "gameSection": "Game",
+    "soundsSection": "Sounds",
+    "rulesSub": "How to play this game"
   },
   "offline": {
     "title": "No internet connection",

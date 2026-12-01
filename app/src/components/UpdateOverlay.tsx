@@ -29,7 +29,7 @@ export function UpdateOverlay({ progress }: { progress: number }) {
     <View style={[StyleSheet.absoluteFill, { zIndex: 2000, elevation: 2000 }]}>
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={styles.center}>
-        <View style={styles.ring}>
+        <View style={[styles.ring, done && { height: 72, width: 72, marginBottom: 14 }]}>
           {!done ? (
             <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]}>
               {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
@@ -55,7 +55,7 @@ export function UpdateOverlay({ progress }: { progress: number }) {
           </View>
         </View>
         <Text style={styles.title}>{t(done ? 'update.completeTitle' : 'update.title')}</Text>
-        <Text style={styles.message}>{t(done ? 'update.completeMessage' : 'update.message')}</Text>
+        <Text style={[styles.message, done && { marginBottom: 0 }]}>{t(done ? 'update.completeMessage' : 'update.message')}</Text>
         {!done ? (
           <>
             <View style={styles.track}>

@@ -95,7 +95,9 @@
     "greetingNoName": "నమస్తే! 🙏",
     "deletesIn_one": "{{count}} రోజులో తొలగిస్తారు",
     "deletesIn_other": "{{count}} రోజుల్లో తొలగిస్తారు",
-    "deletesToday": "ఈరోజు తొలగిస్తారు"
+    "deletesToday": "ఈరోజు తొలగిస్తారు",
+    "myRoomsEmptyTitle": "ఇంకా రూమ్స్ లేవు",
+    "publicRoomsEmptyTitle": "పబ్లిక్ రూమ్స్ అందుబాటులో లేవు"
   },
   "kind": {
     "normal": "సాధారణ",
@@ -1104,7 +1106,13 @@
     "joinGameDesc": "కోడ్ లేదా పబ్లిక్ గేమ్",
     "yourGamesEmpty": "మీరు క్రియేట్ చేసిన లేదా చేరిన గేమ్స్ ఇక్కడ కనిపిస్తాయి.",
     "leaveGame": "గేమ్ నుండి వెళ్ళిపోండి",
-    "menu": "మెనూ"
+    "menu": "మెనూ",
+    "publicEmptyTitle": "పబ్లిక్ గేమ్స్ అందుబాటులో లేవు",
+    "yourGamesEmptyTitle": "ఇంకా గేమ్స్ లేవు",
+    "menuSubtitle": "నియమాలు, సౌండ్స్ మరియు మరిన్ని",
+    "gameSection": "గేమ్",
+    "soundsSection": "సౌండ్స్",
+    "rulesSub": "ఈ గేమ్ ఎలా ఆడాలి"
   },
   "offline": {
     "title": "ఇంటర్నెట్ కనెక్షన్ లేదు",

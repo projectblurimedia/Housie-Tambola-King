@@ -1,103 +1,166 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, BackHandler, Easing, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { IconButton, T } from '@/components/ui';
-import { SoundSwitches } from '@/components/SoundSwitches';
-import { withTap } from '@/services/sounds';
+import { IconButton, T, Toggle } from '@/components/ui';
+import { HeaderStars } from '@/components/HeaderStars';
+import { useSettingsStore } from '@/state/settingsStore';
+import { playUiSound, withTap } from '@/services/sounds';
 import type { PartyKind } from '@/services/partyService';
-import { fonts, radius, spacing, useThemeColors } from '@/theme';
+import { fonts, spacing, useThemeColors } from '@/theme';
 import { PARTY_LOOK } from './Premium';
 
+type SoundKey = 'music' | 'buttonSounds' | 'sounds' | 'strikeSound';
+const SOUNDS: { key: SoundKey; icon: keyof typeof Ionicons.glyphMap; colors: [string, string]; title: string }[] = [
+  { key: 'music', icon: 'musical-notes', colors: ['#7C3AED', '#DB2777'], title: 'profile.music' },
+  { key: 'buttonSounds', icon: 'hand-left', colors: ['#F59E0B', '#EA580C'], title: 'profile.buttonSounds' },
+  { key: 'sounds', icon: 'trophy', colors: ['#059669', '#10B981'], title: 'profile.prizeSounds' },
+  { key: 'strikeSound', icon: 'radio-button-on', colors: ['#0891B2', '#2563EB'], title: 'profile.strikeSound' },
+];
+
 /**
- * A party game's header menu (owner, 2026-12-01): one ⋮ button at the top right opens a card with
- * the game's options — rules, the four sound switches, and Leave game while you are in one.
+ * A party game's menu (owner, 2026-12-01: ☰ like NearbyU): a panel slides in from the right with a
+ * header in the game's colours (badge, name, subtitle, ✕), then rows — rules, the four sound
+ * switches — and a red Leave game button at the bottom while you are in a game.
  */
 export function PartyMenu({ kind, onRules, onLeave }: { kind: PartyKind; onRules: () => void; onLeave?: () => void }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const panelW = Math.min(width * 0.85, 380);
   const look = PARTY_LOOK[kind];
+  const settings = useSettingsStore();
   const [open, setOpen] = useState(false);
-  const anim = useRef(new Animated.Value(0)).current;
+  const [rendered, setRendered] = useState(false);
+  const slide = useRef(new Animated.Value(panelW)).current;
+  const fade = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (open) setRendered(true);
+  }, [open]);
+  useEffect(() => {
+    if (!rendered) return;
+    Animated.parallel([
+      Animated.timing(slide, { toValue: open ? 0 : panelW, duration: open ? 280 : 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(fade, { toValue: open ? 1 : 0, duration: open ? 280 : 200, useNativeDriver: true }),
+    ]).start(({ finished }) => {
+      if (!open && finished) setRendered(false);
+    });
+  }, [open, rendered, slide, fade, panelW]);
   useEffect(() => {
     if (!open) return;
-    anim.setValue(0);
-    Animated.spring(anim, { toValue: 1, friction: 8, tension: 90, useNativeDriver: true }).start();
-  }, [open, anim]);
-  const close = () =>
-    Animated.timing(anim, { toValue: 0, duration: 120, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => setOpen(false));
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [open]);
+
+  const close = () => setOpen(false);
   const then = (fn: () => void) => () => {
-    setOpen(false);
-    setTimeout(fn, 120);
+    close();
+    setTimeout(fn, 230);
+  };
+  const flip = (key: SoundKey) => {
+    const on = !settings[key];
+    settings.set({ [key]: on } as Partial<Record<SoundKey, boolean>>);
+    if (key === 'buttonSounds' && on) setTimeout(() => playUiSound('tap'), 0);
   };
 
   return (
     <>
-      <IconButton icon="ellipsis-vertical" color="#fff" onPress={() => setOpen(true)} accessibilityLabel={t('party.menu')} />
-      <Modal visible={open} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
-        <Pressable style={styles.overlay} onPress={close}>
-          <Animated.View
-            style={[
-              styles.card,
-              { top: insets.top + 64, backgroundColor: colors.surface, borderColor: colors.border },
-              {
-                opacity: anim,
-                transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }, { translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }],
-              },
-            ]}
-          >
-            <Pressable onPress={(e) => e.stopPropagation()}>
-              <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
-                <T style={{ fontSize: 18, lineHeight: 24 }} maxFontSizeMultiplier={1}>
+      <IconButton icon="menu" color="#fff" onPress={() => setOpen(true)} accessibilityLabel={t('party.menu')} />
+      <Modal visible={rendered} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
+        <Pressable style={StyleSheet.absoluteFill} onPress={close}>
+          <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(5,2,15,0.55)', opacity: fade }]} />
+        </Pressable>
+        <Animated.View style={[styles.panel, { width: panelW, backgroundColor: colors.background, transform: [{ translateX: slide }] }]}>
+          {/* Header in the game's colours, like the screen header beside it. */}
+          <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.head, { paddingTop: insets.top + 14 }]}>
+            <HeaderStars />
+            <View style={styles.headRow}>
+              <View style={styles.badge}>
+                <T style={{ fontSize: 22, lineHeight: 28 }} maxFontSizeMultiplier={1}>
                   {look.emoji}
                 </T>
+              </View>
+              <View style={{ flex: 1 }}>
                 <T style={styles.headTitle} numberOfLines={1}>
                   {t(`party.${kind}.title`)}
                 </T>
-              </LinearGradient>
-              <View style={{ padding: spacing.md, gap: spacing.sm }}>
-                <Pressable onPress={withTap(then(onRules))} style={({ pressed }) => [styles.item, pressed && { opacity: 0.7 }]}>
-                  <LinearGradient colors={look.colors} style={styles.itemIcon}>
-                    <Ionicons name="book" size={16} color="#fff" />
-                  </LinearGradient>
-                  <T variant="bodyMedium" style={{ flex: 1 }}>
-                    {t('party.rules')}
-                  </T>
-                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-                </Pressable>
-                <View style={[styles.rule, { backgroundColor: colors.border }]} />
-                <SoundSwitches variant="rows" />
-                {onLeave ? (
-                  <>
-                    <View style={[styles.rule, { backgroundColor: colors.border }]} />
-                    <Pressable onPress={withTap(then(onLeave))} style={({ pressed }) => [styles.item, pressed && { opacity: 0.7 }]}>
-                      <View style={[styles.itemIcon, { backgroundColor: '#B91C1C' }]}>
-                        <Ionicons name="exit-outline" size={16} color="#fff" />
-                      </View>
-                      <T variant="bodyMedium" color="#F87171" style={{ flex: 1 }}>
-                        {t('party.leaveGame')}
-                      </T>
-                    </Pressable>
-                  </>
-                ) : null}
+                <T style={styles.headSub} numberOfLines={1}>
+                  {t('party.menuSubtitle')}
+                </T>
               </View>
+              <Pressable onPress={withTap(close)} hitSlop={8} style={styles.closeBtn} accessibilityLabel={t('common.close')}>
+                <Ionicons name="close" size={20} color="#fff" />
+              </Pressable>
+            </View>
+            <LinearGradient colors={['rgba(253,230,138,0)', '#FDE68A', '#F5B700', '#FDE68A', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.accent} />
+          </LinearGradient>
+
+          <ScrollView contentContainerStyle={{ padding: spacing.md, paddingBottom: insets.bottom + spacing.xl }}>
+            <T style={[styles.section, { color: colors.textMuted }]}>{t('party.gameSection')}</T>
+            <Pressable onPress={withTap(then(onRules))} style={({ pressed }) => [styles.item, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.8 }]}>
+              <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.itemIcon}>
+                <Ionicons name="book" size={19} color="#fff" />
+              </LinearGradient>
+              <View style={{ flex: 1 }}>
+                <T style={[styles.itemTitle, { color: colors.text }]} numberOfLines={1}>
+                  {t('party.rules')}
+                </T>
+                <T variant="tiny" muted numberOfLines={1}>
+                  {t('party.rulesSub')}
+                </T>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </Pressable>
-          </Animated.View>
-        </Pressable>
+
+            <T style={[styles.section, { color: colors.textMuted, marginTop: spacing.sm }]}>{t('party.soundsSection')}</T>
+            {SOUNDS.map((it) => (
+              <Pressable key={it.key} onPress={() => flip(it.key)} style={[styles.item, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <LinearGradient colors={settings[it.key] ? it.colors : ['#CBD5E1', '#94A3B8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.itemIcon}>
+                  <Ionicons name={it.icon} size={19} color="#fff" />
+                </LinearGradient>
+                <T style={[styles.itemTitle, { color: colors.text, flex: 1 }]} numberOfLines={1}>
+                  {t(it.title)}
+                </T>
+                <Toggle value={settings[it.key]} onValueChange={() => flip(it.key)} tint={it.colors[0]} />
+              </Pressable>
+            ))}
+
+            {onLeave ? (
+              <Pressable onPress={withTap(then(onLeave))} style={({ pressed }) => [styles.leave, pressed && { opacity: 0.85 }]}>
+                <LinearGradient colors={['#EF4444', '#DC2626']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.leaveInner}>
+                  <Ionicons name="exit-outline" size={18} color="#fff" />
+                  <T style={styles.leaveText}>{t('party.leaveGame')}</T>
+                </LinearGradient>
+              </Pressable>
+            ) : null}
+          </ScrollView>
+        </Animated.View>
       </Modal>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
-  card: { position: 'absolute', right: spacing.md, width: 290, borderRadius: radius.lg + 4, borderWidth: 1, overflow: 'hidden', elevation: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: spacing.md, paddingVertical: 12 },
-  headTitle: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: '#fff', flex: 1 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 6 },
-  itemIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  rule: { height: 1, marginVertical: 2 },
+  panel: { position: 'absolute', top: 0, right: 0, bottom: 0, borderTopLeftRadius: 20, borderBottomLeftRadius: 20, overflow: 'hidden', elevation: 16 },
+  head: { paddingHorizontal: spacing.md, overflow: 'hidden' },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingBottom: 16 },
+  badge: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.32)', alignItems: 'center', justifyContent: 'center' },
+  headTitle: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: '#fff' },
+  headSub: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: 'rgba(255,255,255,0.85)' },
+  closeBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.32)', alignItems: 'center', justifyContent: 'center' },
+  accent: { height: 3, marginHorizontal: -spacing.md },
+  section: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 16, marginBottom: 10, marginLeft: 4, letterSpacing: 0.4 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderWidth: 1, padding: 12, marginBottom: 10 },
+  itemIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  itemTitle: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20 },
+  leave: { marginTop: spacing.sm, borderRadius: 14, overflow: 'hidden' },
+  leaveInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48 },
+  leaveText: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: '#fff' },
 });

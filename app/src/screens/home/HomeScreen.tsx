@@ -1,3 +1,4 @@
+import { EmptyCard } from '@/components/EmptyCard';
 import { HeaderStars } from '@/components/HeaderStars';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
@@ -398,7 +399,7 @@ function MyRoomsStack({ rooms, onOpen }: { rooms: MyRoomSummary[]; onOpen: (room
           </View>
         </View>
       ) : (
-        <T muted>{t('home.myRoomsEmpty')}</T>
+        <EmptyCard icon="albums" title={t('home.myRoomsEmptyTitle')} hint={t('home.myRoomsEmpty')} />
       )}
 
       <Modal visible={listOpen} transparent animationType="fade" onRequestClose={() => setListOpen(false)} statusBarTranslucent>
@@ -615,9 +616,9 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             ))}
           </ScrollView>
         ) : (
-          <T muted style={{ paddingHorizontal: spacing.lg }}>
-            {t('home.publicRoomsEmpty')}
-          </T>
+          <View style={{ paddingHorizontal: spacing.lg }}>
+            <EmptyCard icon="earth" title={t('home.publicRoomsEmptyTitle')} hint={t('home.publicRoomsEmpty')} />
+          </View>
         )}
 
         <MyRoomsStack

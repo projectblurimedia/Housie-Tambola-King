@@ -1,3 +1,4 @@
+import { EmptyCard } from '@/components/EmptyCard';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { BigAction, SectionHeading } from '@/screens/home/HomeScreen';
@@ -663,7 +664,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               ))}
             </View>
           ) : (
-            <T muted>{t('party.publicEmpty')}</T>
+            <EmptyCard icon="earth" title={t('party.publicEmptyTitle')} hint={t('party.publicEmpty')} gradient={look.colors} />
           )}
         </>
       ) : mode === 'intro' ? (
@@ -685,7 +686,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               ))}
             </ScrollView>
           ) : (
-            <T muted>{t('party.publicEmpty')}</T>
+            <EmptyCard icon="earth" title={t('party.publicEmptyTitle')} hint={t('party.publicEmpty')} gradient={look.colors} />
           )}
 
           {/* Your games — Housie's My rooms: the latest in front, two peeking behind, See all = the full list. */}

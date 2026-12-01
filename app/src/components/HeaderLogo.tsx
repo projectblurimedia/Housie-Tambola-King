@@ -19,10 +19,10 @@ const useLoop = (ms: number, reverse = false) => {
   return v;
 };
 
-/** Star spots (x %, y %, size): mostly in the lower half, few up top where the status bar is. */
+/** Star spots (x %, y %, size): spread across the whole width, middle to bottom edge; none up top (status bar). */
 const STARS: [number, number, number][] = [
-  [10, 30, 1.6], [62, 28, 1.6], [90, 34, 1.8],
-  [6, 60, 2], [20, 74, 1.5], [32, 54, 2.2], [44, 86, 1.5], [56, 66, 1.8], [68, 82, 2], [78, 58, 1.6], [92, 72, 1.8], [26, 90, 1.4], [84, 90, 1.4],
+  [4, 46, 1.6], [12, 78, 1.8], [20, 56, 1.4], [27, 92, 1.6], [34, 70, 2], [41, 48, 1.4], [48, 88, 1.6], [55, 62, 1.8], [62, 94, 1.4], [69, 50, 1.6], [76, 80, 2], [83, 58, 1.4], [90, 90, 1.6], [96, 66, 1.8],
+  [8, 36, 1.2], [58, 38, 1.2], [88, 40, 1.2],
 ];
 
 /**

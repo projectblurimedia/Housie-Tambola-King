@@ -1,3 +1,4 @@
+import { EmptyCard } from '@/components/EmptyCard';
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -203,7 +204,7 @@ export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; game
           </View>
         </View>
       ) : (
-        <T muted>{t('party.yourGamesEmpty')}</T>
+        <EmptyCard icon="albums" title={t('party.yourGamesEmptyTitle')} hint={t('party.yourGamesEmpty')} gradient={look.colors} />
       )}
 
       <Modal visible={listOpen} transparent animationType="fade" onRequestClose={() => setListOpen(false)} statusBarTranslucent>
