@@ -179,7 +179,7 @@ export function PartyChat({ partyId, meId, colors: gradient, players, onOpenChan
           <Animated.View style={[styles.sheet, { height: sheetH, maxHeight: maxH, opacity: fade, backgroundColor: colors.surface }]}>
             <View {...drag.panHandlers}>
               <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
-                <HeaderStars />
+                <HeaderStars avoid={(w, h) => [{ x1: 0, y1: 0, x2: Math.min(w * 0.7, 250), y2: h }, { x1: w - 64, y1: 0, x2: w, y2: h }]} />
                 <GoldLine />
                 <Pressable onPress={() => snap(!full)} style={styles.handleArea} accessibilityLabel={t('chat.expand')}>
                   <View style={styles.handle} />

@@ -410,7 +410,7 @@ function MyRoomsStack({ rooms, onOpen }: { rooms: MyRoomSummary[]; onOpen: (room
             end={{ x: 1, y: 1 }}
             style={[styles.listHeader, { paddingTop: insets.top + 12 }]}
           >
-            <HeaderStars />
+            <HeaderStars top={insets.top} avoid={(w, h) => [{ x1: 0, y1: insets.top, x2: Math.min(w, 230), y2: h }]} />
             <GoldLine />
             <BackButton onPress={() => setListOpen(false)} />
             <View style={{ flex: 1 }}>
@@ -485,7 +485,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       {/* Diagonal, so the header reads as one even piece (top-to-bottom made it look like two halves). */}
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         {/* The app theme's header effects: turning rays, stars, aurora light, gold line. */}
-        <HeaderFx theme={appTheme} />
+        <HeaderFx theme={appTheme} top={insets.top} />
         <SafeAreaView edges={['top']}>
           {/* App icon on the left · the title logo small in the centre · photo on the right. */}
           <Row style={{ alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: 2 }}>

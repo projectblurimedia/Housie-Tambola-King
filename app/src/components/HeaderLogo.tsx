@@ -31,7 +31,7 @@ const STARS: [number, number, number][] = [
  * soft drifting aurora light, twinkling stars, a warm centre glow with darker edges, and an
  * optional thin gold line along the bottom. All animated on the native driver.
  */
-export function HeaderFx({ theme }: { theme: AppTheme }) {
+export function HeaderFx({ theme, top = 0 }: { theme: AppTheme; /** status bar height */ top?: number }) {
   const spin = useLoop(24000);
   const twinkle = useLoop(1600, true);
   const drift = useLoop(9000, true);
@@ -67,7 +67,16 @@ export function HeaderFx({ theme }: { theme: AppTheme }) {
         </Animated.View>
       </View>
       {/* The same spread stars as every header. */}
-      {theme.stars ? <HeaderStars height={11} /> : null}
+      {theme.stars ? (
+        <HeaderStars
+          top={top}
+          avoid={(w, h) => [
+            { x1: 0, y1: top, x2: 70, y2: h },
+            { x1: w - 74, y1: top, x2: w, y2: h },
+            { x1: (w - 170) / 2, y1: top, x2: (w + 170) / 2, y2: h - 4 },
+          ]}
+        />
+      ) : null}
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
           {/* A soft even glow from the middle; light edges only, so the top is not darker than the rest. */}

@@ -1,4 +1,4 @@
-import { GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { centredHeaderAvoid, GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { withTap } from '@/services/sounds';
 /**
  * Small shared building blocks. Anything used on 2+ screens lives here or in its own file
@@ -160,7 +160,8 @@ export function Header({
       style={[styles.header, { paddingTop: insets.top + spacing.md }]}
     >
       {/* Twinkling stars on every header (owner, 2026-12-01). */}
-      <HeaderStars />
+      {/* Stars everywhere except the back button, the title and the right-side buttons. */}
+      <HeaderStars top={insets.top} avoid={centredHeaderAvoid(insets.top, (title ?? "").length, 100)} />
       <GoldLine />
       {/* Both sides the same width, so the title sits in the exact centre. */}
       <View style={styles.headerSide}>

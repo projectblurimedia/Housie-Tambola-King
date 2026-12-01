@@ -19,7 +19,7 @@ export function RulesModal({ kind, visible, onClose }: { kind: PartyKind; visibl
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
         <Pressable style={[styles.sheet, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
           <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.top}>
-            <HeaderStars />
+            <HeaderStars avoid={(w, h) => [{ x1: w * 0.22, y1: 0, x2: w * 0.78, y2: h }]} />
             <GoldLine />
             <GameArtView kind={kind} width={120} height={90} />
             <View style={{ flex: 1 }}>

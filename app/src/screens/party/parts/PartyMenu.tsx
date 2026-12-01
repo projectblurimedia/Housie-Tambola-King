@@ -80,7 +80,7 @@ export function PartyMenu({ kind, onRules, onLeave }: { kind: PartyKind; onRules
         <Animated.View style={[styles.panel, { width: panelW, backgroundColor: colors.background, transform: [{ translateX: slide }] }]}>
           {/* Header in the game's colours, like the screen header beside it. */}
           <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.head, { paddingTop: insets.top + 14 }]}>
-            <HeaderStars />
+            <HeaderStars top={insets.top} avoid={(w, h) => [{ x1: 0, y1: insets.top, x2: Math.min(w * 0.72, 240), y2: h }, { x1: w - 64, y1: insets.top, x2: w, y2: h }]} />
             <View style={styles.headRow}>
               <View style={styles.badge}>
                 <T style={{ fontSize: 22, lineHeight: 28 }} maxFontSizeMultiplier={1}>

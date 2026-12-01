@@ -1,4 +1,4 @@
-import { GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { centredHeaderAvoid, GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { accentGradient, seriesGradient } from '@/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -52,6 +52,7 @@ type Tab = 'game' | 'players' | 'standings';
 
 function RoomHeader({ state, onBack }: { state: RoomState; onBack: () => void }) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const { room } = state;
   const share = () =>
     Share.share({ message: t('room.shareMessage', { title: room.title, app: APP_NAME, code: room.code, link: JOIN_LINK_BASE + room.code }) }).catch(() => undefined);
@@ -59,7 +60,7 @@ function RoomHeader({ state, onBack }: { state: RoomState; onBack: () => void })
   // Just back · room name · share. The room code has its own card in the lobby.
   return (
     <LinearGradient colors={heroGradient} style={styles.header}>
-      <HeaderStars />
+      <HeaderStars top={insets.top} avoid={centredHeaderAvoid(insets.top, room.title.length, 70)} />
       <GoldLine />
       <SafeAreaView edges={['top']}>
         <Row style={{ paddingHorizontal: spacing.md, paddingTop: spacing.lg - 4, minHeight: 56, alignItems: 'center', justifyContent: 'space-between' }}>

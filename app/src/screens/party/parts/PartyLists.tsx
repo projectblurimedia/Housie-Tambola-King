@@ -211,7 +211,7 @@ export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; game
       <Modal visible={listOpen} transparent animationType="fade" onRequestClose={() => setListOpen(false)} statusBarTranslucent>
         <View style={{ flex: 1, backgroundColor: colors.background }}>
           <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.listHeader, { paddingTop: insets.top + 12 }]}>
-            <HeaderStars />
+            <HeaderStars top={insets.top} avoid={(w, h) => [{ x1: 0, y1: insets.top, x2: Math.min(w, 230), y2: h }]} />
             <GoldLine />
             <BackButton onPress={() => setListOpen(false)} />
             <View style={{ flex: 1 }}>

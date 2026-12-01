@@ -162,7 +162,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           name + phone, an Edit button, then three stat tiles (games, prizes, coins). */}
       <View style={[styles.profileCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
-          <HeaderStars />
+          <HeaderStars avoid={(w, h) => [{ x1: w / 2 - 44, y1: 0, x2: w / 2 + 44, y2: 70 }, { x1: w / 2 - 60, y1: h - 54, x2: w / 2 + 60, y2: h }]} />
           <GoldLine />
           <View style={styles.rays} pointerEvents="none">
             <Rays size={520} opacity={0.1} count={22} />
