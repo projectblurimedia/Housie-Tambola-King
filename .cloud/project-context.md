@@ -101,6 +101,7 @@ _Last updated: 2026-11-19_
 - 2026-12-01: logo 105 without the crown (components/logo105.ts regenerated, ratio 2.31; LogoTitle.tsx = Logo105, shared by the Home header at 70 px — shorter header — and the opening scene, which now shows the same logo instead of the plain HOUSIE TAMBOLA / KING text). Create / Join: semibold titles, 40 px icon box (card size unchanged), Join = theme primary → primaryLight (was too dark).
 - 2026-12-01: Velvet night also has the gold line under the Home header; Home Join Room card = fixed purple [#5B21B6, #8B5CF6] so it differs from Create in every theme.
 - 2026-12-01: gold line (HeaderStars GoldLine) under every header — Screen header, Home (all themes), Housie room, live game, Create Room, Profile cover. Home header: app icon + photo 44 px, less padding (title unchanged at 70). Join Room = purple #6D28D9 → theme primary. Sound & voice card titles medium weight.
+- 2026-12-01: Home Create / Join cards designed per theme (AppTheme createCard / joinCard): Velvet night magenta / purple→magenta, Mystic berry / indigo→purple, Dark amethyst violet / indigo, Cosmic rose rose / purple→rose, Black amethyst purple / gold. Profile cover crown = the app crown (components/GameCrown: the logo crown with red / cyan jewels), centred, 52 px.
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts

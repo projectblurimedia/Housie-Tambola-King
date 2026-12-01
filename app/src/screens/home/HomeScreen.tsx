@@ -526,7 +526,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="add-circle"
             title={t('home.createRoom')}
             desc={t('home.createRoomDesc')}
-            colors={[appTheme.hero[2], appTheme.join[0]]}
+            colors={appTheme.createCard}
             delay={0}
             onPress={() => navigation.navigate('CreateRoom')}
           />
@@ -534,8 +534,8 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="enter"
             title={t('home.joinRoom')}
             desc={t('home.joinRoomDesc')}
-            // Purple blended into the theme colour: always different from Create, still in the theme.
-            colors={['#6D28D9', appTheme.primary]}
+            // Designed per theme: always different from Create, always in the theme (owner, 2026-12-01).
+            colors={appTheme.joinCard}
             delay={120}
             onPress={() => navigation.navigate('JoinRoom')}
           />

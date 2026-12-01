@@ -1,3 +1,4 @@
+import { GameCrown } from '@/components/GameCrown';
 import { accentGradient, heroGradient } from '@/theme';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { AppThemePicker } from '@/components/AppThemePicker';
@@ -167,10 +168,9 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           <View style={styles.rays} pointerEvents="none">
             <Rays size={520} opacity={0.1} count={22} />
           </View>
+          {/* The app's own crown (same as the game logo's), centred. */}
           <View style={styles.coverCrown} pointerEvents="none">
-            <Svg width={34} height={27} viewBox="0 0 120 94">
-              <CrownArt id="pf-cr" jewels={false} />
-            </Svg>
+            <GameCrown width={52} />
           </View>
         </LinearGradient>
         <View style={styles.avatarWrap}>
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   profileCard: { borderRadius: radius.xl, borderWidth: 1, overflow: 'hidden' },
   cover: { height: 104, overflow: 'hidden', alignItems: 'center' },
   rays: { position: 'absolute', top: -210, left: '50%', marginLeft: -260 },
-  coverCrown: { marginTop: spacing.sm },
+  coverCrown: { position: 'absolute', top: 12, left: 0, right: 0, alignItems: 'center' },
   avatarWrap: { alignSelf: 'center', marginTop: -54 },
   ring: { padding: 3, borderRadius: 60 },
   ringGap: { padding: 3, borderRadius: 56 },
