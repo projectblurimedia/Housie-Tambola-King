@@ -221,9 +221,11 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   }
 
   const g = state.game;
+  // Hide & Hunt is played full screen (move pad + fire button), not in a scrolling page.
+  const huntLive = g.kind === 'hunt' && g.status === 'playing';
   return (
     <View style={{ flex: 1 }}>
-    <Screen scroll title={title} headerColors={PARTY_LOOK[g.kind].colors} backgroundColors={PARTY_THEME[g.kind].page} right={
+    <Screen scroll={!huntLive} padded={!huntLive} title={title} headerColors={PARTY_LOOK[g.kind].colors} backgroundColors={PARTY_THEME[g.kind].page} right={
         // One menu (owner, 2026-12-01): rules, the four sound switches, Leave game.
         <Row gap={6}>
           {/* Leave game: a red exit button in the header while playing (owner, 2026-12-01). */}
@@ -282,7 +284,24 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
           ) : g.kind === 'ttt' ? (
             <TttBoard state={state} seconds={seconds} onMark={(cell) => act(() => partyService.mark(partyId, cell))} />
           ) : g.kind === 'hunt' ? (
-            <HuntBoard state={state} seconds={seconds} serverSec={party.serverSec} onGo={(spot) => act(() => partyService.huntGo(partyId, spot))} />
+            <HuntBoard
+              state={state}
+              seconds={seconds}
+              serverSec={party.serverSec}
+              // Quiet: a pickup someone else beat me to, or a too-fast shot, is not an error to show.
+              onPickup={(x, y) =>
+                partyService
+                  .huntPickup(partyId, x, y)
+                  .then(() => true, () => false)
+                  .finally(() => qc.invalidateQueries({ queryKey: partyKey(partyId) }))
+              }
+              onFire={(x, y, dx, dy, target) =>
+                partyService
+                  .huntFire(partyId, x, y, dx, dy, target)
+                  .then(() => true, () => false)
+                  .finally(() => qc.invalidateQueries({ queryKey: partyKey(partyId) }))
+              }
+            />
           ) : g.kind === 'chamma' ? (
             <ChammaBoard
               state={state}
@@ -311,7 +330,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               }}
             />
           )}
-          {isBoardGame(g.kind) ? null : (
+          {isBoardGame(g.kind) || huntLive ? null : (
             <ScoreStrip
               players={state.players}
               meId={state.me.userId}
@@ -321,7 +340,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         </>
       )}
       {/* Room for the floating chat button below the last item. */}
-      <View style={{ height: 96 }} />
+      {huntLive ? null : <View style={{ height: 96 }} />}
       <RulesModal kind={g.kind} visible={rulesOpen} onClose={() => setRulesOpen(false)} />
       {holdWin ? null : <PartyWinner state={state} />}
 
@@ -342,7 +361,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         onCancel={() => setConfirm(null)}
       />
     </Screen>
-      <PartyChat onOpenChange={setChatOpen} partyId={partyId} meId={state.me.userId} colors={PARTY_LOOK[g.kind].colors} players={state.players.filter((p) => p.active).length} />
+      {huntLive ? null : <PartyChat onOpenChange={setChatOpen} partyId={partyId} meId={state.me.userId} colors={PARTY_LOOK[g.kind].colors} players={state.players.filter((p) => p.active).length} />}
     </View>
   );
 }

@@ -13,13 +13,7 @@ export type PartyStatus = 'lobby' | 'playing' | 'finished' | 'closed';
 /** lobby · seeta: guess, reveal · show: pass, show, reveal · done */
 export type PartyPhase = 'lobby' | 'guess' | 'pass' | 'show' | 'reveal' | 'turn' | 'throw' | 'move' | 'mark' | 'over' | 'search' | 'hide' | 'hunt' | 'done';
 
-/** Hide & Hunt: a walk (search) — from / to spot (−1 = the door), server times in seconds. */
-export interface HuntWalk {
-  from: number;
-  to: number;
-  at: number;
-  arrive: number;
-}
+
 
 export interface PartyPlayer {
   userId: string;
@@ -108,16 +102,13 @@ export interface PartyRoundState {
   line?: number[] | null;
   result?: 'win' | 'draw' | null;
   winner?: string | null;
-  /** Hide & Hunt */
+  /** Hide & Hunt (real time): where the gun lies (tiles), the hunter, shots left. */
+  gun?: { x: number; y: number };
   hunter?: string;
-  gunAt?: number;
-  searched?: number[];
   ends?: number;
   killed?: string[];
-  log?: { spot: number; hits: string[]; at: number }[];
-  aim?: number | null;
+  log?: { hit: string | null; at: number }[];
   shots?: number;
-  hides?: Record<string, number | null>;
   survivors?: string[];
 }
 
@@ -278,9 +269,13 @@ export const partyService = {
   async mark(id: string, cell: number): Promise<void> {
     unwrap(await supabase.rpc('ttt_mark', { p_game: id, p_cell: cell }));
   },
-  /** Hide & Hunt: walk (search), hide (hide) or walk + shoot (hunter). */
-  async huntGo(id: string, spot: number): Promise<void> {
-    unwrap(await supabase.rpc('hunt_go', { p_game: id, p_spot: spot }));
+  /** Hide & Hunt: I reached the gun (my position; the server checks it is close). */
+  async huntPickup(id: string, x: number, y: number): Promise<void> {
+    unwrap(await supabase.rpc('hunt_pickup', { p_game: id, p_x: x, p_y: y }));
+  },
+  /** Hide & Hunt: the hunter fires from (x, y) towards (dx, dy); target = whoever the shot hit. */
+  async huntFire(id: string, x: number, y: number, dx: number, dy: number, target: string | null): Promise<{ hit: string | null }> {
+    return unwrap(await supabase.rpc('hunt_fire', { p_game: id, p_x: x, p_y: y, p_dx: dx, p_dy: dy, p_target: target })) as { hit: string | null };
   },
   /** Move one pawn, or a group of count pawns from its square (Ashta Chamma pairs / triples). */
   async movePawn(id: string, pawn: number, count = 1): Promise<void> {

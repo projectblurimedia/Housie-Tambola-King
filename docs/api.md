@@ -80,7 +80,8 @@ Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta C
 | `show_pick` | `p_game, p_index (0–3)` | – (all picked → every card passes to the next seat) | `NOT_NOW`, `INVALID_CARD` |
 | `show_call` | `p_game` | – (needs 4 of a kind; that player takes the next place and leaves the circle, the rest play on; one left = round over) | `NOT_A_SHOW`, `NOT_NOW` |
 | `ttt_mark` | `p_game, p_cell` | – (Tic Tac Toe: my mark in cell 0–8 on my turn; a line wins, a full board draws) | `NOT_YOUR_TURN`, `INVALID_CELL`, `NOT_NOW` |
-| `hunt_go` | `p_game, p_spot` | – (Hide & Hunt, spot 0–17: search = walk there; hide = my secret hiding spot; hunt = the hunter walks there and shoots on arrival) | `INVALID_SPOT`, `STILL_MOVING`, `SPOT_TAKEN`, `NO_SHOTS`, `NOT_NOW` |
+| `hunt_pickup` | `p_game, p_x, p_y` | – (Hide & Hunt search: I reached the gun; must be within 1.2 tiles of it → I am the hunter, 15 s hide starts) | `TOO_FAR`, `NOT_NOW` |
+| `hunt_fire` | `p_game, p_x, p_y, p_dx, p_dy, p_target?` | `{ hit }` (the hunter shoots; p_target = whoever the shot hit, worked out on the phone) | `NO_SHOTS`, `TOO_FAST`, `NOT_NOW` |
 | `set_party_options` | `p_game, p_category ('colors'·'fruits'·'animals'·'flowers'·'sweets'·'vehicles'·'custom'), p_items [{e, n}] (custom: 3–10), p_title` | – (Show, host, lobby) | `INVALID_CATEGORY`, `NOT_HOST`, `NOT_NOW` |
 | `snakes_roll` | `p_game` | – (your turn; die 1–6, ladders / snakes, 6 = again) | `NOT_YOUR_TURN`, `NOT_NOW` |
 | `chamma_throw` | `p_game` | – (4 seeds; none up = 8) | `NOT_YOUR_TURN`, `NOT_NOW` |

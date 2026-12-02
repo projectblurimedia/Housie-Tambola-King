@@ -73,6 +73,10 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
     on('reveal', () => ({ type: 'reveal' }));
     on('finished', () => ({ type: 'finished' }));
     on('closed', () => ({ type: 'closed' }));
+    // Hide & Hunt: the hunter is found, the hunt starts, a shot is fired.
+    on('hunter');
+    on('hunt');
+    on('shot');
     on('show', (p) => ({ type: 'show', userId: String(p.userId), first: Boolean(p.first) }));
     // Chat goes straight into the chat list (no reload of the game); a message ends their "typing".
     channel.on('broadcast', { event: 'typing' }, ({ payload }) => {

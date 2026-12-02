@@ -554,7 +554,7 @@ try {
       await host.rpc('end_party', { p_game: ttt.id });
     }
 
-    // Hide & Hunt: find the gun (secret corner), hide (secret spots), hunt.
+    // Hide & Hunt (real time): grab the gun, hide, the hunter shoots.
     {
       const hunt = await host.rpc('create_party', { p_kind: 'hunt', p_rounds: 1 });
       await friend.rpc('join_party_by_code', { p_code: hunt.code });
@@ -564,42 +564,49 @@ try {
       const hostId = hs.me.userId;
       const friendId = (await stateOf(friend, hunt.id)).me.userId;
       const thirdId = (await stateOf(third, hunt.id)).me.userId;
-      check(hs.game.phase === 'search' && Object.values(hs.game.state.pos).every((p) => p.to === -1) && !JSON.stringify(hs).includes('"gun"'),
-        'Hide & Hunt: everyone starts at the door; the gun’s corner is never sent to a phone');
-      check(await expectError(host.rpc('hunt_go', { p_game: hunt.id, p_spot: 18 }), 'INVALID_SPOT'), 'only the 18 spots of the building');
-      const waitArrive = async (p, uid) => {
-        const st = await stateOf(p, hunt.id);
-        const w = st.game.state.pos?.[uid];
-        if (w) await sleep(Math.max(0, w.arrive * 1000 - Date.parse(st.serverNow)) + 400);
-        await p.rpc('party_nudge', { p_game: hunt.id }).catch(() => undefined);
-        return stateOf(p, hunt.id);
-      };
-      for (const corner of [0, 5, 6, 11, 12, 17]) {
-        await host.rpc('hunt_go', { p_game: hunt.id, p_spot: corner });
-        check(corner !== 0 || (await expectError(host.rpc('hunt_go', { p_game: hunt.id, p_spot: 3 }), 'STILL_MOVING')), 'no new walk before arriving');
-        hs = await waitArrive(host, hostId);
-        if (hs.game.phase === 'hide') break;
+      const gun = hs.game.state.gun;
+      check(hs.game.phase === 'search' && gun && Number.isFinite(gun.x), 'Hide & Hunt: search starts, the gun lies in a bush');
+      // Positions go phone to phone on the private topic hunt:<game> (members only).
+      {
+        const got = [];
+        await friend.client.realtime.setAuth();
+        await host.client.realtime.setAuth();
+        const rx = friend.client.channel('hunt:' + hunt.id, { config: { private: true } });
+        rx.on('broadcast', { event: 'pos' }, ({ payload }) => got.push(payload));
+        await new Promise((res) => rx.subscribe((st) => st === 'SUBSCRIBED' && res()));
+        const tx = host.client.channel('hunt:' + hunt.id, { config: { private: true } });
+        await new Promise((res) => tx.subscribe((st) => st === 'SUBSCRIBED' && res()));
+        for (let i = 0; i < 5 && !got.length; i++) {
+          await tx.send({ type: 'broadcast', event: 'pos', payload: { u: hostId, x: 11.5, y: 18.5, fx: 1, m: true } });
+          await sleep(600);
+        }
+        check(got.some((p) => p.u === hostId && p.x === 11.5), 'a walk sent by one phone reaches the others live');
+        await friend.client.removeChannel(rx);
+        await host.client.removeChannel(tx);
       }
-      check(hs.game.phase === 'hide' && hs.game.state.hunter === hostId && [0, 5, 6, 11, 12, 17].includes(hs.game.state.gunAt), 'whoever reaches the gun’s corner first is the hunter');
-      check(await expectError(host.rpc('hunt_go', { p_game: hunt.id, p_spot: 3 }), 'NOT_NOW'), 'the hunter waits while the others hide');
-      await friend.rpc('hunt_go', { p_game: hunt.id, p_spot: 8 });
-      await third.rpc('hunt_go', { p_game: hunt.id, p_spot: 14 });
-      const fs2 = await stateOf(friend, hunt.id);
+      check(await expectError(friend.rpc('hunt_pickup', { p_game: hunt.id, p_x: gun.x + 4, p_y: gun.y }), 'TOO_FAR'), 'the gun can only be grabbed from close by');
+      await host.rpc('hunt_pickup', { p_game: hunt.id, p_x: gun.x + 0.3, p_y: gun.y });
       hs = await stateOf(host, hunt.id);
-      check(fs2.me.pick === 8 && hs.me.pick === null && !('hides' in hs.game.state), 'a hiding spot is known only to the one hiding');
-      await sleep(Math.max(0, hs.game.state.ends * 1000 - Date.parse(hs.serverNow)) + 600);
+      check(hs.game.phase === 'hide' && hs.game.state.hunter === hostId && hs.game.state.shots === 10, 'whoever grabs the gun is the hunter (2 hiders → 10 shots)');
+      check(await expectError(friend.rpc('hunt_pickup', { p_game: hunt.id, p_x: gun.x, p_y: gun.y }), 'NOT_NOW'), 'nobody else can grab it after that');
+      check(await expectError(host.rpc('hunt_fire', { p_game: hunt.id, p_x: 1, p_y: 1, p_dx: 1, p_dy: 0, p_target: friendId }), 'NOT_NOW'), 'no shooting while the others hide');
+      await sleep(Math.max(0, hs.game.state.ends * 1000 - Date.parse(hs.serverNow)) + 700);
       await host.rpc('party_nudge', { p_game: hunt.id }).catch(() => undefined);
       hs = await stateOf(host, hunt.id);
-      check(hs.game.phase === 'hunt' && hs.game.state.shots === 4, 'the hunt starts with hiders + 2 shots');
-      check(await expectError(friend.rpc('hunt_go', { p_game: hunt.id, p_spot: 2 }), 'NOT_NOW'), 'hiders cannot move during the hunt');
-      await host.rpc('hunt_go', { p_game: hunt.id, p_spot: 8 });
-      hs = await waitArrive(host, hostId);
-      check(hs.game.state.killed?.includes(friendId) && hs.game.state.log?.[0]?.hits?.includes(friendId), 'a shot at a bush finds whoever hides there');
-      await host.rpc('hunt_go', { p_game: hunt.id, p_spot: 14 });
-      hs = await waitArrive(host, hostId);
+      check(hs.game.phase === 'hunt', 'after 15 s the hunt starts');
+      check(await expectError(friend.rpc('hunt_fire', { p_game: hunt.id, p_x: 1, p_y: 1, p_dx: 1, p_dy: 0, p_target: hostId }), 'NOT_NOW'), 'only the hunter can fire');
+      const r1 = await host.rpc('hunt_fire', { p_game: hunt.id, p_x: 5, p_y: 5, p_dx: 1, p_dy: 0, p_target: friendId });
+      check(r1.hit === friendId, 'a shot that hits puts that player out');
+      check(await expectError(host.rpc('hunt_fire', { p_game: hunt.id, p_x: 5, p_y: 5, p_dx: 1, p_dy: 0, p_target: null }), 'TOO_FAST'), 'shots are at least 0.4 s apart');
+      await sleep(500);
+      const miss = await host.rpc('hunt_fire', { p_game: hunt.id, p_x: 5, p_y: 5, p_dx: 0, p_dy: 1, p_target: null });
+      check(miss.hit === null, 'a miss uses a shot');
+      await sleep(500);
+      await host.rpc('hunt_fire', { p_game: hunt.id, p_x: 5, p_y: 5, p_dx: 1, p_dy: 0, p_target: thirdId });
+      hs = await stateOf(host, hunt.id);
       const hp = hs.players.find((p) => p.userId === hostId);
-      check(hs.game.phase === 'reveal' || hs.game.status === 'finished', 'the round ends when everyone is found');
-      check(hp.score === 200 && hs.game.state.hides?.[thirdId] === 14, 'the hunter scores 100 a hit; the hiding spots are shown at the end');
+      check((hs.game.phase === 'reveal' || hs.game.status === 'finished') && hp.score === 200 && hs.game.state.shots === 7,
+        'everyone hit → the round ends; the hunter scores 100 a hit');
       await host.rpc('end_party', { p_game: hunt.id }).catch(() => undefined);
     }
 

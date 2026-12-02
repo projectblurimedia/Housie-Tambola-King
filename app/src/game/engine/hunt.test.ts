@@ -1,34 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { huntPath, huntPointAt, huntTravel, isCorner, tttLine } from './hunt';
+import { HUNT_GUN_SPOTS, HUNT_H, HUNT_MAP, HUNT_W, inBush, shoot, spawnPoint, tileAt, tttLine, walk } from './hunt';
 
-describe('Hide & Hunt walking', () => {
-  it('matches the server travel times', () => {
-    // door → ground corner 0: 2.5 columns × 0.45 + 0.3
-    expect(huntTravel(-1, 0)).toBeCloseTo(1.425);
-    // ground 0 → second floor 17: (2.5 + 2.5) × 0.45 + 2 × 1.1 + 0.3
-    expect(huntTravel(0, 17)).toBeCloseTo(4.75);
-    // same floor neighbours
-    expect(huntTravel(7, 8)).toBeCloseTo(0.75);
+describe('Hide & Hunt map', () => {
+  it('is a closed 22 × 22 compound', () => {
+    expect(HUNT_W).toBe(22);
+    expect(HUNT_H).toBe(22);
+    expect(HUNT_MAP.every((r) => r.length === HUNT_W)).toBe(true);
+    expect(HUNT_MAP[0]).toMatch(/^F+$/);
+    expect(HUNT_MAP[HUNT_H - 1]).toMatch(/^F+$/);
+    expect(HUNT_MAP.every((r) => r[0] === 'F' && r[HUNT_W - 1] === 'F')).toBe(true);
   });
 
-  it('walks along the floor, up the middle stairs, along the next floor', () => {
-    const path = huntPath(0, 11);
-    expect(path.map((p) => p.p)).toEqual([
-      { x: 0, f: 0 },
-      { x: 2.5, f: 0 },
-      { x: 2.5, f: 1 },
-      { x: 5, f: 1 },
+  it('lists every gun bush (same as the server) and they are bushes', () => {
+    const fromMap: { x: number; y: number }[] = [];
+    HUNT_MAP.forEach((r, y) => [...r].forEach((c, x) => c === 'G' && fromMap.push({ x: x + 0.5, y: y + 0.5 })));
+    expect(fromMap).toEqual([...HUNT_GUN_SPOTS]);
+    expect(HUNT_GUN_SPOTS.every((p) => inBush(p.x, p.y))).toBe(true);
+  });
+
+  it('starts everyone at the gate on open ground', () => {
+    const s = spawnPoint(0);
+    expect(tileAt(s.x, s.y)).toBe('S');
+  });
+});
+
+describe('walking', () => {
+  it('cannot walk through the fence or walls', () => {
+    let p = { x: 1.5, y: 14.5 };
+    for (let i = 0; i < 60; i++) p = walk(p, -1, 0, 0.05);
+    expect(p.x).toBeGreaterThan(1.29);
+    let q = { x: 3.5, y: 7.5 };
+    for (let i = 0; i < 60; i++) q = walk(q, 1, 0, 0.05);
+    expect(q.x).toBeLessThan(4);
+  });
+
+  it('is slower inside a bush', () => {
+    const open = walk({ x: 11.5, y: 17.5 }, 1, 0, 0.1);
+    const bush = walk({ x: 9.5, y: 15.5 }, 0, 1, 0.1);
+    expect(open.x - 11.5).toBeGreaterThan(bush.y - 15.5);
+  });
+});
+
+describe('shooting', () => {
+  it('hits the first person on the line, even in a bush', () => {
+    const r = shoot({ x: 11.5, y: 17.5 }, { x: -1, y: 0 }, [
+      { id: 'far', x: 6.5, y: 17.5 },
+      { id: 'near', x: 9.5, y: 17.5 },
     ]);
-    expect(huntPointAt(0, 11, 0)).toEqual({ x: 0, f: 0 });
-    const mid = huntPointAt(0, 11, 2.5 * 0.45 + 0.55);
-    expect(mid.x).toBeCloseTo(2.5);
-    expect(mid.f).toBeCloseTo(0.5);
-    expect(huntPointAt(0, 11, 99)).toEqual({ x: 5, f: 1 });
+    expect(r.hit).toBe('near');
   });
 
-  it('knows the corners', () => {
-    expect([0, 5, 6, 11, 12, 17].every(isCorner)).toBe(true);
-    expect(isCorner(3)).toBe(false);
+  it('is stopped by a wall', () => {
+    const r = shoot({ x: 2.5, y: 7.5 }, { x: 1, y: 0 }, [{ id: 'inside', x: 6.5, y: 7.5 }]);
+    expect(r.hit).toBeNull();
+    expect(r.end.x).toBeLessThan(5);
   });
 });
 
