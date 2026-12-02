@@ -1155,8 +1155,8 @@
       "title": "Hide & Hunt",
       "short": "Find the gun, then hunt or hide",
       "tagline": "A real-time hunt in an apartment compound full of bushes. Grab the hidden gun first — then everyone hides and you hunt them down!",
-      "step1": "Everyone starts at the gate of a fenced apartment compound — rooms, a garden and lots of bushes. Move anywhere with the round move pad on the left.",
-      "step2": "A gun lies hidden in one of the bushes. It glints when you get close — walk onto it to grab it. Whoever grabs it first is the hunter.",
+      "step1": "Everyone starts at the gate of a big fenced compound: gardens, a car park, a fountain, a shed and a three-floor apartment with stairs. Move anywhere with the round move pad; the minimap shows your floor.",
+      "step2": "A gun lies hidden in a bush or behind a plant — on any floor. It glints when you get close; walk onto it to grab it. Whoever grabs it first is the hunter.",
       "step3": "Everyone else gets grass clothes and 15 seconds to hide while the hunter counts with eyes shut. Inside a bush the hunter can’t see you — but moving makes the leaves shake!",
       "step4": "The hunter has 90 seconds: walk around and tap FIRE to shoot the way you face. A hit puts that player out (they become a ghost 👻). Each hit is a point; most hits after all rounds wins.",
       "roundsDesc": "A new hunt every round",
@@ -1183,7 +1183,10 @@
       "survived": "Survived 🌿",
       "gotIt": "Got the gun! 🔫",
       "ouch": "Ouch! 😵",
-      "fire": "FIRE"
+      "fire": "FIRE",
+      "floor0": "Ground floor",
+      "floor1": "1st floor",
+      "floor2": "2nd floor"
     },
     "duelPlayers": "1 vs 1"
   },

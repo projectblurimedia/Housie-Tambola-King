@@ -103,7 +103,7 @@ export interface PartyRoundState {
   result?: 'win' | 'draw' | null;
   winner?: string | null;
   /** Hide & Hunt (real time): where the gun lies (tiles), the hunter, shots left. */
-  gun?: { x: number; y: number };
+  gun?: { f?: number; x: number; y: number };
   hunter?: string;
   ends?: number;
   killed?: string[];
@@ -270,8 +270,8 @@ export const partyService = {
     unwrap(await supabase.rpc('ttt_mark', { p_game: id, p_cell: cell }));
   },
   /** Hide & Hunt: I reached the gun (my position; the server checks it is close). */
-  async huntPickup(id: string, x: number, y: number): Promise<void> {
-    unwrap(await supabase.rpc('hunt_pickup', { p_game: id, p_x: x, p_y: y }));
+  async huntPickup(id: string, f: number, x: number, y: number): Promise<void> {
+    unwrap(await supabase.rpc('hunt_pickup', { p_game: id, p_f: f, p_x: x, p_y: y }));
   },
   /** Hide & Hunt: the hunter fires from (x, y) towards (dx, dy); target = whoever the shot hit. */
   async huntFire(id: string, x: number, y: number, dx: number, dy: number, target: string | null): Promise<{ hit: string | null }> {

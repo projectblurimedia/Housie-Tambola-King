@@ -289,9 +289,9 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               seconds={seconds}
               serverSec={party.serverSec}
               // Quiet: a pickup someone else beat me to, or a too-fast shot, is not an error to show.
-              onPickup={(x, y) =>
+              onPickup={(fl, x, y) =>
                 partyService
-                  .huntPickup(partyId, x, y)
+                  .huntPickup(partyId, fl, x, y)
                   .then(() => true, () => false)
                   .finally(() => qc.invalidateQueries({ queryKey: partyKey(partyId) }))
               }

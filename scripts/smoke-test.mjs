@@ -584,11 +584,12 @@ try {
         await friend.client.removeChannel(rx);
         await host.client.removeChannel(tx);
       }
-      check(await expectError(friend.rpc('hunt_pickup', { p_game: hunt.id, p_x: gun.x + 4, p_y: gun.y }), 'TOO_FAR'), 'the gun can only be grabbed from close by');
-      await host.rpc('hunt_pickup', { p_game: hunt.id, p_x: gun.x + 0.3, p_y: gun.y });
+      check(await expectError(friend.rpc('hunt_pickup', { p_game: hunt.id, p_f: gun.f ?? 0, p_x: gun.x + 4, p_y: gun.y }), 'TOO_FAR'), 'the gun can only be grabbed from close by');
+      check(await expectError(friend.rpc('hunt_pickup', { p_game: hunt.id, p_f: ((gun.f ?? 0) + 1) % 3, p_x: gun.x, p_y: gun.y }), 'TOO_FAR'), 'the gun can only be grabbed on its own floor');
+      await host.rpc('hunt_pickup', { p_game: hunt.id, p_f: gun.f ?? 0, p_x: gun.x + 0.3, p_y: gun.y });
       hs = await stateOf(host, hunt.id);
       check(hs.game.phase === 'hide' && hs.game.state.hunter === hostId && hs.game.state.shots === 10, 'whoever grabs the gun is the hunter (2 hiders → 10 shots)');
-      check(await expectError(friend.rpc('hunt_pickup', { p_game: hunt.id, p_x: gun.x, p_y: gun.y }), 'NOT_NOW'), 'nobody else can grab it after that');
+      check(await expectError(friend.rpc('hunt_pickup', { p_game: hunt.id, p_f: gun.f ?? 0, p_x: gun.x, p_y: gun.y }), 'NOT_NOW'), 'nobody else can grab it after that');
       check(await expectError(host.rpc('hunt_fire', { p_game: hunt.id, p_x: 1, p_y: 1, p_dx: 1, p_dy: 0, p_target: friendId }), 'NOT_NOW'), 'no shooting while the others hide');
       await sleep(Math.max(0, hs.game.state.ends * 1000 - Date.parse(hs.serverNow)) + 700);
       await host.rpc('party_nudge', { p_game: hunt.id }).catch(() => undefined);
