@@ -593,8 +593,32 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
 
         <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xl }}>
           <SectionHeading icon="sparkles" title={t('party.homeTitle')} />
+          {/* 1 vs 1 first (owner, 2026-12-02), then the games for a group. */}
+          <Row gap={6} style={styles.partyGroup}>
+            <T style={styles.partyGroupVs} maxFontSizeMultiplier={1}>
+              {t('party.duelGroup')}
+            </T>
+            <View style={[styles.partyGroupLine, { backgroundColor: colors.border }]} />
+          </Row>
           <View style={styles.partyGrid}>
-            {(['seeta', 'show', 'snakes', 'chamma'] as PartyKind[]).map((k, i) => (
+            {(['ttt', 'snakes'] as PartyKind[]).map((k, i) => (
+              <PartyCard
+                key={k}
+                kind={k}
+                delay={200 + i * 120}
+                live={(myParties.data ?? []).filter((g) => g.kind === k && g.status !== 'finished').length}
+                onPress={() => navigation.navigate('PartyIntro', { kind: k })}
+              />
+            ))}
+          </View>
+          <Row gap={6} style={[styles.partyGroup, { marginTop: spacing.md }]}>
+            <T style={[styles.partyGroupVs, { color: colors.textMuted }]} maxFontSizeMultiplier={1}>
+              {t('party.groupGroup')}
+            </T>
+            <View style={[styles.partyGroupLine, { backgroundColor: colors.border }]} />
+          </Row>
+          <View style={styles.partyGrid}>
+            {(['hunt', 'seeta', 'show', 'chamma'] as PartyKind[]).map((k, i) => (
               <PartyCard
                 key={k}
                 kind={k}
@@ -681,6 +705,9 @@ const styles = StyleSheet.create({
   coinChip: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 999, paddingLeft: 1.5, paddingRight: 6, paddingVertical: 1.5, backgroundColor: '#0B1026' },
   qaTile: { borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   partyGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.md },
+  partyGroup: { alignItems: 'center', marginBottom: spacing.sm },
+  partyGroupVs: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, color: '#F59E0B' },
+  partyGroupLine: { flex: 1, height: StyleSheet.hairlineWidth },
   partyTile: { borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 5 },
   partyGradient: { paddingTop: 8, paddingBottom: 12, paddingHorizontal: 12 },
   partyName: { fontFamily: fonts.display, fontSize: 15, lineHeight: 20, color: '#fff', marginTop: 2 },

@@ -18,6 +18,8 @@ import { SeetaBoard } from './parts/SeetaBoard';
 import { ShowBoard } from './parts/ShowBoard';
 import { SnakesBoard } from './parts/SnakesBoard';
 import { ChammaBoard } from './parts/ChammaBoard';
+import { TttBoard } from './parts/TttBoard';
+import { HuntBoard } from './parts/HuntBoard';
 import { CategoryPicker } from './parts/CategoryPicker';
 import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { RulesModal } from './parts/RulesModal';
@@ -84,7 +86,9 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const state = party.data;
   const playing = state?.game.status === 'playing';
   const now = useNow(playing);
-  const seconds = party.secondsLeft(now);
+  // Hide & Hunt counts down to the phase's end (its deadline also marks walkers arriving).
+  const seconds =
+    state?.game.kind === 'hunt' && state.game.phase !== 'reveal' ? party.secondsTo(state.game.state.ends, now) : party.secondsLeft(now);
 
   /** Run an action; refresh the state after it (broadcasts also do). */
   const act = async (fn: () => Promise<void>, opts?: { optimistic?: (s: PartyState) => PartyState }): Promise<boolean> => {
@@ -275,6 +279,10 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 act(() => partyService.roll(partyId));
               }}
             />
+          ) : g.kind === 'ttt' ? (
+            <TttBoard state={state} seconds={seconds} onMark={(cell) => act(() => partyService.mark(partyId, cell))} />
+          ) : g.kind === 'hunt' ? (
+            <HuntBoard state={state} seconds={seconds} serverSec={party.serverSec} onGo={(spot) => act(() => partyService.huntGo(partyId, spot))} />
           ) : g.kind === 'chamma' ? (
             <ChammaBoard
               state={state}
@@ -303,7 +311,13 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               }}
             />
           )}
-          {isBoardGame(g.kind) ? null : <ScoreStrip players={state.players} meId={state.me.userId} />}
+          {isBoardGame(g.kind) ? null : (
+            <ScoreStrip
+              players={state.players}
+              meId={state.me.userId}
+              format={g.kind === 'hunt' ? (sc) => `🔫 ${Math.floor(sc / 100)} · 🌿 ${sc % 100}` : undefined}
+            />
+          )}
         </>
       )}
       {/* Room for the floating chat button below the last item. */}

@@ -499,6 +499,81 @@ try {
     check(snlState.game.state.payout?.pot === 100, 'payout recorded on the game');
     await host.rpc('end_party', { p_game: snl.id });
 
+    // Tic Tac Toe: 1 vs 1, X first, three in a row wins; in a series the other player starts next.
+    {
+      const ttt = await host.rpc('create_party', { p_kind: 'ttt', p_rounds: 2 });
+      await friend.rpc('join_party_by_code', { p_code: ttt.code });
+      check(!!(await third.rpc('join_party_by_code', { p_code: ttt.code }).then(() => null, (e) => e)), 'Tic Tac Toe takes only 2 players');
+      await host.rpc('start_party', { p_game: ttt.id });
+      let tt = await stateOf(host, ttt.id);
+      const by = { [tt.me.userId]: host, [(await stateOf(friend, ttt.id)).me.userId]: friend };
+      const x = tt.game.state.turn;
+      const o = Object.keys(by).find((id) => id !== x);
+      check(tt.game.phase === 'mark' && tt.game.state.marks[x] === 1 && tt.game.state.marks[o] === 2, 'Tic Tac Toe starts with X to move');
+      check(await expectError(by[o].rpc('ttt_mark', { p_game: ttt.id, p_cell: 0 }), 'NOT_YOUR_TURN'), 'only the player whose turn it is can mark');
+      for (const [who, cell] of [[x, 0], [o, 3], [x, 1], [o, 4], [x, 2]]) await by[who].rpc('ttt_mark', { p_game: ttt.id, p_cell: cell });
+      tt = await stateOf(host, ttt.id);
+      check(tt.game.phase === 'over' && tt.game.state.result === 'win' && tt.game.state.winner === x && tt.game.state.line.join(',') === '0,1,2', 'three in a row wins (line 0-1-2)');
+      check(await expectError(by[o].rpc('ttt_mark', { p_game: ttt.id, p_cell: 5 }), 'NOT_NOW'), 'no more marks once the game is won');
+      await sleep(3200);
+      await host.rpc('party_nudge', { p_game: ttt.id }).catch(() => undefined);
+      tt = await stateOf(host, ttt.id);
+      check(tt.game.roundNo === 2 && tt.game.state.turn === o && tt.game.state.wins[x] === 1 && tt.game.state.board.every((v) => v === 0),
+        'game 2 of the series: a fresh board, the other player starts, the win is counted');
+      await by[o].rpc('ttt_mark', { p_game: ttt.id, p_cell: 4 });
+      check(await expectError(by[x].rpc('ttt_mark', { p_game: ttt.id, p_cell: 4 }), 'INVALID_CELL'), 'a taken square is refused');
+      await host.rpc('end_party', { p_game: ttt.id });
+    }
+
+    // Hide & Hunt: find the gun (secret corner), hide (secret spots), hunt.
+    {
+      const hunt = await host.rpc('create_party', { p_kind: 'hunt', p_rounds: 1 });
+      await friend.rpc('join_party_by_code', { p_code: hunt.code });
+      await third.rpc('join_party_by_code', { p_code: hunt.code });
+      await host.rpc('start_party', { p_game: hunt.id });
+      let hs = await stateOf(host, hunt.id);
+      const hostId = hs.me.userId;
+      const friendId = (await stateOf(friend, hunt.id)).me.userId;
+      const thirdId = (await stateOf(third, hunt.id)).me.userId;
+      check(hs.game.phase === 'search' && Object.values(hs.game.state.pos).every((p) => p.to === -1) && !JSON.stringify(hs).includes('"gun"'),
+        'Hide & Hunt: everyone starts at the door; the gun’s corner is never sent to a phone');
+      check(await expectError(host.rpc('hunt_go', { p_game: hunt.id, p_spot: 18 }), 'INVALID_SPOT'), 'only the 18 spots of the building');
+      const waitArrive = async (p, uid) => {
+        const st = await stateOf(p, hunt.id);
+        const w = st.game.state.pos?.[uid];
+        if (w) await sleep(Math.max(0, w.arrive * 1000 - Date.parse(st.serverNow)) + 400);
+        await p.rpc('party_nudge', { p_game: hunt.id }).catch(() => undefined);
+        return stateOf(p, hunt.id);
+      };
+      for (const corner of [0, 5, 6, 11, 12, 17]) {
+        await host.rpc('hunt_go', { p_game: hunt.id, p_spot: corner });
+        check(corner !== 0 || (await expectError(host.rpc('hunt_go', { p_game: hunt.id, p_spot: 3 }), 'STILL_MOVING')), 'no new walk before arriving');
+        hs = await waitArrive(host, hostId);
+        if (hs.game.phase === 'hide') break;
+      }
+      check(hs.game.phase === 'hide' && hs.game.state.hunter === hostId && [0, 5, 6, 11, 12, 17].includes(hs.game.state.gunAt), 'whoever reaches the gun’s corner first is the hunter');
+      check(await expectError(host.rpc('hunt_go', { p_game: hunt.id, p_spot: 3 }), 'NOT_NOW'), 'the hunter waits while the others hide');
+      await friend.rpc('hunt_go', { p_game: hunt.id, p_spot: 8 });
+      await third.rpc('hunt_go', { p_game: hunt.id, p_spot: 14 });
+      const fs2 = await stateOf(friend, hunt.id);
+      hs = await stateOf(host, hunt.id);
+      check(fs2.me.pick === 8 && hs.me.pick === null && !('hides' in hs.game.state), 'a hiding spot is known only to the one hiding');
+      await sleep(Math.max(0, hs.game.state.ends * 1000 - Date.parse(hs.serverNow)) + 600);
+      await host.rpc('party_nudge', { p_game: hunt.id }).catch(() => undefined);
+      hs = await stateOf(host, hunt.id);
+      check(hs.game.phase === 'hunt' && hs.game.state.shots === 4, 'the hunt starts with hiders + 2 shots');
+      check(await expectError(friend.rpc('hunt_go', { p_game: hunt.id, p_spot: 2 }), 'NOT_NOW'), 'hiders cannot move during the hunt');
+      await host.rpc('hunt_go', { p_game: hunt.id, p_spot: 8 });
+      hs = await waitArrive(host, hostId);
+      check(hs.game.state.killed?.includes(friendId) && hs.game.state.log?.[0]?.hits?.includes(friendId), 'a shot at a bush finds whoever hides there');
+      await host.rpc('hunt_go', { p_game: hunt.id, p_spot: 14 });
+      hs = await waitArrive(host, hostId);
+      const hp = hs.players.find((p) => p.userId === hostId);
+      check(hs.game.phase === 'reveal' || hs.game.status === 'finished', 'the round ends when everyone is found');
+      check(hp.score === 200 && hs.game.state.hides?.[thirdId] === 14, 'the hunter scores 100 a hit; the hiding spots are shown at the end');
+      await host.rpc('end_party', { p_game: hunt.id }).catch(() => undefined);
+    }
+
     // Ashta Chamma: 2 players (opposite sides), seeds, entering on 4 / 8, cuts.
     const ach = await host.rpc('create_party', { p_kind: 'chamma', p_rounds: 1 });
     await friend.rpc('join_party_by_code', { p_code: ach.code });

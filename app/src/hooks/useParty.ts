@@ -130,5 +130,11 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
   const secondsLeft = (now: number) =>
     deadline ? Math.max(0, Math.ceil((new Date(deadline).getTime() + skew.current - now) / 1000)) : 0;
 
-  return { ...query, connected, secondsLeft };
+  /** Seconds left until a server time given in seconds (Hide & Hunt phase ends). */
+  const secondsTo = (epochSec: number | undefined, now: number) =>
+    epochSec ? Math.max(0, Math.ceil((epochSec * 1000 + skew.current - now) / 1000)) : 0;
+  /** This phone's clock → the server's, in seconds (for walks drawn in step with the server). */
+  const serverSec = (now: number) => (now - skew.current) / 1000;
+
+  return { ...query, connected, secondsLeft, secondsTo, serverSec };
 }

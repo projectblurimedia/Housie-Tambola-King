@@ -69,7 +69,7 @@ const RANK_RING: [string, string][] = [
  * The scores (Find Seeta, Show) as a leaderboard: the leader on a gold card with 🥇 and a ring
  * round the photo, 🥈 🥉 next, then the rest; my own row is highlighted; scores sit in gold pills.
  */
-export function ScoreStrip({ players, meId }: { players: PartyPlayer[]; meId: string }) {
+export function ScoreStrip({ players, meId, format }: { players: PartyPlayer[]; meId: string; format?: (score: number) => string }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const ranked = [...players].filter((p) => p.active).sort((x, y) => y.score - x.score);
@@ -107,7 +107,7 @@ export function ScoreStrip({ players, meId }: { players: PartyPlayer[]; meId: st
               </T>
               <LinearGradient colors={lead ? ['#3B1D00', '#78350F'] : ['#FFF1A8', '#F5B700']} style={styles.lbScore}>
                 <T style={[styles.lbScoreText, { color: lead ? '#FDE68A' : '#3B1D00' }]} maxFontSizeMultiplier={1}>
-                  {p.score.toLocaleString('en-IN')}
+                  {format ? format(p.score) : p.score.toLocaleString('en-IN')}
                 </T>
               </LinearGradient>
             </>
@@ -333,7 +333,7 @@ export function PartyLobby({
         )}
       </Row>
       {/* Snakes & Ladders with two (or one waiting for an opponent): a 1 vs 1 card (owner). */}
-      {state.game.kind === 'snakes' && players.length <= 2 ? (
+      {(state.game.kind === 'snakes' || state.game.kind === 'ttt') && players.length <= 2 ? (
         <VsCard
           players={players}
           meId={state.me.userId}

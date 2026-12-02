@@ -15,13 +15,13 @@ export type RootStackParamList = {
   EditProfile: undefined;
   HowToPlay: undefined;
   /** A party game's details: create (rounds) or join with a code. */
-  PartyIntro: { kind: 'seeta' | 'show' | 'snakes' | 'chamma' };
+  PartyIntro: { kind: import('@/services/partyService').PartyKind };
   /** A party game's Create screen (all options, public / private), like Housie's Create Room. */
-  PartyCreate: { kind: 'seeta' | 'show' | 'snakes' | 'chamma' };
+  PartyCreate: { kind: import('@/services/partyService').PartyKind };
   /** Join a party game: code + public games (like Housie's Join Room). */
-  PartyJoin: { kind: 'seeta' | 'show' | 'snakes' | 'chamma' };
+  PartyJoin: { kind: import('@/services/partyService').PartyKind };
   /** kind (when known) themes the screen in the game's colours before it has loaded. */
-  Party: { partyId: string; kind?: 'seeta' | 'show' | 'snakes' | 'chamma' };
+  Party: { partyId: string; kind?: import('@/services/partyService').PartyKind };
 };
 
 export type ScreenProps<K extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, K>;

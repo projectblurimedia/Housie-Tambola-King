@@ -96,4 +96,51 @@ const chamma = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
   <g transform="translate(24 92) rotate(-20)"><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="rgba(0,0,0,0.3)" transform="translate(1 2)"/><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="#7A4A1C"/><rect x="-7" y="-4.6" width="14" height="9.2" rx="4.4" fill="#F3E2B8"/></g><g transform="translate(42 104) rotate(15)"><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="rgba(0,0,0,0.3)" transform="translate(1 2)"/><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="#3A1A07"/><rect x="-7" y="-4.6" width="14" height="9.2" rx="4.4" fill="#7B3A12"/><rect x="-5" y="-3.6" width="5" height="2" rx="1" fill="#fff" opacity="0.35"/></g><g transform="translate(122 98) rotate(-10)"><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="rgba(0,0,0,0.3)" transform="translate(1 2)"/><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="#7A4A1C"/><rect x="-7" y="-4.6" width="14" height="9.2" rx="4.4" fill="#F3E2B8"/></g><g transform="translate(138 86) rotate(30)"><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="rgba(0,0,0,0.3)" transform="translate(1 2)"/><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="#3A1A07"/><rect x="-7" y="-4.6" width="14" height="9.2" rx="4.4" fill="#7B3A12"/><rect x="-5" y="-3.6" width="5" height="2" rx="1" fill="#fff" opacity="0.35"/></g>
 </svg>`;
 
-export const GAME_ART: Record<PartyKind, string> = { seeta, show, snakes, chamma };
+const ttt = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+<defs>
+  <radialGradient id="tg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#93C5FD" stop-opacity="0.5"/><stop offset="1" stop-color="#93C5FD" stop-opacity="0"/></radialGradient>
+  <linearGradient id="tx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FCA5A5"/><stop offset="1" stop-color="#DC2626"/></linearGradient>
+  <linearGradient id="to" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FEF08A"/><stop offset="1" stop-color="#EAB308"/></linearGradient>
+</defs>
+<circle cx="80" cy="60" r="58" fill="url(#tg)"/>
+<g transform="translate(32 14) rotate(-6 48 46)">
+  <rect x="0" y="0" width="96" height="92" rx="14" fill="#0B1E4A" stroke="#93C5FD" stroke-width="2"/>
+  <path d="M33 10 V82 M63 10 V82 M10 31 H86 M10 61 H86" stroke="#E0F2FE" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M12 12 L28 28 M28 12 L12 28" stroke="url(#tx)" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M42 42 L56 56 M56 42 L42 56" stroke="url(#tx)" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M71 68 L85 82 M85 68 L71 82" stroke="url(#tx)" stroke-width="5.5" stroke-linecap="round"/>
+  <circle cx="78" cy="20" r="8" fill="none" stroke="url(#to)" stroke-width="5"/>
+  <circle cx="20" cy="76" r="8" fill="none" stroke="url(#to)" stroke-width="5"/>
+  <path d="M10 10 L88 84" stroke="#FDE68A" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+</g>
+<path d="M140 22 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z" fill="#FDE68A"/>
+<path d="M18 92 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 Z" fill="#BFDBFE"/>
+</svg>`;
+
+const hunt = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+<defs>
+  <linearGradient id="hw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5E6C8"/><stop offset="1" stop-color="#D6BF94"/></linearGradient>
+  <radialGradient id="hb" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#86EFAC"/><stop offset="0.6" stop-color="#22C55E"/><stop offset="1" stop-color="#14532D"/></radialGradient>
+  <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ADE80"/><stop offset="1" stop-color="#166534"/></linearGradient>
+</defs>
+<ellipse cx="80" cy="112" rx="70" ry="7" fill="rgba(0,0,0,0.25)"/>
+<rect x="34" y="18" width="92" height="92" rx="4" fill="url(#hw)" stroke="#7C5A2E" stroke-width="2"/>
+<path d="M30 20 L80 4 L130 20 Z" fill="#B45309" stroke="#7C2D12" stroke-width="2"/>
+<path d="M34 49 H126 M34 80 H126" stroke="#7C5A2E" stroke-width="2.5"/>
+<path d="M76 22 V110 M84 22 V110" stroke="#A16207" stroke-width="1.6"/>
+<path d="M76 30 H84 M76 38 H84 M76 46 H84 M76 61 H84 M76 69 H84 M76 77 H84 M76 92 H84 M76 100 H84" stroke="#A16207" stroke-width="1.4"/>
+<rect x="72" y="92" width="16" height="18" rx="3" fill="#7C2D12"/><circle cx="85" cy="102" r="1.3" fill="#FDE68A"/>
+<g fill="url(#hb)">
+  <circle cx="44" cy="44" r="8"/><circle cx="52" cy="46" r="6"/><circle cx="112" cy="43" r="8"/><circle cx="104" cy="46" r="6"/>
+  <circle cx="44" cy="75" r="8"/><circle cx="116" cy="74" r="7"/><circle cx="58" cy="76" r="5"/><circle cx="100" cy="106" r="8"/><circle cx="48" cy="106" r="8"/><circle cx="58" cy="107" r="5"/>
+</g>
+<path d="M22 112 q3 -14 6 0 q3 -16 6 0 q3 -12 6 0 M120 112 q3 -14 6 0 q3 -16 6 0 q3 -12 6 0" fill="url(#hg)"/>
+<path d="M126 30 q10 -6 14 6 q-8 2 -14 -6 Z M34 34 q-10 -6 -14 6 q8 2 14 -6 Z" fill="#22C55E"/>
+<g transform="translate(112 64) rotate(-18)">
+  <rect x="-14" y="-4" width="24" height="7" rx="2" fill="#1F2937"/><rect x="8" y="-2.5" width="9" height="4" rx="1" fill="#374151"/>
+  <path d="M-12 3 L-15 12 L-9 12 L-6 3 Z" fill="#78350F"/><circle cx="17" cy="-0.5" r="2.5" fill="#FDE047" opacity="0.9"/>
+</g>
+<g transform="translate(44 66)"><circle r="6" fill="#FDE68A" stroke="#14532D" stroke-width="1.5"/><circle cx="-2" cy="-1" r="0.9" fill="#1F2937"/><circle cx="2" cy="-1" r="0.9" fill="#1F2937"/><path d="M-7 -4 q7 -8 14 0" fill="#16A34A"/></g>
+</svg>`;
+
+export const GAME_ART: Record<PartyKind, string> = { seeta, show, snakes, chamma, ttt, hunt };

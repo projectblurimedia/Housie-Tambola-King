@@ -217,6 +217,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   // Ashta Chamma: one game or a series of games (most wins takes it).
   const [series, setSeries] = useState(false);
   const [seriesGames, setSeriesGames] = useState(3);
+  // Hide & Hunt: rounds (a new hunter each round), 1–10.
+  const [huntRounds, setHuntRounds] = useState(3);
   const [entry, setEntry] = useState(10);
   const [amount, setAmount] = useState('10');
   const [boardNo, setBoardNo] = useState(SNL_PER_LEVEL); // medium, board 1
@@ -272,7 +274,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
     try {
       const kindOpts = kind === 'chamma' ? opts : kind === 'snakes' ? { board: boardNo, theme: design, icons: pictures } : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
-      const res = await partyService.create(kind, kind === 'chamma' ? (series ? seriesGames : 1) : board ? 1 : rounds, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor, public: isPublic });
+      const games = kind === 'chamma' || kind === 'ttt' ? (series ? seriesGames : 1) : kind === 'hunt' ? huntRounds : board ? 1 : rounds;
+      const res = await partyService.create(kind, games, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor, public: isPublic });
       // Back from the game goes to the game's page, not to this form.
       navigation.replace('Party', { partyId: res.id, kind });
     } catch (err) {
@@ -323,7 +326,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           <View style={styles.heroChip}>
             <Ionicons name="people" size={12} color={look.accent} />
             <T variant="tiny" color="#fff">
-              {t('party.players', { min, max })}
+              {min === max ? t('party.duelPlayers') : t('party.players', { min, max })}
             </T>
           </View>
           <View style={styles.heroChip}>
@@ -372,7 +375,40 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           </Row>
         </View>
 
-        {board ? null : (
+        {kind === 'hunt' ? (
+          <Row gap={spacing.md}>
+            <View style={{ flex: 1 }}>
+              <T variant="bodyMedium">{t('party.rounds')}</T>
+              <T variant="tiny" muted>
+                {t('party.hunt.roundsDesc')}
+              </T>
+            </View>
+            <Stepper value={huntRounds} min={1} max={10} onChange={setHuntRounds} width={36} />
+          </Row>
+        ) : null}
+
+        {/* Tic Tac Toe: one game or a series (most wins takes it). */}
+        {kind === 'ttt' ? (
+          <View>
+            <T variant="bodyMedium" style={{ marginBottom: 6 }}>
+              {t('party.chamma.optGames')}
+            </T>
+            <Row gap={spacing.sm}>
+              <Choice active={!series} colors={look.colors} title={t('party.chamma.oneGame')} desc={t('party.chamma.oneGameDesc')} onPress={() => setSeries(false)} />
+              <Choice active={series} colors={look.colors} title={t('party.chamma.series')} desc={t('party.chamma.seriesDesc')} onPress={() => setSeries(true)} />
+            </Row>
+            {series ? (
+              <Row gap={spacing.md} style={{ marginTop: spacing.sm, alignItems: 'center' }}>
+                <T variant="small" style={{ flex: 1 }}>
+                  {t('party.chamma.seriesGames')}
+                </T>
+                <Stepper value={seriesGames} min={2} max={10} onChange={setSeriesGames} width={36} />
+              </Row>
+            ) : null}
+          </View>
+        ) : null}
+
+        {board || kind === 'hunt' ? null : (
           <Row gap={spacing.md}>
             <View style={{ flex: 1 }}>
               <T variant="bodyMedium">{t('party.rounds')}</T>

@@ -1,14 +1,25 @@
 import { supabase } from '@/lib/supabase';
 import { unwrap } from './errors';
 
-export type PartyKind = 'seeta' | 'show' | 'snakes' | 'chamma';
+export type PartyKind = 'seeta' | 'show' | 'snakes' | 'chamma' | 'ttt' | 'hunt';
 
 /** Players per game: [min, max]. Board games are one game (no rounds). */
-export const PARTY_LIMITS: Record<PartyKind, [number, number]> = { seeta: [3, 15], show: [3, 10], snakes: [2, 10], chamma: [2, 4] };
-export const isBoardGame = (k: PartyKind) => k === 'snakes' || k === 'chamma';
+export const PARTY_LIMITS: Record<PartyKind, [number, number]> = { seeta: [3, 15], show: [3, 10], snakes: [2, 10], chamma: [2, 4], ttt: [2, 2], hunt: [2, 10] };
+/** Turn-based games: one game or a series of games (wins), no rounds of points. */
+export const isBoardGame = (k: PartyKind) => k === 'snakes' || k === 'chamma' || k === 'ttt';
+/** 1 vs 1 games (shown first, with the VS lobby). */
+export const isDuelGame = (k: PartyKind) => k === 'ttt' || k === 'snakes';
 export type PartyStatus = 'lobby' | 'playing' | 'finished' | 'closed';
 /** lobby · seeta: guess, reveal · show: pass, show, reveal · done */
-export type PartyPhase = 'lobby' | 'guess' | 'pass' | 'show' | 'reveal' | 'turn' | 'throw' | 'move' | 'done';
+export type PartyPhase = 'lobby' | 'guess' | 'pass' | 'show' | 'reveal' | 'turn' | 'throw' | 'move' | 'mark' | 'over' | 'search' | 'hide' | 'hunt' | 'done';
+
+/** Hide & Hunt: a walk (search) — from / to spot (−1 = the door), server times in seconds. */
+export interface HuntWalk {
+  from: number;
+  to: number;
+  at: number;
+  arrive: number;
+}
 
 export interface PartyPlayer {
   userId: string;
@@ -91,6 +102,23 @@ export interface PartyRoundState {
   safe?: 'corners' | 'straight';
   teams?: boolean;
   needCut?: boolean;
+  /** Tic Tac Toe: 9 cells (0 empty, 1 X, 2 O), who is X / O, the winning line. */
+  board?: number[];
+  marks?: Record<string, number>;
+  line?: number[] | null;
+  result?: 'win' | 'draw' | null;
+  winner?: string | null;
+  /** Hide & Hunt */
+  hunter?: string;
+  gunAt?: number;
+  searched?: number[];
+  ends?: number;
+  killed?: string[];
+  log?: { spot: number; hits: string[]; at: number }[];
+  aim?: number | null;
+  shots?: number;
+  hides?: Record<string, number | null>;
+  survivors?: string[];
 }
 
 export interface ShowItem {
@@ -245,6 +273,14 @@ export const partyService = {
   },
   async throwSeeds(id: string): Promise<void> {
     unwrap(await supabase.rpc('chamma_throw', { p_game: id }));
+  },
+  /** Tic Tac Toe: put my mark in a cell (0–8). */
+  async mark(id: string, cell: number): Promise<void> {
+    unwrap(await supabase.rpc('ttt_mark', { p_game: id, p_cell: cell }));
+  },
+  /** Hide & Hunt: walk (search), hide (hide) or walk + shoot (hunter). */
+  async huntGo(id: string, spot: number): Promise<void> {
+    unwrap(await supabase.rpc('hunt_go', { p_game: id, p_spot: spot }));
   },
   /** Move one pawn, or a group of count pawns from its square (Ashta Chamma pairs / triples). */
   async movePawn(id: string, pawn: number, count = 1): Promise<void> {
