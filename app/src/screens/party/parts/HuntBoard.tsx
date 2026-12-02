@@ -11,7 +11,7 @@ import type { PartyPlayer, PartyState } from '@/services/partyService';
 import { playGameSound } from '@/services/sounds';
 import { fonts } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
-import { HuntCanopy, HuntGround, HuntGun, HuntMiniMap, HuntPerson, type HuntLook } from './HuntArt';
+import { HuntFloor, HuntGun, HuntMiniMap, HuntPerson, HuntRows, huntZ, type HuntLook } from './HuntArt';
 
 /** Tiles across the screen. */
 const VIEW_TILES = 9;
@@ -19,7 +19,7 @@ const MINI = 96;
 const SHIRTS = ['#F97316', '#3B82F6', '#EC4899', '#A855F7', '#EAB308', '#14B8A6', '#EF4444', '#84CC16', '#06B6D4', '#F43F5E'];
 
 type Vec = { x: number; y: number };
-type Remote = { f: number; x: number; y: number; tx: number; ty: number; fx: number; m: boolean; last: number };
+type Remote = { f: number; x: number; y: number; tx: number; ty: number; fx: number; fy: number; m: boolean; last: number };
 
 /**
  * The circular move pad (left, like BGMI). The direction is measured from the pad's centre on the
@@ -105,7 +105,7 @@ export function HuntBoard({
 
   const [view, setView] = useState({ w: 0, h: 0 });
   const tile = view.w ? view.w / VIEW_TILES : 40;
-  const SIZE = tile * 0.95;
+  const SIZE = tile * 0.72;
 
   const lookOf = (id: string): HuntLook => (killed.includes(id) ? 'ghost' : phase === 'search' || !hunter ? 'normal' : id === hunter ? 'hunter' : 'grass');
   const canMove = phase === 'search' || phase === 'reveal' || (phase === 'hide' && !iHunt) || (phase === 'hunt' && !iOut);
@@ -129,6 +129,9 @@ export function HuntBoard({
   const rustleOf = (id: string) => (rustle.current[id] ??= new Animated.Value(0));
   const [moving, setMoving] = useState<Record<string, boolean>>({});
   const [left, setLeft] = useState<Record<string, boolean>>({});
+  /** Facing away from the camera (walking up the screen) and the tile row each person stands on (depth). */
+  const [back, setBack] = useState<Record<string, boolean>>({});
+  const [rows, setRows] = useState<Record<string, number>>({});
   const [gunNear, setGunNear] = useState(false);
   const [hunterFloor, setHunterFloor] = useState(0);
   const [shots, setShots] = useState<{ key: number; f: number; a: Vec; b: Vec }[]>([]);
@@ -144,7 +147,7 @@ export function HuntBoard({
     remote.current = {};
     for (const p of players) {
       const sp = spawnPoint(seatIndex(p.userId));
-      if (p.userId !== me) remote.current[p.userId] = { f: 0, x: sp.x, y: sp.y, tx: sp.x, ty: sp.y, fx: 0, m: false, last: Date.now() };
+      if (p.userId !== me) remote.current[p.userId] = { f: 0, x: sp.x, y: sp.y, tx: sp.x, ty: sp.y, fx: 0, fy: 1, m: false, last: Date.now() };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundKey]);
@@ -159,13 +162,13 @@ export function HuntBoard({
   useEffect(() => {
     const ch = supabase.channel(`hunt:${g.id}`, { config: { private: true, broadcast: { self: false } } });
     ch.on('broadcast', { event: 'pos' }, ({ payload }) => {
-      const p = payload as { u: string; f?: number; x: number; y: number; fx: number; m: boolean };
+      const p = payload as { u: string; f?: number; x: number; y: number; fx: number; fy?: number; m: boolean };
       if (!p?.u || p.u === me) return;
       const f = p.f ?? 0;
       const r = remote.current[p.u];
       // A floor change jumps (no gliding through the ceiling).
-      if (r && r.f === f) Object.assign(r, { tx: p.x, ty: p.y, fx: p.fx, m: p.m, last: Date.now() });
-      else remote.current[p.u] = { f, x: p.x, y: p.y, tx: p.x, ty: p.y, fx: p.fx, m: p.m, last: Date.now() };
+      if (r && r.f === f) Object.assign(r, { tx: p.x, ty: p.y, fx: p.fx, fy: p.fy ?? 1, m: p.m, last: Date.now() });
+      else remote.current[p.u] = { f, x: p.x, y: p.y, tx: p.x, ty: p.y, fx: p.fx, fy: p.fy ?? 1, m: p.m, last: Date.now() };
     });
     ch.on('broadcast', { event: 'shot' }, ({ payload }) => {
       const p = payload as { f?: number; a: Vec; b: Vec };
@@ -192,6 +195,8 @@ export function HuntBoard({
   const pickingUp = useRef(0);
   const movingRef = useRef<Record<string, boolean>>({});
   const leftRef = useRef<Record<string, boolean>>({});
+  const backRef = useRef<Record<string, boolean>>({});
+  const rowRef = useRef<Record<string, number>>({});
   const gunNearRef = useRef(false);
   const hunterFloorRef = useRef(0);
   useEffect(() => {
@@ -249,21 +254,31 @@ export function HuntBoard({
           hunterFloorRef.current = r.f;
           setHunterFloor(r.f);
         }
-        if (movingRef.current[id] !== r.m || leftRef.current[id] !== r.fx < -0.1) {
+        // Depth: in front of my row's walls and trees — but inside a bush / behind a plant, behind its leaves.
+        const rRow = inBush(r.f, r.x, r.y) ? huntZ(r.y) - 2 : huntZ(r.y);
+        if (movingRef.current[id] !== r.m || leftRef.current[id] !== r.fx < -0.1 || backRef.current[id] !== r.fy < -0.3 || rowRef.current[id] !== rRow) {
           movingRef.current[id] = r.m;
           leftRef.current[id] = r.fx < -0.1;
+          backRef.current[id] = r.fy < -0.3;
+          rowRef.current[id] = rRow;
           changed = true;
         }
       }
       const myLeft = facing.current.x < -0.1;
-      if (movingRef.current[me] !== want || leftRef.current[me] !== myLeft) {
+      const myBack = facing.current.y < -0.3;
+      const myRow = inBush(f, p.x, p.y) ? huntZ(p.y) - 2 : huntZ(p.y);
+      if (movingRef.current[me] !== want || leftRef.current[me] !== myLeft || backRef.current[me] !== myBack || rowRef.current[me] !== myRow) {
         movingRef.current[me] = want;
         leftRef.current[me] = myLeft;
+        backRef.current[me] = myBack;
+        rowRef.current[me] = myRow;
         changed = true;
       }
       if (changed) {
         setMoving({ ...movingRef.current });
         setLeft({ ...leftRef.current });
+        setBack({ ...backRef.current });
+        setRows({ ...rowRef.current });
       }
       // Search: the gun glints when I'm close on its floor; reaching it picks it up.
       if (L.phase === 'search' && L.gun) {
@@ -286,7 +301,7 @@ export function HuntBoard({
       if (channel.current && (now - lastSend > (want ? 140 : 1200) || (sentMoving && !want))) {
         lastSend = now;
         sentMoving = want;
-        channel.current.send({ type: 'broadcast', event: 'pos', payload: { u: me, f, x: +p.x.toFixed(2), y: +p.y.toFixed(2), fx: +facing.current.x.toFixed(2), m: want } });
+        channel.current.send({ type: 'broadcast', event: 'pos', payload: { u: me, f, x: +p.x.toFixed(2), y: +p.y.toFixed(2), fx: +facing.current.x.toFixed(2), fy: +facing.current.y.toFixed(2), m: want } });
       }
       raf = requestAnimationFrame(step);
     };
@@ -366,9 +381,10 @@ export function HuntBoard({
       <View style={styles.viewport} onLayout={(e) => setView({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {view.w ? (
           <Animated.View style={{ width: HUNT_W * tile, height: HUNT_H * tile, transform: cam.getTranslateTransform() }}>
-            <HuntGround key={`g${floor}`} f={floor} t={tile} />
+            <HuntFloor key={`g${floor}`} f={floor} t={tile} />
+            <HuntRows key={`r${floor}`} f={floor} t={tile} />
             {phase === 'search' && s.gun && gunNear ? (
-              <View pointerEvents="none" style={[styles.abs, { left: s.gun.x * tile - tile * 0.4, top: s.gun.y * tile - tile * 0.3 }]}>
+              <View pointerEvents="none" style={[styles.abs, { zIndex: huntZ(s.gun.y), left: s.gun.x * tile - tile * 0.4, top: s.gun.y * tile - tile * 0.3 }]}>
                 <HuntGun size={tile * 0.8} />
               </View>
             ) : null}
@@ -376,11 +392,12 @@ export function HuntBoard({
               <Animated.View
                 key={p.userId}
                 pointerEvents="none"
-                style={[styles.abs, { opacity: p.userId === me ? 1 : opacOf(p.userId), transform: [...animOf(p.userId).getTranslateTransform(), { translateX: -SIZE / 2 }, { translateY: -SIZE * 1.15 }] }]}
+                style={[styles.abs, { zIndex: rows[p.userId] ?? 58, opacity: p.userId === me ? 1 : opacOf(p.userId), transform: [...animOf(p.userId).getTranslateTransform(), { translateX: -SIZE / 2 }, { translateY: -SIZE * 1.9 }] }]}
               >
                 <HuntPerson
                   size={SIZE}
-                  avatarKey={p.avatarKey}
+                  seat={seatIndex(p.userId)}
+                  back={!!back[p.userId]}
                   shirt={shirtOf(p.userId)}
                   look={lookOf(p.userId)}
                   moving={!!moving[p.userId]}
@@ -390,17 +407,16 @@ export function HuntBoard({
                 />
               </Animated.View>
             ))}
-            <HuntCanopy key={`c${floor}`} f={floor} t={tile} />
             {iHunt
               ? hiders.map((p) => (
-                  <Animated.View key={`r${p.userId}`} pointerEvents="none" style={[styles.abs, { opacity: rustleOf(p.userId), transform: [...animOf(p.userId).getTranslateTransform(), { translateX: -tile * 0.3 }, { translateY: -tile * 0.55 }] }]}>
+                  <Animated.View key={`r${p.userId}`} pointerEvents="none" style={[styles.abs, { zIndex: 900, opacity: rustleOf(p.userId), transform: [...animOf(p.userId).getTranslateTransform(), { translateX: -tile * 0.3 }, { translateY: -tile * 0.55 }] }]}>
                     <T style={{ fontSize: tile * 0.5, lineHeight: tile * 0.6 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                       🍃
                     </T>
                   </Animated.View>
                 ))
               : null}
-            <Animated.View pointerEvents="none" style={[styles.abs, { transform: [...animOf(me).getTranslateTransform(), { translateX: -8 }, { translateY: -SIZE * 1.55 }] }]}>
+            <Animated.View pointerEvents="none" style={[styles.abs, { zIndex: 950, transform: [...animOf(me).getTranslateTransform(), { translateX: -8 }, { translateY: -SIZE * 2.3 }] }]}>
               <Ionicons name="caret-down" size={16} color="#FDE047" />
             </Animated.View>
             {shots
@@ -413,12 +429,12 @@ export function HuntBoard({
                   <View
                     key={sh.key}
                     pointerEvents="none"
-                    style={[styles.tracer, { width: len, left: sh.a.x * tile + dx / 2 - len / 2, top: sh.a.y * tile - tile * 0.45 + dy / 2, transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] }]}
+                    style={[styles.tracer, { zIndex: 960, width: len, left: sh.a.x * tile + dx / 2 - len / 2, top: sh.a.y * tile - tile * 0.45 + dy / 2, transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] }]}
                   />
                 );
               })}
             {bubbles.map((b) => (
-              <Animated.View key={b.key} pointerEvents="none" style={[styles.abs, { transform: [...animOf(b.id).getTranslateTransform(), { translateX: -40 }, { translateY: -SIZE * 1.95 }] }]}>
+              <Animated.View key={b.key} pointerEvents="none" style={[styles.abs, { zIndex: 970, transform: [...animOf(b.id).getTranslateTransform(), { translateX: -40 }, { translateY: -SIZE * 2.6 }] }]}>
                 <View style={styles.bubble}>
                   <T style={styles.bubbleText} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                     {b.text}
