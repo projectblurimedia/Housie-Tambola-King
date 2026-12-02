@@ -408,14 +408,43 @@ try {
     }
     check(shower >= 0, 'someone collects four of a kind');
     if (shower >= 0) {
+      // Show plays on (2026-12-01): the first SHOW takes 1st place, the other two keep passing.
       await crew[shower].rpc('show_call', { p_game: show.id });
-      const order = [shower, (shower + 1) % 3, (shower + 2) % 3];
-      await crew[order[1]].rpc('show_call', { p_game: show.id });
-      await crew[order[2]].rpc('show_call', { p_game: show.id });
-      const fin = await stateOf(host, show.id);
-      const pts = (i) => fin.players.find((p) => p.userId === states[i].me.userId).score;
-      check(fin.game.phase === 'reveal' && pts(order[0]) === 200 && pts(order[1]) === 100 && pts(order[2]) === 0,
-        'SHOW race scored 200 / 100 / 0 (last one gets nothing)');
+      const others = [0, 1, 2].filter((i) => i !== shower);
+      const mid = await stateOf(host, show.id);
+      check(mid.game.phase === 'pass' && mid.game.state.shows?.length === 1, 'after a SHOW the others play on');
+      const four = (h) => h.every((c) => c === h[0]);
+      const notFour = others.find((i) => !four(states[i].me.hand));
+      if (notFour !== undefined) {
+        check(await expectError(crew[notFour].rpc('show_call', { p_game: show.id }), 'NOT_A_SHOW'), 'SHOW without four of a kind is refused');
+      }
+      check(await expectError(crew[shower].rpc('show_pick', { p_game: show.id, p_index: 0 }), 'NOT_NOW'), 'a player who has shown passes no more cards');
+      let second = -1;
+      for (let turn = 0; turn < 200 && second < 0; turn++) {
+        const st = await Promise.all(others.map((i) => stateOf(crew[i], show.id)));
+        if (st[0].game.phase !== 'pass') break;
+        const k = st.findIndex((x) => four(x.me.hand));
+        if (k >= 0) {
+          second = others[k];
+          break;
+        }
+        await Promise.all(others.map((i, j) => {
+          const h = st[j].me.hand;
+          const tally = (c) => h.filter((x) => x === c).length;
+          const least = Math.min(...h.map(tally));
+          const options = [0, 1, 2, 3].filter((q) => tally(h[q]) === least);
+          return crew[i].rpc('show_pick', { p_game: show.id, p_index: options[Math.floor(Math.random() * options.length)] });
+        }));
+      }
+      check(second >= 0, 'the two left pass between them until one has four of a kind');
+      if (second >= 0) {
+        await crew[second].rpc('show_call', { p_game: show.id });
+        const last = others.find((i) => i !== second);
+        const fin = await stateOf(host, show.id);
+        const pts = (i) => fin.players.find((p) => p.userId === states[i].me.userId).score;
+        check(fin.game.phase === 'reveal' && pts(shower) === 200 && pts(second) === 100 && pts(last) === 0,
+          'places by SHOW order: 200 / 100 / 0 (the last one left gets nothing)');
+      }
     }
     // Leaving mid-game below 3 players ends it.
     await third.rpc('leave_party', { p_game: show.id });
