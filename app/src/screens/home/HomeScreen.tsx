@@ -284,7 +284,6 @@ function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: numb
         <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyEdge}>
           <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyGradient}>
             <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.55 }} style={StyleSheet.absoluteFill} />
-            <View style={[styles.partyGlow, { backgroundColor: look.accent }]} />
             <Animated.View style={{ marginTop: 10, transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [2, -2] }) }] }}>
               <GameArtView kind={kind} width={78} height={60} />
             </Animated.View>
@@ -691,7 +690,6 @@ const styles = StyleSheet.create({
   partyTile: { borderRadius: 20, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   partyEdge: { borderRadius: 20, padding: 1.5 },
   partyGradient: { height: 122, borderRadius: 18.5, alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' },
-  partyGlow: { position: 'absolute', top: 8, width: 78, height: 78, borderRadius: 39, opacity: 0.22 },
   partyPlate: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', height: 30, paddingHorizontal: 6, backgroundColor: 'rgba(0,0,0,0.38)', borderTopWidth: 1, borderTopColor: 'rgba(253,230,138,0.45)' },
   partyName: { fontFamily: fonts.display, fontSize: 13.5, lineHeight: 18, color: '#fff', textAlign: 'center' },
   partyLive: { position: 'absolute', right: 6, top: 6, flexDirection: 'row', alignItems: 'center', gap: 4, height: 20, borderRadius: 10, paddingHorizontal: 7, backgroundColor: 'rgba(0,0,0,0.3)' },

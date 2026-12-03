@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
-import { goldGradient, heroGradient, radius, spacing, typography, useThemeColors } from '@/theme';
+import { fonts, goldGradient, heroGradient, radius, spacing, typography, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -477,6 +477,11 @@ export function Segmented<V extends string | number>({
   );
 }
 
+/**
+ * − value + (owner, 2026-12-03: "the Draw & Guess max players design everywhere, Housie too"): a pill
+ * track with round glossy − / + buttons in the theme colour and the value in the middle. Works on
+ * light and dark pages (party pages pass their palette through the theme).
+ */
 export function Stepper({
   value,
   min,
@@ -484,6 +489,8 @@ export function Stepper({
   onChange,
   step = 1,
   width = 56,
+  display,
+  small,
 }: {
   value: number;
   min: number;
@@ -491,26 +498,44 @@ export function Stepper({
   onChange: (v: number) => void;
   step?: number;
   width?: number;
+  /** Text shown instead of the number (e.g. "10s", "Off"). */
+  display?: string;
+  /** Smaller pill for compact setting rows. */
+  small?: boolean;
 }) {
-  const { colors } = useThemeColors();
+  const { colors, isDark } = useThemeColors();
+  const d = small ? 26 : 32;
+  const btn = (dir: -1 | 1) => {
+    const next = dir < 0 ? Math.max(min, value - step) : Math.min(max, value + step);
+    const off = next === value;
+    return (
+      <Pressable
+        disabled={off}
+        onPress={withTap(() => onChange(next))}
+        hitSlop={8}
+        style={({ pressed }) => [{ width: d, height: d, borderRadius: d / 2, overflow: 'hidden', opacity: off ? 0.3 : 1 }, pressed && { transform: [{ scale: 0.9 }] }]}
+      >
+        <LinearGradient colors={[colors.primaryLight, colors.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.stepBtn, { borderRadius: d / 2 }]}>
+          <LinearGradient colors={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0)']} style={styles.stepGloss} pointerEvents="none" />
+          <Ionicons name={dir < 0 ? 'remove' : 'add'} size={small ? 15 : 18} color="#fff" />
+        </LinearGradient>
+      </Pressable>
+    );
+  };
   return (
-    <Row gap={spacing.md}>
-      <IconButton
-        icon="remove-circle"
-        size={34}
-        color={value <= min ? colors.border : colors.primary}
-        onPress={withTap(() => onChange(Math.max(min, value - step)))}
-      />
-      <T variant="h1" center style={{ width }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-        {value}
+    <View style={[styles.stepTrack, { padding: small ? 3 : 4, backgroundColor: isDark ? 'rgba(0,0,0,0.3)' : colors.surfaceAlt, borderColor: isDark ? 'rgba(255,255,255,0.12)' : colors.border }]}>
+      {btn(-1)}
+      <T
+        center
+        style={[styles.stepValue, { width: small ? Math.max(40, width) : width, fontSize: small ? 14 : 19, lineHeight: small ? 19 : 25, color: isDark ? '#FDE68A' : colors.text }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
+      >
+        {display ?? String(value)}
       </T>
-      <IconButton
-        icon="add-circle"
-        size={34}
-        color={value >= max ? colors.border : colors.primary}
-        onPress={withTap(() => onChange(Math.min(max, value + step)))}
-      />
-    </Row>
+      {btn(1)}
+    </View>
   );
 }
 
@@ -561,6 +586,10 @@ export function Pill({
 }
 
 const styles = StyleSheet.create({
+  stepTrack: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: 1 },
+  stepBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  stepGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '50%' },
+  stepValue: { fontFamily: fonts.bold, paddingHorizontal: 4 },
   backBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
   roundIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
   headerSide: { width: 92, flexDirection: 'row', alignItems: 'center' },

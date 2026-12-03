@@ -9,7 +9,7 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 export const PARTY_LOOK: Record<PartyKind, { emoji: string; colors: [string, string]; accent: string }> = {
   seeta: { emoji: '🏹', colors: ['#4A0D2E', '#9F1239'], accent: '#FDE68A' },
   show: { emoji: '🃏', colors: ['#1E1B4B', '#4338CA'], accent: '#A5F3FC' },
-  snakes: { emoji: '🐍', colors: ['#052E2B', '#0F766E'], accent: '#D9F99D' },
+  snakes: { emoji: '🐍', colors: ['#053B24', '#16A34A'], accent: '#D9F99D' },
   chamma: { emoji: '🌰', colors: ['#3B1A06', '#9A3412'], accent: '#FDE68A' },
   draw: { emoji: '🎨', colors: ['#3B0764', '#7E22CE'], accent: '#F0ABFC' },
   // Neon City (the owner's board pick #26): night purple with pink neon.

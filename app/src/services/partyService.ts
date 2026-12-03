@@ -123,7 +123,9 @@ export interface PartyRoundState {
   card?: { u: string; c: number; at: number };
   /** Business: the map the game is on, and a running auction (top bid, by whom, ends in server seconds) */
   map?: string;
-  auction?: { tile: number; bid: number; by: string | null; ends: number } | null;
+  auction?: { tile: number; bid: number; by: string | null; ends: number; bids?: { by: string; n: number }[] } | null;
+  /** The turn number whose turn ends by itself (prison / Vacation). */
+  autoEnd?: number;
 }
 
 /** Business: one line of the game log. */
@@ -159,6 +161,8 @@ export interface PartyOptions {
   // Snakes & Ladders: layout (level + 1 of 5), board design (0–8) and pictures in the squares
   /** Snakes: board layout 0–14; Business: 'grout' | 'gold' look */
   board?: number | string;
+  /** Business: random play order (default on) or the order they joined. */
+  shuffle?: boolean;
   theme?: number;
   icons?: boolean;
   // Play for ₹ Amount (score only; no coins move)
@@ -375,8 +379,9 @@ export const partyService = {
   async bizVoteKick(id: string, target: string): Promise<void> {
     unwrap(await supabase.rpc('biz_vote_kick', { p_game: id, p_target: target }));
   },
-  async bizTradeReply(id: string, accept: boolean): Promise<void> {
-    unwrap(await supabase.rpc('biz_trade_reply', { p_game: id, p_accept: accept }));
+  /** 'accepted' / 'declined', or 'stale': the offer was out of date and is cancelled. */
+  async bizTradeReply(id: string, accept: boolean): Promise<string> {
+    return String(unwrap(await supabase.rpc('biz_trade_reply', { p_game: id, p_accept: accept })) ?? '');
   },
   /** Move one pawn, or a group of count pawns from its square (Ashta Chamma pairs / triples). */
   async movePawn(id: string, pawn: number, count = 1): Promise<void> {

@@ -32,26 +32,7 @@ function MiniStepper({
   onChange: (n: number) => void;
   display: string;
 }) {
-  const { colors } = useThemeColors();
-  const btn = (icon: 'remove' | 'add', disabled: boolean, next: number) => (
-    <Pressable
-      onPress={() => onChange(next)}
-      disabled={disabled}
-      hitSlop={8}
-      style={({ pressed }) => [styles.miniBtn, { backgroundColor: disabled ? 'transparent' : colors.primary + '1F', opacity: pressed ? 0.6 : 1 }]}
-    >
-      <Ionicons name={icon} size={15} color={disabled ? colors.border : colors.primary} />
-    </Pressable>
-  );
-  return (
-    <View style={[styles.mini, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      {btn('remove', value <= min, Math.max(min, value - step))}
-      <T variant="smallBold" center style={{ minWidth: 40 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-        {display}
-      </T>
-      {btn('add', value >= max, Math.min(max, value + step))}
-    </View>
-  );
+  return <Stepper small width={44} value={value} min={min} max={max} step={step} onChange={onChange} display={display} />;
 }
 
 /** One compact setting line: small icon, name + what the value means, control on the right. */

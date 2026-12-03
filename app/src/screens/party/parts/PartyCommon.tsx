@@ -514,7 +514,8 @@ export function PartyFinished({
   const iWon = champs.some((p) => p.userId === me);
   const payout = g.state.payout;
   const top = ranked.slice(0, 3);
-  const podium = board || top.length < 2 ? [] : ([top[1], top[0], top[2]].filter(Boolean) as PartyPlayer[]);
+  // Left to right: 1st, 2nd, 3rd (owner, 2026-12-03).
+  const podium = board || top.length < 2 ? [] : top;
 
   const pop = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
@@ -663,7 +664,7 @@ export function PartyFinished({
             <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.againFill}>
               <ShineSweep width={360} />
               <View style={styles.againIcon}>
-                <Ionicons name="refresh" size={20} color="#F5B700" />
+                <Ionicons name="refresh" size={16} color="#F5B700" />
               </View>
               <T style={styles.againText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                 {t('party.playAgain')}
@@ -679,7 +680,7 @@ export function PartyFinished({
           </View>
         )}
         <Pressable onPress={onLeave} style={({ pressed }) => [styles.leaveBig, pressed && { opacity: 0.8 }]}>
-          <Ionicons name="exit-outline" size={19} color="#FCA5A5" />
+          <Ionicons name="exit-outline" size={17} color="#FCA5A5" />
           <T style={styles.leaveBigText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {t('party.leave')}
           </T>
@@ -695,7 +696,8 @@ const styles = StyleSheet.create({
   finRays: { position: 'absolute', top: -300, left: 0, right: 0, alignItems: 'center' },
   finGlow: { position: 'absolute', top: 40, width: 220, height: 220, borderRadius: 110, opacity: 0.16 },
   finKicker: { fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 15, color: 'rgba(255,255,255,0.8)', letterSpacing: 2 },
-  finTitle: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 34, color: '#FFD43B', letterSpacing: 1.5, marginTop: 4, includeFontPadding: false, textShadowColor: 'rgba(255,196,0,0.7)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14 },
+  // Room above / beside the letters so the glow and the tall glyphs are never cut.
+  finTitle: { alignSelf: 'stretch', textAlign: 'center', fontFamily: 'LuckiestGuy_400Regular', fontSize: 32, lineHeight: 46, paddingTop: 6, paddingHorizontal: 10, color: '#FFD43B', letterSpacing: 1, marginTop: 2, includeFontPadding: false, textShadowColor: 'rgba(255,196,0,0.7)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14 },
   podiumRow: { flexDirection: 'row', alignItems: 'flex-end', alignSelf: 'stretch', gap: 8, marginTop: spacing.lg },
   podiumCol: { flex: 1, alignItems: 'center' },
   crown: { fontSize: 26, lineHeight: 32, marginBottom: -4 },
@@ -717,15 +719,15 @@ const styles = StyleSheet.create({
   finName: { flex: 1, fontFamily: fonts.semibold, fontSize: 14.5, lineHeight: 19, color: '#fff' },
   finScore: { paddingHorizontal: 10, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: 'rgba(253,230,138,0.18)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.5)' },
   finScoreText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FDE68A' },
-  againBtn: { height: 56, borderRadius: 28, overflow: 'hidden', borderWidth: 1.5, borderColor: '#FFF1A8', shadowColor: '#F5B700', shadowOpacity: 0.6, shadowRadius: 12, elevation: 8 },
+  againBtn: { height: 50, borderRadius: 25, overflow: 'hidden', borderWidth: 1, borderColor: '#FFF1A8', shadowColor: '#F5B700', shadowOpacity: 0.35, shadowRadius: 8, elevation: 4 },
   againFill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  againIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3B1D00' },
-  againText: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, color: '#3B1D00', letterSpacing: 0.5 },
+  againIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3B1D00' },
+  againText: { fontFamily: fonts.semibold, fontSize: 15.5, lineHeight: 21, color: '#3B1D00' },
   waitPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   waitDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#4ADE80' },
   waitText: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: 'rgba(255,255,255,0.9)' },
-  leaveBig: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 25, borderWidth: 1.5, borderColor: 'rgba(248,113,113,0.7)', backgroundColor: 'rgba(127,29,29,0.25)' },
-  leaveBigText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: '#FCA5A5' },
+  leaveBig: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(248,113,113,0.7)', backgroundColor: 'rgba(127,29,29,0.25)' },
+  leaveBigText: { fontFamily: fonts.medium, fontSize: 14.5, lineHeight: 20, color: '#FCA5A5' },
   vsEdge: { borderRadius: 24, padding: 2, marginBottom: spacing.sm },
   vsCard: { borderRadius: 22, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, overflow: 'hidden' },
   vsTitle: { fontFamily: fonts.display, fontSize: 14, lineHeight: 18, color: '#FDE68A', letterSpacing: 3, textAlign: 'center', marginBottom: spacing.md },

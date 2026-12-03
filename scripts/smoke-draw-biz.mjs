@@ -190,10 +190,24 @@ try {
     await zid[p2].rpc('biz_trade_reply', { p_game: bz.id, p_accept: true });
     z = await stateOf(a, bz.id);
     check(z.game.state.owner[mine[0]] === p2 && z.game.state.owner[theirs[0]] === p1 && !z.game.state.trade, 'accepted: the places swap owners');
+    // An offer that went out of date (the place got a mortgage after it was made) is cancelled, not accepted.
+    const own2 = Object.keys(z.game.state.owner).filter((k) => z.game.state.owner[k] === p1).map(Number);
+    if (own2.length && !z.game.state.trade) {
+      await zid[p1].rpc('biz_trade', { p_game: bz.id, p_to: p2, p_give: [own2[0]], p_give_cash: 0, p_get: [], p_get_cash: 0 });
+      const mo = await zid[p1].rpc('biz_mortgage', { p_game: bz.id, p_tile: own2[0], p_on: true }).then(() => true, () => false);
+      if (mo) {
+        const r = await zid[p2].rpc('biz_trade_reply', { p_game: bz.id, p_accept: true });
+        z = await stateOf(a, bz.id);
+        check(r === 'stale' && z.game.state.owner[own2[0]] === p1 && !z.game.state.trade, 'an out-of-date offer is cancelled with a clear answer (stale)');
+      } else {
+        await zid[p1].rpc('biz_trade_reply', { p_game: bz.id, p_accept: false }).catch(() => undefined);
+        z = await stateOf(a, bz.id);
+      }
+    }
   }
   // Build needs the whole country.
   const turn = z.game.state.turn;
-  const myCity = Object.keys(z.game.state.owner).find((k) => z.game.state.owner[k] === turn && [1, 3, 6, 8, 9, 11, 13, 14, 16, 18, 19, 21, 23, 24, 26, 27, 29, 31, 32, 34, 37, 39].includes(Number(k)));
+  const myCity = Object.keys(z.game.state.owner).find((k) => z.game.state.owner[k] === turn && !z.game.state.mort?.[k] && [1, 3, 6, 8, 9, 11, 13, 14, 16, 18, 19, 21, 23, 24, 26, 27, 29, 31, 32, 34, 37, 39].includes(Number(k)));
   if (myCity && z.game.status === 'playing' && ['roll', 'act'].includes(z.game.phase)) {
     const err = await zid[turn].rpc('biz_build', { p_game: bz.id, p_tile: Number(myCity), p_up: true }).then(() => 'built', (e) => e.message);
     check(err === 'built' || err.includes('NEED_WHOLE_COUNTRY'), `building needs the whole country (${err === 'built' ? 'owned whole: built' : 'refused'})`);
@@ -205,6 +219,14 @@ try {
 
   // Mortgage off: no mortgage — a place is sold back to the bank for half. Board look kept.
   {
+    // Randomize order off: the host (joined first) rolls first.
+    const so = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { maxPlayers: 2, shuffle: false } });
+    await b.rpc('join_party_by_code', { p_code: so.code });
+    await a.rpc('start_party', { p_game: so.id });
+    const sx = await stateOf(a, so.id);
+    check(sx.game.options.shuffle === false && sx.game.state.order[0] === sx.me.userId && sx.game.state.turn === sx.me.userId, 'Randomize order off: the order players joined in');
+    await a.rpc('leave_party', { p_game: so.id }).catch(() => undefined);
+    await b.rpc('leave_party', { p_game: so.id }).catch(() => undefined);
     const mo = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { maxPlayers: 2, auction: false, mortgage: false, board: 'gold' } });
     await b.rpc('join_party_by_code', { p_code: mo.code });
     await a.rpc('start_party', { p_game: mo.id });
@@ -258,6 +280,7 @@ try {
         check(await expectError(ids2[other].rpc('biz_bid', { p_game: au.id, p_amount: 0 }), 'BID_TOO_LOW'), 'a bid must beat the last one');
         await ids2[other].rpc('biz_bid', { p_game: au.id, p_amount: 30 });
         x = await stateOf(a, au.id);
+        check(x.game.state.auction?.bids?.[0]?.by === other && x.game.state.auction.bids[0].n === 30 && x.game.state.auction.ends * 1000 - Date.parse(x.serverNow) > 9000, 'the auction lists every bid (who and how much) and runs about 15 s');
         await sleep(Math.max(0, x.game.state.auction.ends * 1000 - Date.parse(x.serverNow)) + 1200);
         await a.rpc('party_nudge', { p_game: au.id }).catch(() => undefined);
         x = await stateOf(a, au.id);

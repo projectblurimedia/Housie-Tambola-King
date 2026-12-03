@@ -82,7 +82,7 @@ export function PartyWinner({ state }: { state: PartyState }) {
               >
                 🏆
               </Animated.Text>
-              <T style={styles.headline} center>
+              <T style={styles.headline} center numberOfLines={1} adjustsFontSizeToFit>
                 {iWon ? t('party.congrats') : t('party.gameOver')}
               </T>
               <Row gap={8} style={{ marginTop: spacing.md, justifyContent: 'center' }}>
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   innerRays: { position: 'absolute', top: -260, left: 0, right: 0, alignItems: 'center' },
   close: { position: 'absolute', right: 12, top: 12, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.3)', alignItems: 'center', justifyContent: 'center' },
   trophy: { fontSize: 64, lineHeight: 76 },
-  headline: { fontFamily: fonts.display, fontSize: 26, lineHeight: 34, color: '#FDE68A', letterSpacing: 1 },
+  headline: { alignSelf: 'stretch', paddingHorizontal: 4, paddingTop: 4, fontFamily: fonts.display, fontSize: 26, lineHeight: 38, color: '#FDE68A', letterSpacing: 0.5, includeFontPadding: false },
   ring: { padding: 3, borderRadius: 40 },
   namePlate: { marginTop: spacing.sm, backgroundColor: 'rgba(0,0,0,0.35)', paddingHorizontal: 16, paddingVertical: 6, borderRadius: 12 },
   name: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, color: '#fff' },

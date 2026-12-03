@@ -358,7 +358,11 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 },
                 sell: (tile) => act(() => partyService.bizSell(partyId, tile)),
                 trade: (to, give, giveCash, get, getCash) => act(() => partyService.bizTrade(partyId, to, give, giveCash, get, getCash)),
-                reply: (accept) => act(() => partyService.bizTradeReply(partyId, accept)),
+                reply: (accept) =>
+                  act(async () => {
+                    const r = await partyService.bizTradeReply(partyId, accept);
+                    if (r === 'stale') showToast({ variant: 'error', title: t('party.biz.offerStaleToast') });
+                  }),
                 kick: (target) => act(() => partyService.bizVoteKick(partyId, target)),
                 bid: (amount) => {
                   buzz('light');

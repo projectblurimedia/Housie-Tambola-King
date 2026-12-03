@@ -35,6 +35,7 @@ const DEFAULT_PRIZES: Partial<Record<PrizeType, number>> = {
   full_house: 30,
 };
 const PRICE_PRESETS = [5, 10, 20, 50, 100];
+const COIN_PRESETS = [50, 100, 250, 500, 1000];
 
 /** One numbered step: gradient number badge, title, a one-line "what this is", then its controls. */
 function Step({ n, title, hint, children }: { n: number; title: string; hint: string; children: React.ReactNode }) {
@@ -300,10 +301,13 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
               active={stake === m}
               compact
               icon={m === 'free' ? 'gift' : 'cash-outline'}
-              iconNode={m === 'coins' ? <CoinIcon size={24} /> : m === 'amount' ? <RupeeNote size={20} /> : undefined}
+              iconNode={m === 'coins' ? <CoinIcon size={24} /> : m === 'amount' ? <RupeeNote size={24} /> : undefined}
               title={t(`create.stake_${m}`)}
               desc={t(`create.stake_${m}_desc`)}
-              onPress={() => setStake(m)}
+              onPress={() => {
+                setStake(m);
+                if (m === 'coins' && Number(price) < 50) setPrice('50');
+              }}
             />
           ))}
         </Row>
@@ -339,7 +343,7 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
           {t('create.quickPick')}
         </T>
         <Row gap={6}>
-          {PRICE_PRESETS.map((p) => {
+          {(stake === 'coins' ? COIN_PRESETS : PRICE_PRESETS).map((p) => {
             const on = Number(price) === p;
             return (
               <Pressable key={p} onPress={() => setPrice(String(p))} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.8 }]}>
