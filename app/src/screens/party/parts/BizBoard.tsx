@@ -13,14 +13,16 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 const money = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 const F = FIXED_SHAPE_SCALE;
+/** The dark gap between two squares, so each square's edges are clear. */
+const GAP = 2;
 type Rect = { x: number; y: number; w: number; h: number; side: 'top' | 'right' | 'bottom' | 'left' | 'corner' };
 
 /** The board's geometry: corners are big squares, the 9 tiles between them narrow. */
 function useGeometry(width: number) {
   return useMemo(() => {
     const size = Math.min(width - 6, 560);
-    const u = size / 12.8; // a side tile's width
-    const c = u * 1.9; // a corner (and a side tile's depth) — deep, so names fit on one line
+    const u = size / 12.5; // a side tile's width
+    const c = u * 1.75; // a corner (and a side tile's depth)
     const rect = (i: number): Rect => {
       const side = bizCell(i).side;
       if (i === 0) return { x: 0, y: 0, w: c, h: c, side };
@@ -60,6 +62,23 @@ function Die({ n, size, spin, delay = 0 }: { n: number; size: number; spin: Anim
         ))}
       </View>
     </Animated.View>
+  );
+}
+
+/** The square I stand on: a pulsing ring + light in my colour (owner: "easily understand I am in that box"). */
+function MySquare({ r, color, radius }: { r: Rect; color: string; radius: number }) {
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }), Animated.timing(pulse, { toValue: 0, duration: 700, useNativeDriver: true })]));
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h, zIndex: 1 }}>
+      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: color, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.42] }) }]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: 2.5, borderColor: color, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) }]} />
+      <View style={[StyleSheet.absoluteFill, { margin: 2.5, borderRadius: radius, borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' }]} />
+    </View>
   );
 }
 
@@ -178,7 +197,7 @@ export function BizBoard({
   const anims = useRef<Record<string, Animated.ValueXY>>({}).current;
   const hops = useRef<Record<string, Animated.Value>>({}).current;
   const shown = useRef<Record<string, number>>({});
-  const tokenSize = G.u * 0.62;
+  const tokenSize = G.u * 0.5;
   const xyOf = (i: number, id: string) => {
     const r = G.rect(i);
     const k = Math.max(0, order.indexOf(id));
@@ -312,7 +331,10 @@ export function BizBoard({
   // ------------------------------------------------------------ one tile
   const renderTile = (i: number) => {
     const tl = BIZ_BOARD[i];
-    const r = G.rect(i);
+    const r0 = G.rect(i);
+    const gh = GAP / 2;
+    const r = { ...r0, x: r0.x + gh, y: r0.y + gh, w: r0.w - GAP, h: r0.h - GAP };
+    const rad = G.u * 0.14;
     const own = owner[i];
     const gi = bizTileGroup(map, i);
     const grp = gi >= 0 ? map.groups[gi] : null;
@@ -328,7 +350,7 @@ export function BizBoard({
               ? { colors: ['#0E7490', '#155E75'] as [string, string], icon: '🏝️', title: t('party.biz.vacation'), sub: pot ? money(pot) : g.options.vacationCash === false ? '' : '₹0', iconColor: '#fff' }
               : { colors: ['#7F1D1D', '#991B1B'] as [string, string], icon: '👮', title: t('party.biz.gojail'), sub: '', iconColor: '#fff' };
       return (
-        <LinearGradient key={i} colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, styles.corner, { left: r.x, top: r.y, width: r.w, height: r.h }]}>
+        <LinearGradient key={i} colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, styles.corner, styles.tileEdge, { left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: rad, overflow: 'hidden' }]}>
           <T style={{ fontSize: G.c * 0.3, lineHeight: G.c * 0.38, color: look.iconColor, fontFamily: fonts.display }} maxFontSizeMultiplier={F}>
             {look.icon}
           </T>
@@ -367,6 +389,7 @@ export function BizBoard({
     const ownCol = own ? colorOf(own) : null;
     return (
       <Pressable key={i} onPress={() => (tl.k === 'city' || tl.k === 'air' || tl.k === 'util' ? setTile(i) : undefined)} style={[styles.tile, { left: r.x, top: r.y, width: r.w, height: r.h }, mort[i] && { opacity: 0.45 }]}>
+        <View style={[StyleSheet.absoluteFill, styles.tileEdge, { borderRadius: rad, overflow: 'hidden' }]}>
         <LinearGradient colors={ownCol ? [ownCol + '30', '#120624'] : ['#120624', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {ownCol ? (
           <LinearGradient colors={[lighten(ownCol), ownCol, shade(ownCol)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.band, bandStyle]}>
@@ -399,6 +422,7 @@ export function BizBoard({
             ) : null}
             {flagRoom ? <View style={{ width: flagRoom }} /> : null}
           </View>
+        </View>
         </View>
         {/* flag badge on the inner edge: which country */}
         {grp ? (
@@ -470,6 +494,9 @@ export function BizBoard({
             ))}
           </View>
         </View>
+
+        {/* My square: a glowing ring in my colour, so I always see where I am */}
+        {order.includes(me) && !out.includes(me) ? <MySquare r={G.rect(pos[me] ?? 0)} color={colorOf(me)} radius={G.u * 0.16} /> : null}
 
         {/* Tokens */}
         {order
@@ -1181,7 +1208,8 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 12 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1 },
   legendText: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15, color: '#fff' },
-  tile: { position: 'absolute', overflow: 'visible', borderWidth: 0.6, borderColor: 'rgba(15,12,41,0.9)' },
+  tile: { position: 'absolute', overflow: 'visible' },
+  tileEdge: { borderWidth: 1, borderColor: 'rgba(212,160,23,0.9)' },
   corner: { alignItems: 'center', justifyContent: 'center', padding: 3 },
   cornerTitle: { fontFamily: fonts.bold, color: '#fff', textAlign: 'center' },
   cornerSub: { fontFamily: fonts.semibold, color: 'rgba(255,255,255,0.85)', textAlign: 'center' },
@@ -1449,8 +1477,8 @@ export function BizColorButton({ state, onPick }: { state: PartyState; onPick: (
 export function BizMapPreview({ id, size }: { id: BizMapId; size: number }) {
   const { t } = useTranslation();
   const map = BIZ_MAPS[id];
-  const u = size / 12.8;
-  const c = u * 1.9;
+  const u = size / 12.5;
+  const c = u * 1.75;
   const rect = (i: number) => {
     if (i === 0) return { x: 0, y: 0, w: c, h: c };
     if (i < 10) return { x: c + (i - 1) * u, y: 0, w: u, h: c };
