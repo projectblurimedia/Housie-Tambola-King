@@ -85,6 +85,8 @@ Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta C
 | `biz_build` / `biz_mortgage` | `p_game, p_tile, p_up / p_on` | – (build / sell a house (½ back) on a whole country; mortgage ½ price, pay back 55 %; mortgaging needs options.mortgage on) | `NEED_WHOLE_COUNTRY`, `MAX_LEVEL`, `SELL_HOUSES_FIRST`, `NOT_YOURS` |
 | `biz_set_token` | `p_game, p_token` | – (lobby or game: colour c0–c9, each once; players without one get a free one at random at the start) | `TOKEN_TAKEN`, `INVALID_TOKEN` |
 | `get_my_game_history` | – | { housie: [room, games, spent, won, prizes], party: [kind, place, won, stake, earned], prizes: [Housie prizes] } — Profile → Games / Prizes | – |
+| `draw_push` | `p_game, p_turn, p_ops` | seq (drawer only, phase draw: a batch of drawing steps, broadcast "strokes" {turn, seq, prev, ops}) | `NOT_NOW` |
+| `draw_ops_since` | `p_game, p_turn, p_after` | [{ seq, ops }] of this turn after p_after (members) | `NOT_A_MEMBER` |
 | `biz_sell` | `p_game, p_tile` | – (Mortgage off only: sell a place without houses in its country back to the bank for ½ its price) | `NOT_NOW`, `NOT_YOURS`, `SELL_HOUSES_FIRST` |
 | `biz_bid` | `p_game, p_amount` | – (phase auction: more than the top bid, no more than my cash; +4 s per bid) | `NOT_NOW`, `BID_TOO_LOW`, `NOT_ENOUGH_CASH` |
 | `biz_vote_kick` | `p_game, p_target` | – (3+ players still in; out when every other player has voted) | `NOT_NOW` |

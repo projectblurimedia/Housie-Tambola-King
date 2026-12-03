@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { drawBus, type DrawBatch } from '@/state/drawBus';
 import { AppState } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
@@ -82,6 +83,8 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
     on('guessed', (p) => ({ type: 'guessed', userId: String(p.userId), order: Number(p.order) || 0, points: Number(p.points) || 0 }));
     on('trade');
     on('close', (p) => ({ type: 'nearly', userId: String(p.userId) }));
+    // Draw & Guess: drawing batches go straight to the canvas (no reload).
+    channel.on('broadcast', { event: 'strokes' }, ({ payload }) => drawBus.emit(id, payload as DrawBatch));
     // A wrong guess changes nothing on the server: straight into the guess feed, no reload.
     channel.on('broadcast', { event: 'guess' }, ({ payload }) => {
       const p = payload as { userId: string; text: string };

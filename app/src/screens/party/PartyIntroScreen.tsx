@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { CoinIcon } from '@/components/CoinIcon';
+import { RupeeNote } from '@/components/RupeeNote';
 import { Button, centeredInput, IconButton, Row, Screen, Stepper, T, Toggle } from '@/components/ui';
 import { GameArtView } from './parts/GameArtView';
 import { useMe } from '@/hooks/useMe';
@@ -224,7 +225,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const [series, setSeries] = useState(false);
   const [seriesGames, setSeriesGames] = useState(3);
   // Draw & Guess: players, rounds, seconds to draw, hint letters, words to choose from.
-  const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 80, hints: 2, choices: 3 });
+  const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 100, hints: 2, choices: 3 });
   // Business: map, players, starting cash, round limit (0 = until one is left).
   const [bizOpts, setBizOpts] = useState<{ map: BizMapId; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean; auction: boolean; mortgage: boolean; board: 'grout' | 'gold' }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 25, vacationCash: true, jailRent: true, auction: true, mortgage: true, board: 'grout' });
   const [mapPreview, setMapPreview] = useState<BizMapId | null>(null);
@@ -413,19 +414,10 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             <OptionGrid>
               <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={drawOpts.maxPlayers} min={2} max={12} onChange={(v) => setDrawOpts({ ...drawOpts, maxPlayers: v })} />
               <StepCard icon="repeat" colors={['#A78BFA', '#7C3AED']} title={t('party.rounds')} value={drawOpts.rounds} min={1} max={10} onChange={(v) => setDrawOpts({ ...drawOpts, rounds: v })} />
+              <StepCard wide icon="timer" colors={['#6EE7B7', '#059669']} title={t('party.draw.optTime')} value={drawOpts.drawTime} min={30} max={180} step={10} show={(v) => `${v}s`} onChange={(v) => setDrawOpts({ ...drawOpts, drawTime: v })} />
               <StepCard icon="bulb" colors={['#FDE68A', '#F59E0B']} title={t('party.draw.optHints')} value={drawOpts.hints} min={0} max={2} onChange={(v) => setDrawOpts({ ...drawOpts, hints: v })} />
               <StepCard icon="list" colors={['#67E8F9', '#0891B2']} title={t('party.draw.optWords')} value={drawOpts.choices} min={1} max={5} onChange={(v) => setDrawOpts({ ...drawOpts, choices: v })} />
             </OptionGrid>
-            <ChoiceCard
-              icon="timer"
-              colors={['#6EE7B7', '#059669']}
-              title={t('party.draw.optTime')}
-              desc={t('party.draw.optTimeDesc')}
-              options={[30, 45, 60, 80, 100, 120, 150, 180]}
-              value={drawOpts.drawTime}
-              show={(v) => `${v}s`}
-              onChange={(v) => setDrawOpts({ ...drawOpts, drawTime: v })}
-            />
           </View>
         ) : null}
 
@@ -592,7 +584,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                 compact
                 gradient={look.colors}
                 icon={m === 'free' ? 'gift' : 'cash-outline'}
-                iconNode={m === 'coins' ? <CoinIcon size={24} /> : undefined}
+                iconNode={m === 'coins' ? <CoinIcon size={24} /> : m === 'amount' ? <RupeeNote size={20} /> : undefined}
                 title={t(`create.stake_${m}`)}
                 desc={t(`create.stake_${m}_desc`)}
                 onPress={() => setStake(m)}

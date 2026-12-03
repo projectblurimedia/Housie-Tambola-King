@@ -40,7 +40,7 @@ function Badge({ icon, colors, size = 34 }: { icon: Icon; colors: Grad; size?: n
 }
 
 /** A number with round − / + buttons; `show` formats it (e.g. "80s"). */
-export function StepCard({ icon, colors, title, value, min, max, step = 1, show, onChange }: { icon: Icon; colors: Grad; title: string; value: number; min: number; max: number; step?: number; show?: (v: number) => string; onChange: (v: number) => void }) {
+export function StepCard({ icon, colors, title, value, min, max, step = 1, show, onChange, wide }: { icon: Icon; colors: Grad; title: string; value: number; min: number; max: number; step?: number; show?: (v: number) => string; onChange: (v: number) => void; wide?: boolean }) {
   const btn = (dir: -1 | 1) => {
     const next = Math.min(max, Math.max(min, value + dir * step));
     const off = next === value;
@@ -51,7 +51,7 @@ export function StepCard({ icon, colors, title, value, min, max, step = 1, show,
     );
   };
   return (
-    <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+    <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, wide && { width: '100%' }]}>
       <View style={styles.cardHead}>
         <Badge icon={icon} colors={colors} />
         <T style={styles.cardTitle} numberOfLines={2} maxFontSizeMultiplier={1}>

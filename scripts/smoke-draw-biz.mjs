@@ -71,24 +71,24 @@ try {
   const choices = (ds.me.role ?? '').replace(/^choose:/, '').split('|');
   check(s.game.phase === 'choose' && choices.length === 3 && !JSON.stringify(s).includes(choices[0] + '"') , 'turn 1: the drawer gets 3 word choices; nobody else sees them');
   await drawer.rpc('draw_choose', { p_game: dg.id, p_index: 1 });
-  // Strokes go phone to phone on the private topic draw:<game> (members only).
+  // The drawing goes through the server: draw_push (drawer only, in order) → "strokes" on the party
+  // channel → everyone; draw_ops_since lets a phone catch up on what it missed.
   {
     const got = [];
     const viewer = guessersOf();
     await viewer.client.realtime.setAuth();
-    await drawer.client.realtime.setAuth();
-    const rx = viewer.client.channel('draw:' + dg.id, { config: { private: true } });
-    rx.on('broadcast', { event: 'seg' }, ({ payload }) => got.push(payload));
+    const rx = viewer.client.channel('party:' + dg.id, { config: { private: true } });
+    rx.on('broadcast', { event: 'strokes' }, ({ payload }) => got.push(payload));
     await new Promise((res) => rx.subscribe((st) => st === 'SUBSCRIBED' && res()));
-    const tx = drawer.client.channel('draw:' + dg.id, { config: { private: true } });
-    await new Promise((res) => tx.subscribe((st) => st === 'SUBSCRIBED' && res()));
-    for (let i = 0; i < 5 && !got.length; i++) {
-      await tx.send({ type: 'broadcast', event: 'seg', payload: { k: 'x', id: 's1', c: '#000', w: 8, p: [10, 20, 30, 40] } });
-      await sleep(600);
-    }
-    check(got.some((p) => p.id === 's1' && p.p.length === 4), 'a stroke drawn on one phone reaches the others live');
+    const turn = (await stateOf(drawer, dg.id)).game.state.turn;
+    check(await expectError(viewer.rpc('draw_push', { p_game: dg.id, p_turn: turn, p_ops: [{ t: 'c' }] }), 'NOT_NOW'), 'only the drawer can draw');
+    const seq1 = await drawer.rpc('draw_push', { p_game: dg.id, p_turn: turn, p_ops: [{ t: 's', id: 's1', c: '#000', w: 8, i: 0, p: [10, 20, 30, 40] }] });
+    const seq2 = await drawer.rpc('draw_push', { p_game: dg.id, p_turn: turn, p_ops: [{ t: 's', id: 's1', c: '#000', w: 8, i: 4, p: [50, 60] }] });
+    for (let i = 0; i < 20 && got.length < 2; i++) await sleep(200);
+    check(got.length === 2 && got[0].ops?.[0]?.id === 's1' && got[1].prev === got[0].seq, 'the drawing reaches the others live, in order (' + got.length + ' batches)');
+    const since = await viewer.rpc('draw_ops_since', { p_game: dg.id, p_turn: turn, p_after: 0 });
+    check(since.length === 2 && since[0].seq === seq1 && since[1].seq === seq2, 'a phone that missed it gets the whole drawing so far');
     await viewer.client.removeChannel(rx);
-    await drawer.client.removeChannel(tx);
   }
   s = await stateOf(a, dg.id);
   const word = choices[1];
@@ -101,8 +101,10 @@ try {
     const close = await guessers[0].rpc('draw_guess', { p_game: dg.id, p_text: word.slice(0, -1) + (word.endsWith('x') ? 'y' : 'x') });
     check(close.result === 'close', 'one letter off = "close"');
   }
-  const r1 = await guessers[0].rpc('draw_guess', { p_game: dg.id, p_text: '  ' + word.toUpperCase() + '. ' });
-  check(r1.result === 'correct' && r1.points > 300 && r1.points <= 400, `first right guess (any case / spaces / a full stop), fast = more points (${r1.points})`);
+  const dot = await guessers[0].rpc('draw_guess', { p_game: dg.id, p_text: word + '.' });
+  check(dot.result !== 'correct', `the word with a full stop is not right (${word}. → ${dot.result})`);
+  const r1 = await guessers[0].rpc('draw_guess', { p_game: dg.id, p_text: '  ' + word.toUpperCase() + ' ' });
+  check(r1.result === 'correct' && r1.points > 300 && r1.points <= 400, `first right guess (any case, spaces trimmed), fast = more points (${r1.points})`);
   const g1 = await stateOf(guessers[0], dg.id);
   check(g1.me.role === word, 'who guessed it now sees the word');
   const r2 = await guessers[1].rpc('draw_guess', { p_game: dg.id, p_text: word });

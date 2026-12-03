@@ -4,7 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { supabase } from '@/lib/supabase';
+import { partyService } from '@/services/partyService';
+import { drawBus, type DrawOp } from '@/state/drawBus';
 import { Avatar } from '@/components/Avatar';
 import { T } from '@/components/ui';
 import type { PartyState } from '@/services/partyService';
@@ -106,148 +107,112 @@ export function DrawBoard({
       setVersion((v) => v + 1);
     });
   };
-  const channel = useRef<ReturnType<typeof supabase.channel> | null>(null);
-  const ready = useRef(false);
-  const live = useRef({ iDraw, turnKey });
-  live.current = { iDraw, turnKey };
-  /** Send only over the open socket: the REST fallback delivers out of order (lines went wrong). */
-  const sendMsg = (event: string, payload: Record<string, unknown>) => {
-    if (ready.current) channel.current?.send({ type: 'broadcast', event, payload });
-  };
-  // Strokes are kept in drawing order: ids start with the time they were begun.
-  const place = (st: Stroke) => {
-    const list = strokes.current;
-    let j = list.length;
-    while (j > 0 && list[j - 1].id > st.id) j--;
-    list.splice(j, 0, st);
-  };
-  const askedAt = useRef(0);
-  const askForAll = () => {
-    if (live.current.iDraw || Date.now() - askedAt.current < 1200) return;
-    askedAt.current = Date.now();
-    sendMsg('need', {});
-  };
-  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const sendAll = () => {
-    if (syncTimer.current) return;
-    syncTimer.current = setTimeout(() => {
-      syncTimer.current = null;
-      if (live.current.iDraw) sendMsg('sync', { k: live.current.turnKey, strokes: strokes.current });
-    }, 250);
-  };
-  const totals = (skip?: string) => {
-    let n = 0;
-    let pts = 0;
-    for (const st of strokes.current) {
-      if (st.id === skip) continue;
-      n++;
-      pts += st.p.length + (st.f?.length ?? 0);
+  // The drawing travels through the server (owner, 2026-12-03: phone-to-phone left the others' canvas
+  // empty): the drawer sends small batches in order (draw_push), everyone gets them on the party
+  // channel and fetches whatever they missed (draw_ops_since) — on joining, on a gap, every 2 s.
+  const turnNo = Number(s.turn ?? 0);
+  const live = useRef({ iDraw, turnKey, turn: turnNo });
+  live.current = { iDraw, turnKey, turn: turnNo };
+  const applyOps = (ops: DrawOp[]) => {
+    for (const op of ops) {
+      if (op.t === 's') {
+        let st = strokes.current.find((x) => x.id === op.id);
+        if (!st) {
+          st = { id: op.id, c: op.c, w: op.w, p: [] };
+          strokes.current.push(st);
+        }
+        // Each piece knows where it goes in its line: a repeat overwrites itself, never doubles.
+        if (op.i <= st.p.length) st.p.splice(op.i, op.p.length, ...op.p);
+      } else if (op.t === 'f') {
+        if (!strokes.current.some((x) => x.id === op.id)) strokes.current.push({ id: op.id, c: op.c, w: 0, p: [], f: op.f, o: op.o });
+      } else if (op.t === 'u') {
+        strokes.current = strokes.current.filter((x) => x.id !== op.id);
+      } else if (op.t === 'c') {
+        strokes.current = [];
+      }
     }
-    return { n, pts };
   };
+  const lastSeq = useRef(0);
+  const fetching = useRef(false);
+  const catchUp = async (restore = false) => {
+    if (fetching.current) return;
+    if (live.current.iDraw && !restore) return;
+    fetching.current = true;
+    const key = live.current.turnKey;
+    try {
+      const rows = await partyService.drawOpsSince(g.id, live.current.turn, lastSeq.current);
+      if (key !== live.current.turnKey) return;
+      let changed = false;
+      for (const r of rows) {
+        if (r.seq <= lastSeq.current) continue;
+        applyOps(r.ops ?? []);
+        lastSeq.current = r.seq;
+        changed = true;
+      }
+      if (changed) bump();
+    } catch {
+      // the next check tries again
+    } finally {
+      fetching.current = false;
+    }
+  };
+  // A new turn (or opening the game mid-turn): empty canvas, then everything drawn so far.
   useEffect(() => {
     strokes.current = [];
+    outbox.current = [];
+    lastSeq.current = 0;
+    fetching.current = false;
     bump();
-    // A new turn: ask the drawer for what is on the canvas (joining mid-turn).
-    askedAt.current = 0;
-    const id = setTimeout(askForAll, 700);
-    return () => clearTimeout(id);
+    catchUp(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey]);
-  const [chanGen, setChanGen] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    let retry: ReturnType<typeof setTimeout> | null = null;
-    ready.current = false;
-    const ch = supabase.channel(`draw:${g.id}`, { config: { private: true, broadcast: { self: false } } });
-    const mine = (k: string) => k === live.current.turnKey && !live.current.iDraw;
-    ch.on('broadcast', { event: 'seg' }, ({ payload }) => {
-      const p = payload as Stroke & { k: string; i?: number };
-      if (!mine(p.k)) return;
-      let st = strokes.current.find((x) => x.id === p.id);
-      if (!st) {
-        st = { id: p.id, c: p.c, w: p.w, p: [] };
-        place(st);
-      }
-      const at = p.i ?? st.p.length;
-      if (at > st.p.length) {
-        // A piece went missing: get the whole canvas again.
-        askForAll();
-        return;
-      }
-      // Put the points where they belong (a repeat overwrites itself, nothing is doubled).
-      st.p.splice(at, p.p.length, ...p.p);
-      bump();
-    });
-    ch.on('broadcast', { event: 'fill' }, ({ payload }) => {
-      const p = payload as Stroke & { k: string };
-      if (!mine(p.k) || strokes.current.some((x) => x.id === p.id)) return;
-      place({ id: p.id, c: p.c, w: 0, p: [], f: p.f ?? [], o: p.o });
-      bump();
-    });
-    ch.on('broadcast', { event: 'undo' }, ({ payload }) => {
-      const p = payload as { id: string; k: string };
-      if (!mine(p.k)) return;
-      strokes.current = strokes.current.filter((x) => x.id !== p.id);
-      bump();
-    });
-    ch.on('broadcast', { event: 'clear' }, ({ payload }) => {
-      if (!mine((payload as { k: string }).k)) return;
-      strokes.current = [];
-      bump();
-    });
-    ch.on('broadcast', { event: 'sync' }, ({ payload }) => {
-      const p = payload as { k: string; strokes: Stroke[] };
-      if (!mine(p.k)) return;
-      strokes.current = (p.strokes ?? []).map((x) => ({ ...x, p: [...(x.p ?? [])] }));
-      bump();
-    });
-    // The drawer's check every 2 s: how many strokes and points so far (the line being drawn left out).
-    ch.on('broadcast', { event: 'sum' }, ({ payload }) => {
-      const p = payload as { k: string; n: number; pts: number; cur?: string };
-      if (!mine(p.k)) return;
-      const have = totals(p.cur);
-      if (have.n !== p.n || have.pts !== p.pts) askForAll();
-    });
-    ch.on('broadcast', { event: 'need' }, () => {
-      if (live.current.iDraw) sendAll();
-    });
-    (async () => {
-      await supabase.realtime.setAuth();
-      if (!alive) return;
-      ch.subscribe((status) => {
-        if (!alive) return;
-        if (status === 'SUBSCRIBED') {
-          ready.current = true;
-          if (live.current.iDraw) sendAll();
-          else {
-            askedAt.current = 0;
-            askForAll();
-          }
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          ready.current = false;
-          // Build the channel again (the drawing stopped arriving after a dropped connection).
-          if (!retry) retry = setTimeout(() => alive && setChanGen((n) => n + 1), 1500);
+  // Live batches from the party channel; a missed one (prev ≠ what I have) = fetch the rest.
+  useEffect(
+    () =>
+      drawBus.on(g.id, (b) => {
+        if (b.turn !== live.current.turn || live.current.iDraw) return;
+        if (b.seq <= lastSeq.current) return;
+        if (b.prev !== lastSeq.current || !b.ops) {
+          catchUp();
+          return;
         }
-      });
-    })();
-    channel.current = ch;
-    return () => {
-      alive = false;
-      if (retry) clearTimeout(retry);
-      ready.current = false;
-      channel.current = null;
-      supabase.removeChannel(ch);
-    };
+        applyOps(b.ops);
+        lastSeq.current = b.seq;
+        bump();
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.id, chanGen]);
-  // Drawer: a small check every 2 s so anyone who missed a piece asks for the whole canvas.
+    [g.id],
+  );
+  // Safety net while the drawing is on screen: fetch anything missed every 2 s.
+  useEffect(() => {
+    if (iDraw || (g.phase !== 'draw' && g.phase !== 'reveal')) return;
+    const id = setInterval(() => catchUp(), 2000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [iDraw, g.phase, turnKey]);
+  // Drawer: send what was drawn every 150 ms, one batch at a time, in order.
+  const outbox = useRef<DrawOp[]>([]);
+  const pushing = useRef(false);
+  const queue = (op: DrawOp) => outbox.current.push(op);
+  const pushNow = async () => {
+    if (pushing.current || !outbox.current.length) return;
+    pushing.current = true;
+    const ops = outbox.current;
+    outbox.current = [];
+    const key = live.current.turnKey;
+    try {
+      const seq = await partyService.drawPush(g.id, live.current.turn, ops);
+      if (key === live.current.turnKey) lastSeq.current = Math.max(lastSeq.current, seq);
+    } catch (e) {
+      // No connection: keep them and try again (a finished turn refuses them: dropped).
+      if (key === live.current.turnKey && !String((e as Error)?.message ?? e).includes('NOT_NOW')) outbox.current = [...ops, ...outbox.current];
+    } finally {
+      pushing.current = false;
+    }
+  };
   useEffect(() => {
     if (!iDraw || g.phase !== 'draw') return;
-    const id = setInterval(() => {
-      const cur = current.current?.id;
-      sendMsg('sum', { k: live.current.turnKey, ...totals(cur), cur });
-    }, 2000);
+    const id = setInterval(pushNow, 150);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [iDraw, g.phase, turnKey]);
@@ -268,7 +233,7 @@ export function DrawBoard({
   const flush = () => {
     const st = current.current;
     if (!st || !pending.current.length) return;
-    sendMsg('seg', { k: live.current.turnKey, id: st.id, c: st.c, w: st.w, i: st.p.length - pending.current.length, p: pending.current });
+    queue({ t: 's', id: st.id, c: st.c, w: st.w, i: st.p.length - pending.current.length, p: pending.current });
     pending.current = [];
   };
   const canDraw = iDraw && g.phase === 'draw';
@@ -292,7 +257,7 @@ export function DrawBoard({
             if (!r) return;
             const fl: Stroke = { id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, c: tl.color, w: 0, p: [], f: r.runs, o: r.replaced };
             strokes.current.push(fl);
-            sendMsg('fill', { k: live.current.turnKey, ...fl });
+            queue({ t: 'f', id: fl.id, c: fl.c, f: fl.f ?? [], o: fl.o });
             bump();
             return;
           }
@@ -331,12 +296,12 @@ export function DrawBoard({
   const undo = () => {
     const last = strokes.current.pop();
     if (!last) return;
-    sendMsg('undo', { k: turnKey, id: last.id });
+    queue({ t: 'u', id: last.id });
     bump();
   };
   const clear = () => {
     strokes.current = [];
-    sendMsg('clear', { k: turnKey });
+    queue({ t: 'c' });
     bump();
   };
 
@@ -434,6 +399,11 @@ export function DrawBoard({
                     {iDraw || iGuessed || g.phase === 'reveal' ? '✏️' : '💡'}
                   </T>
                 </View>
+                {!shownWord.includes('_') ? (
+                  <T style={styles.plainWord} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {shownWord.toUpperCase()}
+                  </T>
+                ) : (
                 <View style={styles.letters}>
                   {shownWord.split('').map((ch, i) =>
                     ch === ' ' ? (
@@ -448,6 +418,7 @@ export function DrawBoard({
                     ),
                   )}
                 </View>
+                )}
               </View>
               {showLen ? (
                 <T style={styles.wordLen} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -852,6 +823,7 @@ const styles = StyleSheet.create({
   wordPill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.16)' },
   wordKey: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
   letters: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 3 },
+  plainWord: { fontFamily: fonts.display, fontSize: 24, lineHeight: 32, color: '#86EFAC', letterSpacing: 2, paddingHorizontal: 10, includeFontPadding: false },
   letterBox: { alignItems: 'center', justifyContent: 'flex-end' },
   letterLine: { position: 'absolute', left: 1, right: 1, bottom: 0, height: 3, borderRadius: 2, backgroundColor: '#FDE68A' },
   letter: { fontFamily: fonts.display, color: '#FDE68A', textAlign: 'center', includeFontPadding: false, marginBottom: 3 },

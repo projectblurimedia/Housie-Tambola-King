@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { unwrap } from './errors';
+import type { DrawOp } from '@/state/drawBus';
 
 export type PartyKind = 'seeta' | 'show' | 'snakes' | 'chamma' | 'draw' | 'biz';
 
@@ -324,6 +325,14 @@ export const partyService = {
   /** Draw & Guess: the drawer picks word n of the choices. */
   async drawChoose(id: string, index: number): Promise<void> {
     unwrap(await supabase.rpc('draw_choose', { p_game: id, p_index: index }));
+  },
+  /** Draw & Guess: the drawer sends a batch of drawing steps (saved in order, sent to everyone). */
+  async drawPush(id: string, turn: number, ops: DrawOp[]): Promise<number> {
+    return Number(unwrap(await supabase.rpc('draw_push', { p_game: id, p_turn: turn, p_ops: ops })));
+  },
+  /** Draw & Guess: every drawing batch of this turn after `after` (a late or disconnected phone catches up). */
+  async drawOpsSince(id: string, turn: number, after: number): Promise<{ seq: number; ops: DrawOp[] }[]> {
+    return (unwrap(await supabase.rpc('draw_ops_since', { p_game: id, p_turn: turn, p_after: after })) ?? []) as { seq: number; ops: DrawOp[] }[];
   },
   /** Draw & Guess: a guess → correct (points, the word), close (one letter off) or wrong. */
   async drawGuess(id: string, text: string): Promise<{ result: 'correct' | 'close' | 'wrong'; points?: number; word?: string }> {

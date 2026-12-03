@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { CoinAmount, CoinIcon } from '@/components/CoinIcon';
+import { RupeeNote } from '@/components/RupeeNote';
 import { Button, Card, centeredInput, Row, Screen, Spacer, Stepper, T, TextField, Toggle } from '@/components/ui';
 import { AppIcon } from '@/components/Wordmark';
 import { roomService } from '@/services/roomService';
@@ -299,7 +300,7 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
               active={stake === m}
               compact
               icon={m === 'free' ? 'gift' : 'cash-outline'}
-              iconNode={m === 'coins' ? <CoinIcon size={24} /> : undefined}
+              iconNode={m === 'coins' ? <CoinIcon size={24} /> : m === 'amount' ? <RupeeNote size={20} /> : undefined}
               title={t(`create.stake_${m}`)}
               desc={t(`create.stake_${m}_desc`)}
               onPress={() => setStake(m)}
