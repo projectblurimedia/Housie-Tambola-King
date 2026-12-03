@@ -14,7 +14,7 @@ import { GOLD_EDGE, PARTY_LOOK } from './Premium';
 import { playGameSound } from '@/services/sounds';
 
 const shownFor = new Set<string>();
-const WIN_SOUND = { seeta: 'winSeeta', show: 'winShow', snakes: 'winSnakes', chamma: 'winChamma', ttt: 'winChamma', hunt: 'winShow' } as const;
+const WIN_SOUND = { seeta: 'winSeeta', show: 'winShow', snakes: 'winSnakes', chamma: 'winChamma', draw: 'winShow', biz: 'winChamma' } as const;
 
 /**
  * The end of a party game, celebrated like a Housie win: dim backdrop, slowly turning gold rays,

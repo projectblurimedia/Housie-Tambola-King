@@ -282,8 +282,8 @@ function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: numb
       <Pressable onPress={withTap(open)} style={({ pressed }) => [styles.partyTile, { transform: [{ scale: pressed || opening ? 0.97 : 1 }] }]}>
         <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyGradient}>
           <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
-          <Animated.View style={{ alignItems: 'center', transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [2, -2] }) }] }}>
-            <GameArtView kind={kind} width={128} height={96} />
+          <Animated.View style={{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [1.5, -1.5] }) }] }}>
+            <GameArtView kind={kind} width={52} height={40} />
           </Animated.View>
           {opening ? (
             <View style={styles.partyOpening}>
@@ -298,12 +298,14 @@ function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: numb
               </T>
             </View>
           ) : null}
-          <T style={styles.partyName} numberOfLines={1}>
-            {t(`party.${kind}.title`)}
-          </T>
-          <T variant="tiny" color={look.accent} numberOfLines={1} style={{ opacity: 0.9 }}>
-            {t(`party.${kind}.short`)}
-          </T>
+          <View style={{ flex: 1 }}>
+            <T style={styles.partyName} numberOfLines={1} adjustsFontSizeToFit>
+              {t(`party.${kind}.title`)}
+            </T>
+            <T variant="tiny" color={look.accent} numberOfLines={1} style={{ opacity: 0.9 }}>
+              {t(`party.${kind}.short`)}
+            </T>
+          </View>
         </LinearGradient>
       </Pressable>
     </Animated.View>
@@ -593,36 +595,12 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
 
         <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xl }}>
           <SectionHeading icon="sparkles" title={t('party.homeTitle')} />
-          {/* 1 vs 1 first (owner, 2026-12-02), then the games for a group. */}
-          <Row gap={6} style={styles.partyGroup}>
-            <T style={styles.partyGroupVs} maxFontSizeMultiplier={1}>
-              {t('party.duelGroup')}
-            </T>
-            <View style={[styles.partyGroupLine, { backgroundColor: colors.border }]} />
-          </Row>
           <View style={styles.partyGrid}>
-            {(['ttt', 'snakes'] as PartyKind[]).map((k, i) => (
+            {(['draw', 'biz', 'snakes', 'chamma', 'seeta', 'show'] as PartyKind[]).map((k, i) => (
               <PartyCard
                 key={k}
                 kind={k}
-                delay={200 + i * 120}
-                live={(myParties.data ?? []).filter((g) => g.kind === k && g.status !== 'finished').length}
-                onPress={() => navigation.navigate('PartyIntro', { kind: k })}
-              />
-            ))}
-          </View>
-          <Row gap={6} style={[styles.partyGroup, { marginTop: spacing.md }]}>
-            <T style={[styles.partyGroupVs, { color: colors.textMuted }]} maxFontSizeMultiplier={1}>
-              {t('party.groupGroup')}
-            </T>
-            <View style={[styles.partyGroupLine, { backgroundColor: colors.border }]} />
-          </Row>
-          <View style={styles.partyGrid}>
-            {(['hunt', 'seeta', 'show', 'chamma'] as PartyKind[]).map((k, i) => (
-              <PartyCard
-                key={k}
-                kind={k}
-                delay={200 + i * 120}
+                delay={200 + i * 90}
                 live={(myParties.data ?? []).filter((g) => g.kind === k && g.status !== 'finished').length}
                 onPress={() => navigation.navigate('PartyIntro', { kind: k })}
               />
@@ -704,14 +682,14 @@ const styles = StyleSheet.create({
   coinEdge: { borderRadius: 999, padding: 1.5 },
   coinChip: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 999, paddingLeft: 1.5, paddingRight: 6, paddingVertical: 1.5, backgroundColor: '#0B1026' },
   qaTile: { borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
-  partyGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.md },
+  partyGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   partyGroup: { alignItems: 'center', marginBottom: spacing.sm },
   partyGroupVs: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, color: '#F59E0B' },
   partyGroupLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  partyTile: { borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 5 },
-  partyGradient: { paddingTop: 8, paddingBottom: 12, paddingHorizontal: 12 },
-  partyName: { fontFamily: fonts.display, fontSize: 15, lineHeight: 20, color: '#fff', marginTop: 2 },
-  partyLive: { position: 'absolute', right: 10, top: 10, flexDirection: 'row', alignItems: 'center', gap: 4, height: 20, borderRadius: 10, paddingHorizontal: 7, backgroundColor: 'rgba(0,0,0,0.3)' },
+  partyTile: { borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 5 },
+  partyGradient: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 64, paddingHorizontal: 10 },
+  partyName: { fontFamily: fonts.display, fontSize: 14, lineHeight: 19, color: '#fff' },
+  partyLive: { position: 'absolute', right: 6, top: 6, flexDirection: 'row', alignItems: 'center', gap: 4, height: 20, borderRadius: 10, paddingHorizontal: 7, backgroundColor: 'rgba(0,0,0,0.3)' },
   partyOpening: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 18 },
   partyLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#4ADE80' },
   qaGradient: { padding: 14, paddingTop: 12, paddingBottom: 12, justifyContent: 'flex-start' },

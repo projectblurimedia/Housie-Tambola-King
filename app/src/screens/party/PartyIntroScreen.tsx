@@ -1,6 +1,7 @@
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { EmptyCard } from '@/components/EmptyCard';
 import React, { useEffect, useRef, useState } from 'react';
+import { withTap } from '@/services/sounds';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { BigAction, SectionHeading } from '@/screens/home/HomeScreen';
 import { PartyGamesStack, PartyPublicCard } from './parts/PartyLists';
@@ -217,8 +218,10 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   // Ashta Chamma: one game or a series of games (most wins takes it).
   const [series, setSeries] = useState(false);
   const [seriesGames, setSeriesGames] = useState(3);
-  // Hide & Hunt: rounds (a new hunter each round), 1–10.
-  const [huntRounds, setHuntRounds] = useState(3);
+  // Draw & Guess: players, rounds, seconds to draw, hint letters, words to choose from.
+  const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 80, hints: 2, choices: 3 });
+  // Business: map, players, starting cash, round limit (0 = until one is left).
+  const [bizOpts, setBizOpts] = useState<{ map: 'world' | 'india'; maxPlayers: number; cash: number; maxRounds: number }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 25 });
   const [entry, setEntry] = useState(10);
   const [amount, setAmount] = useState('10');
   const [boardNo, setBoardNo] = useState(SNL_PER_LEVEL); // medium, board 1
@@ -272,9 +275,18 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const create = async () => {
     setBusy('create');
     try {
-      const kindOpts = kind === 'chamma' ? opts : kind === 'snakes' ? { board: boardNo, theme: design, icons: pictures } : {};
+      const kindOpts =
+        kind === 'chamma'
+          ? opts
+          : kind === 'snakes'
+            ? { board: boardNo, theme: design, icons: pictures }
+            : kind === 'draw'
+              ? { maxPlayers: drawOpts.maxPlayers, drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices }
+              : kind === 'biz'
+                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: bizOpts.maxRounds }
+                : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
-      const games = kind === 'chamma' || kind === 'ttt' ? (series ? seriesGames : 1) : kind === 'hunt' ? huntRounds : board ? 1 : rounds;
+      const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'biz' || board ? 1 : rounds;
       const res = await partyService.create(kind, games, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor, public: isPublic });
       // Back from the game goes to the game's page, not to this form.
       navigation.replace('Party', { partyId: res.id, kind });
@@ -375,40 +387,117 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           </Row>
         </View>
 
-        {kind === 'hunt' ? (
+        {/* Draw & Guess options */}
+        {kind === 'draw' ? (
+          <>
+          <Row gap={spacing.md}>
+            <View style={{ flex: 1 }}>
+              <T variant="bodyMedium">{t('party.draw.optPlayers')}</T>
+              <T variant="tiny" muted>
+                {t('party.draw.optPlayersDesc')}
+              </T>
+            </View>
+            <Stepper value={drawOpts.maxPlayers} min={2} max={12} onChange={(v) => setDrawOpts({ ...drawOpts, maxPlayers: v })} width={36} />
+          </Row>
           <Row gap={spacing.md}>
             <View style={{ flex: 1 }}>
               <T variant="bodyMedium">{t('party.rounds')}</T>
               <T variant="tiny" muted>
-                {t('party.hunt.roundsDesc')}
+                {t('party.draw.optRoundsDesc')}
               </T>
             </View>
-            <Stepper value={huntRounds} min={1} max={10} onChange={setHuntRounds} width={36} />
+            <Stepper value={drawOpts.rounds} min={1} max={10} onChange={(v) => setDrawOpts({ ...drawOpts, rounds: v })} width={36} />
           </Row>
-        ) : null}
-
-        {/* Tic Tac Toe: one game or a series (most wins takes it). */}
-        {kind === 'ttt' ? (
-          <View>
-            <T variant="bodyMedium" style={{ marginBottom: 6 }}>
-              {t('party.chamma.optGames')}
-            </T>
-            <Row gap={spacing.sm}>
-              <Choice active={!series} colors={look.colors} title={t('party.chamma.oneGame')} desc={t('party.chamma.oneGameDesc')} onPress={() => setSeries(false)} />
-              <Choice active={series} colors={look.colors} title={t('party.chamma.series')} desc={t('party.chamma.seriesDesc')} onPress={() => setSeries(true)} />
+            <View>
+              <T variant="bodyMedium">{t('party.draw.optTime')}</T>
+              <T variant="tiny" muted style={{ marginBottom: 6 }}>
+                {t('party.draw.optTimeDesc')}
+              </T>
+              <Row gap={6} style={{ flexWrap: 'wrap' }}>
+              {[30, 45, 60, 80, 100, 120, 150, 180].map((v) => (
+                <Pressable key={v} onPress={withTap(() => setDrawOpts({ ...drawOpts, drawTime: v }))} style={[styles.optPill, { borderColor: colors.border, backgroundColor: colors.surface }, drawOpts.drawTime === v && { backgroundColor: '#F5B700', borderColor: '#FFF1A8' }]}>
+                  <T variant="smallBold" color={drawOpts.drawTime === v ? '#3B1D00' : colors.text}>
+                    {`${v}s`}
+                  </T>
+                </Pressable>
+              ))}
             </Row>
-            {series ? (
-              <Row gap={spacing.md} style={{ marginTop: spacing.sm, alignItems: 'center' }}>
-                <T variant="small" style={{ flex: 1 }}>
-                  {t('party.chamma.seriesGames')}
-                </T>
-                <Stepper value={seriesGames} min={2} max={10} onChange={setSeriesGames} width={36} />
-              </Row>
-            ) : null}
-          </View>
+            </View>
+          <Row gap={spacing.md}>
+            <View style={{ flex: 1 }}>
+              <T variant="bodyMedium">{t('party.draw.optHints')}</T>
+              <T variant="tiny" muted>
+                {t('party.draw.optHintsDesc')}
+              </T>
+            </View>
+            <Stepper value={drawOpts.hints} min={0} max={5} onChange={(v) => setDrawOpts({ ...drawOpts, hints: v })} width={36} />
+          </Row>
+          <Row gap={spacing.md}>
+            <View style={{ flex: 1 }}>
+              <T variant="bodyMedium">{t('party.draw.optWords')}</T>
+              <T variant="tiny" muted>
+                {t('party.draw.optWordsDesc')}
+              </T>
+            </View>
+            <Stepper value={drawOpts.choices} min={1} max={5} onChange={(v) => setDrawOpts({ ...drawOpts, choices: v })} width={36} />
+          </Row>
+          </>
         ) : null}
 
-        {board || kind === 'hunt' ? null : (
+        {/* Business options */}
+        {kind === 'biz' ? (
+          <>
+            <View>
+              <T variant="bodyMedium" style={{ marginBottom: 6 }}>
+                {t('party.biz.optMap')}
+              </T>
+              <Row gap={spacing.sm}>
+                <Choice active={bizOpts.map === 'world'} colors={look.colors} title={'🌍 ' + t('party.biz.mapWorld')} desc={t('party.biz.mapWorldDesc')} onPress={() => setBizOpts({ ...bizOpts, map: 'world' })} />
+                <Choice active={bizOpts.map === 'india'} colors={look.colors} title={'🇮🇳 ' + t('party.biz.mapIndia')} desc={t('party.biz.mapIndiaDesc')} onPress={() => setBizOpts({ ...bizOpts, map: 'india' })} />
+              </Row>
+            </View>
+          <Row gap={spacing.md}>
+            <View style={{ flex: 1 }}>
+              <T variant="bodyMedium">{t('party.draw.optPlayers')}</T>
+              <T variant="tiny" muted>
+                {t('party.biz.optPlayersDesc')}
+              </T>
+            </View>
+            <Stepper value={bizOpts.maxPlayers} min={2} max={6} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} width={36} />
+          </Row>
+            <View>
+              <T variant="bodyMedium" style={{ marginBottom: 6 }}>
+                {t('party.biz.optCash')}
+              </T>
+              <Row gap={6} style={{ flexWrap: 'wrap' }}>
+              {[1000, 1500, 2000, 3000].map((v) => (
+                <Pressable key={v} onPress={withTap(() => setBizOpts({ ...bizOpts, cash: v }))} style={[styles.optPill, { borderColor: colors.border, backgroundColor: colors.surface }, bizOpts.cash === v && { backgroundColor: '#F5B700', borderColor: '#FFF1A8' }]}>
+                  <T variant="smallBold" color={bizOpts.cash === v ? '#3B1D00' : colors.text}>
+                    {`₹${v.toLocaleString('en-IN')}`}
+                  </T>
+                </Pressable>
+              ))}
+            </Row>
+            </View>
+            <View>
+              <T variant="bodyMedium">{t('party.biz.optRounds')}</T>
+              <T variant="tiny" muted style={{ marginBottom: 6 }}>
+                {t('party.biz.optRoundsDesc')}
+              </T>
+              <Row gap={6} style={{ flexWrap: 'wrap' }}>
+              {[15, 25, 40, 0].map((v) => (
+                <Pressable key={v} onPress={withTap(() => setBizOpts({ ...bizOpts, maxRounds: v }))} style={[styles.optPill, { borderColor: colors.border, backgroundColor: colors.surface }, bizOpts.maxRounds === v && { backgroundColor: '#F5B700', borderColor: '#FFF1A8' }]}>
+                  <T variant="smallBold" color={bizOpts.maxRounds === v ? '#3B1D00' : colors.text}>
+                    {v ? String(v) : t('party.biz.noLimit')}
+                  </T>
+                </Pressable>
+              ))}
+            </Row>
+            </View>
+          </>
+        ) : null}
+
+        {board || kind === 'draw' || kind === 'biz' ? null : (
           <Row gap={spacing.md}>
             <View style={{ flex: 1 }}>
               <T variant="bodyMedium">{t('party.rounds')}</T>
@@ -738,6 +827,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
 }
 
 const styles = StyleSheet.create({
+  optPill: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1.5, justifyContent: 'center' },
   lsTrack: { flexDirection: 'row', padding: 4, borderRadius: 20, backgroundColor: 'rgba(15,23,42,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   lsThumb: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: 16, overflow: 'hidden', borderWidth: 1.5, borderColor: '#FFF7D6' },
   lsPart: { flex: 1, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', gap: 3 },

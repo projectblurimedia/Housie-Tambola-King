@@ -304,6 +304,28 @@ export function PartyLobby({
             </T>
           ) : null}
         </Row>
+        {state.game.kind === 'draw' || state.game.kind === 'biz' ? (
+          <View style={styles.ruleChips}>
+            {(state.game.kind === 'draw'
+              ? [
+                  `👥 ${state.game.options.maxPlayers ?? 8}`,
+                  `⏱ ${state.game.options.drawTime ?? 80}s`,
+                  `💡 ${state.game.options.hints ?? 2}`,
+                  `📝 ${state.game.options.choices ?? 3}`,
+                ]
+              : [
+                  state.game.options.map === 'india' ? '🇮🇳 ' + t('party.biz.mapIndia') : '🌍 ' + t('party.biz.mapWorld'),
+                  `👥 ${state.game.options.maxPlayers ?? 4}`,
+                  `💰 ₹${(state.game.options.cash ?? 1500).toLocaleString('en-IN')}`,
+                  state.game.options.maxRounds ? t('party.biz.roundsN', { count: state.game.options.maxRounds }) : t('party.biz.noLimit'),
+                ]
+            ).map((label) => (
+              <View key={label} style={[styles.ruleChip, { backgroundColor: colors.surfaceAlt }]}>
+                <T variant="tiny">{label}</T>
+              </View>
+            ))}
+          </View>
+        ) : null}
         {state.game.kind === 'chamma' ? (
           <View style={styles.ruleChips}>
             {[
@@ -326,14 +348,14 @@ export function PartyLobby({
         <T variant="smallBold" muted style={{ letterSpacing: 0.6 }}>
           {t('party.inLobby', { count: players.length }).toUpperCase()}
         </T>
-        {isBoardGame(state.game.kind) ? null : (
+        {isBoardGame(state.game.kind) || state.game.kind === 'biz' ? null : (
           <T variant="tiny" muted>
             {t('party.roundsCount', { count: state.game.rounds })}
           </T>
         )}
       </Row>
       {/* Snakes & Ladders with two (or one waiting for an opponent): a 1 vs 1 card (owner). */}
-      {(state.game.kind === 'snakes' || state.game.kind === 'ttt') && players.length <= 2 ? (
+      {state.game.kind === 'snakes' && players.length <= 2 ? (
         <VsCard
           players={players}
           meId={state.me.userId}

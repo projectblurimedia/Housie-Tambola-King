@@ -11,8 +11,8 @@ export const PARTY_LOOK: Record<PartyKind, { emoji: string; colors: [string, str
   show: { emoji: '🃏', colors: ['#1E1B4B', '#4338CA'], accent: '#A5F3FC' },
   snakes: { emoji: '🐍', colors: ['#052E2B', '#0F766E'], accent: '#D9F99D' },
   chamma: { emoji: '🌰', colors: ['#3B1A06', '#9A3412'], accent: '#FDE68A' },
-  ttt: { emoji: '⭕', colors: ['#0B1E4A', '#1D4ED8'], accent: '#93C5FD' },
-  hunt: { emoji: '🌿', colors: ['#0B2A12', '#15803D'], accent: '#BBF7D0' },
+  draw: { emoji: '🎨', colors: ['#3B0764', '#7E22CE'], accent: '#F0ABFC' },
+  biz: { emoji: '🏦', colors: ['#052E16', '#047857'], accent: '#FDE68A' },
 };
 
 export const GOLD_EDGE = ['#FFF1A8', '#D4A017', '#8A6100', '#F5D06F'] as const;
@@ -145,6 +145,6 @@ export const PARTY_THEME: Record<PartyKind, { palette: ThemeColors; page: [strin
   show: { palette: partyPalette('#110F33', '#1E1B4B', '#2A2770', '#3B3790', '#818CF8'), page: ['#1B1850', '#0B0A24'] },
   snakes: { palette: partyPalette('#03201E', '#06332F', '#0A4842', '#11605A', '#34D399'), page: ['#06302C', '#021513'] },
   chamma: { palette: partyPalette('#241004', '#3A1A07', '#4F250C', '#6B3413', '#F59E0B'), page: ['#3A1A07', '#1A0B02'] },
-  ttt: { palette: partyPalette('#06122E', '#0B1E4A', '#112B66', '#1A3A85', '#60A5FA'), page: ['#0C2152', '#040B1F'] },
-  hunt: { palette: partyPalette('#04170A', '#0B2A12', '#11381A', '#1A4D25', '#4ADE80'), page: ['#0E3317', '#031007'] },
+  draw: { palette: partyPalette('#1A0533', '#2A0B4D', '#3B0F6B', '#4C1D95', '#C084FC'), page: ['#2E0A57', '#12021F'] },
+  biz: { palette: partyPalette('#03190F', '#062A1A', '#0A3A25', '#0F4D33', '#34D399'), page: ['#073322', '#021209'] },
 };

@@ -79,9 +79,11 @@ Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta C
 | `seeta_guess` | `p_game, p_target` | – (Ram only; reveals all roles + scores) | `NOT_RAM`, `NOT_NOW`, `INVALID_TARGET` |
 | `show_pick` | `p_game, p_index (0–3)` | – (all picked → every card passes to the next seat) | `NOT_NOW`, `INVALID_CARD` |
 | `show_call` | `p_game` | – (needs 4 of a kind; that player takes the next place and leaves the circle, the rest play on; one left = round over) | `NOT_A_SHOW`, `NOT_NOW` |
-| `ttt_mark` | `p_game, p_cell` | – (Tic Tac Toe: my mark in cell 0–8 on my turn; a line wins, a full board draws) | `NOT_YOUR_TURN`, `INVALID_CELL`, `NOT_NOW` |
-| `hunt_pickup` | `p_game, p_f, p_x, p_y` | – (Hide & Hunt search: I reached the gun; must be on its floor and within 1.2 tiles of it → I am the hunter, 15 s hide starts) | `TOO_FAR`, `NOT_NOW` |
-| `hunt_fire` | `p_game, p_x, p_y, p_dx, p_dy, p_target?` | `{ hit }` (the hunter shoots; p_target = whoever the shot hit, worked out on the phone) | `NO_SHOTS`, `TOO_FAST`, `NOT_NOW` |
+| `draw_choose` | `p_game, p_index` | – (Draw & Guess: the drawer picks one of the word choices) | `NOT_NOW`, `INVALID_WORD` |
+| `draw_guess` | `p_game, p_text` | `{ result: correct / close / wrong, points?, word? }` (right = 400 / 325 / 250 / 175 / 100 by order, drawer +75 each; wrong guesses are broadcast as "guess") | `NOT_NOW` |
+| `biz_roll` / `biz_buy(p_buy)` / `biz_end` / `biz_bail` | `p_game` | – (Business turn: roll two dice → buy or skip → act → end turn; doubles roll again, 3 doubles = jail) | `NOT_YOUR_TURN`, `NOT_ENOUGH_CASH` |
+| `biz_build` / `biz_mortgage` | `p_game, p_tile, p_up / p_on` | – (build / sell a house on a whole country; mortgage ½ price, pay back 55 %) | `NEED_WHOLE_COUNTRY`, `MAX_LEVEL`, `SELL_HOUSES_FIRST`, `NOT_YOURS` |
+| `biz_trade` / `biz_trade_reply` | `p_game, p_to, p_give[], p_give_cash, p_get[], p_get_cash` / `p_accept` | – (one open offer at a time; places without houses) | `TRADE_PENDING`, `INVALID_TRADE` |
 | `set_party_options` | `p_game, p_category ('colors'·'fruits'·'animals'·'flowers'·'sweets'·'vehicles'·'custom'), p_items [{e, n}] (custom: 3–10), p_title` | – (Show, host, lobby) | `INVALID_CATEGORY`, `NOT_HOST`, `NOT_NOW` |
 | `snakes_roll` | `p_game` | – (your turn; die 1–6, ladders / snakes, 6 = again) | `NOT_YOUR_TURN`, `NOT_NOW` |
 | `chamma_throw` | `p_game` | – (4 seeds; none up = 8) | `NOT_YOUR_TURN`, `NOT_NOW` |

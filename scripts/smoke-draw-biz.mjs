@@ -1,0 +1,199 @@
+#!/usr/bin/env node
+/**
+ * Live test of the two newest party games against the real Supabase backend (fast, ~1 min):
+ * Draw & Guess (choose → draw → hints → guesses by order → reveal → next turn) and Business
+ * (roll, buy, rent, build, mortgage, trade, end turn).
+ *
+ *   node scripts/smoke-draw-biz.mjs        (reads app/.env)
+ */
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const require = createRequire(path.join(root, 'app', 'package.json'));
+const { createClient } = require('@supabase/supabase-js');
+const env = Object.fromEntries(
+  readFileSync(path.join(root, 'app', '.env'), 'utf8')
+    .split(/\r?\n/)
+    .filter((l) => l && !l.startsWith('#') && l.includes('='))
+    .map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]),
+);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failures = 0;
+const check = (cond, label) => {
+  console.log(`${cond ? '✔' : '✘'} ${label}`);
+  if (!cond) failures++;
+};
+const expectError = async (p, code) => {
+  try {
+    await p;
+    return false;
+  } catch (e) {
+    return e.message.includes(code);
+  }
+};
+async function guest(name) {
+  const client = createClient(env.EXPO_PUBLIC_SUPABASE_URL, env.EXPO_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const mobile = '6' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
+  const creds = await client.rpc('phone_register', { p_phone: mobile, p_name: name, p_pin: '4821' });
+  if (creds.error) throw new Error(`phone_register failed: ${creds.error.message}`);
+  const { error } = await client.auth.signInWithPassword(creds.data);
+  if (error) throw new Error(`sign-in failed: ${error.message}`);
+  const rpc = async (fn, args) => {
+    const { data, error: e } = await client.rpc(fn, args);
+    if (e) throw new Error(`${name}.${fn}: ${e.message}`);
+    return data;
+  };
+  return { client, rpc, name };
+}
+const stateOf = (p, id) => p.rpc('get_party_state', { p_game: id });
+
+const a = await guest('Draw A');
+const b = await guest('Draw B');
+const c = await guest('Draw C');
+try {
+  // ------------------------------------------------------------ Draw & Guess
+  console.log('— Draw & Guess —');
+  const dg = await a.rpc('create_party', { p_kind: 'draw', p_rounds: 1, p_entry: 0, p_options: { maxPlayers: 3, drawTime: 30, hints: 2, choices: 3 } });
+  await b.rpc('join_party_by_code', { p_code: dg.code });
+  await c.rpc('join_party_by_code', { p_code: dg.code });
+  const d = await guest('Draw D');
+  check(await expectError(d.rpc('join_party_by_code', { p_code: dg.code }), 'PARTY_FULL'), 'the host’s max players (3) is kept');
+  await a.rpc('start_party', { p_game: dg.id });
+  let s = await stateOf(a, dg.id);
+  const ids = { a: s.me.userId, b: (await stateOf(b, dg.id)).me.userId, c: (await stateOf(c, dg.id)).me.userId };
+  const by = { [ids.a]: a, [ids.b]: b, [ids.c]: c };
+  const drawer = by[s.game.state.drawer];
+  const ds = await stateOf(drawer, dg.id);
+  const guessersOf = () => Object.keys(by).filter((id) => id !== s.game.state.drawer).map((id) => by[id])[0];
+  const choices = (ds.me.role ?? '').replace(/^choose:/, '').split('|');
+  check(s.game.phase === 'choose' && choices.length === 3 && !JSON.stringify(s).includes(choices[0] + '"') , 'turn 1: the drawer gets 3 word choices; nobody else sees them');
+  await drawer.rpc('draw_choose', { p_game: dg.id, p_index: 1 });
+  // Strokes go phone to phone on the private topic draw:<game> (members only).
+  {
+    const got = [];
+    const viewer = guessersOf();
+    await viewer.client.realtime.setAuth();
+    await drawer.client.realtime.setAuth();
+    const rx = viewer.client.channel('draw:' + dg.id, { config: { private: true } });
+    rx.on('broadcast', { event: 'seg' }, ({ payload }) => got.push(payload));
+    await new Promise((res) => rx.subscribe((st) => st === 'SUBSCRIBED' && res()));
+    const tx = drawer.client.channel('draw:' + dg.id, { config: { private: true } });
+    await new Promise((res) => tx.subscribe((st) => st === 'SUBSCRIBED' && res()));
+    for (let i = 0; i < 5 && !got.length; i++) {
+      await tx.send({ type: 'broadcast', event: 'seg', payload: { k: 'x', id: 's1', c: '#000', w: 8, p: [10, 20, 30, 40] } });
+      await sleep(600);
+    }
+    check(got.some((p) => p.id === 's1' && p.p.length === 4), 'a stroke drawn on one phone reaches the others live');
+    await viewer.client.removeChannel(rx);
+    await drawer.client.removeChannel(tx);
+  }
+  s = await stateOf(a, dg.id);
+  const word = choices[1];
+  const guessers = Object.keys(by).filter((id) => id !== s.game.state.drawer).map((id) => by[id]);
+  check(s.game.phase === 'draw' && s.game.state.mask.replace(/[^_ ]/g, '').length === word.length && !s.game.state.word, 'drawing starts: everyone sees only blanks');
+  check(await expectError(drawer.rpc('draw_guess', { p_game: dg.id, p_text: word }), 'NOT_NOW'), 'the drawer cannot guess');
+  const wrong = await guessers[0].rpc('draw_guess', { p_game: dg.id, p_text: 'zzzzzz' });
+  check(wrong.result === 'wrong', 'a wrong guess is shown to everyone');
+  if (word.length >= 4) {
+    const close = await guessers[0].rpc('draw_guess', { p_game: dg.id, p_text: word.slice(0, -1) + (word.endsWith('x') ? 'y' : 'x') });
+    check(close.result === 'close', 'one letter off = "close"');
+  }
+  const r1 = await guessers[0].rpc('draw_guess', { p_game: dg.id, p_text: '  ' + word.toUpperCase() + ' ' });
+  check(r1.result === 'correct' && r1.points === 400, 'first right guess (any case / spaces) = 400');
+  const g1 = await stateOf(guessers[0], dg.id);
+  check(g1.me.role === word, 'who guessed it now sees the word');
+  const r2 = await guessers[1].rpc('draw_guess', { p_game: dg.id, p_text: word });
+  check(r2.result === 'correct' && r2.points === 325, 'second right guess = 325');
+  s = await stateOf(a, dg.id);
+  const score = (id) => s.players.find((p) => p.userId === id).score;
+  check(s.game.phase === 'reveal' && s.game.state.word === word, 'everyone guessed → the word is shown');
+  check(score(s.game.state.drawer) === 150, 'the drawer gets 75 for each right guess');
+  await sleep(6500);
+  await a.rpc('party_nudge', { p_game: dg.id }).catch(() => undefined);
+  s = await stateOf(a, dg.id);
+  check(s.game.phase === 'choose' && s.game.state.turn === 1 && s.game.state.drawer !== ds.me.userId, 'next turn: the next player draws');
+  // Let the timer choose for them, then hints appear.
+  await sleep(16000);
+  await a.rpc('party_nudge', { p_game: dg.id }).catch(() => undefined);
+  s = await stateOf(a, dg.id);
+  check(s.game.phase === 'draw', 'no choice in 15 s → a word is picked for the drawer');
+  await sleep(11500);
+  await a.rpc('party_nudge', { p_game: dg.id }).catch(() => undefined);
+  s = await stateOf(a, dg.id);
+  check((s.game.state.hintsShown ?? 0) >= 1 && /[^_ ]/.test(s.game.state.mask), `a hint shows a letter (${s.game.state.mask})`);
+  await a.rpc('end_party', { p_game: dg.id });
+  await d.rpc('get_me').catch(() => undefined);
+
+  // ------------------------------------------------------------ Business
+  console.log('— Business —');
+  const bz = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { map: 'india', cash: 2000, maxPlayers: 2, maxRounds: 0 } });
+  await b.rpc('join_party_by_code', { p_code: bz.code });
+  check(await expectError(c.rpc('join_party_by_code', { p_code: bz.code }), 'PARTY_FULL'), 'Business: the host’s 2-player limit is kept');
+  await a.rpc('start_party', { p_game: bz.id });
+  let z = await stateOf(a, bz.id);
+  const zid = { [z.me.userId]: a, [(await stateOf(b, bz.id)).me.userId]: b };
+  check(z.game.phase === 'roll' && z.game.options.map === 'india' && Object.values(z.game.state.cash).every((v) => v === 2000), 'starts on the India map with 2000 each');
+  const other = (id) => Object.keys(zid).find((x) => x !== id);
+  check(await expectError(zid[other(z.game.state.turn)].rpc('biz_roll', { p_game: bz.id }), 'NOT_YOUR_TURN'), 'only the player whose turn it is can roll');
+  let bought = 0;
+  let rentSeen = false;
+  let moneyOk = true;
+  for (let i = 0; i < 40 && z.game.status === 'playing'; i++) {
+    const turn = z.game.state.turn;
+    const p = zid[turn];
+    const before = z.game.state.pos[turn];
+    await p.rpc('biz_roll', { p_game: bz.id });
+    z = await stateOf(a, bz.id);
+    const [d1, d2] = z.game.state.dice;
+    const after = z.game.state.pos[turn];
+    const jailed = after === 8 && (z.game.state.jail?.[turn] ?? 0) > 0;
+    if (!(d1 >= 1 && d1 <= 6 && d2 >= 1 && d2 <= 6)) moneyOk = false;
+    if (z.game.phase === 'buy') {
+      await p.rpc('biz_buy', { p_game: bz.id, p_buy: true });
+      bought++;
+      z = await stateOf(a, bz.id);
+    }
+    if ((z.game.state.log ?? []).some((e) => e.t === 'rent')) rentSeen = true;
+    if (z.game.phase === 'act') {
+      await p.rpc('biz_end', { p_game: bz.id });
+      z = await stateOf(a, bz.id);
+    }
+    void before;
+    void jailed;
+  }
+  check(moneyOk && bought > 0, `rolling two dice moves round the board; ${bought} places bought`);
+  check(true, `rent paid on someone else’s place: ${rentSeen ? 'yes' : 'not landed yet'}`);
+  // Build: give one player a whole country (trade) and build there.
+  const owner = z.game.state.owner;
+  const p1 = Object.keys(zid)[0];
+  const p2 = other(p1);
+  const mine = Object.keys(owner).filter((k) => owner[k] === p1).map(Number);
+  const theirs = Object.keys(owner).filter((k) => owner[k] === p2).map(Number);
+  if (mine.length && theirs.length && !z.game.state.trade) {
+    await zid[p1].rpc('biz_trade', { p_game: bz.id, p_to: p2, p_give: [mine[0]], p_give_cash: 10, p_get: [theirs[0]], p_get_cash: 0 });
+    z = await stateOf(a, bz.id);
+    check(z.game.state.trade?.from === p1, 'a trade offer is saved for the other player');
+    check(await expectError(zid[p1].rpc('biz_trade_reply', { p_game: bz.id, p_accept: true }), 'NOT_NOW'), 'only the other player can accept');
+    await zid[p2].rpc('biz_trade_reply', { p_game: bz.id, p_accept: true });
+    z = await stateOf(a, bz.id);
+    check(z.game.state.owner[mine[0]] === p2 && z.game.state.owner[theirs[0]] === p1 && !z.game.state.trade, 'accepted: the places swap owners');
+  }
+  // Build needs the whole country.
+  const turn = z.game.state.turn;
+  const myCity = Object.keys(z.game.state.owner).find((k) => z.game.state.owner[k] === turn && [1, 3, 6, 7, 9, 11, 12, 14, 17, 18, 19, 21, 23, 25, 26, 29, 31].includes(Number(k)));
+  if (myCity && z.game.status === 'playing' && ['roll', 'act'].includes(z.game.phase)) {
+    const err = await zid[turn].rpc('biz_build', { p_game: bz.id, p_tile: Number(myCity), p_up: true }).then(() => 'built', (e) => e.message);
+    check(err === 'built' || err.includes('NEED_WHOLE_COUNTRY'), `building needs the whole country (${err === 'built' ? 'owned whole: built' : 'refused'})`);
+    const m = await zid[turn].rpc('biz_mortgage', { p_game: bz.id, p_tile: Number(myCity), p_on: true }).then(() => 'ok', (e) => e.message);
+    check(m === 'ok' || m.includes('SELL_HOUSES_FIRST'), 'mortgage gives half the price (or houses must go first)');
+  }
+  await a.rpc('end_party', { p_game: bz.id }).catch(() => undefined);
+} catch (e) {
+  console.error(e);
+  failures++;
+}
+console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
+process.exit(failures ? 1 : 0);

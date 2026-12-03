@@ -17,7 +17,9 @@ export type PartyEvent =
   | { type: 'throw' }
   | { type: 'finished' }
   | { type: 'closed' }
-  | { type: 'roundWon'; winners: string[]; roundNo: number };
+  | { type: 'roundWon'; winners: string[]; roundNo: number }
+  | { type: 'guess'; userId: string; text: string }
+  | { type: 'guessed'; userId: string; order: number; points: number };
 
 /**
  * A party game's live state: one get_party_state fetch, refetched (coalesced) on every broadcast
@@ -73,10 +75,16 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
     on('reveal', () => ({ type: 'reveal' }));
     on('finished', () => ({ type: 'finished' }));
     on('closed', () => ({ type: 'closed' }));
-    // Hide & Hunt: the hunter is found, the hunt starts, a shot is fired.
-    on('hunter');
-    on('hunt');
-    on('shot');
+    // Draw & Guess: drawing starts, a hint letter, someone guessed it. Business: a trade offer.
+    on('draw');
+    on('hint');
+    on('guessed', (p) => ({ type: 'guessed', userId: String(p.userId), order: Number(p.order) || 0, points: Number(p.points) || 0 }));
+    on('trade');
+    // A wrong guess changes nothing on the server: straight into the guess feed, no reload.
+    channel.on('broadcast', { event: 'guess' }, ({ payload }) => {
+      const p = payload as { userId: string; text: string };
+      onEventRef.current?.({ type: 'guess', userId: String(p.userId), text: String(p.text ?? '') });
+    });
     on('show', (p) => ({ type: 'show', userId: String(p.userId), first: Boolean(p.first) }));
     // Chat goes straight into the chat list (no reload of the game); a message ends their "typing".
     channel.on('broadcast', { event: 'typing' }, ({ payload }) => {

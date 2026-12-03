@@ -1,17 +1,15 @@
 import { supabase } from '@/lib/supabase';
 import { unwrap } from './errors';
 
-export type PartyKind = 'seeta' | 'show' | 'snakes' | 'chamma' | 'ttt' | 'hunt';
+export type PartyKind = 'seeta' | 'show' | 'snakes' | 'chamma' | 'draw' | 'biz';
 
 /** Players per game: [min, max]. Board games are one game (no rounds). */
-export const PARTY_LIMITS: Record<PartyKind, [number, number]> = { seeta: [3, 15], show: [3, 10], snakes: [2, 10], chamma: [2, 4], ttt: [2, 2], hunt: [2, 10] };
+export const PARTY_LIMITS: Record<PartyKind, [number, number]> = { seeta: [3, 15], show: [3, 10], snakes: [2, 10], chamma: [2, 4], draw: [2, 12], biz: [2, 6] };
 /** Turn-based games: one game or a series of games (wins), no rounds of points. */
-export const isBoardGame = (k: PartyKind) => k === 'snakes' || k === 'chamma' || k === 'ttt';
-/** 1 vs 1 games (shown first, with the VS lobby). */
-export const isDuelGame = (k: PartyKind) => k === 'ttt' || k === 'snakes';
+export const isBoardGame = (k: PartyKind) => k === 'snakes' || k === 'chamma';
 export type PartyStatus = 'lobby' | 'playing' | 'finished' | 'closed';
 /** lobby · seeta: guess, reveal · show: pass, show, reveal · done */
-export type PartyPhase = 'lobby' | 'guess' | 'pass' | 'show' | 'reveal' | 'turn' | 'throw' | 'move' | 'mark' | 'over' | 'search' | 'hide' | 'hunt' | 'done';
+export type PartyPhase = 'lobby' | 'guess' | 'pass' | 'show' | 'reveal' | 'turn' | 'throw' | 'move' | 'choose' | 'draw' | 'roll' | 'buy' | 'act' | 'done';
 
 
 
@@ -96,20 +94,52 @@ export interface PartyRoundState {
   safe?: 'corners' | 'straight';
   teams?: boolean;
   needCut?: boolean;
-  /** Tic Tac Toe: 9 cells (0 empty, 1 X, 2 O), who is X / O, the winning line. */
-  board?: number[];
-  marks?: Record<string, number>;
-  line?: number[] | null;
-  result?: 'win' | 'draw' | null;
-  winner?: string | null;
-  /** Hide & Hunt (real time): where the gun lies (tiles), the hunter, shots left. */
-  gun?: { f?: number; x: number; y: number };
-  hunter?: string;
+  /** Draw & Guess: who draws, the turn (0 …) of turns, who guessed (in order) and their points,
+   *  the word as blanks + hint letters, when the turn ends (server seconds), the word at the reveal. */
+  drawer?: string;
+  turns?: number;
+  guessed?: string[];
+  points?: Record<string, number>;
   ends?: number;
-  killed?: string[];
-  log?: { hit: string | null; at: number }[];
-  shots?: number;
-  survivors?: string[];
+  mask?: string;
+  drawTime?: number;
+  startedAt?: number;
+  hintsShown?: number;
+  word?: string;
+  /** Business */
+  cash?: Record<string, number>;
+  owner?: Record<string, string>;
+  level?: Record<string, number>;
+  mort?: Record<string, boolean>;
+  jail?: Record<string, number>;
+  out?: string[];
+  dice?: number[];
+  doubles?: number;
+  round?: number;
+  maxRounds?: number;
+  log?: BizLogEntry[];
+  trade?: BizTrade | null;
+  card?: { u: string; c: number; at: number };
+}
+
+/** Business: one line of the game log. */
+export interface BizLogEntry {
+  t: 'start' | 'rent' | 'tax' | 'card' | 'buy' | 'build' | 'jail' | 'broke' | 'trade';
+  u: string;
+  to?: string;
+  n?: number;
+  tile?: number;
+  c?: number;
+}
+/** Business: an open trade offer. */
+export interface BizTrade {
+  from: string;
+  to: string;
+  give: number[];
+  giveCash: number;
+  get: number[];
+  getCash: number;
+  at: number;
 }
 
 export interface ShowItem {
@@ -133,6 +163,16 @@ export interface PartyOptions {
   safe?: 'corners' | 'straight';
   teams?: boolean;
   needCut?: boolean;
+  // Draw & Guess / Business: seat limit chosen by the host
+  maxPlayers?: number;
+  // Draw & Guess
+  drawTime?: number;
+  hints?: number;
+  choices?: number;
+  // Business: map, starting cash, round limit (0 = none)
+  map?: 'world' | 'india';
+  cash?: number;
+  maxRounds?: number;
   // Show
   category?: string;
   title?: string;
@@ -265,17 +305,37 @@ export const partyService = {
   async throwSeeds(id: string): Promise<void> {
     unwrap(await supabase.rpc('chamma_throw', { p_game: id }));
   },
-  /** Tic Tac Toe: put my mark in a cell (0–8). */
-  async mark(id: string, cell: number): Promise<void> {
-    unwrap(await supabase.rpc('ttt_mark', { p_game: id, p_cell: cell }));
+  /** Draw & Guess: the drawer picks word n of the choices. */
+  async drawChoose(id: string, index: number): Promise<void> {
+    unwrap(await supabase.rpc('draw_choose', { p_game: id, p_index: index }));
   },
-  /** Hide & Hunt: I reached the gun (my position; the server checks it is close). */
-  async huntPickup(id: string, f: number, x: number, y: number): Promise<void> {
-    unwrap(await supabase.rpc('hunt_pickup', { p_game: id, p_f: f, p_x: x, p_y: y }));
+  /** Draw & Guess: a guess → correct (points, the word), close (one letter off) or wrong. */
+  async drawGuess(id: string, text: string): Promise<{ result: 'correct' | 'close' | 'wrong'; points?: number; word?: string }> {
+    return unwrap(await supabase.rpc('draw_guess', { p_game: id, p_text: text })) as { result: 'correct' | 'close' | 'wrong'; points?: number; word?: string };
   },
-  /** Hide & Hunt: the hunter fires from (x, y) towards (dx, dy); target = whoever the shot hit. */
-  async huntFire(id: string, x: number, y: number, dx: number, dy: number, target: string | null): Promise<{ hit: string | null }> {
-    return unwrap(await supabase.rpc('hunt_fire', { p_game: id, p_x: x, p_y: y, p_dx: dx, p_dy: dy, p_target: target })) as { hit: string | null };
+  async bizRoll(id: string): Promise<void> {
+    unwrap(await supabase.rpc('biz_roll', { p_game: id }));
+  },
+  async bizBuy(id: string, buy: boolean): Promise<void> {
+    unwrap(await supabase.rpc('biz_buy', { p_game: id, p_buy: buy }));
+  },
+  async bizBuild(id: string, tile: number, up: boolean): Promise<void> {
+    unwrap(await supabase.rpc('biz_build', { p_game: id, p_tile: tile, p_up: up }));
+  },
+  async bizMortgage(id: string, tile: number, on: boolean): Promise<void> {
+    unwrap(await supabase.rpc('biz_mortgage', { p_game: id, p_tile: tile, p_on: on }));
+  },
+  async bizBail(id: string): Promise<void> {
+    unwrap(await supabase.rpc('biz_bail', { p_game: id }));
+  },
+  async bizEnd(id: string): Promise<void> {
+    unwrap(await supabase.rpc('biz_end', { p_game: id }));
+  },
+  async bizTrade(id: string, to: string, give: number[], giveCash: number, get: number[], getCash: number): Promise<void> {
+    unwrap(await supabase.rpc('biz_trade', { p_game: id, p_to: to, p_give: give, p_give_cash: giveCash, p_get: get, p_get_cash: getCash }));
+  },
+  async bizTradeReply(id: string, accept: boolean): Promise<void> {
+    unwrap(await supabase.rpc('biz_trade_reply', { p_game: id, p_accept: accept }));
   },
   /** Move one pawn, or a group of count pawns from its square (Ashta Chamma pairs / triples). */
   async movePawn(id: string, pawn: number, count = 1): Promise<void> {

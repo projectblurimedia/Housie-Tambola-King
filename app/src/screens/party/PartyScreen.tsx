@@ -18,15 +18,15 @@ import { SeetaBoard } from './parts/SeetaBoard';
 import { ShowBoard } from './parts/ShowBoard';
 import { SnakesBoard } from './parts/SnakesBoard';
 import { ChammaBoard } from './parts/ChammaBoard';
-import { TttBoard } from './parts/TttBoard';
-import { HuntBoard } from './parts/HuntBoard';
+import { DrawBoard, type DrawFeedItem } from './parts/DrawBoard';
+import { BizBoard } from './parts/BizBoard';
 import { CategoryPicker } from './parts/CategoryPicker';
 import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { RulesModal } from './parts/RulesModal';
 import { PartyWinner } from './parts/PartyWinner';
 import { PartyChat } from './parts/PartyChat';
 import { PartyMenu } from './parts/PartyMenu';
-import { withTap } from '@/services/sounds';
+import { playGameSound, withTap } from '@/services/sounds';
 
 const buzz = (kind: 'light' | 'heavy' | 'success') => {
   if (!useSettingsStore.getState().haptics) return;
@@ -61,7 +61,12 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   /** This phone is already leaving (its own End / Leave) — don't go back twice. */
   const leaving = useRef(false);
 
+  // Draw & Guess: the guess feed (wrong guesses, who got it).
+  const [feed, setFeed] = useState<DrawFeedItem[]>([]);
+  const pushFeed = (item: Omit<DrawFeedItem, 'key'>) => setFeed((f) => [...f.slice(-60), { ...item, key: Date.now() + Math.random() }]);
   const onEvent = (e: PartyEvent) => {
+    if (e.type === 'guess') pushFeed({ kind: 'guess', userId: e.userId, text: e.text });
+    if (e.type === 'guessed') pushFeed({ kind: 'guessed', userId: e.userId, text: '', points: e.points });
     // Entries are paid at the start and the pot at the end: refresh the coin balance.
     if (e.type === 'round' || e.type === 'finished' || e.type === 'closed') qc.invalidateQueries({ queryKey: ['me'] });
     // A finished game is saved in Your games.
@@ -88,7 +93,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const now = useNow(playing);
   // Hide & Hunt counts down to the phase's end (its deadline also marks walkers arriving).
   const seconds =
-    state?.game.kind === 'hunt' && state.game.phase !== 'reveal' ? party.secondsTo(state.game.state.ends, now) : party.secondsLeft(now);
+    state?.game.kind === 'draw' && state.game.phase !== 'reveal' ? party.secondsTo(state.game.state.ends, now) : party.secondsLeft(now);
 
   /** Run an action; refresh the state after it (broadcasts also do). */
   const act = async (fn: () => Promise<void>, opts?: { optimistic?: (s: PartyState) => PartyState }): Promise<boolean> => {
@@ -222,7 +227,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
 
   const g = state.game;
   // Hide & Hunt is played full screen (move pad + fire button), not in a scrolling page.
-  const huntLive = g.kind === 'hunt' && g.status === 'playing';
+  // Draw & Guess is played full screen (the canvas takes touches), not in a scrolling page.
+  const huntLive = g.kind === 'draw' && g.status === 'playing';
   return (
     <View style={{ flex: 1 }}>
     <Screen scroll={!huntLive} padded={!huntLive} title={title} headerColors={PARTY_LOOK[g.kind].colors} backgroundColors={PARTY_THEME[g.kind].page} right={
@@ -281,26 +287,43 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 act(() => partyService.roll(partyId));
               }}
             />
-          ) : g.kind === 'ttt' ? (
-            <TttBoard state={state} seconds={seconds} onMark={(cell) => act(() => partyService.mark(partyId, cell))} />
-          ) : g.kind === 'hunt' ? (
-            <HuntBoard
+          ) : g.kind === 'draw' ? (
+            <DrawBoard
               state={state}
               seconds={seconds}
-              serverSec={party.serverSec}
-              // Quiet: a pickup someone else beat me to, or a too-fast shot, is not an error to show.
-              onPickup={(fl, x, y) =>
+              feed={feed}
+              onChoose={(i) => act(() => partyService.drawChoose(partyId, i))}
+              onGuess={(text) =>
                 partyService
-                  .huntPickup(partyId, fl, x, y)
-                  .then(() => true, () => false)
+                  .drawGuess(partyId, text)
+                  .then((r) => {
+                    if (r.result === 'correct') {
+                      buzz('success');
+                      playGameSound('right');
+                    } else if (r.result === 'close') pushFeed({ kind: 'close', text });
+                  })
+                  .catch((err) => showToast({ variant: 'error', title: errorMessage(err) }))
                   .finally(() => qc.invalidateQueries({ queryKey: partyKey(partyId) }))
               }
-              onFire={(x, y, dx, dy, target) =>
-                partyService
-                  .huntFire(partyId, x, y, dx, dy, target)
-                  .then(() => true, () => false)
-                  .finally(() => qc.invalidateQueries({ queryKey: partyKey(partyId) }))
-              }
+            />
+          ) : g.kind === 'biz' ? (
+            <BizBoard
+              state={state}
+              seconds={seconds}
+              busy={busy}
+              act={{
+                roll: () => {
+                  buzz('light');
+                  act(() => partyService.bizRoll(partyId));
+                },
+                buy: (yes) => act(() => partyService.bizBuy(partyId, yes)),
+                build: (tile, up) => act(() => partyService.bizBuild(partyId, tile, up)),
+                mortgage: (tile, on) => act(() => partyService.bizMortgage(partyId, tile, on)),
+                bail: () => act(() => partyService.bizBail(partyId)),
+                end: () => act(() => partyService.bizEnd(partyId)),
+                trade: (to, give, giveCash, get, getCash) => act(() => partyService.bizTrade(partyId, to, give, giveCash, get, getCash)),
+                reply: (accept) => act(() => partyService.bizTradeReply(partyId, accept)),
+              }}
             />
           ) : g.kind === 'chamma' ? (
             <ChammaBoard
@@ -330,11 +353,11 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               }}
             />
           )}
-          {isBoardGame(g.kind) || huntLive ? null : (
+          {isBoardGame(g.kind) || huntLive || g.kind === 'biz' ? null : (
             <ScoreStrip
               players={state.players}
               meId={state.me.userId}
-              format={g.kind === 'hunt' ? (sc) => `🔫 ${Math.floor(sc / 100)} · 🌿 ${sc % 100}` : undefined}
+
             />
           )}
         </>
