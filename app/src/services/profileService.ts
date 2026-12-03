@@ -3,6 +3,12 @@ import type { AppSettings, Me } from '@/types/api';
 import { unwrap } from './errors';
 
 export type Language = 'en' | 'te';
+export type Stake = 'free' | 'coins' | 'amount';
+export interface GameHistory {
+  housie: { roomId: string; title: string; kind: 'normal' | 'series'; stake: Stake; games: number; tickets: number; spent: number; won: number; prizes: number; at: string }[];
+  party: { id: string; kind: string; code: string; at: string; rounds: number; won: boolean; stake: Stake; entry: number; amount: number; earned: number; players: number; place: number | null }[];
+  prizes: { roomId: string; title: string; stake: Stake; gameNo: number; prize: string; amount: number; at: string }[];
+}
 
 export const profileService = {
   async getMe(): Promise<Me> {
@@ -17,6 +23,11 @@ export const profileService = {
         p_language: patch.language ?? null,
       }),
     ) as Me;
+  },
+
+  /** Profile → Games / Prizes: every Housie room and party game I played, and every prize. */
+  async gameHistory(): Promise<GameHistory> {
+    return unwrap(await supabase.rpc('get_my_game_history')) as GameHistory;
   },
 
   async getSettings(): Promise<AppSettings> {

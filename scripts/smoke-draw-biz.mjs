@@ -251,7 +251,23 @@ try {
   check((k.game.state.out ?? []).includes(cid) && k.game.state.outWhy?.[cid] === 'kicked', 'all the others voted → out (still in the room to watch)');
   check(k.game.status === 'playing', 'the game goes on without them');
   check(await expectError(a.rpc('biz_vote_kick', { p_game: bk.id, p_target: (await stateOf(b, bk.id)).me.userId }), 'NOT_NOW'), 'with only 2 left nobody can be voted out');
-  await a.rpc('end_party', { p_game: bk.id }).catch(() => undefined);
+  // Profile: a finished party game counts in Games / Prizes and shows in the details.
+  const me0 = await a.rpc('get_me');
+  await b.rpc('leave_party', { p_game: bk.id });
+  for (let i = 0; i < 10; i++) {
+    k = await stateOf(a, bk.id);
+    if (k.game.status === 'finished') break;
+    await a.rpc('party_nudge', { p_game: bk.id }).catch(() => undefined);
+    await sleep(1000);
+  }
+  check(k.game.status === 'finished', 'the last one left wins the game (' + k.game.status + ', out ' + JSON.stringify(k.game.state.out) + ', players ' + k.players.filter((p) => p.active).length + ')');
+  const me1 = await a.rpc('get_me');
+  check(
+    me1.gamesPlayed === me0.gamesPlayed + 1 && me1.prizesWon === me0.prizesWon + 1,
+    'Profile counts the party game and the win (' + me0.gamesPlayed + ' to ' + me1.gamesPlayed + ', ' + me0.prizesWon + ' to ' + me1.prizesWon + ')',
+  );
+  const hist = await a.rpc('get_my_game_history');
+  check(hist.party.some((p) => p.kind === 'biz' && p.won), 'the game is in my game history as a win');
 } catch (e) {
   console.error(e);
   failures++;

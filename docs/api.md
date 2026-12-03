@@ -84,6 +84,7 @@ Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta C
 | `biz_roll` / `biz_buy(p_buy)` / `biz_end` / `biz_bail` | `p_game` | – (Business turn: roll two dice → buy or skip → act → end turn; doubles roll again, 3 doubles = jail) | `NOT_YOUR_TURN`, `NOT_ENOUGH_CASH` |
 | `biz_build` / `biz_mortgage` | `p_game, p_tile, p_up / p_on` | – (build / sell a house on a whole country; mortgage ½ price, pay back 55 %) | `NEED_WHOLE_COUNTRY`, `MAX_LEVEL`, `SELL_HOUSES_FIRST`, `NOT_YOURS` |
 | `biz_set_token` | `p_game, p_token` | – (lobby or game: colour c0–c9, each once; players without one get a free one at random at the start) | `TOKEN_TAKEN`, `INVALID_TOKEN` |
+| `get_my_game_history` | – | { housie: [room, games, spent, won, prizes], party: [kind, place, won, stake, earned], prizes: [Housie prizes] } — Profile → Games / Prizes | – |
 | `biz_bid` | `p_game, p_amount` | – (phase auction: more than the top bid, no more than my cash; +4 s per bid) | `NOT_NOW`, `BID_TOO_LOW`, `NOT_ENOUGH_CASH` |
 | `biz_vote_kick` | `p_game, p_target` | – (3+ players still in; out when every other player has voted) | `NOT_NOW` |
 | `biz_trade` / `biz_trade_reply` | `p_game, p_to, p_give[], p_give_cash, p_get[], p_get_cash` / `p_accept` | – (one open offer at a time; places without houses) | `TRADE_PENDING`, `INVALID_TRADE` |

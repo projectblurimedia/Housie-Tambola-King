@@ -7,7 +7,8 @@ import * as Clipboard from 'expo-clipboard';
 import { Avatar } from '@/components/Avatar';
 import { CoinIcon } from '@/components/CoinIcon';
 import { showToast } from '@/state/toastStore';
-import { PARTY_LOOK } from './Premium';
+import { GOLD_EDGE, PARTY_LOOK, PARTY_THEME, ShineSweep } from './Premium';
+import { Rays } from '@/components/Wordmark';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { Button, Card, Row, T } from '@/components/ui';
 import { JOIN_LINK_BASE } from '@/constants/config';
@@ -490,7 +491,6 @@ export function PartyFinished({
   state,
   busy,
   onAgain,
-  onEnd,
   onLeave,
 }: {
   state: PartyState;
@@ -500,137 +500,232 @@ export function PartyFinished({
   onLeave: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors } = useThemeColors();
-  const isHost = state.game.hostId === state.me.userId;
-  const ranked = [...state.players].sort((a, b) => b.score - a.score);
+  const g = state.game;
+  const me = state.me.userId;
+  const isHost = g.hostId === me;
+  const board = isBoardGame(g.kind);
+  const winnerIds: string[] = g.state.winners ?? (g.state.winnerId ? [g.state.winnerId] : []);
+  const wins = (g.state as { wins?: Record<string, number> }).wins ?? {};
+  // Best first: winners, then series wins, then score.
+  const ranked = [...state.players]
+    .filter((p) => p.active || p.score > 0 || winnerIds.includes(p.userId))
+    .sort((a, b) => Number(winnerIds.includes(b.userId)) - Number(winnerIds.includes(a.userId)) || (wins[b.userId] ?? 0) - (wins[a.userId] ?? 0) || b.score - a.score);
+  const champs = (winnerIds.length ? winnerIds.map((id) => state.players.find((p) => p.userId === id)) : ranked.slice(0, 1)).filter(Boolean) as PartyPlayer[];
+  const iWon = champs.some((p) => p.userId === me);
+  const payout = g.state.payout;
   const top = ranked.slice(0, 3);
+  const podium = board || top.length < 2 ? [] : ([top[1], top[0], top[2]].filter(Boolean) as PartyPlayer[]);
+
   const pop = useRef(new Animated.Value(0)).current;
+  const spin = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.spring(pop, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }).start();
-  }, [pop]);
-  // Podium order: 2nd, 1st, 3rd.
-  const podium = [top[1], top[0], top[2]].filter(Boolean) as PartyPlayer[];
-  const height = (p: PartyPlayer) => (p === top[0] ? 96 : p === top[1] ? 72 : 56);
-  const medal = (p: PartyPlayer) => (p === top[0] ? '🥇' : p === top[1] ? '🥈' : '🥉');
-  const actions = (
-    <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-      {isHost ? (
-        <>
-          <Button title={t('party.playAgain')} variant="gold" icon="refresh" loading={busy} onPress={onAgain} />
-        </>
-      ) : (
-        <T variant="small" muted center>
-          {t('party.waitingAgain')}
-        </T>
-      )}
-      <Button title={t('party.leave')} variant="ghost" icon="exit-outline" onPress={onLeave} />
-    </View>
-  );
-
-  // Board games: just the winner(s) — and the coins they took.
-  if (isBoardGame(state.game.kind)) {
-    const winnerIds = state.game.state.winners ?? (state.game.state.winnerId ? [state.game.state.winnerId] : []);
-    const winners = winnerIds.map((id) => state.players.find((p) => p.userId === id)).filter(Boolean) as PartyPlayer[];
-    const iWon = winnerIds.includes(state.me.userId);
-    const payout = state.game.state.payout;
-    const look = PARTY_LOOK[state.game.kind];
-    return (
-      <View>
-        <Animated.View style={{ opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }}>
-          <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.winnerCard}>
-            <T style={styles.codeWatermark}>🏆</T>
-            <T variant="tiny" color="rgba(255,255,255,0.85)" style={{ letterSpacing: 2 }}>
-              {(iWon ? t('party.youWon') : t('party.gameOver')).toUpperCase()}
-            </T>
-            <Row gap={6} style={{ marginTop: spacing.md }}>
-              {winners.map((w) => (
-                <Avatar key={w.userId} avatarKey={w.avatarKey} size={78} ring="#FDE68A" />
-              ))}
-            </Row>
-            <T style={styles.winnerName} center numberOfLines={2}>
-              {winners.map((w) => (w.userId === state.me.userId ? t('party.you') : w.name)).join(' & ')}
-            </T>
-            <T variant="small" color="rgba(255,255,255,0.9)">
-              {winners.length > 1 ? t('party.winTeam') : t('party.wins')} 🏆
-            </T>
-            {payout?.pot ? (
-              <View style={styles.payoutPill}>
-                <CoinIcon size={18} />
-                <T variant="smallBold" color="#3B1D00">
-                  {winners.length > 1 ? t('party.wonEach', { count: payout.each }) : t('party.wonCoins', { count: payout.pot })}
-                </T>
-              </View>
-            ) : null}
-          </LinearGradient>
-        </Animated.View>
-        {actions}
-      </View>
-    );
-  }
+    const loops = [
+      Animated.loop(Animated.timing(spin, { toValue: 1, duration: 18000, easing: Easing.linear, useNativeDriver: true })),
+      Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 1000, useNativeDriver: true }), Animated.timing(pulse, { toValue: 0, duration: 1000, useNativeDriver: true })])),
+    ];
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [pop, spin, pulse]);
+  const turn = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  const nameOf = (p: PartyPlayer) => (p.userId === me ? t('party.you') : p.name.split(' ')[0]);
+  const scoreText = (p: PartyPlayer) => (board ? (wins[p.userId] ? `🏆 ${wins[p.userId]}` : winnerIds.includes(p.userId) ? '🏆' : '') : g.kind === 'biz' ? `₹${p.score.toLocaleString('en-IN')}` : p.score.toLocaleString('en-IN'));
+  const STEP = { 0: 104, 1: 78, 2: 60 } as Record<number, number>;
 
   return (
     <View>
-      <Animated.View style={{ opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
-        <LinearGradient colors={['#2A0A4F', '#6D28D9', '#A855F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.finishCard}>
-          <T variant="tiny" color="#FDE68A" style={{ letterSpacing: 2 }}>
-            {t('party.gameOver').toUpperCase()}
-          </T>
-          <T variant="h2" color="#fff" center style={{ marginTop: 2 }}>
-            {t('party.winnerIs', { name: top[0]?.name ?? '' })}
-          </T>
-          <Row style={{ alignItems: 'flex-end', marginTop: spacing.lg, gap: spacing.sm }}>
-            {podium.map((p) => (
-              <View key={p.userId} style={{ alignItems: 'center', flex: 1 }}>
-                <Avatar avatarKey={p.avatarKey} size={p === top[0] ? 58 : 46} ring="#FDE68A" />
-                <T variant="tiny" color="#fff" numberOfLines={1} style={{ marginTop: 4 }}>
-                  {p.name}
-                </T>
-                <LinearGradient colors={['#FFF1A8', '#F5B700']} style={[styles.podium, { height: height(p) }]}>
-                  <T style={{ fontSize: 22 }}>{medal(p)}</T>
-                  <T variant="smallBold" color="#3B1D00">
-                    {p.score.toLocaleString('en-IN')}
-                  </T>
-                </LinearGradient>
+      {/* The hero: gold frame, the game's own colours, turning rays, trophy, the champion(s) */}
+      <Animated.View style={{ opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }}>
+        <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.finEdge}>
+          <LinearGradient colors={PARTY_THEME[g.kind].page} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.finCard}>
+            <View style={styles.finRays} pointerEvents="none">
+              <Animated.View style={{ transform: [{ rotate: turn }] }}>
+                <Rays size={760} opacity={0.12} count={22} />
+              </Animated.View>
+            </View>
+            <View style={[styles.finGlow, { backgroundColor: PARTY_LOOK[g.kind].accent }]} pointerEvents="none" />
+            <T style={styles.finKicker} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {PARTY_LOOK[g.kind].emoji} {t(`party.${g.kind}.title`).toUpperCase()}
+            </T>
+            <T style={styles.finTitle} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {iWon ? t('party.congrats') : t('party.gameOver')}
+            </T>
+
+            {podium.length ? (
+              <View style={styles.podiumRow}>
+                {podium.map((p) => {
+                  const place = top.indexOf(p);
+                  const first = place === 0;
+                  return (
+                    <View key={p.userId} style={styles.podiumCol}>
+                      {first ? (
+                        <Animated.Text style={[styles.crown, { transform: [{ translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }] }]}>👑</Animated.Text>
+                      ) : null}
+                      <LinearGradient colors={first ? GOLD_EDGE : place === 1 ? ['#F8FAFC', '#94A3B8'] : ['#FDBA74', '#B45309']} style={styles.podRing}>
+                        <Avatar avatarKey={p.avatarKey} size={first ? 64 : 50} />
+                      </LinearGradient>
+                      <T style={styles.podName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                        {nameOf(p)}
+                      </T>
+                      <LinearGradient
+                        colors={first ? ['#FFF1A8', '#F5B700', '#B87400'] : place === 1 ? ['#F1F5F9', '#CBD5E1', '#64748B'] : ['#FED7AA', '#F97316', '#9A3412']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 0, y: 1 }}
+                        style={[styles.podStep, { height: STEP[place] }]}
+                      >
+                        <LinearGradient colors={['rgba(255,255,255,0.45)', 'rgba(255,255,255,0)']} style={styles.podGloss} />
+                        <T style={styles.podPlace} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                          {place + 1}
+                        </T>
+                        <T style={styles.podScore} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                          {scoreText(p)}
+                        </T>
+                      </LinearGradient>
+                    </View>
+                  );
+                })}
               </View>
-            ))}
-          </Row>
+            ) : (
+              <View style={{ alignItems: 'center', marginTop: spacing.md }}>
+                <Animated.Text style={[styles.trophy, { transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] }) }] }]}>🏆</Animated.Text>
+                <Row gap={10} style={{ marginTop: 6 }}>
+                  {champs.map((w) => (
+                    <LinearGradient key={w.userId} colors={GOLD_EDGE} style={styles.podRing}>
+                      <Avatar avatarKey={w.avatarKey} size={74} />
+                    </LinearGradient>
+                  ))}
+                </Row>
+                <View style={styles.champPlate}>
+                  <T style={styles.champName} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {champs.map(nameOf).join(' & ')}
+                  </T>
+                </View>
+                <T style={styles.champSub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {champs.length > 1 ? t('party.winTeam') : t('party.wins')}
+                </T>
+              </View>
+            )}
+
+            {payout?.pot ? (
+              <LinearGradient colors={['#FFF1A8', '#F5B700']} style={styles.payoutPill}>
+                <CoinIcon size={18} />
+                <T variant="smallBold" color="#3B1D00">
+                  {champs.length > 1 ? t('party.wonEach', { count: payout.each }) : t('party.wonCoins', { count: payout.pot })}
+                </T>
+              </LinearGradient>
+            ) : null}
+          </LinearGradient>
         </LinearGradient>
       </Animated.View>
 
-      <Card style={{ marginTop: spacing.md, paddingVertical: spacing.sm }}>
-        {ranked.map((p, i) => (
-          <Row key={p.userId} gap={spacing.sm} style={{ paddingVertical: 5 }}>
-            <T variant="smallBold" muted style={{ width: 22 }}>
-              {i + 1}
-            </T>
-            <Avatar avatarKey={p.avatarKey} size={28} />
-            <T variant="small" style={{ flex: 1 }} numberOfLines={1} color={p.userId === state.me.userId ? colors.primary : undefined}>
-              {p.name}
-            </T>
-            <T variant="smallBold" color={colors.goldDark}>
-              {p.score.toLocaleString('en-IN')}
-            </T>
-          </Row>
-        ))}
-      </Card>
+      {/* Everyone, best first: glass rows, mine with a gold edge */}
+      <View style={styles.finList}>
+        {ranked.map((p, i) => {
+          const mine = p.userId === me;
+          const won = winnerIds.includes(p.userId) || (!winnerIds.length && i === 0);
+          return (
+            <LinearGradient
+              key={p.userId}
+              colors={mine ? ['rgba(253,230,138,0.24)', 'rgba(253,230,138,0.06)'] : ['rgba(255,255,255,0.11)', 'rgba(255,255,255,0.03)']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.finRow, mine && { borderColor: 'rgba(253,230,138,0.8)' }]}
+            >
+              <View style={[styles.finRank, i < 3 && { backgroundColor: ['#F5B700', '#CBD5E1', '#F97316'][i] }]}>
+                <T style={[styles.finRankText, i < 3 && { color: '#1F1300' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {i + 1}
+                </T>
+              </View>
+              <View style={[styles.finAv, { borderColor: won ? '#FDE68A' : 'rgba(255,255,255,0.4)' }]}>
+                <Avatar avatarKey={p.avatarKey} size={34} />
+              </View>
+              <T style={styles.finName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {mine ? t('party.you') : p.name}
+                {won ? '  🏆' : ''}
+              </T>
+              {scoreText(p) ? (
+                <View style={styles.finScore}>
+                  <T style={styles.finScoreText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {scoreText(p)}
+                  </T>
+                </View>
+              ) : null}
+            </LinearGradient>
+          );
+        })}
+      </View>
 
-      <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+      {/* Play again (host) / waiting for the host, then Leave */}
+      <View style={{ marginTop: spacing.lg, gap: 10 }}>
         {isHost ? (
-          <>
-            <Button title={t('party.playAgain')} variant="gold" icon="refresh" loading={busy} onPress={onAgain} />
-          </>
+          <Pressable disabled={busy} onPress={onAgain} style={({ pressed }) => [styles.againBtn, pressed && { transform: [{ scale: 0.97 }] }]}>
+            <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.againFill}>
+              <ShineSweep width={360} />
+              <View style={styles.againIcon}>
+                <Ionicons name="refresh" size={20} color="#F5B700" />
+              </View>
+              <T style={styles.againText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {t('party.playAgain')}
+              </T>
+            </LinearGradient>
+          </Pressable>
         ) : (
-          <T variant="small" muted center>
-            {t('party.waitingAgain')}
-          </T>
+          <View style={styles.waitPill}>
+            <Animated.View style={[styles.waitDot, { opacity: pulse }]} />
+            <T style={styles.waitText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {t('party.waitingAgain')}
+            </T>
+          </View>
         )}
-        <Button title={t('party.leave')} variant="ghost" icon="exit-outline" onPress={onLeave} />
+        <Pressable onPress={onLeave} style={({ pressed }) => [styles.leaveBig, pressed && { opacity: 0.8 }]}>
+          <Ionicons name="exit-outline" size={19} color="#FCA5A5" />
+          <T style={styles.leaveBigText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {t('party.leave')}
+          </T>
+        </Pressable>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  finEdge: { borderRadius: 28, padding: 2.5, shadowColor: '#F5B700', shadowOpacity: 0.5, shadowRadius: 16, elevation: 10 },
+  finCard: { borderRadius: 26, paddingHorizontal: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.lg, alignItems: 'center', overflow: 'hidden' },
+  finRays: { position: 'absolute', top: -300, left: 0, right: 0, alignItems: 'center' },
+  finGlow: { position: 'absolute', top: 40, width: 220, height: 220, borderRadius: 110, opacity: 0.16 },
+  finKicker: { fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 15, color: 'rgba(255,255,255,0.8)', letterSpacing: 2 },
+  finTitle: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 34, color: '#FFD43B', letterSpacing: 1.5, marginTop: 4, includeFontPadding: false, textShadowColor: 'rgba(255,196,0,0.7)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14 },
+  podiumRow: { flexDirection: 'row', alignItems: 'flex-end', alignSelf: 'stretch', gap: 8, marginTop: spacing.lg },
+  podiumCol: { flex: 1, alignItems: 'center' },
+  crown: { fontSize: 26, lineHeight: 32, marginBottom: -4 },
+  podRing: { padding: 3, borderRadius: 50 },
+  podName: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#fff', marginTop: 5, maxWidth: '100%' },
+  podStep: { alignSelf: 'stretch', marginTop: 6, borderTopLeftRadius: 14, borderTopRightRadius: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  podGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '45%' },
+  podPlace: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32, color: 'rgba(31,19,0,0.85)' },
+  podScore: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: '#1F1300', paddingHorizontal: 4 },
+  trophy: { fontSize: 58, lineHeight: 70 },
+  champPlate: { marginTop: 10, paddingHorizontal: 18, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.7)' },
+  champName: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, color: '#fff', textAlign: 'center' },
+  champSub: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.85)', marginTop: 4 },
+  finList: { marginTop: spacing.md, gap: 7 },
+  finRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  finRank: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
+  finRankText: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: '#fff' },
+  finAv: { borderWidth: 2, borderRadius: 20, padding: 1 },
+  finName: { flex: 1, fontFamily: fonts.semibold, fontSize: 14.5, lineHeight: 19, color: '#fff' },
+  finScore: { paddingHorizontal: 10, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: 'rgba(253,230,138,0.18)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.5)' },
+  finScoreText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FDE68A' },
+  againBtn: { height: 56, borderRadius: 28, overflow: 'hidden', borderWidth: 1.5, borderColor: '#FFF1A8', shadowColor: '#F5B700', shadowOpacity: 0.6, shadowRadius: 12, elevation: 8 },
+  againFill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  againIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3B1D00' },
+  againText: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, color: '#3B1D00', letterSpacing: 0.5 },
+  waitPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  waitDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#4ADE80' },
+  waitText: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: 'rgba(255,255,255,0.9)' },
+  leaveBig: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 25, borderWidth: 1.5, borderColor: 'rgba(248,113,113,0.7)', backgroundColor: 'rgba(127,29,29,0.25)' },
+  leaveBigText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: '#FCA5A5' },
   vsEdge: { borderRadius: 24, padding: 2, marginBottom: spacing.sm },
   vsCard: { borderRadius: 22, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, overflow: 'hidden' },
   vsTitle: { fontFamily: fonts.display, fontSize: 14, lineHeight: 18, color: '#FDE68A', letterSpacing: 3, textAlign: 'center', marginBottom: spacing.md },

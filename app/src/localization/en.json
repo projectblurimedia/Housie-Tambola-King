@@ -1175,7 +1175,8 @@
       "yourDrawing": "Your turn to draw!",
       "isDrawing": "{{name}} is drawing",
       "pickColor": "Pick a colour",
-      "onlyYou": "Only you can see these words"
+      "onlyYou": "Only you can see these words",
+      "fill": "Fill"
     },
     "biz": {
       "title": "Business",
@@ -1301,7 +1302,9 @@
       "auctionPrice": "Price {{amount}} · top bid buys it",
       "youLead": "You lead",
       "noBids": "No bids yet — tap to bid",
-      "logAuction": "{{name}} won {{place}} at auction for {{amount}}"
+      "logAuction": "{{name}} won {{place}} at auction for {{amount}}",
+      "cash": "CASH",
+      "places": "PLACES"
     }
   },
   "offline": {
@@ -1321,5 +1324,22 @@
     "amethyst": "Dark amethyst",
     "cosmicRose": "Cosmic rose",
     "blackAmethyst": "Black amethyst"
+  },
+  "history": {
+    "gamesTitle": "Games played",
+    "prizesTitle": "Prizes won",
+    "housie": "Housie rooms",
+    "party": "Party games",
+    "noGames": "No games yet — play one!",
+    "noPrizes": "No prizes yet — your first one is coming!",
+    "gamesCount": "{{count}} games",
+    "won": "Won",
+    "youWon": "🏆 You won",
+    "place": "#{{place}} of {{count}}",
+    "played": "Played",
+    "free": "Free",
+    "gameNo": "Game {{n}}",
+    "ofPlayers": "{{count}} players",
+    "kept": "Old rooms and games are cleared after a while"
   }
 }

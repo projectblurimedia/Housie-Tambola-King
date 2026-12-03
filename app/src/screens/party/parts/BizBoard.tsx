@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -53,11 +53,12 @@ function Die({ n, size, spin, delay = 0 }: { n: number; size: number; spin: Anim
         transform: [{ translateY: spin.interpolate({ inputRange: [0, 0.4, 0.7, 1], outputRange: [0, -size * 0.6, 0, 0] }) }, { rotate: rot }, { scale: spin.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1.15, 1] }) }],
       }}
     >
-      <LinearGradient colors={['#FFFFFF', '#F1E4FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.die, { width: size, height: size, borderRadius: size * 0.22, borderColor: '#F0ABFC', borderWidth: 1.5 }]}>
+      <View style={[styles.die, { width: size, height: size, borderRadius: size * 0.22 }]}>
+        <LinearGradient colors={['#FFFFFF', '#F1E4FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {(pips[n] ?? []).map(([x, y], i) => (
-          <View key={i} style={{ position: 'absolute', left: x * size - size * 0.085, top: y * size - size * 0.085, width: size * 0.17, height: size * 0.17, borderRadius: size, backgroundColor: '#0F172A' }} />
+          <View key={i} style={{ position: 'absolute', left: x * size - size * 0.085 - 2, top: y * size - size * 0.085 - 2, width: size * 0.17, height: size * 0.17, borderRadius: size, backgroundColor: '#0F172A' }} />
         ))}
-      </LinearGradient>
+      </View>
     </Animated.View>
   );
 }
@@ -1048,26 +1049,45 @@ function TradeSheet({
   const toggle = (list: number[], set: (v: number[]) => void, i: number) => set(list.includes(i) ? list.filter((x) => x !== i) : [...list, i]);
   const cashRow = (value: number, set: (v: number) => void, max: number, color: string) => (
     <View style={[styles.cashRow, { borderColor: color }]}>
-      <Pressable onPress={() => set(Math.max(0, value - 50))} style={styles.stepBtn}>
-        <Ionicons name="remove" size={16} color="#fff" />
+      <Pressable onPress={() => set(Math.max(0, value - 50))} hitSlop={4} style={({ pressed }) => [styles.stepBtn, pressed && { opacity: 0.6 }]}>
+        <Ionicons name="remove" size={18} color="#fff" />
       </Pressable>
-      <T style={styles.cashVal} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
-        💰 {money(value)}
-      </T>
-      <Pressable onPress={() => set(Math.min(Math.max(0, max), value + 50))} style={styles.stepBtn}>
-        <Ionicons name="add" size={16} color="#fff" />
+      <View style={styles.cashBox}>
+        <T style={styles.cashSign} maxFontSizeMultiplier={F}>
+          ₹
+        </T>
+        <TextInput
+          value={value ? String(value) : ''}
+          placeholder="0"
+          placeholderTextColor="rgba(253,230,138,0.45)"
+          keyboardType="number-pad"
+          selectTextOnFocus
+          maxLength={6}
+          onChangeText={(v) => set(Math.min(Math.max(0, max), parseInt(v.replace(/[^0-9]/g, '') || '0', 10)))}
+          style={styles.cashInput}
+        />
+      </View>
+      <Pressable onPress={() => set(Math.min(Math.max(0, max), value + 50))} hitSlop={4} style={({ pressed }) => [styles.stepBtn, pressed && { opacity: 0.6 }]}>
+        <Ionicons name="add" size={18} color="#fff" />
       </Pressable>
     </View>
   );
   const column = (title: string, color: string, list: number[], picked: number[], set: (v: number[]) => void, cashValue: number, setCash: (v: number) => void, max: number) => (
     <View style={[styles.side, { borderColor: color, flex: 1 }]}>
-      <View style={[styles.sideHead, { backgroundColor: color }]}>
+      <LinearGradient colors={[color, shade(color)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tradeSideHead}>
+        <Token color={color} size={24} />
         <T style={styles.sideTitle} numberOfLines={1} maxFontSizeMultiplier={F}>
           {title}
         </T>
-      </View>
-      <View style={{ padding: 6, gap: 5 }}>
+      </LinearGradient>
+      <View style={{ padding: 6, gap: 6 }}>
+        <T style={styles.tradeLabel} maxFontSizeMultiplier={F}>
+          {t('party.biz.cash')}
+        </T>
         {cashRow(cashValue, setCash, max, color)}
+        <T style={styles.tradeLabel} maxFontSizeMultiplier={F}>
+          {t('party.biz.places')}
+        </T>
         {list.length ? (
           list.map((i) => <PlaceCard key={i} i={i} name={tileName(i)} map={map} on={picked.includes(i)} onPress={() => toggle(picked, set, i)} />)
         ) : (
@@ -1081,37 +1101,46 @@ function TradeSheet({
   const empty = !give.length && !get.length && !giveCash && !getCash;
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       <Pressable style={styles.sheetBack} onPress={onClose}>
         <Pressable onPress={(e) => e.stopPropagation()}>
+          <LinearGradient colors={['#F0ABFC', '#22D3EE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tradeEdge}>
           <LinearGradient colors={['#2E0F52', '#120624']} style={styles.tradeCard}>
-            <View style={styles.playerHead}>
-              <T style={[styles.sheetTitleLight, { flex: 1 }]} maxFontSizeMultiplier={F}>
-                🤝 {t('party.biz.tradeWith', { name: theirName })}
-              </T>
-              <Pressable onPress={onClose} hitSlop={8}>
+            <View style={styles.tradeHead}>
+              <LinearGradient colors={['#F0ABFC', '#C026D3']} style={styles.tradeHeadIcon}>
+                <Ionicons name="swap-horizontal" size={22} color="#fff" />
+              </LinearGradient>
+              <View style={{ flex: 1 }}>
+                <T style={styles.sheetTitleLight} numberOfLines={1} maxFontSizeMultiplier={F}>
+                  {t('party.biz.tradeWith', { name: theirName })}
+                </T>
+                <T style={styles.tradeHelp} maxFontSizeMultiplier={F}>
+                  {t('party.biz.tradeHelp')}
+                </T>
+              </View>
+              <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={t('common.close')} style={({ pressed }) => [styles.closeRound, pressed && { transform: [{ scale: 0.92 }] }]}>
                 <Ionicons name="close" size={22} color="#fff" />
               </Pressable>
             </View>
-            <T style={styles.tradeHelp} maxFontSizeMultiplier={F}>
-              {t('party.biz.tradeHelp')}
-            </T>
-            <ScrollView style={{ maxHeight: 400 }}>
+            <ScrollView style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled">
               <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
                 {column(`${myName} ${t('party.biz.give')}`, myColor, tradable(me), give, setGive, giveCash, setGiveCash, myCash)}
                 {column(`${theirName} ${t('party.biz.give')}`, theirColor, tradable(to), get, setGet, getCash, setGetCash, theirCash)}
               </View>
             </ScrollView>
-            <Pressable disabled={empty} onPress={() => onSend(give, giveCash, get, getCash)} style={[styles.actionBtn, { marginTop: 10 }, empty && { opacity: 0.5 }]}>
+            <Pressable disabled={empty} onPress={() => onSend(give, giveCash, get, getCash)} style={[styles.actionBtn, { marginTop: 12 }, empty && { opacity: 0.5 }]}>
               <LinearGradient colors={['#FDE68A', '#F59E0B']} style={styles.actionFill}>
-                <Ionicons name="paper-plane" size={18} color="#1E1B4B" />
+                <Ionicons name="send" size={18} color="#1E1B4B" />
                 <T style={[styles.actionText, { color: '#1E1B4B' }]} maxFontSizeMultiplier={F}>
                   {t('party.biz.sendOffer')}
                 </T>
               </LinearGradient>
             </Pressable>
           </LinearGradient>
+          </LinearGradient>
         </Pressable>
       </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -1163,7 +1192,7 @@ const styles = StyleSheet.create({
   centre: { position: 'absolute', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 8 },
   mapTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: '#22D3EE', letterSpacing: 2 },
   diceRow: { flexDirection: 'row', gap: 16 },
-  die: { borderWidth: 1, borderColor: '#94A3B8', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 6, shadowOffset: { width: 2, height: 4 }, elevation: 8 },
+  die: { overflow: 'hidden', borderWidth: 2, borderColor: '#F0ABFC' },
   logBox: { width: '96%', gap: 2 },
   logLine: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 15, color: '#E2E8F0', textAlign: 'center' },
   token: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 3, elevation: 6 },
@@ -1199,17 +1228,26 @@ const styles = StyleSheet.create({
   placeName: { flex: 1, fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: '#0F172A' },
   side: { borderRadius: 14, borderWidth: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)' },
   sideHead: { paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center' },
-  sideTitle: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#1E1B4B' },
+  sideTitle: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#fff', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
   sides: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', marginVertical: 12 },
   swapIcon: { alignSelf: 'center', width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FDE68A' },
   cashCard: { padding: 8, borderRadius: 10, backgroundColor: 'rgba(253,230,138,0.2)', borderWidth: 1, borderColor: '#FDE68A' },
   cashText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FDE68A' },
   nothing: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: '#94A3B8', textAlign: 'center', paddingVertical: 6 },
   offerCard: { borderRadius: 22, padding: spacing.md, borderWidth: 1.5, borderColor: 'rgba(240,171,252,0.6)' },
-  tradeCard: { borderRadius: 22, padding: spacing.md, borderWidth: 1.5, borderColor: 'rgba(240,171,252,0.6)' },
-  tradeHelp: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: '#C4B5FD', marginBottom: 8 },
-  cashRow: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 12, borderWidth: 1.5, padding: 4 },
-  stepBtn: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
+  tradeCard: { borderRadius: 24.5, padding: spacing.md },
+  tradeHelp: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: '#E9D5FF' },
+  cashRow: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 14, borderWidth: 1.5, padding: 4, backgroundColor: 'rgba(5,1,15,0.45)' },
+  stepBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(240,171,252,0.25)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.6)' },
+  cashBox: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.08)' },
+  cashSign: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: '#FDE68A' },
+  cashInput: { minWidth: 34, maxWidth: 80, paddingVertical: 0, paddingHorizontal: 2, color: '#FDE68A', fontFamily: fonts.bold, fontSize: 16, textAlign: 'center', includeFontPadding: false },
+  tradeEdge: { borderRadius: 26, padding: 1.5 },
+  tradeHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
+  tradeHeadIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  closeRound: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)' },
+  tradeSideHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 7, paddingHorizontal: 8 },
+  tradeLabel: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: 'rgba(255,255,255,0.6)', letterSpacing: 1, marginTop: 2 },
   cashVal: { flex: 1, fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FDE68A', textAlign: 'center' },
   tileCard: { borderRadius: 22, overflow: 'hidden', backgroundColor: '#fff' },
   tileHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: spacing.md },

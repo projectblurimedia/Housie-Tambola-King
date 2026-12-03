@@ -13,15 +13,40 @@ import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { Rays } from '@/components/Wordmark';
 import { GOLD_EDGE } from './Premium';
+import { FILL_GRID, floodFill, runsBox, runsPath } from '@/game/engine/floodFill';
 
 /** A stroke: colour, width (in 1000ths of the canvas) and points x, y, x, y … (0–1000). */
-type Stroke = { id: string; c: string; w: number; p: number[] };
+/** A fill (paint bucket) has f = its runs on the fill grid and o = the colour it replaced. */
+type Stroke = { id: string; c: string; w: number; p: number[]; f?: number[]; o?: string };
 export type DrawFeedItem = { key: number; kind: 'guess' | 'guessed' | 'close' | 'nearly'; userId?: string; text: string; points?: number };
 
 /** The colour balls in one row under the canvas (the rainbow ball opens all 50). */
 const COLORS = ['#111827', '#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#A855F7', '#EC4899', '#92400E'];
 const SIZES = [6, 14, 28];
 const UNIT = 1000;
+
+/**
+ * What to draw, in order: every stroke and fill; after a fill, the earlier lines round it are drawn
+ * again on top (the fill tucks a little under them, so no white edge shows) — not lines of the colour
+ * the fill replaced, which it is meant to cover.
+ */
+function paintOrder(all: Stroke[]): { st: Stroke; key: string }[] {
+  const out: { st: Stroke; key: string }[] = [];
+  all.forEach((st, i) => {
+    out.push({ st, key: st.id });
+    if (!st.f) return;
+    const [x0, y0, x1, y1] = runsBox(st.f);
+    const o = (st.o ?? '').toUpperCase();
+    for (let j = 0; j < i; j++) {
+      const a = all[j];
+      if (a.f || a.c.toUpperCase() === o) continue;
+      let hit = false;
+      for (let q = 0; q + 1 < a.p.length && !hit; q += 2) hit = a.p[q] >= x0 - 30 && a.p[q] <= x1 + 30 && a.p[q + 1] >= y0 - 30 && a.p[q + 1] <= y1 + 30;
+      if (hit) out.push({ st: a, key: `${st.id}:${a.id}` });
+    }
+  });
+  return out;
+}
 
 const pathOf = (s: Stroke, k: number) => {
   if (s.p.length < 2) return '';
@@ -98,6 +123,12 @@ export function DrawBoard({
       else strokes.current.push({ id: p.id, c: p.c, w: p.w, p: [...p.p] });
       bump();
     });
+    ch.on('broadcast', { event: 'fill' }, ({ payload }) => {
+      const p = payload as Stroke & { k: string };
+      if (p.k !== live.current.turnKey || live.current.iDraw || strokes.current.some((x) => x.id === p.id)) return;
+      strokes.current.push({ id: p.id, c: p.c, w: 0, p: [], f: p.f ?? [], o: p.o });
+      bump();
+    });
     ch.on('broadcast', { event: 'undo' }, ({ payload }) => {
       const p = payload as { id: string; k: string };
       if (p.k !== live.current.turnKey || live.current.iDraw) return;
@@ -134,8 +165,9 @@ export function DrawBoard({
   const [color, setColor] = useState(COLORS[0]);
   const [size, setSize] = useState(SIZES[1]);
   const [eraser, setEraser] = useState(false);
-  const tool = useRef({ color, size, eraser });
-  tool.current = { color, size, eraser };
+  const [filling, setFilling] = useState(false);
+  const tool = useRef({ color, size, eraser, filling });
+  tool.current = { color, size, eraser, filling };
   const canvas = useRef<React.ComponentRef<typeof View>>(null);
   const box = useRef({ x: 0, y: 0, w: 1, h: 1 });
   const measure = () => canvas.current?.measure((_x: number, _y: number, w: number, h: number, px: number, py: number) => (box.current = { x: px, y: py, w, h }));
@@ -163,6 +195,16 @@ export function DrawBoard({
           measure();
           const [x, y] = pt(e.nativeEvent.pageX, e.nativeEvent.pageY);
           const tl = tool.current;
+          // Paint bucket: fill the shape under the finger with the chosen colour.
+          if (tl.filling) {
+            const r = floodFill(strokes.current, x, y, tl.color);
+            if (!r) return;
+            const fl: Stroke = { id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, c: tl.color, w: 0, p: [], f: r.runs, o: r.replaced };
+            strokes.current.push(fl);
+            channel.current?.send({ type: 'broadcast', event: 'fill', payload: { k: live.current.turnKey, ...fl } });
+            bump();
+            return;
+          }
           const st: Stroke = { id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, c: tl.eraser ? '#FFFFFF' : tl.color, w: tl.eraser ? 40 : tl.size, p: [x, y] };
           current.current = st;
           strokes.current.push(st);
@@ -330,9 +372,13 @@ export function DrawBoard({
       <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }]} onLayout={measure} {...pan.panHandlers}>
         <Svg width={side} height={side} pointerEvents="none">
           <Rect x={0} y={0} width={side} height={side} fill="#FFFFFF" />
-          {strokes.current.map((st) => (
-            <Path key={st.id} d={pathOf(st, k)} stroke={st.c} strokeWidth={Math.max(1.5, st.w * k)} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          ))}
+          {paintOrder(strokes.current).map(({ st, key }) =>
+            st.f ? (
+              <Path key={key} d={runsPath(st.f, side / FILL_GRID)} fill={st.c} />
+            ) : (
+              <Path key={key} d={pathOf(st, k)} stroke={st.c} strokeWidth={Math.max(1.5, st.w * k)} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            ),
+          )}
         </Svg>
         {g.phase === 'choose' && !iDraw ? (
           <View style={styles.canvasNote} pointerEvents="none">
@@ -368,11 +414,14 @@ export function DrawBoard({
           </View>
           <View style={styles.toolRow}>
             {SIZES.map((sz) => (
-              <Pressable key={sz} onPress={() => { setSize(sz); setEraser(false); }} style={[styles.toolBtn, size === sz && !eraser && styles.toolOn]}>
+              <Pressable key={sz} onPress={() => { setSize(sz); setEraser(false); setFilling(false); }} style={[styles.toolBtn, size === sz && !eraser && !filling && styles.toolOn]}>
                 <View style={{ width: sz / 1.6 + 4, height: sz / 1.6 + 4, borderRadius: 20, backgroundColor: color === '#FFFFFF' ? '#9CA3AF' : color, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' }} />
               </Pressable>
             ))}
-            <Pressable onPress={() => setEraser((e) => !e)} style={[styles.toolBtn, eraser && styles.toolOn]}>
+            <Pressable onPress={() => { setFilling((v) => !v); setEraser(false); }} accessibilityLabel={t('party.draw.fill')} style={[styles.toolBtn, filling && styles.toolOn]}>
+              <Ionicons name="color-fill" size={20} color={filling ? '#FDE68A' : '#fff'} />
+            </Pressable>
+            <Pressable onPress={() => { setEraser((e) => !e); setFilling(false); }} style={[styles.toolBtn, eraser && styles.toolOn]}>
               <Ionicons name="bandage" size={19} color="#fff" />
             </Pressable>
             <Pressable onPress={undo} style={styles.toolBtn}>
