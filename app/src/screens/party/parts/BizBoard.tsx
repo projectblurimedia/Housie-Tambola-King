@@ -75,9 +75,8 @@ function MySquare({ r, color, radius }: { r: Rect; color: string; radius: number
   }, [pulse]);
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h, zIndex: 1 }}>
-      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: color, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.42] }) }]} />
-      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: 2.5, borderColor: color, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) }]} />
-      <View style={[StyleSheet.absoluteFill, { margin: 2.5, borderRadius: radius, borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' }]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: color, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.05, 0.16] }) }]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: 1.5, borderColor: color, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0.95] }) }]} />
     </View>
   );
 }
@@ -97,6 +96,40 @@ export function Token({ color, size, jailed }: { color: string; size: number; ja
         <View style={{ width: size * 0.36, height: size * 0.16, marginTop: size * 0.05, borderBottomLeftRadius: size, borderBottomRightRadius: size, borderWidth: Math.max(1.2, size * 0.05), borderTopWidth: 0, borderColor: '#111827' }} />
       </LinearGradient>
       {jailed ? <View style={[styles.bars, { width: size, height: size, borderRadius: size / 2 }]} /> : null}
+    </View>
+  );
+}
+
+/** A glossy gradient action button that fills its bar exactly (owner: "not just a background colour"). */
+function GlowButton({ colors, icon, label, onPress, disabled, style }: { colors: readonly [string, string, ...string[]]; icon: React.ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void; disabled?: boolean; style?: object }) {
+  return (
+    <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.glowBtn, style, disabled && { opacity: 0.45 }, pressed && { transform: [{ scale: 0.97 }] }]}>
+      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.glowFill}>
+        <LinearGradient colors={['rgba(255,255,255,0.42)', 'rgba(255,255,255,0)']} style={styles.glowGloss} pointerEvents="none" />
+        <Ionicons name={icon} size={19} color="#fff" />
+        <T style={[styles.actionText, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
+          {label}
+        </T>
+      </LinearGradient>
+    </Pressable>
+  );
+}
+
+/** The prison corner: a stone window with iron bars and a sad face behind them. */
+function PrisonIcon({ size }: { size: number }) {
+  return (
+    <View style={{ width: size, height: size * 0.9, borderRadius: size * 0.12, backgroundColor: '#A8A29E', padding: size * 0.07, borderWidth: 1.5, borderColor: '#E7E5E4' }}>
+      <LinearGradient colors={['#0C0A09', '#44403C']} style={{ flex: 1, borderRadius: size * 0.06, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+        <T style={{ fontSize: size * 0.42, lineHeight: size * 0.5 }} maxFontSizeMultiplier={F}>
+          😟
+        </T>
+        <View style={[StyleSheet.absoluteFill, { flexDirection: 'row', justifyContent: 'space-evenly' }]}>
+          {[0, 1, 2, 3].map((k) => (
+            <LinearGradient key={k} colors={['#F5F5F4', '#78716C', '#E7E5E4']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: Math.max(2, size * 0.075), height: '100%' }} />
+          ))}
+        </View>
+        <LinearGradient colors={['#F5F5F4', '#78716C']} style={{ position: 'absolute', left: 0, right: 0, top: '30%', height: Math.max(2, size * 0.07) }} />
+      </LinearGradient>
     </View>
   );
 }
@@ -142,6 +175,10 @@ export function BizBoard({
     mortgage: (tile: number, on: boolean) => void;
     bail: () => void;
     end: () => void;
+    /** A double: end this move and roll again in one tap. */
+    again: () => void;
+    /** Mortgage off: sell a place back to the bank for half. */
+    sell: (tile: number) => void;
     trade: (to: string, give: number[], giveCash: number, get: number[], getCash: number) => Promise<boolean>;
     reply: (accept: boolean) => void;
     kick: (target: string) => void;
@@ -168,6 +205,14 @@ export function BizBoard({
   const out = s.out ?? [];
   const jail = s.jail ?? {};
   const misses = (s as { misses?: Record<string, number> }).misses ?? {};
+  // Board look chosen at create: 'grout' = neon squares with dark gaps, 'gold' = gold lines.
+  const gold = g.options.board === 'gold';
+  const tileGap = gold ? 0 : GAP;
+  const tileRad = gold ? 0 : G.u * 0.14;
+  const edge = gold ? styles.edgeGold : styles.edgeNeon;
+  const inset = (r0: Rect): Rect => ({ ...r0, x: r0.x + tileGap / 2, y: r0.y + tileGap / 2, w: r0.w - tileGap, h: r0.h - tileGap });
+  const auctionOn = g.options.auction !== false;
+  const mortgageOn = g.options.mortgage !== false;
   const outWhy = (s as { outWhy?: Record<string, string> }).outWhy ?? {};
   const kickVotes = (s as { kick?: Record<string, string[]> }).kick ?? {};
   const pot = (s as { pot?: number }).pot ?? 0;
@@ -307,6 +352,8 @@ export function BizBoard({
         return t('party.biz.logVacation', { name: nameOf(e.u), amount: money(n) });
       case 'card':
         return `${nameOf(e.u)}: ${cardText(e.d ?? 's', e.c ?? 0, e.tile)}`;
+      case 'sell':
+        return t('party.biz.logSell', { name: nameOf(e.u), place: tileName(e.tile ?? 0), amount: money(n) });
       case 'buy':
         return t('party.biz.logBuy', { name: nameOf(e.u), place: tileName(e.tile ?? 0), amount: money(n) });
       case 'auction':
@@ -331,36 +378,48 @@ export function BizBoard({
   // ------------------------------------------------------------ one tile
   const renderTile = (i: number) => {
     const tl = BIZ_BOARD[i];
-    const r0 = G.rect(i);
-    const gh = GAP / 2;
-    const r = { ...r0, x: r0.x + gh, y: r0.y + gh, w: r0.w - GAP, h: r0.h - GAP };
-    const rad = G.u * 0.14;
+    const r = inset(G.rect(i));
+    const rad = tileRad;
     const own = owner[i];
     const gi = bizTileGroup(map, i);
     const grp = gi >= 0 ? map.groups[gi] : null;
     const band = G.c * 0.22;
     const vertical = r.side === 'left' || r.side === 'right';
     if (r.side === 'corner') {
-      const look =
+      const look: { colors: readonly [string, string, ...string[]]; art: React.ReactNode; title: string; sub: string } =
         i === 0
-          ? { colors: ['#065F46', '#047857'] as [string, string], icon: '▶▶', title: t('party.biz.start'), sub: '+₹200', iconColor: '#4ADE80' }
+          ? {
+              colors: ['#34D399', '#059669', '#064E3B'],
+              art: (
+                <LinearGradient colors={['#FFF1A8', '#F5B700']} style={{ width: G.c * 0.36, height: G.c * 0.36, borderRadius: G.c, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' }}>
+                  <Ionicons name="play-forward" size={G.c * 0.2} color="#065F46" />
+                </LinearGradient>
+              ),
+              title: t('party.biz.start'),
+              sub: '+₹200',
+            }
           : i === 10
-            ? { colors: ['#334155', '#1E293B'] as [string, string], icon: '🚔', title: t('party.biz.jail'), sub: t('party.biz.passingBy'), iconColor: '#fff' }
+            ? { colors: ['#57534E', '#292524', '#1C1917'], art: <PrisonIcon size={G.c * 0.44} />, title: t('party.biz.jail'), sub: t('party.biz.passingBy') }
             : i === 20
-              ? { colors: ['#0E7490', '#155E75'] as [string, string], icon: '🏝️', title: t('party.biz.vacation'), sub: pot ? money(pot) : g.options.vacationCash === false ? '' : '₹0', iconColor: '#fff' }
-              : { colors: ['#7F1D1D', '#991B1B'] as [string, string], icon: '👮', title: t('party.biz.gojail'), sub: '', iconColor: '#fff' };
+              ? {
+                  colors: ['#38BDF8', '#0E7490', '#B45309'],
+                  art: <T style={{ fontSize: G.c * 0.3, lineHeight: G.c * 0.38 }} maxFontSizeMultiplier={F}>🏝️</T>,
+                  title: t('party.biz.vacation'),
+                  sub: pot ? money(pot) : g.options.vacationCash === false ? '' : '₹0',
+                }
+              : { colors: ['#F87171', '#B91C1C', '#7F1D1D'], art: <T style={{ fontSize: G.c * 0.28, lineHeight: G.c * 0.36 }} maxFontSizeMultiplier={F}>👮</T>, title: t('party.biz.gojail'), sub: '' };
       return (
-        <LinearGradient key={i} colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, styles.corner, styles.tileEdge, { left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: rad, overflow: 'hidden' }]}>
-          <T style={{ fontSize: G.c * 0.3, lineHeight: G.c * 0.38, color: look.iconColor, fontFamily: fonts.display }} maxFontSizeMultiplier={F}>
-            {look.icon}
-          </T>
+        <LinearGradient key={i} colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, styles.corner, edge, { left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: rad, overflow: 'hidden' }]}>
+          {look.art}
           <T style={[styles.cornerTitle, { fontSize: G.c * 0.15, lineHeight: G.c * 0.19 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
             {look.title}
           </T>
           {look.sub ? (
-            <T style={[styles.cornerSub, { fontSize: G.c * 0.12, lineHeight: G.c * 0.16 }, i === 20 && pot ? { color: '#FDE68A' } : null]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
-              {look.sub}
-            </T>
+            <View style={styles.cornerPill}>
+              <T style={[styles.cornerSub, { fontSize: G.c * 0.12, lineHeight: G.c * 0.16 }, i === 0 || (i === 20 && !!pot) ? { color: '#FDE68A' } : null]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
+                {look.sub}
+              </T>
+            </View>
           ) : null}
         </LinearGradient>
       );
@@ -371,7 +430,8 @@ export function BizBoard({
     const priceText = 'price' in tl ? `₹${tl.price}` : tl.k === 'tax' ? (tl.pct ? `${tl.pct}%` : `₹${tl.tax}`) : '';
     const lv = level[i] ?? 0;
     const across = vertical ? r.h : r.w; // the tile's short side
-    const along = (vertical ? r.w : r.h) - band; // from the strip to the inner edge
+    const bandIn = own || priceText ? band : 0; // squares without a strip use their whole depth
+    const along = (vertical ? r.w : r.h) - bandIn; // from the strip to the inner edge
     // Text in the strip runs along the short side; on the side columns it is turned a quarter in a box
     // centred on the strip (it used to sit off-centre).
     const inBand = (node: React.ReactNode) =>
@@ -389,7 +449,7 @@ export function BizBoard({
     const ownCol = own ? colorOf(own) : null;
     return (
       <Pressable key={i} onPress={() => (tl.k === 'city' || tl.k === 'air' || tl.k === 'util' ? setTile(i) : undefined)} style={[styles.tile, { left: r.x, top: r.y, width: r.w, height: r.h }, mort[i] && { opacity: 0.45 }]}>
-        <View style={[StyleSheet.absoluteFill, styles.tileEdge, { borderRadius: rad, overflow: 'hidden' }]}>
+        <View style={[StyleSheet.absoluteFill, edge, { borderRadius: rad, overflow: 'hidden' }]}>
         <LinearGradient colors={ownCol ? [ownCol + '30', '#120624'] : ['#120624', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {ownCol ? (
           <LinearGradient colors={[lighten(ownCol), ownCol, shade(ownCol)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.band, bandStyle]}>
@@ -410,13 +470,13 @@ export function BizBoard({
             )}
           </View>
         ) : null}
-        <View style={{ position: 'absolute', left: r.side === 'left' ? band : 0, top: r.side === 'top' ? band : 0, width: vertical ? along : across, height: vertical ? across : along, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ position: 'absolute', left: r.side === 'left' ? bandIn : 0, top: r.side === 'top' ? bandIn : 0, width: vertical ? along : across, height: vertical ? across : along, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: along, height: across, flexDirection: rowDir, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2, transform: [{ rotate: turned ? '-90deg' : '0deg' }] }}>
             <T style={[styles.tileName, { fontSize: G.u * 0.27, lineHeight: G.u * 0.34, flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
               {tileName(i)}
             </T>
             {icon ? (
-              <T style={{ fontSize: G.u * 0.36, lineHeight: G.u * 0.44 }} maxFontSizeMultiplier={F}>
+              <T style={{ fontSize: G.u * (bandIn ? 0.36 : 0.46), lineHeight: G.u * (bandIn ? 0.44 : 0.56) }} maxFontSizeMultiplier={F}>
                 {icon}
               </T>
             ) : null}
@@ -496,7 +556,7 @@ export function BizBoard({
         </View>
 
         {/* My square: a glowing ring in my colour, so I always see where I am */}
-        {order.includes(me) && !out.includes(me) ? <MySquare r={G.rect(pos[me] ?? 0)} color={colorOf(me)} radius={G.u * 0.16} /> : null}
+        {order.includes(me) && !out.includes(me) ? <MySquare r={inset(G.rect(pos[me] ?? 0))} color={colorOf(me)} radius={tileRad} /> : null}
 
         {/* Tokens */}
         {order
@@ -544,52 +604,32 @@ export function BizBoard({
         <View style={styles.actionBar}>
           {g.phase === 'roll' ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              {inJail ? (
-                <Pressable disabled={busy} onPress={act.bail} style={[styles.actionBtn, styles.actionGhost]}>
-                  <T style={styles.actionGhostText} maxFontSizeMultiplier={F}>
-                    {t('party.biz.bail')}
-                  </T>
-                </Pressable>
-              ) : null}
-              <Pressable disabled={busy} onPress={act.roll} style={[styles.actionBtn, { flex: 1 }]}>
-                <LinearGradient colors={['#F0ABFC', '#C026D3']} style={styles.actionFill}>
-                  <Ionicons name="dice" size={20} color="#fff" />
-                  <T style={styles.actionText} maxFontSizeMultiplier={F}>
-                    {inJail ? t('party.biz.rollDouble') : t('party.biz.roll')}
-                  </T>
-                </LinearGradient>
-              </Pressable>
+              {inJail ? <GlowButton colors={['#94A3B8', '#475569', '#1E293B']} icon="key" label={t('party.biz.bail')} onPress={act.bail} disabled={busy} style={{ paddingHorizontal: 4 }} /> : null}
+              <GlowButton colors={['#F472B6', '#C026D3', '#7C3AED']} icon="dice" label={inJail ? t('party.biz.rollDouble') : t('party.biz.roll')} onPress={act.roll} disabled={busy} style={{ flex: 1 }} />
             </View>
           ) : g.phase === 'buy' ? (
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: 8 }}>
               <T style={styles.buyAsk} maxFontSizeMultiplier={F}>
                 {t('party.biz.buyAsk', { place: tileName(myPos), price: money(buyPrice) })}
               </T>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Pressable disabled={busy || (cash[me] ?? 0) < buyPrice} onPress={() => act.buy(true)} style={[styles.actionBtn, { flex: 1 }, (cash[me] ?? 0) < buyPrice && { opacity: 0.5 }]}>
-                  <LinearGradient colors={['#34D399', '#059669']} style={styles.actionFill}>
-                    <Ionicons name="cart" size={18} color="#fff" />
-                    <T style={styles.actionText} maxFontSizeMultiplier={F}>
-                      {t('party.biz.buy')} · {money(buyPrice)}
-                    </T>
-                  </LinearGradient>
-                </Pressable>
-                <Pressable disabled={busy} onPress={() => act.buy(false)} style={[styles.actionBtn, styles.actionGhost]}>
-                  <T style={styles.actionGhostText} maxFontSizeMultiplier={F}>
-                    {t('party.biz.skip')}
-                  </T>
-                </Pressable>
+                <GlowButton colors={['#6EE7B7', '#10B981', '#047857']} icon="cart" label={`${t('party.biz.buy')} · ${money(buyPrice)}`} onPress={() => act.buy(true)} disabled={busy || (cash[me] ?? 0) < buyPrice} style={{ flex: 1 }} />
+                <GlowButton
+                  colors={auctionOn ? ['#FDE68A', '#F59E0B', '#B45309'] : ['#94A3B8', '#475569', '#1E293B']}
+                  icon={auctionOn ? 'hammer' : 'close'}
+                  label={auctionOn ? t('party.biz.auction') : t('party.biz.skip')}
+                  onPress={() => act.buy(false)}
+                  disabled={busy}
+                  style={{ flex: 1 }}
+                />
               </View>
             </View>
+          ) : (cash[me] ?? 0) < 0 ? (
+            <GlowButton colors={['#FCA5A5', '#DC2626', '#7F1D1D']} icon="alert-circle" label={t('party.biz.endBroke')} onPress={act.end} disabled={busy} />
+          ) : (s.doubles ?? 0) > 0 && !inJail ? (
+            <GlowButton colors={['#67E8F9', '#0EA5E9', '#6D28D9']} icon="dice" label={t('party.biz.rollAgain')} onPress={act.again} disabled={busy} />
           ) : (
-            <Pressable disabled={busy} onPress={act.end} style={styles.actionBtn}>
-              <LinearGradient colors={(cash[me] ?? 0) < 0 ? ['#F87171', '#DC2626'] : ['#818CF8', '#4F46E5']} style={styles.actionFill}>
-                <Ionicons name={(s.doubles ?? 0) > 0 && !inJail ? 'refresh' : 'checkmark-done'} size={18} color="#fff" />
-                <T style={styles.actionText} maxFontSizeMultiplier={F}>
-                  {(cash[me] ?? 0) < 0 ? t('party.biz.endBroke') : (s.doubles ?? 0) > 0 && !inJail ? t('party.biz.rollAgain') : t('party.biz.endTurn')}
-                </T>
-              </LinearGradient>
-            </Pressable>
+            <GlowButton colors={['#A5B4FC', '#6366F1', '#3730A3']} icon="checkmark-done" label={t('party.biz.endTurn')} onPress={act.end} disabled={busy} />
           )}
         </View>
       ) : out.includes(me) ? (
@@ -619,19 +659,38 @@ export function BizBoard({
         {players.map((p) => {
           const isOut = out.includes(p.userId);
           return (
-            <Pressable key={p.userId} onPress={() => setWho(p.userId)} style={[styles.pChip, s.turn === p.userId && !isOut && { borderColor: colorOf(p.userId), backgroundColor: 'rgba(255,255,255,0.12)' }, isOut && { opacity: 0.4 }]}>
-              <View>
-                <Token color={colorOf(p.userId)} size={30} jailed={(jail[p.userId] ?? 0) > 0} />
-              </View>
-              <View style={{ flexShrink: 1 }}>
-                <T style={styles.pName} numberOfLines={1} maxFontSizeMultiplier={F}>
-                  {nameOf(p.userId)}
-                  {misses[p.userId] ? ` ⏱${misses[p.userId]}/3` : ''}
-                </T>
-                <T style={[styles.pCash, (cash[p.userId] ?? 0) < 0 && { color: '#F87171' }]} maxFontSizeMultiplier={F}>
-                  {isOut ? t('party.biz.out') : money(cash[p.userId] ?? 0)}
-                </T>
-              </View>
+            <Pressable key={p.userId} onPress={() => setWho(p.userId)} style={({ pressed }) => [styles.pCard, isOut && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.97 }] }]}>
+              <LinearGradient
+                colors={[colorOf(p.userId) + (s.turn === p.userId && !isOut ? '88' : '44'), '#160A2C', '#0B0418']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[styles.pFill, { borderColor: s.turn === p.userId && !isOut ? colorOf(p.userId) : 'rgba(255,255,255,0.16)' }]}
+              >
+                <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} style={styles.pGloss} pointerEvents="none" />
+                <View style={[styles.pRing, { borderColor: colorOf(p.userId) }]}>
+                  <Token color={colorOf(p.userId)} size={32} jailed={(jail[p.userId] ?? 0) > 0} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T style={styles.pName} numberOfLines={1} maxFontSizeMultiplier={F}>
+                    {nameOf(p.userId)}
+                    {misses[p.userId] ? ` ⏱${misses[p.userId]}/3` : ''}
+                  </T>
+                  <T style={[styles.pCash, (cash[p.userId] ?? 0) < 0 && { color: '#F87171' }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
+                    {isOut ? t('party.biz.out') : money(cash[p.userId] ?? 0)}
+                  </T>
+                  <View style={styles.pMeta}>
+                    <T style={styles.pMetaText} maxFontSizeMultiplier={F}>
+                      🏙️ {Object.values(owner).filter((o) => o === p.userId).length}
+                    </T>
+                    {(jail[p.userId] ?? 0) > 0 ? (
+                      <T style={styles.pMetaText} maxFontSizeMultiplier={F}>
+                        🔒
+                      </T>
+                    ) : null}
+                    {s.turn === p.userId && !isOut ? <View style={[styles.pTurnDot, { backgroundColor: colorOf(p.userId) }]} /> : null}
+                  </View>
+                </View>
+              </LinearGradient>
               {deltas
                 .filter((d) => d.id === p.userId)
                 .map((d) => (
@@ -689,6 +748,8 @@ export function BizBoard({
         busy={busy}
         onBuild={(up) => tile !== null && act.build(tile, up)}
         onMortgage={(on) => tile !== null && act.mortgage(tile, on)}
+        mortgageOn={mortgageOn}
+        onSell={() => tile !== null && act.sell(tile)}
       />
 
       <TradeSheet
@@ -910,6 +971,8 @@ function TileSheet({
   busy,
   onBuild,
   onMortgage,
+  mortgageOn,
+  onSell,
 }: {
   tile: number | null;
   onClose: () => void;
@@ -927,6 +990,8 @@ function TileSheet({
   busy: boolean;
   onBuild: (up: boolean) => void;
   onMortgage: (on: boolean) => void;
+  mortgageOn: boolean;
+  onSell: () => void;
 }) {
   const { t } = useTranslation();
   if (tile === null) return null;
@@ -1014,11 +1079,19 @@ function TileSheet({
                     {t('party.biz.needWhole')}
                   </T>
                 ) : null}
-                <Pressable disabled={busy} onPress={() => onMortgage(!mortgaged)} style={[styles.actionBtn, styles.lightBtn]}>
-                  <T style={styles.lightText} maxFontSizeMultiplier={F}>
-                    {mortgaged ? t('party.biz.unmortgage', { amount: money(Math.ceil(price * 0.55)) }) : t('party.biz.mortgage', { amount: money(price / 2) })}
-                  </T>
-                </Pressable>
+                {mortgageOn || mortgaged ? (
+                  <Pressable disabled={busy} onPress={() => onMortgage(!mortgaged)} style={[styles.actionBtn, styles.lightBtn]}>
+                    <T style={styles.lightText} maxFontSizeMultiplier={F}>
+                      {mortgaged ? t('party.biz.unmortgage', { amount: money(Math.ceil(price * 0.55)) }) : t('party.biz.mortgage', { amount: money(price / 2) })}
+                    </T>
+                  </Pressable>
+                ) : (
+                  <Pressable disabled={busy || level > 0} onPress={onSell} style={[styles.actionBtn, styles.lightBtn, level > 0 && { opacity: 0.45 }]}>
+                    <T style={styles.lightText} maxFontSizeMultiplier={F}>
+                      {t('party.biz.sellPlace', { amount: money(price / 2) })}
+                    </T>
+                  </Pressable>
+                )}
               </View>
             ) : null}
           </View>
@@ -1209,9 +1282,11 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1 },
   legendText: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15, color: '#fff' },
   tile: { position: 'absolute', overflow: 'visible' },
-  tileEdge: { borderWidth: 1, borderColor: 'rgba(212,160,23,0.9)' },
+  edgeNeon: { borderWidth: 1, borderColor: 'rgba(240,171,252,0.55)' },
+  edgeGold: { borderWidth: 0.8, borderColor: '#D4A017' },
   corner: { alignItems: 'center', justifyContent: 'center', padding: 3 },
   cornerTitle: { fontFamily: fonts.bold, color: '#fff', textAlign: 'center' },
+  cornerPill: { marginTop: 2, maxWidth: '92%', paddingHorizontal: 6, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.35)' },
   cornerSub: { fontFamily: fonts.semibold, color: 'rgba(255,255,255,0.85)', textAlign: 'center' },
   band: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   price: { fontFamily: fonts.bold, color: '#F5D0FE', textAlign: 'center' },
@@ -1225,7 +1300,10 @@ const styles = StyleSheet.create({
   logLine: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 15, color: '#E2E8F0', textAlign: 'center' },
   token: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 3, elevation: 6 },
   bars: { position: 'absolute', left: 0, top: 0, borderWidth: 2, borderColor: '#94A3B8', borderStyle: 'dashed', backgroundColor: 'rgba(15,23,42,0.35)' },
-  actionBar: { marginTop: 12, padding: 10, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.4)' },
+  actionBar: { marginTop: 12, padding: 8, borderRadius: 34, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.4)' },
+  glowBtn: { height: 52, borderRadius: 26, overflow: 'hidden', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
+  glowFill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, borderRadius: 26 },
+  glowGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '52%', borderTopLeftRadius: 26, borderTopRightRadius: 26 },
   actionBtn: { height: 50, borderRadius: 25, overflow: 'hidden', justifyContent: 'center' },
   actionFill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 14 },
   actionText: { fontFamily: fonts.bold, fontSize: 15.5, lineHeight: 20, color: '#fff' },
@@ -1237,10 +1315,17 @@ const styles = StyleSheet.create({
   tradeBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 10, borderRadius: 14, backgroundColor: 'rgba(245,158,11,0.18)', borderWidth: 1, borderColor: '#F59E0B' },
   tradeText: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: '#fff' },
   tradeCancel: { paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
-  players: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
+  players: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, justifyContent: 'space-between' },
+  pCard: { width: '49%' },
+  pFill: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 8, paddingRight: 10, borderRadius: 18, borderWidth: 1.5, overflow: 'hidden' },
+  pGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '50%' },
+  pRing: { padding: 2, borderRadius: 30, borderWidth: 2, backgroundColor: 'rgba(0,0,0,0.3)' },
+  pMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
+  pMetaText: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: 'rgba(255,255,255,0.75)' },
+  pTurnDot: { width: 7, height: 7, borderRadius: 4, marginLeft: 'auto' },
   pChip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingLeft: 6, paddingRight: 12, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 2, borderColor: 'transparent', minWidth: '46%' },
-  pName: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.8)' },
-  pCash: { fontFamily: fonts.display, fontSize: 16, lineHeight: 21, color: '#fff' },
+  pName: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: '#fff' },
+  pCash: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: '#FDE68A' },
   delta: { position: 'absolute', right: 8, top: -6 },
   deltaText: { fontFamily: fonts.display, fontSize: 16, lineHeight: 20, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
   sheetBack: { flex: 1, backgroundColor: 'rgba(5,3,20,0.7)', justifyContent: 'center', padding: spacing.md },

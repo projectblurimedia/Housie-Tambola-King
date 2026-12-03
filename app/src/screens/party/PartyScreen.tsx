@@ -58,6 +58,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const setSettings = useSettingsStore((x) => x.set);
   /** Chat panel open / closed (PartyChat reports it; nothing floats over the game any more). */
   const [, setChatOpen] = useState(false);
+  /** Draw & Guess opens the chat from its own button in the guess row. */
+  const [chatKey, setChatKey] = useState(0);
   /** This phone is already leaving (its own End / Leave) — don't go back twice. */
   const leaving = useRef(false);
 
@@ -314,6 +316,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               seconds={seconds}
               feed={feed}
               onChoose={(i) => act(() => partyService.drawChoose(partyId, i))}
+              onChat={() => setChatKey((n) => n + 1)}
               onGuess={(text) =>
                 partyService
                   .drawGuess(partyId, text)
@@ -345,6 +348,15 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 mortgage: (tile, on) => act(() => partyService.bizMortgage(partyId, tile, on)),
                 bail: () => act(() => partyService.bizBail(partyId)),
                 end: () => act(() => partyService.bizEnd(partyId)),
+                // A double: one tap ends this move and rolls again.
+                again: () => {
+                  buzz('light');
+                  act(async () => {
+                    await partyService.bizEnd(partyId);
+                    await partyService.bizRoll(partyId);
+                  });
+                },
+                sell: (tile) => act(() => partyService.bizSell(partyId, tile)),
                 trade: (to, give, giveCash, get, getCash) => act(() => partyService.bizTrade(partyId, to, give, giveCash, get, getCash)),
                 reply: (accept) => act(() => partyService.bizTradeReply(partyId, accept)),
                 kick: (target) => act(() => partyService.bizVoteKick(partyId, target)),
@@ -414,7 +426,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
       />
     </Screen>
       {/* The chat button floats bottom-left in every game; in Draw & Guess it sits above the guess box. */}
-      <PartyChat fabLift={huntLive && g.phase === 'draw' && g.state.drawer !== state.me.userId ? 46 : 0} onOpenChange={setChatOpen} partyId={partyId} meId={state.me.userId} colors={PARTY_LOOK[g.kind].colors} players={state.players.filter((p) => p.active).length} />
+      <PartyChat hideFab={huntLive} openKey={chatKey} onOpenChange={setChatOpen} partyId={partyId} meId={state.me.userId} colors={PARTY_LOOK[g.kind].colors} players={state.players.filter((p) => p.active).length} />
     </View>
   );
 }

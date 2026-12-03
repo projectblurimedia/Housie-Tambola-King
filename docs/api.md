@@ -82,9 +82,10 @@ Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta C
 | `draw_choose` | `p_game, p_index` | – (Draw & Guess: the drawer picks one of the word choices) | `NOT_NOW`, `INVALID_WORD` |
 | `draw_guess` | `p_game, p_text` | `{ result: correct / close / wrong, points?, word? }` (right = by order + time left, the drawer earns per right guess; wrong guesses are broadcast as "guess", one letter off as "close" {userId}) | `NOT_NOW` |
 | `biz_roll` / `biz_buy(p_buy)` / `biz_end` / `biz_bail` | `p_game` | – (Business turn: roll two dice → buy or skip → act → end turn; doubles roll again, 3 doubles = jail) | `NOT_YOUR_TURN`, `NOT_ENOUGH_CASH` |
-| `biz_build` / `biz_mortgage` | `p_game, p_tile, p_up / p_on` | – (build / sell a house on a whole country; mortgage ½ price, pay back 55 %) | `NEED_WHOLE_COUNTRY`, `MAX_LEVEL`, `SELL_HOUSES_FIRST`, `NOT_YOURS` |
+| `biz_build` / `biz_mortgage` | `p_game, p_tile, p_up / p_on` | – (build / sell a house (½ back) on a whole country; mortgage ½ price, pay back 55 %; mortgaging needs options.mortgage on) | `NEED_WHOLE_COUNTRY`, `MAX_LEVEL`, `SELL_HOUSES_FIRST`, `NOT_YOURS` |
 | `biz_set_token` | `p_game, p_token` | – (lobby or game: colour c0–c9, each once; players without one get a free one at random at the start) | `TOKEN_TAKEN`, `INVALID_TOKEN` |
 | `get_my_game_history` | – | { housie: [room, games, spent, won, prizes], party: [kind, place, won, stake, earned], prizes: [Housie prizes] } — Profile → Games / Prizes | – |
+| `biz_sell` | `p_game, p_tile` | – (Mortgage off only: sell a place without houses in its country back to the bank for ½ its price) | `NOT_NOW`, `NOT_YOURS`, `SELL_HOUSES_FIRST` |
 | `biz_bid` | `p_game, p_amount` | – (phase auction: more than the top bid, no more than my cash; +4 s per bid) | `NOT_NOW`, `BID_TOO_LOW`, `NOT_ENOUGH_CASH` |
 | `biz_vote_kick` | `p_game, p_target` | – (3+ players still in; out when every other player has voted) | `NOT_NOW` |
 | `biz_trade` / `biz_trade_reply` | `p_game, p_to, p_give[], p_give_cash, p_get[], p_get_cash` / `p_accept` | – (one open offer at a time; places without houses) | `TRADE_PENDING`, `INVALID_TRADE` |

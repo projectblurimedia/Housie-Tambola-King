@@ -69,12 +69,15 @@ export function DrawBoard({
   feed,
   onChoose,
   onGuess,
+  onChat,
 }: {
   state: PartyState;
   seconds: number;
   feed: DrawFeedItem[];
   onChoose: (index: number) => void;
   onGuess: (text: string) => void;
+  /** Open the room chat (its button sits in the guess row). */
+  onChat: () => void;
 }) {
   const { t } = useTranslation();
   const g = state.game;
@@ -104,62 +107,150 @@ export function DrawBoard({
     });
   };
   const channel = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const ready = useRef(false);
   const live = useRef({ iDraw, turnKey });
   live.current = { iDraw, turnKey };
+  /** Send only over the open socket: the REST fallback delivers out of order (lines went wrong). */
+  const sendMsg = (event: string, payload: Record<string, unknown>) => {
+    if (ready.current) channel.current?.send({ type: 'broadcast', event, payload });
+  };
+  // Strokes are kept in drawing order: ids start with the time they were begun.
+  const place = (st: Stroke) => {
+    const list = strokes.current;
+    let j = list.length;
+    while (j > 0 && list[j - 1].id > st.id) j--;
+    list.splice(j, 0, st);
+  };
+  const askedAt = useRef(0);
+  const askForAll = () => {
+    if (live.current.iDraw || Date.now() - askedAt.current < 1200) return;
+    askedAt.current = Date.now();
+    sendMsg('need', {});
+  };
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sendAll = () => {
+    if (syncTimer.current) return;
+    syncTimer.current = setTimeout(() => {
+      syncTimer.current = null;
+      if (live.current.iDraw) sendMsg('sync', { k: live.current.turnKey, strokes: strokes.current });
+    }, 250);
+  };
+  const totals = (skip?: string) => {
+    let n = 0;
+    let pts = 0;
+    for (const st of strokes.current) {
+      if (st.id === skip) continue;
+      n++;
+      pts += st.p.length + (st.f?.length ?? 0);
+    }
+    return { n, pts };
+  };
   useEffect(() => {
     strokes.current = [];
     bump();
-    // Joining mid-turn: ask the drawer for what is on the canvas.
-    const id = setTimeout(() => channel.current?.send({ type: 'broadcast', event: 'need', payload: {} }), 600);
+    // A new turn: ask the drawer for what is on the canvas (joining mid-turn).
+    askedAt.current = 0;
+    const id = setTimeout(askForAll, 700);
     return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey]);
+  const [chanGen, setChanGen] = useState(0);
   useEffect(() => {
+    let alive = true;
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    ready.current = false;
     const ch = supabase.channel(`draw:${g.id}`, { config: { private: true, broadcast: { self: false } } });
+    const mine = (k: string) => k === live.current.turnKey && !live.current.iDraw;
     ch.on('broadcast', { event: 'seg' }, ({ payload }) => {
-      const p = payload as Stroke & { k: string };
-      if (p.k !== live.current.turnKey || live.current.iDraw) return;
-      const st = strokes.current.find((x) => x.id === p.id);
-      if (st) st.p.push(...p.p);
-      else strokes.current.push({ id: p.id, c: p.c, w: p.w, p: [...p.p] });
+      const p = payload as Stroke & { k: string; i?: number };
+      if (!mine(p.k)) return;
+      let st = strokes.current.find((x) => x.id === p.id);
+      if (!st) {
+        st = { id: p.id, c: p.c, w: p.w, p: [] };
+        place(st);
+      }
+      const at = p.i ?? st.p.length;
+      if (at > st.p.length) {
+        // A piece went missing: get the whole canvas again.
+        askForAll();
+        return;
+      }
+      // Put the points where they belong (a repeat overwrites itself, nothing is doubled).
+      st.p.splice(at, p.p.length, ...p.p);
       bump();
     });
     ch.on('broadcast', { event: 'fill' }, ({ payload }) => {
       const p = payload as Stroke & { k: string };
-      if (p.k !== live.current.turnKey || live.current.iDraw || strokes.current.some((x) => x.id === p.id)) return;
-      strokes.current.push({ id: p.id, c: p.c, w: 0, p: [], f: p.f ?? [], o: p.o });
+      if (!mine(p.k) || strokes.current.some((x) => x.id === p.id)) return;
+      place({ id: p.id, c: p.c, w: 0, p: [], f: p.f ?? [], o: p.o });
       bump();
     });
     ch.on('broadcast', { event: 'undo' }, ({ payload }) => {
       const p = payload as { id: string; k: string };
-      if (p.k !== live.current.turnKey || live.current.iDraw) return;
+      if (!mine(p.k)) return;
       strokes.current = strokes.current.filter((x) => x.id !== p.id);
       bump();
     });
     ch.on('broadcast', { event: 'clear' }, ({ payload }) => {
-      if ((payload as { k: string }).k !== live.current.turnKey || live.current.iDraw) return;
+      if (!mine((payload as { k: string }).k)) return;
       strokes.current = [];
       bump();
     });
     ch.on('broadcast', { event: 'sync' }, ({ payload }) => {
       const p = payload as { k: string; strokes: Stroke[] };
-      if (p.k !== live.current.turnKey || live.current.iDraw) return;
-      strokes.current = p.strokes ?? [];
+      if (!mine(p.k)) return;
+      strokes.current = (p.strokes ?? []).map((x) => ({ ...x, p: [...(x.p ?? [])] }));
       bump();
     });
+    // The drawer's check every 2 s: how many strokes and points so far (the line being drawn left out).
+    ch.on('broadcast', { event: 'sum' }, ({ payload }) => {
+      const p = payload as { k: string; n: number; pts: number; cur?: string };
+      if (!mine(p.k)) return;
+      const have = totals(p.cur);
+      if (have.n !== p.n || have.pts !== p.pts) askForAll();
+    });
     ch.on('broadcast', { event: 'need' }, () => {
-      if (!live.current.iDraw) return;
-      ch.send({ type: 'broadcast', event: 'sync', payload: { k: live.current.turnKey, strokes: strokes.current } });
+      if (live.current.iDraw) sendAll();
     });
     (async () => {
       await supabase.realtime.setAuth();
-      ch.subscribe();
+      if (!alive) return;
+      ch.subscribe((status) => {
+        if (!alive) return;
+        if (status === 'SUBSCRIBED') {
+          ready.current = true;
+          if (live.current.iDraw) sendAll();
+          else {
+            askedAt.current = 0;
+            askForAll();
+          }
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          ready.current = false;
+          // Build the channel again (the drawing stopped arriving after a dropped connection).
+          if (!retry) retry = setTimeout(() => alive && setChanGen((n) => n + 1), 1500);
+        }
+      });
     })();
     channel.current = ch;
     return () => {
+      alive = false;
+      if (retry) clearTimeout(retry);
+      ready.current = false;
       channel.current = null;
       supabase.removeChannel(ch);
     };
-  }, [g.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g.id, chanGen]);
+  // Drawer: a small check every 2 s so anyone who missed a piece asks for the whole canvas.
+  useEffect(() => {
+    if (!iDraw || g.phase !== 'draw') return;
+    const id = setInterval(() => {
+      const cur = current.current?.id;
+      sendMsg('sum', { k: live.current.turnKey, ...totals(cur), cur });
+    }, 2000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [iDraw, g.phase, turnKey]);
 
   // ------------------------------------------------------------ drawing (drawer)
   const [color, setColor] = useState(COLORS[0]);
@@ -177,7 +268,7 @@ export function DrawBoard({
   const flush = () => {
     const st = current.current;
     if (!st || !pending.current.length) return;
-    channel.current?.send({ type: 'broadcast', event: 'seg', payload: { k: live.current.turnKey, id: st.id, c: st.c, w: st.w, p: pending.current } });
+    sendMsg('seg', { k: live.current.turnKey, id: st.id, c: st.c, w: st.w, i: st.p.length - pending.current.length, p: pending.current });
     pending.current = [];
   };
   const canDraw = iDraw && g.phase === 'draw';
@@ -201,7 +292,7 @@ export function DrawBoard({
             if (!r) return;
             const fl: Stroke = { id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, c: tl.color, w: 0, p: [], f: r.runs, o: r.replaced };
             strokes.current.push(fl);
-            channel.current?.send({ type: 'broadcast', event: 'fill', payload: { k: live.current.turnKey, ...fl } });
+            sendMsg('fill', { k: live.current.turnKey, ...fl });
             bump();
             return;
           }
@@ -210,7 +301,7 @@ export function DrawBoard({
           strokes.current.push(st);
           pending.current = [x, y];
           bump();
-          sendTimer.current = setInterval(flush, 60);
+          sendTimer.current = setInterval(flush, 80);
         },
         onPanResponderMove: (e) => {
           const st = current.current;
@@ -240,12 +331,12 @@ export function DrawBoard({
   const undo = () => {
     const last = strokes.current.pop();
     if (!last) return;
-    channel.current?.send({ type: 'broadcast', event: 'undo', payload: { k: turnKey, id: last.id } });
+    sendMsg('undo', { k: turnKey, id: last.id });
     bump();
   };
   const clear = () => {
     strokes.current = [];
-    channel.current?.send({ type: 'broadcast', event: 'clear', payload: { k: turnKey } });
+    sendMsg('clear', { k: turnKey });
     bump();
   };
 
@@ -301,7 +392,7 @@ export function DrawBoard({
   const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - 70 - chars * 3) / chars)));
   const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22 + (showLen ? 20 : 0);
   const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - COLORS.length * 6) / (COLORS.length + 1)));
-  const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : kbOpen ? 0 : 66) + 60 + (guessing || (iGuessed && g.phase === 'draw') ? 54 : 0) + 16;
+  const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : kbOpen ? 0 : 66) + 60 + 54 + 16;
   const side = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
   const k = side / UNIT;
   const [revealClosed, setRevealClosed] = useState('');
@@ -495,35 +586,48 @@ export function DrawBoard({
               </T>
             ))}
           </ScrollView>
-          {guessing ? (
-            <View style={styles.inputRow}>
-              <TextInput
-                value={text}
-                onChangeText={setText}
-                onSubmitEditing={send}
-                placeholder={t('party.draw.typeGuess')}
-                placeholderTextColor="rgba(255,255,255,0.55)"
-                style={styles.input}
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="send"
-                blurOnSubmit={false}
-                maxLength={40}
-                textAlignVertical="center"
-              />
-              <Pressable onPress={send} style={({ pressed }) => [styles.sendBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
-                <LinearGradient colors={['#FDE68A', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sendFill}>
-                  <Ionicons name="send" size={19} color="#3B0764" />
-                </LinearGradient>
-              </Pressable>
-            </View>
-          ) : iGuessed && g.phase === 'draw' ? (
-            <View style={styles.gotBar}>
-              <T style={styles.gotText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {t('party.draw.youGotIt', { points: s.points?.[me] ?? 0 })}
-              </T>
-            </View>
-          ) : null}
+          <View style={styles.inputRow}>
+            <Pressable onPress={onChat} accessibilityLabel={t('chat.title')} style={({ pressed }) => [styles.chatBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
+              <LinearGradient colors={['#C084FC', '#7E22CE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sendFill}>
+                <Ionicons name="chatbubbles" size={19} color="#fff" />
+              </LinearGradient>
+            </Pressable>
+            {guessing ? (
+              <>
+                <TextInput
+                  value={text}
+                  onChangeText={setText}
+                  onSubmitEditing={send}
+                  placeholder={t('party.draw.typeGuess')}
+                  placeholderTextColor="rgba(255,255,255,0.55)"
+                  style={styles.input}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="send"
+                  blurOnSubmit={false}
+                  maxLength={40}
+                  textAlignVertical="center"
+                />
+                <Pressable onPress={send} style={({ pressed }) => [styles.sendBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
+                  <LinearGradient colors={['#FDE68A', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sendFill}>
+                    <Ionicons name="send" size={19} color="#3B0764" />
+                  </LinearGradient>
+                </Pressable>
+              </>
+            ) : iGuessed && g.phase === 'draw' ? (
+              <View style={[styles.gotBar, { flex: 1, marginTop: 0 }]}>
+                <T style={styles.gotText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {t('party.draw.youGotIt', { points: s.points?.[me] ?? 0 })}
+                </T>
+              </View>
+            ) : (
+              <View style={styles.rowNote}>
+                <T style={styles.rowNoteText} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {drawing ? t('party.draw.othersGuess') : t('party.draw.chatHint')}
+                </T>
+              </View>
+            )}
+          </View>
         </View>
       )}
 
@@ -663,7 +767,7 @@ function ChooseWord({ visible, choices, seconds, onChoose }: { visible: boolean;
                   </Animated.View>
                   <Animated.Text style={{ fontSize: 52, lineHeight: 64, transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }] }}>🎨</Animated.Text>
                 </View>
-                <T style={styles.winTitle} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                <T style={styles.winTitle} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {t('party.draw.pickWord')}
                 </T>
                 <T style={styles.chooseSub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -786,6 +890,9 @@ const styles = StyleSheet.create({
   feedClose: { color: '#FDE68A', fontFamily: fonts.semibold },
   inputRow: { flexDirection: 'row', gap: 8, marginTop: 8, alignItems: 'center' },
   input: { flex: 1, height: 46, borderRadius: 23, paddingHorizontal: 18, paddingVertical: 0, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'rgba(240,171,252,0.6)', color: '#fff', fontFamily: fonts.medium, fontSize: 15, includeFontPadding: false, textAlignVertical: 'center' },
+  chatBtn: { width: 46, height: 46, borderRadius: 23, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)' },
+  rowNote: { flex: 1, height: 46, borderRadius: 23, justifyContent: 'center', paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  rowNoteText: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.7)' },
   sendBtn: { width: 46, height: 46, borderRadius: 23, overflow: 'hidden', borderWidth: 2, borderColor: '#FFF7D6' },
   sendFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   gotBar: { marginTop: 8, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(22,163,74,0.35)', borderWidth: 1.5, borderColor: '#4ADE80' },
@@ -802,7 +909,7 @@ const styles = StyleSheet.create({
   winRaysWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center' },
   winContent: { alignItems: 'center', padding: spacing.lg, paddingTop: spacing.md },
   winTimer: { position: 'absolute', right: 12, top: 12, zIndex: 5, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(28,6,58,0.75)', borderWidth: 2, borderColor: '#FDE68A' },
-  winTitle: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 34, color: '#FFD43B', letterSpacing: 2, includeFontPadding: false, textShadowColor: 'rgba(255,196,0,0.75)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14 },
+  winTitle: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 27, lineHeight: 36, paddingTop: 4, textAlign: 'center', color: '#FFD43B', letterSpacing: 0.5, includeFontPadding: false, textShadowColor: 'rgba(255,196,0,0.75)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14 },
   sparkle: { position: 'absolute', color: '#FFF3B0', textShadowColor: '#FFC400', textShadowRadius: 8 },
   glint: { position: 'absolute', top: -80, bottom: -80, width: 90 },
   chooseSub: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 17, color: 'rgba(255,255,255,0.85)', textAlign: 'center' },
@@ -810,7 +917,7 @@ const styles = StyleSheet.create({
   choice: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 62, paddingLeft: 10, paddingRight: 10, borderRadius: 18, backgroundColor: 'rgba(28,6,58,0.82)', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.75)' },
   choiceNum: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   choiceNumText: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: '#3B1D00' },
-  choiceText: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 25, color: '#fff', letterSpacing: 1.5, textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  choiceText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 26, color: '#fff', letterSpacing: 0.6, textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   choiceLen: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15, color: '#FDE68A' },
   choiceGo: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5B700', borderWidth: 1.5, borderColor: '#FFF1A8' },
 });

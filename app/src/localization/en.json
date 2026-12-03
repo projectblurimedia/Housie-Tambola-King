@@ -1176,7 +1176,10 @@
       "isDrawing": "{{name}} is drawing",
       "pickColor": "Pick a colour",
       "onlyYou": "Only you can see these words",
-      "fill": "Fill"
+      "fill": "Fill",
+      "optGame": "Game settings",
+      "othersGuess": "Everyone is guessing your drawing",
+      "chatHint": "Tap 💬 to chat with everyone"
     },
     "biz": {
       "title": "Business",
@@ -1304,8 +1307,22 @@
       "noBids": "No bids yet — tap to bid",
       "logAuction": "{{name}} won {{place}} at auction for {{amount}}",
       "cash": "CASH",
-      "places": "PLACES"
-    }
+      "places": "PLACES",
+      "optBoard": "Board look",
+      "board_grout": "Neon squares",
+      "board_grout_desc": "Rounded squares with dark gaps and a pink glow",
+      "board_gold": "Gold lines",
+      "board_gold_desc": "Dark squares framed by thin gold lines",
+      "optGame": "Game settings",
+      "optRules": "Rules",
+      "optMortgage": "Mortgage",
+      "optMortgageDesc": "Short of money? Mortgage a place for half its price. No rent while it is mortgaged.",
+      "optMortgageOffDesc": "Off: sell a place back to the bank for half its price.",
+      "sellPlace": "Sell to bank (+{{amount}})",
+      "logSell": "{{name}} sold {{place}} to the bank for {{amount}}"
+    },
+    "optOn": "ON",
+    "optOff": "OFF"
   },
   "offline": {
     "title": "No internet connection",

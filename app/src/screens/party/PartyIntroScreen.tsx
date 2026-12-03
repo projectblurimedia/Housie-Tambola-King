@@ -33,6 +33,7 @@ import { ChoiceTile } from '@/screens/room/CreateRoomScreen';
 import { Avatar } from '@/components/Avatar';
 import { Rays } from '@/components/Wordmark';
 import { GOLD_EDGE } from './parts/Premium';
+import { ChoiceCard, OptionGrid, OptionSection, RuleCard, StepCard } from './parts/CreateOptions';
 
 const COIN_PRESETS = [10, 25, 50, 100, 200];
 const AMOUNT_PRESETS = [10, 20, 50, 100, 200];
@@ -225,7 +226,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   // Draw & Guess: players, rounds, seconds to draw, hint letters, words to choose from.
   const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 80, hints: 2, choices: 3 });
   // Business: map, players, starting cash, round limit (0 = until one is left).
-  const [bizOpts, setBizOpts] = useState<{ map: BizMapId; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean; auction: boolean }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 25, vacationCash: true, jailRent: true, auction: true });
+  const [bizOpts, setBizOpts] = useState<{ map: BizMapId; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean; auction: boolean; mortgage: boolean; board: 'grout' | 'gold' }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 25, vacationCash: true, jailRent: true, auction: true, mortgage: true, board: 'grout' });
   const [mapPreview, setMapPreview] = useState<BizMapId | null>(null);
   const [entry, setEntry] = useState(10);
   const [amount, setAmount] = useState('10');
@@ -294,7 +295,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             : kind === 'draw'
               ? { maxPlayers: drawOpts.maxPlayers, drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices }
               : kind === 'biz'
-                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: bizOpts.maxRounds, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent, auction: bizOpts.auction }
+                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: bizOpts.maxRounds, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent, auction: bizOpts.auction, mortgage: bizOpts.mortgage, board: bizOpts.board }
                 : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
       const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'biz' || board ? 1 : rounds;
@@ -405,61 +406,27 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           </Row>
         </View>
 
-        {/* Draw & Guess options */}
+        {/* Draw & Guess options: glass cards */}
         {kind === 'draw' ? (
-          <>
-          <Row gap={spacing.md}>
-            <View style={{ flex: 1 }}>
-              <T variant="bodyMedium">{t('party.draw.optPlayers')}</T>
-              <T variant="tiny" muted>
-                {t('party.draw.optPlayersDesc')}
-              </T>
-            </View>
-            <Stepper value={drawOpts.maxPlayers} min={2} max={12} onChange={(v) => setDrawOpts({ ...drawOpts, maxPlayers: v })} width={36} />
-          </Row>
-          <Row gap={spacing.md}>
-            <View style={{ flex: 1 }}>
-              <T variant="bodyMedium">{t('party.rounds')}</T>
-              <T variant="tiny" muted>
-                {t('party.draw.optRoundsDesc')}
-              </T>
-            </View>
-            <Stepper value={drawOpts.rounds} min={1} max={10} onChange={(v) => setDrawOpts({ ...drawOpts, rounds: v })} width={36} />
-          </Row>
-            <View>
-              <T variant="bodyMedium">{t('party.draw.optTime')}</T>
-              <T variant="tiny" muted style={{ marginBottom: 6 }}>
-                {t('party.draw.optTimeDesc')}
-              </T>
-              <Row gap={6} style={{ flexWrap: 'wrap' }}>
-              {[30, 45, 60, 80, 100, 120, 150, 180].map((v) => (
-                <Pressable key={v} onPress={withTap(() => setDrawOpts({ ...drawOpts, drawTime: v }))} style={[styles.optPill, { borderColor: colors.border, backgroundColor: colors.surface }, drawOpts.drawTime === v && { backgroundColor: '#F5B700', borderColor: '#FFF1A8' }]}>
-                  <T variant="smallBold" color={drawOpts.drawTime === v ? '#3B1D00' : colors.text}>
-                    {`${v}s`}
-                  </T>
-                </Pressable>
-              ))}
-            </Row>
-            </View>
-          <Row gap={spacing.md}>
-            <View style={{ flex: 1 }}>
-              <T variant="bodyMedium">{t('party.draw.optHints')}</T>
-              <T variant="tiny" muted>
-                {t('party.draw.optHintsDesc')}
-              </T>
-            </View>
-            <Stepper value={drawOpts.hints} min={0} max={2} onChange={(v) => setDrawOpts({ ...drawOpts, hints: v })} width={36} />
-          </Row>
-          <Row gap={spacing.md}>
-            <View style={{ flex: 1 }}>
-              <T variant="bodyMedium">{t('party.draw.optWords')}</T>
-              <T variant="tiny" muted>
-                {t('party.draw.optWordsDesc')}
-              </T>
-            </View>
-            <Stepper value={drawOpts.choices} min={1} max={5} onChange={(v) => setDrawOpts({ ...drawOpts, choices: v })} width={36} />
-          </Row>
-          </>
+          <View style={{ gap: 10 }}>
+            <OptionSection icon="color-palette" title={t('party.draw.optGame')} accent="#F0ABFC" />
+            <OptionGrid>
+              <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={drawOpts.maxPlayers} min={2} max={12} onChange={(v) => setDrawOpts({ ...drawOpts, maxPlayers: v })} />
+              <StepCard icon="repeat" colors={['#A78BFA', '#7C3AED']} title={t('party.rounds')} value={drawOpts.rounds} min={1} max={10} onChange={(v) => setDrawOpts({ ...drawOpts, rounds: v })} />
+              <StepCard icon="bulb" colors={['#FDE68A', '#F59E0B']} title={t('party.draw.optHints')} value={drawOpts.hints} min={0} max={2} onChange={(v) => setDrawOpts({ ...drawOpts, hints: v })} />
+              <StepCard icon="list" colors={['#67E8F9', '#0891B2']} title={t('party.draw.optWords')} value={drawOpts.choices} min={1} max={5} onChange={(v) => setDrawOpts({ ...drawOpts, choices: v })} />
+            </OptionGrid>
+            <ChoiceCard
+              icon="timer"
+              colors={['#6EE7B7', '#059669']}
+              title={t('party.draw.optTime')}
+              desc={t('party.draw.optTimeDesc')}
+              options={[30, 45, 60, 80, 100, 120, 150, 180]}
+              value={drawOpts.drawTime}
+              show={(v) => `${v}s`}
+              onChange={(v) => setDrawOpts({ ...drawOpts, drawTime: v })}
+            />
+          </View>
         ) : null}
 
         {/* Business options */}
@@ -503,71 +470,75 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                 })}
               </View>
             </View>
-          <Row gap={spacing.md}>
-            <View style={{ flex: 1 }}>
-              <T variant="bodyMedium">{t('party.draw.optPlayers')}</T>
-              <T variant="tiny" muted>
-                {t('party.biz.optPlayersDesc')}
-              </T>
+            <OptionSection icon="grid" title={t('party.biz.optBoard')} accent="#F0ABFC" />
+            <View style={styles.mapGrid}>
+              {(['grout', 'gold'] as const).map((b) => {
+                const on = bizOpts.board === b;
+                return (
+                  <Pressable key={b} onPress={withTap(() => setBizOpts({ ...bizOpts, board: b }))} style={({ pressed }) => [styles.mapCard, on && styles.mapCardOn, pressed && { transform: [{ scale: 0.97 }] }]}>
+                    <LinearGradient colors={['#1A0533', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.lookArt, b === 'grout' ? { gap: 3, padding: 6 } : { gap: 0, padding: 6 }]}>
+                      {[0, 1, 2].map((row) => (
+                        <View key={row} style={{ flexDirection: 'row', flex: 1, gap: b === 'grout' ? 3 : 0 }}>
+                          {[0, 1, 2, 3].map((col) => (
+                            <LinearGradient
+                              key={col}
+                              colors={(row + col) % 3 === 0 ? ['#2E0F52', '#120624'] : ['#120624', '#05010F']}
+                              style={[{ flex: 1 }, b === 'grout' ? { borderRadius: 5, borderWidth: 1, borderColor: 'rgba(240,171,252,0.6)' } : { borderWidth: 0.8, borderColor: '#D4A017' }]}
+                            >
+                              {row === 1 && col === 1 ? <View style={[styles.lookToken, { backgroundColor: '#F97316' }]} /> : null}
+                            </LinearGradient>
+                          ))}
+                        </View>
+                      ))}
+                    </LinearGradient>
+                    <T variant="smallBold" numberOfLines={1} style={{ marginTop: 6 }}>
+                      {t(`party.biz.board_${b}`)}
+                    </T>
+                    <T variant="tiny" muted numberOfLines={2}>
+                      {t(`party.biz.board_${b}_desc`)}
+                    </T>
+                    {on ? (
+                      <View style={styles.mapTick}>
+                        <Ionicons name="checkmark" size={14} color="#fff" />
+                      </View>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
             </View>
-            <Stepper value={bizOpts.maxPlayers} min={2} max={6} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} width={36} />
-          </Row>
-            <View>
-              <T variant="bodyMedium" style={{ marginBottom: 6 }}>
-                {t('party.biz.optCash')}
-              </T>
-              <Row gap={6} style={{ flexWrap: 'wrap' }}>
-              {[1000, 1500, 2000, 3000].map((v) => (
-                <Pressable key={v} onPress={withTap(() => setBizOpts({ ...bizOpts, cash: v }))} style={[styles.optPill, { borderColor: colors.border, backgroundColor: colors.surface }, bizOpts.cash === v && { backgroundColor: '#F5B700', borderColor: '#FFF1A8' }]}>
-                  <T variant="smallBold" color={bizOpts.cash === v ? '#3B1D00' : colors.text}>
-                    {`₹${v.toLocaleString('en-IN')}`}
-                  </T>
-                </Pressable>
-              ))}
-            </Row>
-            </View>
-            <View>
-              <T variant="bodyMedium">{t('party.biz.optRounds')}</T>
-              <T variant="tiny" muted style={{ marginBottom: 6 }}>
-                {t('party.biz.optRoundsDesc')}
-              </T>
-              <Row gap={6} style={{ flexWrap: 'wrap' }}>
-              {[15, 25, 40, 0].map((v) => (
-                <Pressable key={v} onPress={withTap(() => setBizOpts({ ...bizOpts, maxRounds: v }))} style={[styles.optPill, { borderColor: colors.border, backgroundColor: colors.surface }, bizOpts.maxRounds === v && { backgroundColor: '#F5B700', borderColor: '#FFF1A8' }]}>
-                  <T variant="smallBold" color={bizOpts.maxRounds === v ? '#3B1D00' : colors.text}>
-                    {v ? String(v) : t('party.biz.noLimit')}
-                  </T>
-                </Pressable>
-              ))}
-            </Row>
-            </View>
-            <Row gap={spacing.md}>
-              <View style={{ flex: 1 }}>
-                <T variant="bodyMedium">{t('party.biz.optVacation')}</T>
-                <T variant="tiny" muted>
-                  {t('party.biz.optVacationDesc')}
-                </T>
-              </View>
-              <Toggle value={bizOpts.vacationCash} onValueChange={(v) => setBizOpts({ ...bizOpts, vacationCash: v })} />
-            </Row>
-            <Row gap={spacing.md}>
-              <View style={{ flex: 1 }}>
-                <T variant="bodyMedium">{t('party.biz.optJailRent')}</T>
-                <T variant="tiny" muted>
-                  {t('party.biz.optJailRentDesc')}
-                </T>
-              </View>
-              <Toggle value={bizOpts.jailRent} onValueChange={(v) => setBizOpts({ ...bizOpts, jailRent: v })} />
-            </Row>
-            <Row gap={spacing.md}>
-              <View style={{ flex: 1 }}>
-                <T variant="bodyMedium">{t('party.biz.optAuction')}</T>
-                <T variant="tiny" muted>
-                  {t('party.biz.optAuctionDesc')}
-                </T>
-              </View>
-              <Toggle value={bizOpts.auction} onValueChange={(v) => setBizOpts({ ...bizOpts, auction: v })} />
-            </Row>
+
+            <OptionSection icon="options" title={t('party.biz.optGame')} accent="#F0ABFC" />
+            <OptionGrid>
+              <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={bizOpts.maxPlayers} min={2} max={6} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} />
+              <StepCard
+                icon="repeat"
+                colors={['#A78BFA', '#7C3AED']}
+                title={t('party.biz.optRounds')}
+                value={bizOpts.maxRounds}
+                min={0}
+                max={60}
+                step={5}
+                show={(v) => (v ? String(v) : '∞')}
+                onChange={(v) => setBizOpts({ ...bizOpts, maxRounds: v })}
+              />
+            </OptionGrid>
+            <ChoiceCard
+              icon="cash"
+              colors={['#6EE7B7', '#059669']}
+              title={t('party.biz.optCash')}
+              options={[1000, 1500, 2000, 3000]}
+              value={bizOpts.cash}
+              show={(v) => `₹${v.toLocaleString('en-IN')}`}
+              onChange={(v) => setBizOpts({ ...bizOpts, cash: v })}
+            />
+
+            <OptionSection icon="sparkles" title={t('party.biz.optRules')} accent="#F0ABFC" />
+            <OptionGrid>
+              <RuleCard icon="hammer" colors={['#FBBF24', '#D97706', '#92400E']} title={t('party.biz.optAuction')} desc={t('party.biz.optAuctionDesc')} value={bizOpts.auction} onChange={(v) => setBizOpts({ ...bizOpts, auction: v })} />
+              <RuleCard icon="document-lock" colors={['#60A5FA', '#2563EB', '#1E3A8A']} title={t('party.biz.optMortgage')} desc={bizOpts.mortgage ? t('party.biz.optMortgageDesc') : t('party.biz.optMortgageOffDesc')} value={bizOpts.mortgage} onChange={(v) => setBizOpts({ ...bizOpts, mortgage: v })} />
+              <RuleCard icon="umbrella" colors={['#22D3EE', '#0E7490', '#164E63']} title={t('party.biz.optVacation')} desc={t('party.biz.optVacationDesc')} value={bizOpts.vacationCash} onChange={(v) => setBizOpts({ ...bizOpts, vacationCash: v })} />
+              <RuleCard icon="lock-closed" colors={['#F472B6', '#BE185D', '#831843']} title={t('party.biz.optJailRent')} desc={t('party.biz.optJailRentDesc')} value={bizOpts.jailRent} onChange={(v) => setBizOpts({ ...bizOpts, jailRent: v })} />
+            </OptionGrid>
             <Modal visible={mapPreview !== null} transparent animationType="fade" onRequestClose={() => setMapPreview(null)} statusBarTranslucent>
               <Pressable style={styles.previewBack} onPress={() => setMapPreview(null)}>
                 <Pressable onPress={(e) => e.stopPropagation()}>
@@ -926,6 +897,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
 }
 
 const styles = StyleSheet.create({
+  lookArt: { height: 74, borderRadius: 12, overflow: 'hidden' },
+  lookToken: { position: 'absolute', alignSelf: 'center', top: '22%', width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
   mapGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   mapCard: { width: '48.5%', padding: 8, borderRadius: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,0.15)', backgroundColor: 'rgba(255,255,255,0.06)' },
   mapCardOn: { borderColor: '#F5B700', backgroundColor: 'rgba(245,183,0,0.12)' },

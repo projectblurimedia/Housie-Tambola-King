@@ -127,7 +127,7 @@ export interface PartyRoundState {
 
 /** Business: one line of the game log. */
 export interface BizLogEntry {
-  t: 'start' | 'rent' | 'tax' | 'card' | 'buy' | 'build' | 'jail' | 'broke' | 'trade' | 'vacation' | 'out' | 'auction';
+  t: 'start' | 'rent' | 'tax' | 'card' | 'buy' | 'build' | 'jail' | 'broke' | 'trade' | 'vacation' | 'out' | 'auction' | 'sell';
   /** card deck (t treasure / s surprise), why someone is out */
   d?: 't' | 's';
   why?: 'broke' | 'idle' | 'kicked' | 'left';
@@ -156,7 +156,8 @@ export interface ShowItem {
 /** Show's card category: built-in, or the host's own items. */
 export interface PartyOptions {
   // Snakes & Ladders: layout (level + 1 of 5), board design (0–8) and pictures in the squares
-  board?: number;
+  /** Snakes: board layout 0–14; Business: 'grout' | 'gold' look */
+  board?: number | string;
   theme?: number;
   icons?: boolean;
   // Play for ₹ Amount (score only; no coins move)
@@ -186,6 +187,8 @@ export interface PartyOptions {
   /** Business: taxes and fees wait on Vacation; rent while the owner is in prison */
   vacationCash?: boolean;
   jailRent?: boolean;
+  /** Business: mortgage places (on) or sell them back to the bank for half (off) */
+  mortgage?: boolean;
   // Show
   category?: string;
   title?: string;
@@ -337,6 +340,10 @@ export const partyService = {
   },
   async bizMortgage(id: string, tile: number, on: boolean): Promise<void> {
     unwrap(await supabase.rpc('biz_mortgage', { p_game: id, p_tile: tile, p_on: on }));
+  },
+  /** Business, Mortgage off: sell a place back to the bank for half its price. */
+  async bizSell(id: string, tile: number): Promise<void> {
+    unwrap(await supabase.rpc('biz_sell', { p_game: id, p_tile: tile }));
   },
   async bizBail(id: string): Promise<void> {
     unwrap(await supabase.rpc('biz_bail', { p_game: id }));

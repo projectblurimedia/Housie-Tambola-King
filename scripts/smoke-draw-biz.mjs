@@ -101,8 +101,8 @@ try {
     const close = await guessers[0].rpc('draw_guess', { p_game: dg.id, p_text: word.slice(0, -1) + (word.endsWith('x') ? 'y' : 'x') });
     check(close.result === 'close', 'one letter off = "close"');
   }
-  const r1 = await guessers[0].rpc('draw_guess', { p_game: dg.id, p_text: '  ' + word.toUpperCase() + ' ' });
-  check(r1.result === 'correct' && r1.points > 300 && r1.points <= 400, `first right guess (any case / spaces), fast = more points (${r1.points})`);
+  const r1 = await guessers[0].rpc('draw_guess', { p_game: dg.id, p_text: '  ' + word.toUpperCase() + '. ' });
+  check(r1.result === 'correct' && r1.points > 300 && r1.points <= 400, `first right guess (any case / spaces / a full stop), fast = more points (${r1.points})`);
   const g1 = await stateOf(guessers[0], dg.id);
   check(g1.me.role === word, 'who guessed it now sees the word');
   const r2 = await guessers[1].rpc('draw_guess', { p_game: dg.id, p_text: word });
@@ -201,6 +201,41 @@ try {
   check(Object.values(z.game.state.pos).every((p) => p >= 0 && p < 40) && typeof z.game.state.pot === 'number', `40-tile board; Vacation pot ₹${z.game.state.pot}`);
   await a.rpc('end_party', { p_game: bz.id }).catch(() => undefined);
 
+  // Mortgage off: no mortgage — a place is sold back to the bank for half. Board look kept.
+  {
+    const mo = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { maxPlayers: 2, auction: false, mortgage: false, board: 'gold' } });
+    await b.rpc('join_party_by_code', { p_code: mo.code });
+    await a.rpc('start_party', { p_game: mo.id });
+    let m = await stateOf(a, mo.id);
+    check(m.game.options.mortgage === false && m.game.options.board === 'gold', 'Business options kept: Mortgage off, gold board');
+    const mid = { [m.me.userId]: a, [(await stateOf(b, mo.id)).me.userId]: b };
+    let tested = false;
+    for (let i = 0; i < 12 && !tested && m.game.status === 'playing'; i++) {
+      const turn = m.game.state.turn;
+      const p = mid[turn];
+      if (m.game.phase === 'roll') await p.rpc('biz_roll', { p_game: mo.id }).catch(() => undefined);
+      m = await stateOf(a, mo.id);
+      if (m.game.phase === 'buy') {
+        const tile = m.game.state.pos[turn];
+        await p.rpc('biz_buy', { p_game: mo.id, p_buy: true }).catch(() => undefined);
+        m = await stateOf(a, mo.id);
+        if (m.game.state.owner?.[tile] === turn) {
+          check(await expectError(p.rpc('biz_mortgage', { p_game: mo.id, p_tile: tile, p_on: true }), 'NOT_NOW'), 'Mortgage off: a place cannot be mortgaged');
+          const cash0 = m.game.state.cash[turn];
+          await p.rpc('biz_sell', { p_game: mo.id, p_tile: tile });
+          m = await stateOf(a, mo.id);
+          const price = (cash0 - m.game.state.cash[turn]) * -2;
+          check(!m.game.state.owner?.[tile] && price > 0, `sold back to the bank for half (+${price / 2})`);
+          tested = true;
+        }
+      }
+      if (!tested && m.game.phase === 'act') await mid[m.game.state.turn].rpc('biz_end', { p_game: mo.id }).catch(() => undefined);
+      m = await stateOf(a, mo.id);
+    }
+    if (!tested) console.log('  (nobody landed on a free place in 12 tries — sell not tested this run)');
+    await a.rpc('end_party', { p_game: mo.id }).catch(() => undefined);
+  }
+
   // Auction: a place nobody buys goes to auction; the top bid buys it.
   {
     const au = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { maxPlayers: 2, auction: true } });
@@ -225,7 +260,7 @@ try {
         await a.rpc('party_nudge', { p_game: au.id }).catch(() => undefined);
         x = await stateOf(a, au.id);
         const tile = x.game.state.pos[turn];
-        check(x.game.state.owner?.[tile] === other && x.game.state.cash[other] <= 1500 - 30, 'the top bid buys the place');
+        check(x.game.state.owner?.[tile] === other && x.game.state.cash[other] <= 1500 - 30, `the top bid buys the place (phase ${x.game.phase}, owner ${x.game.state.owner?.[tile] === other ? 'bidder' : x.game.state.owner?.[tile] ?? 'none'}, cash ${x.game.state.cash[other]})`);
         done = true;
       } else if (x.game.phase === 'act') {
         await ids2[turn].rpc('biz_end', { p_game: au.id });
