@@ -52,7 +52,7 @@ export const BIZ_BOARD: BizTile[] = [
 ];
 export const BIZ_TILES = BIZ_BOARD.length;
 
-export type BizMapId = 'world' | 'india';
+export type BizMapId = 'world' | 'four1' | 'four2' | 'two';
 export interface BizMap {
   groups: { name: string; flag: string; color: string }[];
   /** City names in board order. */
@@ -76,19 +76,49 @@ export const BIZ_MAPS: Record<BizMapId, BizMap> = {
     airports: ['Changi Airport', 'Heathrow Airport', 'JFK Airport', 'Dubai Airport'],
     utils: ['Power Company', 'Water Company'],
   },
-  india: {
+  four1: {
     groups: [
-      { name: 'Bihar', flag: '🛕', color: '#A16207' },
-      { name: 'Odisha', flag: '🌊', color: '#14B8A6' },
-      { name: 'Kerala', flag: '🌴', color: '#16A34A' },
-      { name: 'Karnataka', flag: '🐘', color: '#DC2626' },
-      { name: 'Tamil Nadu', flag: '🏯', color: '#F59E0B' },
-      { name: 'Andhra', flag: '🌶️', color: '#E11D48' },
-      { name: 'Telangana', flag: '🕌', color: '#7C3AED' },
-      { name: 'Maharashtra', flag: '🏙️', color: '#2563EB' },
+      { name: 'North India', flag: '🇮🇳', color: '#F97316' },
+      { name: 'South India', flag: '🇮🇳', color: '#F59E0B' },
+      { name: 'West Japan', flag: '🇯🇵', color: '#EC4899' },
+      { name: 'East Japan', flag: '🇯🇵', color: '#F43F5E' },
+      { name: 'North UK', flag: '🇬🇧', color: '#6366F1' },
+      { name: 'South UK', flag: '🇬🇧', color: '#3B82F6' },
+      { name: 'West USA', flag: '🇺🇸', color: '#0EA5E9' },
+      { name: 'East USA', flag: '🇺🇸', color: '#22C55E' },
     ],
-    cities: ['Gaya', 'Patna', 'Puri', 'Cuttack', 'Bhubaneswar', 'Kozhikode', 'Kochi', 'Trivandrum', 'Hubli', 'Mysuru', 'Bengaluru', 'Madurai', 'Coimbatore', 'Chennai', 'Tirupati', 'Vijayawada', 'Vizag', 'Karimnagar', 'Warangal', 'Hyderabad', 'Pune', 'Mumbai'],
-    airports: ['Delhi Airport', 'Kolkata Airport', 'Chennai Airport', 'Mumbai Airport'],
+    cities: ['Jaipur', 'Delhi', 'Chennai', 'Hyderabad', 'Mumbai', 'Nara', 'Kyoto', 'Osaka', 'Sapporo', 'Yokohama', 'Tokyo', 'Leeds', 'Liverpool', 'Manchester', 'Glasgow', 'Edinburgh', 'London', 'Las Vegas', 'Seattle', 'Los Angeles', 'San Francisco', 'New York'],
+    airports: ['Delhi Airport', 'Tokyo Airport', 'Heathrow Airport', 'JFK Airport'],
+    utils: ['Power Company', 'Water Company'],
+  },
+  four2: {
+    groups: [
+      { name: 'North Brazil', flag: '🇧🇷', color: '#22C55E' },
+      { name: 'South Brazil', flag: '🇧🇷', color: '#84CC16' },
+      { name: 'West China', flag: '🇨🇳', color: '#EF4444' },
+      { name: 'East China', flag: '🇨🇳', color: '#F97316' },
+      { name: 'South France', flag: '🇫🇷', color: '#3B82F6' },
+      { name: 'North France', flag: '🇫🇷', color: '#6366F1' },
+      { name: 'Emirates', flag: '🇦🇪', color: '#EAB308' },
+      { name: 'Dubai & Abu Dhabi', flag: '🇦🇪', color: '#A855F7' },
+    ],
+    cities: ['Recife', 'Salvador', 'Brasília', 'Rio', 'São Paulo', "Xi'an", 'Chengdu', 'Guangzhou', 'Shenzhen', 'Beijing', 'Shanghai', 'Nice', 'Lyon', 'Marseille', 'Bordeaux', 'Toulouse', 'Paris', 'Ajman', 'Sharjah', 'Al Ain', 'Abu Dhabi', 'Dubai'],
+    airports: ['Rio Airport', 'Beijing Airport', 'Paris Airport', 'Dubai Airport'],
+    utils: ['Power Company', 'Water Company'],
+  },
+  two: {
+    groups: [
+      { name: 'East India', flag: '🇮🇳', color: '#F97316' },
+      { name: 'South India', flag: '🇮🇳', color: '#F59E0B' },
+      { name: 'West India', flag: '🇮🇳', color: '#EAB308' },
+      { name: 'Metro India', flag: '🇮🇳', color: '#EF4444' },
+      { name: 'Texas & West', flag: '🇺🇸', color: '#0EA5E9' },
+      { name: 'Sunshine States', flag: '🇺🇸', color: '#3B82F6' },
+      { name: 'Big Cities', flag: '🇺🇸', color: '#6366F1' },
+      { name: 'Dream Cities', flag: '🇺🇸', color: '#A855F7' },
+    ],
+    cities: ['Patna', 'Lucknow', 'Kolkata', 'Chennai', 'Hyderabad', 'Pune', 'Ahmedabad', 'Jaipur', 'Delhi', 'Bengaluru', 'Mumbai', 'Austin', 'Denver', 'Seattle', 'Boston', 'Miami', 'Las Vegas', 'Chicago', 'Los Angeles', 'Washington', 'San Francisco', 'New York'],
+    airports: ['Delhi Airport', 'Mumbai Airport', 'JFK Airport', 'LAX Airport'],
     utils: ['Power Company', 'Water Company'],
   },
 };
@@ -136,3 +166,24 @@ export function bizCell(i: number): { col: number; row: number; side: 'top' | 'r
   if (i <= 30) return { col: 10 - (i - 20), row: 10, side };
   return { col: 0, row: 10 - (i - 30), side };
 }
+
+/** The four maps: World (8 countries), Four Nations / Grand Tour (one country a side), Two Nations (two sides each). */
+export const BIZ_MAP_IDS: BizMapId[] = ['world', 'four1', 'four2', 'two'];
+export const bizMapOf = (id?: string): BizMap => BIZ_MAPS[(BIZ_MAP_IDS as string[]).includes(id ?? '') ? (id as BizMapId) : 'world'];
+
+/** Tokens players pick in the lobby (shown on the board as coins). Same ids as the server's biz_set_token. */
+export const BIZ_TOKENS: { id: string; icon: string }[] = [
+  { id: 'car', icon: '🚗' },
+  { id: 'hat', icon: '🎩' },
+  { id: 'dog', icon: '🐶' },
+  { id: 'rocket', icon: '🚀' },
+  { id: 'crown', icon: '👑' },
+  { id: 'ship', icon: '🚢' },
+  { id: 'lion', icon: '🦁' },
+  { id: 'elephant', icon: '🐘' },
+  { id: 'plane', icon: '✈️' },
+  { id: 'guitar', icon: '🎸' },
+  { id: 'diamond', icon: '💎' },
+  { id: 'cat', icon: '🐱' },
+];
+export const bizTokenIcon = (id?: string) => BIZ_TOKENS.find((t) => t.id === id)?.icon;

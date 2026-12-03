@@ -23,7 +23,25 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
  * usable. Gradient header = drag handle (up = full screen, down = half / close; tap to
  * switch), "X is typing…" with bouncing dots, newest message at the bottom, mine on the right.
  */
-export function PartyChat({ partyId, meId, colors: gradient, players, onOpenChange }: { partyId: string; meId: string; colors: [string, string]; players: number; onOpenChange?: (open: boolean) => void }) {
+export function PartyChat({
+  partyId,
+  meId,
+  colors: gradient,
+  players,
+  onOpenChange,
+  hideFab = false,
+  openKey = 0,
+}: {
+  partyId: string;
+  meId: string;
+  colors: [string, string];
+  players: number;
+  onOpenChange?: (open: boolean) => void;
+  /** No floating button: the game opens the chat itself (Draw & Guess has a chat button in its top bar). */
+  hideFab?: boolean;
+  /** Changes = open the chat. */
+  openKey?: number;
+}) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -97,7 +115,11 @@ export function PartyChat({ partyId, meId, colors: gradient, players, onOpenChan
     setFull(false);
     sheetH.setValue(HALF);
     Animated.timing(fade, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
-  };
+  };  useEffect(() => {
+    if (openKey) show();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openKey]);
+
   const close = () => {
     Keyboard.dismiss();
     setKb(0);
@@ -158,7 +180,7 @@ export function PartyChat({ partyId, meId, colors: gradient, players, onOpenChan
 
   return (
     <>
-      {open ? null : (
+      {open || hideFab ? null : (
         <Pressable onPress={show} style={[styles.fab, { bottom: spacing.lg + insets.bottom }]} accessibilityLabel={t('chat.title')}>
           <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabInner}>
             <Ionicons name="chatbubbles" size={24} color="#fff" />

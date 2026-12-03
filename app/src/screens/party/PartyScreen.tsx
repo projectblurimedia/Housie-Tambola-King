@@ -19,7 +19,7 @@ import { ShowBoard } from './parts/ShowBoard';
 import { SnakesBoard } from './parts/SnakesBoard';
 import { ChammaBoard } from './parts/ChammaBoard';
 import { DrawBoard, type DrawFeedItem } from './parts/DrawBoard';
-import { BizBoard } from './parts/BizBoard';
+import { BizBoard, BizTokenPicker } from './parts/BizBoard';
 import { CategoryPicker } from './parts/CategoryPicker';
 import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { RulesModal } from './parts/RulesModal';
@@ -58,6 +58,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const setSettings = useSettingsStore((x) => x.set);
   /** Chat panel open / closed (PartyChat reports it; nothing floats over the game any more). */
   const [, setChatOpen] = useState(false);
+  const [chatKey, setChatKey] = useState(0);
   /** This phone is already leaving (its own End / Leave) — don't go back twice. */
   const leaving = useRef(false);
 
@@ -264,6 +265,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 players={state.players.filter((p) => p.active).length}
                 onPick={chooseCategory}
               />
+            ) : g.kind === 'biz' ? (
+              <BizTokenPicker state={state} onPick={(tk) => act(() => partyService.bizSetToken(partyId, tk))} />
             ) : null
           }
         />
@@ -297,6 +300,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               state={state}
               seconds={seconds}
               feed={feed}
+              onChat={() => setChatKey((k) => k + 1)}
               onChoose={(i) => act(() => partyService.drawChoose(partyId, i))}
               onGuess={(text) =>
                 partyService
@@ -393,7 +397,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         onCancel={() => setConfirm(null)}
       />
     </Screen>
-      {huntLive ? null : <PartyChat onOpenChange={setChatOpen} partyId={partyId} meId={state.me.userId} colors={PARTY_LOOK[g.kind].colors} players={state.players.filter((p) => p.active).length} />}
+      {/* Draw & Guess opens the chat from its top bar (no floating button over the guess box). */}
+      <PartyChat hideFab={huntLive} openKey={chatKey} onOpenChange={setChatOpen} partyId={partyId} meId={state.me.userId} colors={PARTY_LOOK[g.kind].colors} players={state.players.filter((p) => p.active).length} />
     </View>
   );
 }

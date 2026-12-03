@@ -27,6 +27,7 @@ import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { BOARD_DESIGNS, designTile } from './parts/snakesThemes';
 import { CodeInput } from './parts/CodeInput';
 import { SNL_BOARDS, SNL_LEVELS, SNL_PER_LEVEL, snlLevelOf } from '@/game/engine/board';
+import { BIZ_MAP_IDS, BIZ_MAPS } from '@/game/engine/biz';
 import { ChoiceTile } from '@/screens/room/CreateRoomScreen';
 import { Avatar } from '@/components/Avatar';
 import { Rays } from '@/components/Wordmark';
@@ -223,7 +224,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   // Draw & Guess: players, rounds, seconds to draw, hint letters, words to choose from.
   const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 80, hints: 2, choices: 3 });
   // Business: map, players, starting cash, round limit (0 = until one is left).
-  const [bizOpts, setBizOpts] = useState<{ map: 'world' | 'india'; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 25, vacationCash: true, jailRent: true });
+  const [bizOpts, setBizOpts] = useState<{ map: 'world' | 'four1' | 'four2' | 'two'; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 25, vacationCash: true, jailRent: true });
   const [entry, setEntry] = useState(10);
   const [amount, setAmount] = useState('10');
   const [boardNo, setBoardNo] = useState(SNL_PER_LEVEL); // medium, board 1
@@ -371,23 +372,6 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       </LinearGradient>
       </LinearGradient>
       ) : null}
-      {mode === 'intro' ? (
-        // How to play, as cards to swipe through.
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 2, paddingRight: 4 }} style={{ marginTop: spacing.md, marginHorizontal: -2 }}>
-          {[1, 2, 3, 4].map((n) => (
-            <LinearGradient key={n} colors={[look.colors[1], look.colors[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stepCard}>
-              <View style={[styles.stepBadge, { backgroundColor: look.accent }]}>
-                <T style={styles.stepNumText} maxFontSizeMultiplier={1}>
-                  {n}
-                </T>
-              </View>
-              <T style={styles.stepText} numberOfLines={5}>
-                {t(`party.${kind}.step${n}`)}
-              </T>
-            </LinearGradient>
-          ))}
-        </ScrollView>
-      ) : null}
       <RulesModal kind={kind} visible={rulesOpen} onClose={() => setRulesOpen(false)} />
 
       {mode === 'intro' ? (
@@ -462,7 +446,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                 {t('party.draw.optHintsDesc')}
               </T>
             </View>
-            <Stepper value={drawOpts.hints} min={0} max={5} onChange={(v) => setDrawOpts({ ...drawOpts, hints: v })} width={36} />
+            <Stepper value={drawOpts.hints} min={0} max={2} onChange={(v) => setDrawOpts({ ...drawOpts, hints: v })} width={36} />
           </Row>
           <Row gap={spacing.md}>
             <View style={{ flex: 1 }}>
@@ -483,10 +467,35 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               <T variant="bodyMedium" style={{ marginBottom: 6 }}>
                 {t('party.biz.optMap')}
               </T>
-              <Row gap={spacing.sm}>
-                <Choice active={bizOpts.map === 'world'} colors={look.colors} title={'🌍 ' + t('party.biz.mapWorld')} desc={t('party.biz.mapWorldDesc')} onPress={() => setBizOpts({ ...bizOpts, map: 'world' })} />
-                <Choice active={bizOpts.map === 'india'} colors={look.colors} title={'🇮🇳 ' + t('party.biz.mapIndia')} desc={t('party.biz.mapIndiaDesc')} onPress={() => setBizOpts({ ...bizOpts, map: 'india' })} />
-              </Row>
+              {/* Four maps, each as a little card: its flags round a mini board */}
+              <View style={styles.mapGrid}>
+                {BIZ_MAP_IDS.map((id) => {
+                  const on = bizOpts.map === id;
+                  const flags = Array.from(new Set(BIZ_MAPS[id].groups.map((gr) => gr.flag)));
+                  return (
+                    <Pressable key={id} onPress={withTap(() => setBizOpts({ ...bizOpts, map: id }))} style={({ pressed }) => [styles.mapCard, on && styles.mapCardOn, pressed && { transform: [{ scale: 0.97 }] }]}>
+                      <LinearGradient colors={['#1A0533', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mapArt}>
+                        <View style={styles.mapRing}>
+                          <T style={styles.mapFlags} maxFontSizeMultiplier={1} numberOfLines={2}>
+                            {flags.join(' ')}
+                          </T>
+                        </View>
+                      </LinearGradient>
+                      <T variant="smallBold" numberOfLines={1} style={{ marginTop: 6 }}>
+                        {t(`party.biz.map_${id}`)}
+                      </T>
+                      <T variant="tiny" muted numberOfLines={2}>
+                        {t(`party.biz.map_${id}_desc`)}
+                      </T>
+                      {on ? (
+                        <View style={styles.mapTick}>
+                          <Ionicons name="checkmark" size={14} color="#fff" />
+                        </View>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           <Row gap={spacing.md}>
             <View style={{ flex: 1 }}>
@@ -877,6 +886,13 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
 }
 
 const styles = StyleSheet.create({
+  mapGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  mapCard: { width: '48.5%', padding: 8, borderRadius: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,0.15)', backgroundColor: 'rgba(255,255,255,0.06)' },
+  mapCardOn: { borderColor: '#F5B700', backgroundColor: 'rgba(245,183,0,0.12)' },
+  mapArt: { height: 74, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#F0ABFC' },
+  mapRing: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(240,171,252,0.5)', backgroundColor: 'rgba(240,171,252,0.1)' },
+  mapFlags: { fontSize: 20, lineHeight: 26, textAlign: 'center' },
+  mapTick: { position: 'absolute', right: 6, top: 6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#16A34A', borderWidth: 1.5, borderColor: '#fff' },
   optPill: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1.5, justifyContent: 'center' },
   lsTrack: { flexDirection: 'row', padding: 4, borderRadius: 20, backgroundColor: 'rgba(15,23,42,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   lsThumb: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: 16, overflow: 'hidden', borderWidth: 1.5, borderColor: '#FFF7D6' },

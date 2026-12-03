@@ -173,7 +173,9 @@ export interface PartyOptions {
   hints?: number;
   choices?: number;
   // Business: map, starting cash, round limit (0 = none)
-  map?: 'world' | 'india';
+  map?: 'world' | 'four1' | 'four2' | 'two';
+  /** Business: each player's token (userId → token id), picked in the lobby */
+  tokens?: Record<string, string>;
   cash?: number;
   maxRounds?: number;
   /** Business: taxes and fees wait on Vacation; rent while the owner is in prison */
@@ -339,6 +341,10 @@ export const partyService = {
   },
   async bizTrade(id: string, to: string, give: number[], giveCash: number, get: number[], getCash: number): Promise<void> {
     unwrap(await supabase.rpc('biz_trade', { p_game: id, p_to: to, p_give: give, p_give_cash: giveCash, p_get: get, p_get_cash: getCash }));
+  },
+  /** Business: pick my token in the lobby. */
+  async bizSetToken(id: string, token: string): Promise<void> {
+    unwrap(await supabase.rpc('biz_set_token', { p_game: id, p_token: token }));
   },
   /** Business: vote a player out (3+ players; all the others must vote). */
   async bizVoteKick(id: string, target: string): Promise<void> {

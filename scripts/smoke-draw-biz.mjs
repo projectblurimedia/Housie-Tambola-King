@@ -120,7 +120,8 @@ try {
   await a.rpc('party_nudge', { p_game: dg.id }).catch(() => undefined);
   s = await stateOf(a, dg.id);
   check(s.game.phase === 'draw', 'no choice in 15 s → a word is picked for the drawer');
-  await sleep(11500);
+  // The first hint comes at most halfway through the turn (1 hint = halfway, 2 hints = a third).
+  await sleep(Math.max(0, (s.game.state.startedAt + s.game.state.drawTime / 2) * 1000 - Date.parse(s.serverNow)) + 1200);
   await a.rpc('party_nudge', { p_game: dg.id }).catch(() => undefined);
   s = await stateOf(a, dg.id);
   check((s.game.state.hintsShown ?? 0) >= 1 && /[^_ ]/.test(s.game.state.mask), `a hint shows a letter (${s.game.state.mask})`);
@@ -129,13 +130,18 @@ try {
 
   // ------------------------------------------------------------ Business
   console.log('— Business —');
-  const bz = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { map: 'india', cash: 2000, maxPlayers: 2, maxRounds: 0 } });
+  const bz = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { map: 'four1', cash: 2000, maxPlayers: 2, maxRounds: 0 } });
   await b.rpc('join_party_by_code', { p_code: bz.code });
+  // Tokens: each player picks one in the lobby, each token once.
+  await a.rpc('biz_set_token', { p_game: bz.id, p_token: 'rocket' });
+  check(await expectError(b.rpc('biz_set_token', { p_game: bz.id, p_token: 'rocket' }), 'TOKEN_TAKEN'), 'a token can be picked by one player only');
+  check(await expectError(b.rpc('biz_set_token', { p_game: bz.id, p_token: 'unicorn' }), 'INVALID_TOKEN'), 'only the listed tokens');
+  await b.rpc('biz_set_token', { p_game: bz.id, p_token: 'crown' });
   check(await expectError(c.rpc('join_party_by_code', { p_code: bz.code }), 'PARTY_FULL'), 'Business: the host’s 2-player limit is kept');
   await a.rpc('start_party', { p_game: bz.id });
   let z = await stateOf(a, bz.id);
   const zid = { [z.me.userId]: a, [(await stateOf(b, bz.id)).me.userId]: b };
-  check(z.game.phase === 'roll' && z.game.options.map === 'india' && Object.values(z.game.state.cash).every((v) => v === 2000), 'starts on the India map with 2000 each');
+  check(z.game.phase === 'roll' && z.game.options.map === 'four1' && Object.values(z.game.state.cash).every((v) => v === 2000) && Object.values(z.game.options.tokens ?? {}).sort().join(',') === 'crown,rocket', 'starts on the Four Nations map, 2000 each, with the picked tokens');
   const other = (id) => Object.keys(zid).find((x) => x !== id);
   check(await expectError(zid[other(z.game.state.turn)].rpc('biz_roll', { p_game: bz.id }), 'NOT_YOUR_TURN'), 'only the player whose turn it is can roll');
   let bought = 0;

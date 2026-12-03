@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
 import { T } from '@/components/ui';
-import { BIZ_BOARD, BIZ_MAPS, BIZ_TILES, bizCell, bizGroupTiles, bizRent, bizTileName, type BizMap } from '@/game/engine/biz';
+import { BIZ_BOARD, BIZ_TILES, BIZ_TOKENS, bizCell, bizGroupTiles, bizMapOf, bizRent, bizTileName, bizTokenIcon, type BizMap } from '@/game/engine/biz';
 import type { BizLogEntry, PartyPlayer, PartyState } from '@/services/partyService';
 import { playGameSound } from '@/services/sounds';
 import { fonts, spacing } from '@/theme';
@@ -54,7 +54,7 @@ function Die({ n, size, spin, delay = 0 }: { n: number; size: number; spin: Anim
         transform: [{ translateY: spin.interpolate({ inputRange: [0, 0.4, 0.7, 1], outputRange: [0, -size * 0.6, 0, 0] }) }, { rotate: rot }, { scale: spin.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1.15, 1] }) }],
       }}
     >
-      <LinearGradient colors={['#FFFFFF', '#E2E8F0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.die, { width: size, height: size, borderRadius: size * 0.22 }]}>
+      <LinearGradient colors={['#FFFFFF', '#F1E4FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.die, { width: size, height: size, borderRadius: size * 0.22, borderColor: '#F0ABFC', borderWidth: 1.5 }]}>
         {(pips[n] ?? []).map(([x, y], i) => (
           <View key={i} style={{ position: 'absolute', left: x * size - size * 0.085, top: y * size - size * 0.085, width: size * 0.17, height: size * 0.17, borderRadius: size, backgroundColor: '#0F172A' }} />
         ))}
@@ -64,7 +64,21 @@ function Die({ n, size, spin, delay = 0 }: { n: number; size: number; spin: Anim
 }
 
 /** A player's token: a round blob in their colour with two eyes. */
-function Token({ color, size, jailed }: { color: string; size: number; jailed?: boolean }) {
+function Token({ color, size, jailed, icon }: { color: string; size: number; jailed?: boolean; icon?: string }) {
+  if (icon) {
+    return (
+      <View style={{ width: size, height: size }}>
+        <LinearGradient colors={['#FFFFFF', color]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[styles.token, { width: size, height: size, borderRadius: size / 2, borderColor: color }]}>
+          <View style={[styles.coinInner, { width: size * 0.78, height: size * 0.78, borderRadius: size, backgroundColor: color }]}>
+            <T style={{ fontSize: size * 0.46, lineHeight: size * 0.58 }} maxFontSizeMultiplier={F}>
+              {icon}
+            </T>
+          </View>
+        </LinearGradient>
+        {jailed ? <View style={[styles.bars, { width: size, height: size, borderRadius: size / 2 }]} /> : null}
+      </View>
+    );
+  }
   return (
     <View style={{ width: size, height: size }}>
       <LinearGradient colors={['rgba(255,255,255,0.65)', color]} start={{ x: 0.2, y: 0 }} end={{ x: 0.7, y: 1 }} style={[styles.token, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
@@ -133,7 +147,8 @@ export function BizBoard({
   const g = state.game;
   const s = g.state;
   const me = state.me.userId;
-  const map: BizMap = BIZ_MAPS[g.options.map === 'india' ? 'india' : 'world'];
+  const map: BizMap = bizMapOf(g.options.map);
+  const tokenOf = (id?: string) => bizTokenIcon(g.options.tokens?.[id ?? '']);
   const order = s.order ?? [];
   const players = useMemo(() => order.map((id) => state.players.find((p) => p.userId === id)).filter(Boolean) as PartyPlayer[], [order, state.players]);
   const colorOf = (id?: string) => TOKEN[Math.max(0, order.indexOf(id ?? '')) % TOKEN.length];
@@ -349,9 +364,18 @@ export function BizBoard({
     const rotate = r.side === 'left' ? '90deg' : r.side === 'right' ? '-90deg' : '0deg';
     return (
       <Pressable key={i} onPress={() => (tl.k === 'city' || tl.k === 'air' || tl.k === 'util' ? setTile(i) : undefined)} style={[styles.tile, { left: r.x, top: r.y, width: r.w, height: r.h }, mort[i] && { opacity: 0.45 }]}>
-        <LinearGradient colors={['#2A2558', '#1C1840']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['#120624', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {/* the strip: owner's colour, or the price */}
-        <View style={[styles.band, bandStyle, { backgroundColor: own ? colorOf(own) : grp ? grp.color + '55' : 'rgba(255,255,255,0.08)' }]}>
+        {own ? (
+          <View
+            style={[
+              styles.ownerEdge,
+              { backgroundColor: colorOf(own) },
+              r.side === 'top' ? { left: 2, right: 2, bottom: 0, height: 3 } : r.side === 'bottom' ? { left: 2, right: 2, top: 0, height: 3 } : r.side === 'left' ? { top: 2, bottom: 2, right: 0, width: 3 } : { top: 2, bottom: 2, left: 0, width: 3 },
+            ]}
+          />
+        ) : null}
+        <View style={[styles.band, bandStyle, { backgroundColor: grp ? grp.color : own ? colorOf(own) : 'rgba(255,255,255,0.07)' }]}>
           {own ? (
             lv > 0 ? (
               <T style={{ fontSize: band * 0.5, lineHeight: band * 0.62 }} maxFontSizeMultiplier={F}>
@@ -419,14 +443,17 @@ export function BizBoard({
 
       {/* The board */}
       <View style={[styles.board, { width: G.size, height: G.size }]}>
-        <LinearGradient colors={['#1E1B4B', '#0F0C29', '#1E1B4B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['#05010F', '#1A0533']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {Array.from({ length: BIZ_TILES }, (_, i) => renderTile(i))}
 
         {/* The middle: map, dice, the latest moves */}
         <View style={[styles.centre, { left: G.c + 6, top: G.c + 6, width: G.size - 2 * G.c - 12, height: G.size - 2 * G.c - 12 }]}>
-          <LinearGradient colors={['rgba(124,58,237,0.35)', 'rgba(15,12,41,0)']} start={{ x: 0.5, y: 0.3 }} end={{ x: 0.5, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 16 }]} />
+          <View pointerEvents="none" style={styles.glow} />
           <T style={styles.mapTitle} maxFontSizeMultiplier={F}>
-            {g.options.map === 'india' ? `🇮🇳  ${t('party.biz.mapIndia')}` : `🌍  ${t('party.biz.mapWorld')}`}
+            {t('party.biz.title').toUpperCase()}
+          </T>
+          <T style={styles.mapSub} maxFontSizeMultiplier={F}>
+            {t(`party.biz.map_${g.options.map ?? 'world'}`)}
           </T>
           <View style={styles.diceRow}>
             <Die n={dice[0] || 1} size={G.u * 1.25} spin={spin} />
@@ -459,7 +486,7 @@ export function BizBoard({
                 zIndex: s.turn === id ? 3 : 2,
               }}
             >
-              <Token color={colorOf(id)} size={tokenSize} jailed={(jail[id] ?? 0) > 0} />
+              <Token color={colorOf(id)} size={tokenSize} jailed={(jail[id] ?? 0) > 0} icon={tokenOf(id)} />
             </Animated.View>
           ))}
       </View>
@@ -546,7 +573,7 @@ export function BizBoard({
           return (
             <Pressable key={p.userId} onPress={() => setWho(p.userId)} style={[styles.pChip, s.turn === p.userId && !isOut && { borderColor: colorOf(p.userId), backgroundColor: 'rgba(255,255,255,0.12)' }, isOut && { opacity: 0.4 }]}>
               <View>
-                <Token color={colorOf(p.userId)} size={28} jailed={(jail[p.userId] ?? 0) > 0} />
+                <Token color={colorOf(p.userId)} size={30} jailed={(jail[p.userId] ?? 0) > 0} icon={tokenOf(p.userId)} />
               </View>
               <View style={{ flexShrink: 1 }}>
                 <T style={styles.pName} numberOfLines={1} maxFontSizeMultiplier={F}>
@@ -1075,7 +1102,18 @@ const styles = StyleSheet.create({
   turnText: { fontFamily: fonts.display, fontSize: 14, lineHeight: 19 },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.5)' },
   timerText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#fff' },
-  board: { alignSelf: 'center', borderRadius: 14, overflow: 'hidden', borderWidth: 2, borderColor: '#A78BFA', marginHorizontal: -spacing.lg + 4 },
+  board: { alignSelf: 'center', borderRadius: 14, overflow: 'hidden', borderWidth: 1.5, borderColor: '#F0ABFC', marginHorizontal: -spacing.lg + 4 },
+  ownerEdge: { position: 'absolute', zIndex: 1 },
+  pickWrap: { marginTop: spacing.lg, padding: spacing.md, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.35)' },
+  pickTitle: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: '#fff', marginBottom: 10 },
+  pickGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  pickItem: { width: '16%', alignItems: 'center' },
+  pickCoin: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' },
+  pickCoinOn: { borderColor: '#FFF7D6', borderWidth: 3 },
+  pickName: { fontFamily: fonts.semibold, fontSize: 10, lineHeight: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2, maxWidth: 56 },
+  glow: { position: 'absolute', alignSelf: 'center', top: '18%', width: '78%', aspectRatio: 1, borderRadius: 999, backgroundColor: '#F0ABFC', opacity: 0.16 },
+  mapSub: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: '#F0ABFC', marginTop: -6 },
+  coinInner: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
   tile: { position: 'absolute', overflow: 'visible', borderWidth: 0.6, borderColor: 'rgba(15,12,41,0.9)' },
   corner: { alignItems: 'center', justifyContent: 'center', padding: 3 },
   cornerTitle: { fontFamily: fonts.bold, color: '#fff', textAlign: 'center' },
@@ -1085,7 +1123,7 @@ const styles = StyleSheet.create({
   tileName: { fontFamily: fonts.semibold, color: '#F1F5F9', textAlign: 'center' },
   flag: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#1C1840', zIndex: 2 },
   centre: { position: 'absolute', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 8 },
-  mapTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, color: '#E9D5FF', letterSpacing: 1 },
+  mapTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: '#22D3EE', letterSpacing: 2 },
   diceRow: { flexDirection: 'row', gap: 16 },
   die: { borderWidth: 1, borderColor: '#94A3B8', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 6, shadowOffset: { width: 2, height: 4 }, elevation: 8 },
   logBox: { width: '96%', gap: 2 },
@@ -1156,3 +1194,39 @@ const styles = StyleSheet.create({
   cardKind: { fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 15, color: 'rgba(255,255,255,0.9)', letterSpacing: 1 },
   cardText: { fontFamily: fonts.display, fontSize: 17, lineHeight: 23, color: '#fff', textAlign: 'center' },
 });
+
+/** The lobby: every player picks a coin token (each one once); it walks the board for them. */
+export function BizTokenPicker({ state, onPick }: { state: PartyState; onPick: (token: string) => void }) {
+  const { t } = useTranslation();
+  const me = state.me.userId;
+  const tokens = state.game.options.tokens ?? {};
+  const mine = tokens[me];
+  const takenBy = (id: string) => Object.keys(tokens).find((u) => tokens[u] === id && u !== me);
+  const nameOf = (u?: string) => state.players.find((p) => p.userId === u)?.name.split(' ')[0] ?? '';
+  return (
+    <View style={styles.pickWrap}>
+      <T style={styles.pickTitle} maxFontSizeMultiplier={F}>
+        🪙 {t('party.biz.pickToken')}
+      </T>
+      <View style={styles.pickGrid}>
+        {BIZ_TOKENS.map((tk) => {
+          const other = takenBy(tk.id);
+          const on = mine === tk.id;
+          return (
+            <Pressable key={tk.id} disabled={!!other} onPress={() => onPick(tk.id)} style={({ pressed }) => [styles.pickItem, pressed && { transform: [{ scale: 0.92 }] }]}>
+              <LinearGradient colors={on ? ['#FDE68A', '#F59E0B'] : ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.06)']} style={[styles.pickCoin, on && styles.pickCoinOn, other ? { opacity: 0.35 } : null]}>
+                <T style={{ fontSize: 24, lineHeight: 30 }} maxFontSizeMultiplier={F}>
+                  {tk.icon}
+                </T>
+              </LinearGradient>
+              <T style={styles.pickName} numberOfLines={1} maxFontSizeMultiplier={F}>
+                {on ? t('party.you') : other ? nameOf(other) : ''}
+              </T>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+

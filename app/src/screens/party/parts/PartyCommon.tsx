@@ -314,7 +314,7 @@ export function PartyLobby({
                   `📝 ${state.game.options.choices ?? 3}`,
                 ]
               : [
-                  state.game.options.map === 'india' ? '🇮🇳 ' + t('party.biz.mapIndia') : '🌍 ' + t('party.biz.mapWorld'),
+                  t(`party.biz.map_${state.game.options.map ?? 'world'}`),
                   `👥 ${state.game.options.maxPlayers ?? 4}`,
                   `💰 ₹${(state.game.options.cash ?? 1500).toLocaleString('en-IN')}`,
                   state.game.options.maxRounds ? t('party.biz.roundsN', { count: state.game.options.maxRounds }) : t('party.biz.noLimit'),
