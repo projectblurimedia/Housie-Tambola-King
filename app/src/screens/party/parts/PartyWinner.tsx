@@ -10,7 +10,7 @@ import { Row, T } from '@/components/ui';
 import { Rays } from '@/components/Wordmark';
 import type { PartyPlayer, PartyState } from '@/services/partyService';
 import { fonts, spacing } from '@/theme';
-import { GOLD_EDGE, PARTY_LOOK } from './Premium';
+import { GOLD_EDGE, PARTY_THEME } from './Premium';
 import { playGameSound } from '@/services/sounds';
 
 const shownFor = new Set<string>();
@@ -52,7 +52,6 @@ export function PartyWinner({ state }: { state: PartyState }) {
   if (!visible) return null;
   const winners = winnerIds.map((id) => state.players.find((p) => p.userId === id)).filter(Boolean) as PartyPlayer[];
   const iWon = winnerIds.includes(state.me.userId);
-  const look = PARTY_LOOK[g.kind];
   const payout = g.state.payout;
   const turn = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
@@ -65,7 +64,8 @@ export function PartyWinner({ state }: { state: PartyState }) {
         <Confetti burstKey={key} />
         <Animated.View style={{ width: '88%', opacity: card, transform: [{ scale: card.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }}>
           <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.edge}>
-            <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+            {/* The card wears the game page's own colours (owner, 2026-12-03), framed in gold. */}
+            <LinearGradient colors={PARTY_THEME[g.kind].page} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.card}>
               <View style={styles.innerRays} pointerEvents="none">
                 <Animated.View style={{ transform: [{ rotate: turn }] }}>
                   <Rays size={700} opacity={0.12} />

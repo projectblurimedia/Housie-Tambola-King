@@ -19,7 +19,7 @@ import { ShowBoard } from './parts/ShowBoard';
 import { SnakesBoard } from './parts/SnakesBoard';
 import { ChammaBoard } from './parts/ChammaBoard';
 import { DrawBoard, type DrawFeedItem } from './parts/DrawBoard';
-import { BizBoard, BizTokenPicker } from './parts/BizBoard';
+import { BizBoard, BizColorButton } from './parts/BizBoard';
 import { CategoryPicker } from './parts/CategoryPicker';
 import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { RulesModal } from './parts/RulesModal';
@@ -58,7 +58,6 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const setSettings = useSettingsStore((x) => x.set);
   /** Chat panel open / closed (PartyChat reports it; nothing floats over the game any more). */
   const [, setChatOpen] = useState(false);
-  const [chatKey, setChatKey] = useState(0);
   /** This phone is already leaving (its own End / Leave) — don't go back twice. */
   const leaving = useRef(false);
 
@@ -235,11 +234,27 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   // Hide & Hunt is played full screen (move pad + fire button), not in a scrolling page.
   // Draw & Guess is played full screen (the canvas takes touches), not in a scrolling page.
   const huntLive = g.kind === 'draw' && g.status === 'playing';
+  // Business: my colour sits top-right in the header (lobby and game) while I'm in.
+  const bizColor =
+    g.kind === 'biz' && g.status !== 'finished' && state.players.some((p) => p.userId === state.me.userId && p.active) && !(g.state.out ?? []).includes(state.me.userId);
   return (
     <View style={{ flex: 1 }}>
-    <Screen scroll={!huntLive} padded={!huntLive} title={title} headerColors={PARTY_LOOK[g.kind].colors} backgroundColors={PARTY_THEME[g.kind].page} right={
+    <Screen scroll={!huntLive} padded={!huntLive} title={title} headerColors={PARTY_LOOK[g.kind].colors} backgroundColors={PARTY_THEME[g.kind].page} sideWidth={bizColor && g.status === 'playing' ? 138 : undefined} right={
         // One menu (owner, 2026-12-01): rules, the four sound switches, Leave game.
         <Row gap={6}>
+          {bizColor ? (
+            <BizColorButton
+              state={state}
+              onPick={(c, silent) =>
+                silent
+                  ? partyService
+                      .bizSetToken(partyId, c)
+                      .catch(() => undefined)
+                      .finally(() => qc.invalidateQueries({ queryKey: partyKey(partyId) }))
+                  : act(() => partyService.bizSetToken(partyId, c))
+              }
+            />
+          ) : null}
           {/* Leave game: a red exit button in the header while playing (owner, 2026-12-01). */}
           {g.status === 'playing' ? (
             <Pressable onPress={withTap(() => setConfirm('leave'))} accessibilityLabel={t('party.leaveGame')} hitSlop={4} style={({ pressed }) => [styles.leaveBtn, pressed && { opacity: 0.8 }]}>
@@ -265,8 +280,6 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 players={state.players.filter((p) => p.active).length}
                 onPick={chooseCategory}
               />
-            ) : g.kind === 'biz' ? (
-              <BizTokenPicker state={state} onPick={(tk) => act(() => partyService.bizSetToken(partyId, tk))} />
             ) : null
           }
         />
@@ -300,7 +313,6 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               state={state}
               seconds={seconds}
               feed={feed}
-              onChat={() => setChatKey((k) => k + 1)}
               onChoose={(i) => act(() => partyService.drawChoose(partyId, i))}
               onGuess={(text) =>
                 partyService
@@ -336,6 +348,10 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 trade: (to, give, giveCash, get, getCash) => act(() => partyService.bizTrade(partyId, to, give, giveCash, get, getCash)),
                 reply: (accept) => act(() => partyService.bizTradeReply(partyId, accept)),
                 kick: (target) => act(() => partyService.bizVoteKick(partyId, target)),
+                bid: (amount) => {
+                  buzz('light');
+                  act(() => partyService.bizBid(partyId, amount));
+                },
               }}
             />
           ) : g.kind === 'chamma' ? (
@@ -397,8 +413,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         onCancel={() => setConfirm(null)}
       />
     </Screen>
-      {/* Draw & Guess opens the chat from its top bar (no floating button over the guess box). */}
-      <PartyChat hideFab={huntLive} openKey={chatKey} onOpenChange={setChatOpen} partyId={partyId} meId={state.me.userId} colors={PARTY_LOOK[g.kind].colors} players={state.players.filter((p) => p.active).length} />
+      {/* The chat button floats bottom-left in every game; in Draw & Guess it sits above the guess box. */}
+      <PartyChat fabLift={huntLive && g.phase === 'draw' && g.state.drawer !== state.me.userId ? 46 : 0} onOpenChange={setChatOpen} partyId={partyId} meId={state.me.userId} colors={PARTY_LOOK[g.kind].colors} players={state.players.filter((p) => p.active).length} />
     </View>
   );
 }

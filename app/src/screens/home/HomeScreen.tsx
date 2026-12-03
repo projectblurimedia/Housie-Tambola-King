@@ -20,7 +20,7 @@ import { useAppSettings, useMe } from '@/hooks/useMe';
 import { roomService } from '@/services/roomService';
 import { withTap } from '@/services/sounds';
 import { partyService, type PartyKind } from '@/services/partyService';
-import { PARTY_LOOK } from '@/screens/party/parts/Premium';
+import { GOLD_EDGE, PARTY_LOOK, ShineSweep } from '@/screens/party/parts/Premium';
 import { GameArtView } from '@/screens/party/parts/GameArtView';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
@@ -248,8 +248,9 @@ const PEEK_SHRINK = 0.05;
  */
 /** Home section heading, the same everywhere: gradient icon · title · thin rule · See all · N. */
 /**
- * A party game card: deep jewel-tone gradient, the game's illustration on a soft glow, the name
- * and one line, a fine light border. Compact (2 × 2).
+ * A party game card (owner, 2026-12-03: no subtitle, more attractive): three a row, a thin gold
+ * frame round the game's jewel colours, its picture big and floating on a glow, the name on a dark
+ * glass plate, a light sweep now and then.
  */
 function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: number; onPress: () => void; delay: number }) {
   const { t } = useTranslation();
@@ -278,34 +279,35 @@ function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: numb
     return () => loop.stop();
   }, [enter, float, delay]);
   return (
-    <Animated.View style={{ width: '48%', opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}>
-      <Pressable onPress={withTap(open)} style={({ pressed }) => [styles.partyTile, { transform: [{ scale: pressed || opening ? 0.97 : 1 }] }]}>
-        <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyGradient}>
-          <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
-          <Animated.View style={{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [1.5, -1.5] }) }] }}>
-            <GameArtView kind={kind} width={52} height={40} />
-          </Animated.View>
-          {opening ? (
-            <View style={styles.partyOpening}>
-              <ActivityIndicator color="#fff" />
-            </View>
-          ) : null}
-          {live ? (
-            <View style={styles.partyLive}>
-              <View style={styles.partyLiveDot} />
-              <T variant="tiny" color="#fff" maxFontSizeMultiplier={1}>
-                {live}
+    <Animated.View style={{ width: '31.5%', opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}>
+      <Pressable onPress={withTap(open)} style={({ pressed }) => [styles.partyTile, { transform: [{ scale: pressed || opening ? 0.96 : 1 }] }]}>
+        <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyEdge}>
+          <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyGradient}>
+            <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.55 }} style={StyleSheet.absoluteFill} />
+            <View style={[styles.partyGlow, { backgroundColor: look.accent }]} />
+            <Animated.View style={{ marginTop: 10, transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [2, -2] }) }] }}>
+              <GameArtView kind={kind} width={78} height={60} />
+            </Animated.View>
+            <View style={styles.partyPlate}>
+              <T style={styles.partyName} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
+                {t(`party.${kind}.title`)}
               </T>
             </View>
-          ) : null}
-          <View style={{ flex: 1 }}>
-            <T style={styles.partyName} numberOfLines={1} adjustsFontSizeToFit>
-              {t(`party.${kind}.title`)}
-            </T>
-            <T variant="tiny" color={look.accent} numberOfLines={1} style={{ opacity: 0.9 }}>
-              {t(`party.${kind}.short`)}
-            </T>
-          </View>
+            <ShineSweep width={140} every={3200 + delay * 2} />
+            {live ? (
+              <View style={styles.partyLive}>
+                <View style={styles.partyLiveDot} />
+                <T variant="tiny" color="#fff" maxFontSizeMultiplier={1}>
+                  {live}
+                </T>
+              </View>
+            ) : null}
+            {opening ? (
+              <View style={styles.partyOpening}>
+                <ActivityIndicator color="#fff" />
+              </View>
+            ) : null}
+          </LinearGradient>
         </LinearGradient>
       </Pressable>
     </Animated.View>
@@ -686,9 +688,12 @@ const styles = StyleSheet.create({
   partyGroup: { alignItems: 'center', marginBottom: spacing.sm },
   partyGroupVs: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, color: '#F59E0B' },
   partyGroupLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  partyTile: { borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 5 },
-  partyGradient: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 64, paddingHorizontal: 10 },
-  partyName: { fontFamily: fonts.display, fontSize: 14, lineHeight: 19, color: '#fff' },
+  partyTile: { borderRadius: 20, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  partyEdge: { borderRadius: 20, padding: 1.5 },
+  partyGradient: { height: 122, borderRadius: 18.5, alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' },
+  partyGlow: { position: 'absolute', top: 8, width: 78, height: 78, borderRadius: 39, opacity: 0.22 },
+  partyPlate: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', height: 30, paddingHorizontal: 6, backgroundColor: 'rgba(0,0,0,0.38)', borderTopWidth: 1, borderTopColor: 'rgba(253,230,138,0.45)' },
+  partyName: { fontFamily: fonts.display, fontSize: 13.5, lineHeight: 18, color: '#fff', textAlign: 'center' },
   partyLive: { position: 'absolute', right: 6, top: 6, flexDirection: 'row', alignItems: 'center', gap: 4, height: 20, borderRadius: 10, paddingHorizontal: 7, backgroundColor: 'rgba(0,0,0,0.3)' },
   partyOpening: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 18 },
   partyLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#4ADE80' },

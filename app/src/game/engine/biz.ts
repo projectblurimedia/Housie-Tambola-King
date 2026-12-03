@@ -1,6 +1,7 @@
 /**
  * Business — the board (40 tiles, 10 a side; START top-left, clockwise) and its maps. The server's
- * _biz_board() holds the same tiles (generated together); a map only gives names, flags, colours.
+ * _biz_board(map) holds the same tiles (generated together); a map gives names, flags, colours and
+ * which cities make a country.
  */
 export type BizTile =
   | { k: 'start' | 'jail' | 'vacation' | 'gojail' | 'treasure' | 'surprise' }
@@ -52,14 +53,22 @@ export const BIZ_BOARD: BizTile[] = [
 ];
 export const BIZ_TILES = BIZ_BOARD.length;
 
-export type BizMapId = 'world' | 'four1' | 'four2' | 'two';
+export type BizMapId = 'world' | 'pairs' | 'quads' | 'sides';
 export interface BizMap {
+  /** Countries, cheapest first. */
   groups: { name: string; flag: string; color: string }[];
+  /** Each of the 22 cities' country (index into groups), in board order — the same as the server's _biz_groups(). */
+  groupOf: number[];
   /** City names in board order. */
   cities: string[];
   airports: string[];
   utils: string[];
 }
+const UTILS = ['Power Company', 'Water Company'];
+/**
+ * Owner, 2026-12-03: World = 3 cities a country (8), Pairs = 2 (11), Quads = 4 (6), Sides = one
+ * country a side (4). Only the grouping and the names change — prices and rents stay on the tiles.
+ */
 export const BIZ_MAPS: Record<BizMapId, BizMap> = {
   world: {
     groups: [
@@ -72,56 +81,59 @@ export const BIZ_MAPS: Record<BizMapId, BizMap> = {
       { name: 'USA', flag: '🇺🇸', color: '#0EA5E9' },
       { name: 'UAE', flag: '🇦🇪', color: '#EAB308' },
     ],
+    groupOf: [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7],
     cities: ['Mumbai', 'Delhi', 'Rio', 'Salvador', 'São Paulo', 'Shenzhen', 'Beijing', 'Shanghai', 'Kyoto', 'Osaka', 'Tokyo', 'Lyon', 'Toulouse', 'Paris', 'Liverpool', 'Manchester', 'London', 'San Francisco', 'Chicago', 'New York', 'Abu Dhabi', 'Dubai'],
     airports: ['Changi Airport', 'Heathrow Airport', 'JFK Airport', 'Dubai Airport'],
-    utils: ['Power Company', 'Water Company'],
+    utils: UTILS,
   },
-  four1: {
+  pairs: {
     groups: [
-      { name: 'North India', flag: '🇮🇳', color: '#F97316' },
-      { name: 'South India', flag: '🇮🇳', color: '#F59E0B' },
-      { name: 'West Japan', flag: '🇯🇵', color: '#EC4899' },
-      { name: 'East Japan', flag: '🇯🇵', color: '#F43F5E' },
-      { name: 'North UK', flag: '🇬🇧', color: '#6366F1' },
-      { name: 'South UK', flag: '🇬🇧', color: '#3B82F6' },
-      { name: 'West USA', flag: '🇺🇸', color: '#0EA5E9' },
-      { name: 'East USA', flag: '🇺🇸', color: '#22C55E' },
+      { name: 'Egypt', flag: '🇪🇬', color: '#D97706' },
+      { name: 'Brazil', flag: '🇧🇷', color: '#22C55E' },
+      { name: 'India', flag: '🇮🇳', color: '#F97316' },
+      { name: 'China', flag: '🇨🇳', color: '#EF4444' },
+      { name: 'Spain', flag: '🇪🇸', color: '#EAB308' },
+      { name: 'Italy', flag: '🇮🇹', color: '#10B981' },
+      { name: 'Germany', flag: '🇩🇪', color: '#78716C' },
+      { name: 'France', flag: '🇫🇷', color: '#3B82F6' },
+      { name: 'Japan', flag: '🇯🇵', color: '#EC4899' },
+      { name: 'UK', flag: '🇬🇧', color: '#6366F1' },
+      { name: 'USA', flag: '🇺🇸', color: '#0EA5E9' },
     ],
-    cities: ['Jaipur', 'Delhi', 'Chennai', 'Hyderabad', 'Mumbai', 'Nara', 'Kyoto', 'Osaka', 'Sapporo', 'Yokohama', 'Tokyo', 'Leeds', 'Liverpool', 'Manchester', 'Glasgow', 'Edinburgh', 'London', 'Las Vegas', 'Seattle', 'Los Angeles', 'San Francisco', 'New York'],
+    groupOf: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10],
+    cities: ['Luxor', 'Cairo', 'Rio', 'São Paulo', 'Delhi', 'Mumbai', 'Beijing', 'Shanghai', 'Barcelona', 'Madrid', 'Venice', 'Rome', 'Munich', 'Berlin', 'Lyon', 'Paris', 'Osaka', 'Tokyo', 'Manchester', 'London', 'Los Angeles', 'New York'],
+    airports: ['Cairo Airport', 'Rome Airport', 'Heathrow Airport', 'JFK Airport'],
+    utils: UTILS,
+  },
+  quads: {
+    groups: [
+      { name: 'India', flag: '🇮🇳', color: '#F97316' },
+      { name: 'China', flag: '🇨🇳', color: '#EF4444' },
+      { name: 'Japan', flag: '🇯🇵', color: '#EC4899' },
+      { name: 'UK', flag: '🇬🇧', color: '#6366F1' },
+      { name: 'UAE', flag: '🇦🇪', color: '#EAB308' },
+      { name: 'USA', flag: '🇺🇸', color: '#0EA5E9' },
+    ],
+    groupOf: [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5],
+    cities: ['Jaipur', 'Chennai', 'Delhi', 'Mumbai', 'Chengdu', 'Guangzhou', 'Beijing', 'Shanghai', 'Nara', 'Kyoto', 'Osaka', 'Tokyo', 'Glasgow', 'Liverpool', 'Manchester', 'London', 'Sharjah', 'Abu Dhabi', 'Dubai', 'Chicago', 'Los Angeles', 'New York'],
     airports: ['Delhi Airport', 'Tokyo Airport', 'Heathrow Airport', 'JFK Airport'],
-    utils: ['Power Company', 'Water Company'],
+    utils: UTILS,
   },
-  four2: {
+  sides: {
     groups: [
-      { name: 'North Brazil', flag: '🇧🇷', color: '#22C55E' },
-      { name: 'South Brazil', flag: '🇧🇷', color: '#84CC16' },
-      { name: 'West China', flag: '🇨🇳', color: '#EF4444' },
-      { name: 'East China', flag: '🇨🇳', color: '#F97316' },
-      { name: 'South France', flag: '🇫🇷', color: '#3B82F6' },
-      { name: 'North France', flag: '🇫🇷', color: '#6366F1' },
-      { name: 'Emirates', flag: '🇦🇪', color: '#EAB308' },
-      { name: 'Dubai & Abu Dhabi', flag: '🇦🇪', color: '#A855F7' },
+      { name: 'India', flag: '🇮🇳', color: '#F97316' },
+      { name: 'Japan', flag: '🇯🇵', color: '#EC4899' },
+      { name: 'UK', flag: '🇬🇧', color: '#6366F1' },
+      { name: 'USA', flag: '🇺🇸', color: '#0EA5E9' },
     ],
-    cities: ['Recife', 'Salvador', 'Brasília', 'Rio', 'São Paulo', "Xi'an", 'Chengdu', 'Guangzhou', 'Shenzhen', 'Beijing', 'Shanghai', 'Nice', 'Lyon', 'Marseille', 'Bordeaux', 'Toulouse', 'Paris', 'Ajman', 'Sharjah', 'Al Ain', 'Abu Dhabi', 'Dubai'],
-    airports: ['Rio Airport', 'Beijing Airport', 'Paris Airport', 'Dubai Airport'],
-    utils: ['Power Company', 'Water Company'],
-  },
-  two: {
-    groups: [
-      { name: 'East India', flag: '🇮🇳', color: '#F97316' },
-      { name: 'South India', flag: '🇮🇳', color: '#F59E0B' },
-      { name: 'West India', flag: '🇮🇳', color: '#EAB308' },
-      { name: 'Metro India', flag: '🇮🇳', color: '#EF4444' },
-      { name: 'Texas & West', flag: '🇺🇸', color: '#0EA5E9' },
-      { name: 'Sunshine States', flag: '🇺🇸', color: '#3B82F6' },
-      { name: 'Big Cities', flag: '🇺🇸', color: '#6366F1' },
-      { name: 'Dream Cities', flag: '🇺🇸', color: '#A855F7' },
-    ],
-    cities: ['Patna', 'Lucknow', 'Kolkata', 'Chennai', 'Hyderabad', 'Pune', 'Ahmedabad', 'Jaipur', 'Delhi', 'Bengaluru', 'Mumbai', 'Austin', 'Denver', 'Seattle', 'Boston', 'Miami', 'Las Vegas', 'Chicago', 'Los Angeles', 'Washington', 'San Francisco', 'New York'],
-    airports: ['Delhi Airport', 'Mumbai Airport', 'JFK Airport', 'LAX Airport'],
-    utils: ['Power Company', 'Water Company'],
+    groupOf: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3],
+    cities: ['Hyderabad', 'Chennai', 'Bengaluru', 'Delhi', 'Mumbai', 'Sapporo', 'Nagoya', 'Kyoto', 'Yokohama', 'Osaka', 'Tokyo', 'Leeds', 'Glasgow', 'Edinburgh', 'Liverpool', 'Manchester', 'London', 'Miami', 'Las Vegas', 'Chicago', 'Los Angeles', 'New York'],
+    airports: ['Delhi Airport', 'Tokyo Airport', 'Heathrow Airport', 'JFK Airport'],
+    utils: UTILS,
   },
 };
+export const BIZ_MAP_IDS: BizMapId[] = ['world', 'pairs', 'quads', 'sides'];
+export const bizMapOf = (id?: string): BizMap => BIZ_MAPS[(BIZ_MAP_IDS as string[]).includes(id ?? '') ? (id as BizMapId) : 'world'];
 
 export const BIZ_JAIL = 10;
 export const BIZ_BAIL = 50;
@@ -135,22 +147,29 @@ export function bizTileName(map: BizMap, i: number): string {
   return '';
 }
 
-/** The tiles of a country (city group). */
-export const bizGroupTiles = (g: number) => BIZ_BOARD.map((t, i) => (t.k === 'city' && t.g === g ? i : -1)).filter((i) => i >= 0);
+
+/** Tile i's country on a map (-1 when it is not a city). */
+export function bizTileGroup(map: BizMap, i: number): number {
+  if (BIZ_BOARD[i]?.k !== 'city') return -1;
+  return map.groupOf[BIZ_BOARD.slice(0, i).filter((x) => x.k === 'city').length];
+}
+
+/** The tiles of a country on a map. */
+export const bizGroupTiles = (map: BizMap, g: number) => BIZ_BOARD.map((_, i) => (bizTileGroup(map, i) === g ? i : -1)).filter((i) => i >= 0);
 
 /**
  * Rent for landing on tile i (the same as the server's _biz_rent): a city doubles when its owner has
  * the whole country and no houses yet; airports 50 × how many the owner has; utilities dice × 5
  * (dice × 10 with both).
  */
-export function bizRent(i: number, owner: Record<string, string>, level: Record<string, number>, dice: number): number {
+export function bizRent(map: BizMap, i: number, owner: Record<string, string>, level: Record<string, number>, dice: number): number {
   const t = BIZ_BOARD[i];
   const who = owner[i];
   if (!who) return 0;
   if (t.k === 'city') {
     const lv = level[i] ?? 0;
     if (lv > 0) return t.rent[lv];
-    const all = bizGroupTiles(t.g).every((j) => owner[j] === who);
+    const all = bizGroupTiles(map, bizTileGroup(map, i)).every((j) => owner[j] === who);
     return t.rent[0] * (all ? 2 : 1);
   }
   if (t.k === 'air') return 50 * BIZ_BOARD.filter((x, j) => x.k === 'air' && owner[j] === who).length;
@@ -167,23 +186,32 @@ export function bizCell(i: number): { col: number; row: number; side: 'top' | 'r
   return { col: 0, row: 10 - (i - 30), side };
 }
 
-/** The four maps: World (8 countries), Four Nations / Grand Tour (one country a side), Two Nations (two sides each). */
-export const BIZ_MAP_IDS: BizMapId[] = ['world', 'four1', 'four2', 'two'];
-export const bizMapOf = (id?: string): BizMap => BIZ_MAPS[(BIZ_MAP_IDS as string[]).includes(id ?? '') ? (id as BizMapId) : 'world'];
-
-/** Tokens players pick in the lobby (shown on the board as coins). Same ids as the server's biz_set_token. */
-export const BIZ_TOKENS: { id: string; icon: string }[] = [
-  { id: 'car', icon: '🚗' },
-  { id: 'hat', icon: '🎩' },
-  { id: 'dog', icon: '🐶' },
-  { id: 'rocket', icon: '🚀' },
-  { id: 'crown', icon: '👑' },
-  { id: 'ship', icon: '🚢' },
-  { id: 'lion', icon: '🦁' },
-  { id: 'elephant', icon: '🐘' },
-  { id: 'plane', icon: '✈️' },
-  { id: 'guitar', icon: '🎸' },
-  { id: 'diamond', icon: '💎' },
-  { id: 'cat', icon: '🐱' },
+/** The 10 token colours (ids c0–c9, the same as the server's biz_set_token); one per player. */
+export const BIZ_COLORS: { id: string; color: string }[] = [
+  { id: 'c0', color: '#EF4444' },
+  { id: 'c1', color: '#F97316' },
+  { id: 'c2', color: '#FACC15' },
+  { id: 'c3', color: '#22C55E' },
+  { id: 'c4', color: '#14B8A6' },
+  { id: 'c5', color: '#3B82F6' },
+  { id: 'c6', color: '#6366F1' },
+  { id: 'c7', color: '#A855F7' },
+  { id: 'c8', color: '#EC4899' },
+  { id: 'c9', color: '#E2E8F0' },
 ];
-export const bizTokenIcon = (id?: string) => BIZ_TOKENS.find((t) => t.id === id)?.icon;
+
+/**
+ * Everyone's colour: the one they picked; players without one (lobby, before the server deals the
+ * rest) get the free colours in seat order, so nobody ever shares one on screen.
+ */
+export function bizColors(order: string[], picked: Record<string, string> = {}): Record<string, string> {
+  const out: Record<string, string> = {};
+  const used = new Set(Object.values(picked));
+  const free = BIZ_COLORS.filter((c) => !used.has(c.id));
+  let k = 0;
+  for (const id of order) {
+    const c = BIZ_COLORS.find((x) => x.id === picked[id]) ?? free[k++ % Math.max(1, free.length)] ?? BIZ_COLORS[0];
+    out[id] = c.color;
+  }
+  return out;
+}

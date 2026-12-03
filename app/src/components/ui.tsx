@@ -94,6 +94,7 @@ export function Screen({
   style,
   headerColors,
   backgroundColors,
+  sideWidth,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
@@ -107,6 +108,8 @@ export function Screen({
   headerColors?: readonly [string, string, ...string[]];
   /** A gradient page background (party games). */
   backgroundColors?: readonly [string, string, ...string[]];
+  /** Width of each header side (default 92) — wider when the right side has three buttons. */
+  sideWidth?: number;
 }) {
   const { colors } = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -115,7 +118,7 @@ export function Screen({
     <View style={[{ flex: 1, backgroundColor: colors.background, paddingBottom: insets.bottom }, style]}>
       {backgroundColors ? <LinearGradient colors={backgroundColors} style={StyleSheet.absoluteFill} /> : null}
       {title !== undefined ? (
-        <Header title={title} right={right} onBack={onBack} colors={headerColors} />
+        <Header title={title} right={right} onBack={onBack} colors={headerColors} sideWidth={sideWidth} />
       ) : (
         <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: insets.top }} />
       )}
@@ -144,12 +147,15 @@ export function Header({
   right,
   onBack,
   colors,
+  sideWidth,
 }: {
   title?: string;
   right?: React.ReactNode;
   onBack?: () => void;
   colors?: readonly [string, string, ...string[]];
+  sideWidth?: number;
 }) {
+  const side = sideWidth ? { width: sideWidth } : null;
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   return (
@@ -164,7 +170,7 @@ export function Header({
         <HeaderStars top={insets.top} />
         <GoldLine />
         {/* Both sides the same width, so the title sits in the exact centre. */}
-        <View style={styles.headerSide}>
+        <View style={[styles.headerSide, side]}>
           <StarBox>
             <BackButton onPress={onBack ?? (() => navigation.goBack())} />
           </StarBox>
@@ -176,7 +182,7 @@ export function Header({
             </T>
           </StarBox>
         </View>
-        <View style={[styles.headerSide, { justifyContent: 'flex-end' }]}>{right ? <StarBox style={{ flexDirection: 'row', alignItems: 'center' }}>{right}</StarBox> : null}</View>
+        <View style={[styles.headerSide, side, { justifyContent: 'flex-end' }]}>{right ? <StarBox style={{ flexDirection: 'row', alignItems: 'center' }}>{right}</StarBox> : null}</View>
       </StarScope>
     </LinearGradient>
   );

@@ -130,18 +130,20 @@ try {
 
   // ------------------------------------------------------------ Business
   console.log('— Business —');
-  const bz = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { map: 'four1', cash: 2000, maxPlayers: 2, maxRounds: 0 } });
+  const bz = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { map: 'sides', cash: 2000, maxPlayers: 2, maxRounds: 0, auction: false } });
   await b.rpc('join_party_by_code', { p_code: bz.code });
   // Tokens: each player picks one in the lobby, each token once.
-  await a.rpc('biz_set_token', { p_game: bz.id, p_token: 'rocket' });
-  check(await expectError(b.rpc('biz_set_token', { p_game: bz.id, p_token: 'rocket' }), 'TOKEN_TAKEN'), 'a token can be picked by one player only');
+  await a.rpc('biz_set_token', { p_game: bz.id, p_token: 'c3' });
+  check(await expectError(b.rpc('biz_set_token', { p_game: bz.id, p_token: 'c3' }), 'TOKEN_TAKEN'), 'a colour can be picked by one player only');
   check(await expectError(b.rpc('biz_set_token', { p_game: bz.id, p_token: 'unicorn' }), 'INVALID_TOKEN'), 'only the listed tokens');
-  await b.rpc('biz_set_token', { p_game: bz.id, p_token: 'crown' });
+
   check(await expectError(c.rpc('join_party_by_code', { p_code: bz.code }), 'PARTY_FULL'), 'Business: the host’s 2-player limit is kept');
   await a.rpc('start_party', { p_game: bz.id });
   let z = await stateOf(a, bz.id);
   const zid = { [z.me.userId]: a, [(await stateOf(b, bz.id)).me.userId]: b };
-  check(z.game.phase === 'roll' && z.game.options.map === 'four1' && Object.values(z.game.state.cash).every((v) => v === 2000) && Object.values(z.game.options.tokens ?? {}).sort().join(',') === 'crown,rocket', 'starts on the Four Nations map, 2000 each, with the picked tokens');
+  check(z.game.phase === 'roll' && z.game.state.map === 'sides' && Object.values(z.game.state.cash).every((v) => v === 2000), 'starts on the Sides map with 2000 each');
+  const cols = Object.values(z.game.options.tokens ?? {});
+  check(cols.length === 2 && cols.includes('c3') && new Set(cols).size === 2, `the one without a colour got a free one at random (${cols.join(', ')})`);
   const other = (id) => Object.keys(zid).find((x) => x !== id);
   check(await expectError(zid[other(z.game.state.turn)].rpc('biz_roll', { p_game: bz.id }), 'NOT_YOUR_TURN'), 'only the player whose turn it is can roll');
   let bought = 0;
@@ -198,6 +200,41 @@ try {
   }
   check(Object.values(z.game.state.pos).every((p) => p >= 0 && p < 40) && typeof z.game.state.pot === 'number', `40-tile board; Vacation pot ₹${z.game.state.pot}`);
   await a.rpc('end_party', { p_game: bz.id }).catch(() => undefined);
+
+  // Auction: a place nobody buys goes to auction; the top bid buys it.
+  {
+    const au = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { maxPlayers: 2, auction: true } });
+    await b.rpc('join_party_by_code', { p_code: au.code });
+    await a.rpc('start_party', { p_game: au.id });
+    let x = await stateOf(a, au.id);
+    const ids2 = { [x.me.userId]: a, [(await stateOf(b, au.id)).me.userId]: b };
+    let done = false;
+    for (let i = 0; i < 30 && !done; i++) {
+      const turn = x.game.state.turn;
+      const other = Object.keys(ids2).find((k) => k !== turn);
+      if (x.game.phase === 'roll') await ids2[turn].rpc('biz_roll', { p_game: au.id });
+      x = await stateOf(a, au.id);
+      if (x.game.phase === 'buy') {
+        await ids2[turn].rpc('biz_buy', { p_game: au.id, p_buy: false });
+        x = await stateOf(a, au.id);
+        check(x.game.phase === 'auction' && x.game.state.auction?.tile === x.game.state.pos[turn], 'skipping a place starts an auction for it');
+        check(await expectError(ids2[other].rpc('biz_bid', { p_game: au.id, p_amount: 0 }), 'BID_TOO_LOW'), 'a bid must beat the last one');
+        await ids2[other].rpc('biz_bid', { p_game: au.id, p_amount: 30 });
+        x = await stateOf(a, au.id);
+        await sleep(Math.max(0, x.game.state.auction.ends * 1000 - Date.parse(x.serverNow)) + 1200);
+        await a.rpc('party_nudge', { p_game: au.id }).catch(() => undefined);
+        x = await stateOf(a, au.id);
+        const tile = x.game.state.pos[turn];
+        check(x.game.state.owner?.[tile] === other && x.game.state.cash[other] <= 1500 - 30, 'the top bid buys the place');
+        done = true;
+      } else if (x.game.phase === 'act') {
+        await ids2[turn].rpc('biz_end', { p_game: au.id });
+        x = await stateOf(a, au.id);
+      }
+    }
+    check(done, 'an auction happened');
+    await a.rpc('end_party', { p_game: au.id }).catch(() => undefined);
+  }
 
   // Vote a player out: needs 3+ players and every other player's vote.
   const bk = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { maxPlayers: 3 } });

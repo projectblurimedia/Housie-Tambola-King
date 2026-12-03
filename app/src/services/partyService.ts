@@ -9,7 +9,7 @@ export const PARTY_LIMITS: Record<PartyKind, [number, number]> = { seeta: [3, 15
 export const isBoardGame = (k: PartyKind) => k === 'snakes' || k === 'chamma';
 export type PartyStatus = 'lobby' | 'playing' | 'finished' | 'closed';
 /** lobby · seeta: guess, reveal · show: pass, show, reveal · done */
-export type PartyPhase = 'lobby' | 'guess' | 'pass' | 'show' | 'reveal' | 'turn' | 'throw' | 'move' | 'choose' | 'draw' | 'roll' | 'buy' | 'act' | 'done';
+export type PartyPhase = 'lobby' | 'guess' | 'pass' | 'show' | 'reveal' | 'turn' | 'throw' | 'move' | 'choose' | 'draw' | 'roll' | 'buy' | 'act' | 'auction' | 'done';
 
 
 
@@ -120,11 +120,14 @@ export interface PartyRoundState {
   log?: BizLogEntry[];
   trade?: BizTrade | null;
   card?: { u: string; c: number; at: number };
+  /** Business: the map the game is on, and a running auction (top bid, by whom, ends in server seconds) */
+  map?: string;
+  auction?: { tile: number; bid: number; by: string | null; ends: number } | null;
 }
 
 /** Business: one line of the game log. */
 export interface BizLogEntry {
-  t: 'start' | 'rent' | 'tax' | 'card' | 'buy' | 'build' | 'jail' | 'broke' | 'trade' | 'vacation' | 'out';
+  t: 'start' | 'rent' | 'tax' | 'card' | 'buy' | 'build' | 'jail' | 'broke' | 'trade' | 'vacation' | 'out' | 'auction';
   /** card deck (t treasure / s surprise), why someone is out */
   d?: 't' | 's';
   why?: 'broke' | 'idle' | 'kicked' | 'left';
@@ -173,8 +176,10 @@ export interface PartyOptions {
   hints?: number;
   choices?: number;
   // Business: map, starting cash, round limit (0 = none)
-  map?: 'world' | 'four1' | 'four2' | 'two';
-  /** Business: each player's token (userId → token id), picked in the lobby */
+  map?: 'world' | 'pairs' | 'quads' | 'sides';
+  /** Business: a place nobody buys goes to auction (default on) */
+  auction?: boolean;
+  /** Business: each player's colour (userId → c0–c9), picked from the header */
   tokens?: Record<string, string>;
   cash?: number;
   maxRounds?: number;
@@ -342,7 +347,11 @@ export const partyService = {
   async bizTrade(id: string, to: string, give: number[], giveCash: number, get: number[], getCash: number): Promise<void> {
     unwrap(await supabase.rpc('biz_trade', { p_game: id, p_to: to, p_give: give, p_give_cash: giveCash, p_get: get, p_get_cash: getCash }));
   },
-  /** Business: pick my token in the lobby. */
+  /** Business: bid in the running auction (more than the top bid, no more than my cash). */
+  async bizBid(id: string, amount: number): Promise<void> {
+    unwrap(await supabase.rpc('biz_bid', { p_game: id, p_amount: amount }));
+  },
+  /** Business: pick my colour (c0–c9; each once). */
   async bizSetToken(id: string, token: string): Promise<void> {
     unwrap(await supabase.rpc('biz_set_token', { p_game: id, p_token: token }));
   },

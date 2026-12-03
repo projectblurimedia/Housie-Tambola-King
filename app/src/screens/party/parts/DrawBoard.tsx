@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
@@ -11,12 +11,15 @@ import type { PartyState } from '@/services/partyService';
 import { playGameSound } from '@/services/sounds';
 import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { Rays } from '@/components/Wordmark';
+import { GOLD_EDGE } from './Premium';
 
 /** A stroke: colour, width (in 1000ths of the canvas) and points x, y, x, y … (0–1000). */
 type Stroke = { id: string; c: string; w: number; p: number[] };
 export type DrawFeedItem = { key: number; kind: 'guess' | 'guessed' | 'close' | 'nearly'; userId?: string; text: string; points?: number };
 
-const COLORS = ['#111827', '#FFFFFF', '#9CA3AF', '#EF4444', '#F97316', '#FACC15', '#22C55E', '#14B8A6', '#3B82F6', '#6366F1', '#A855F7', '#EC4899', '#92400E', '#F5D0A9'];
+/** The colour balls in one row under the canvas (the rainbow ball opens all 50). */
+const COLORS = ['#111827', '#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#A855F7', '#EC4899', '#92400E'];
 const SIZES = [6, 14, 28];
 const UNIT = 1000;
 
@@ -41,15 +44,12 @@ export function DrawBoard({
   feed,
   onChoose,
   onGuess,
-  onChat,
 }: {
   state: PartyState;
   seconds: number;
   feed: DrawFeedItem[];
   onChoose: (index: number) => void;
   onGuess: (text: string) => void;
-  /** Open the room chat. */
-  onChat: () => void;
 }) {
   const { t } = useTranslation();
   const g = state.game;
@@ -254,62 +254,77 @@ export function DrawBoard({
   const [hostH, setHostH] = useState(0);
   const guessing = !iDraw && g.phase === 'draw' && !iGuessed;
   const drawing = iDraw && g.phase === 'draw';
-  const fixed = 40 + 46 + (drawing ? 62 : (kbOpen ? 0 : 66) + 60 + (guessing || (iGuessed && g.phase === 'draw') ? 54 : 0)) + 16;
+  const showLen = !iDraw && !iGuessed && g.phase === 'draw';
+  const chars = Math.max(1, shownWord.length);
+  const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - 70 - chars * 3) / chars)));
+  const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22 + (showLen ? 20 : 0);
+  const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - COLORS.length * 6) / (COLORS.length + 1)));
+  const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : kbOpen ? 0 : 66) + 60 + (guessing || (iGuessed && g.phase === 'draw') ? 54 : 0) + 16;
   const side = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
   const k = side / UNIT;
-  const chars = Math.max(1, shownWord.length);
-  const cellW = Math.max(14, Math.min(30, Math.floor((screenW - spacing.md * 2 - chars * 4) / chars)));
+  const [revealClosed, setRevealClosed] = useState('');
   const ranked = [...players].sort((a, b) => b.score - a.score);
 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setHostH(e.nativeEvent.layout.height)}>
       {/* Top: round · chat · timer */}
       <View style={styles.top}>
-        <View style={styles.roundPill}>
-          <Ionicons name="flag" size={11} color="#E9D5FF" />
-          <T style={styles.roundText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            {g.roundNo}/{g.rounds}
-          </T>
+        <View style={styles.topSide}>
+          <View style={styles.roundPill}>
+            <Ionicons name="flag" size={11} color="#E9D5FF" />
+            <T style={styles.roundText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {g.roundNo}/{g.rounds}
+            </T>
+          </View>
         </View>
         <T style={styles.choosing} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
           {g.phase === 'choose' ? (iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })) : drawing ? t('party.draw.yourDrawing') : t('party.draw.isDrawing', { name: nameOf(drawer) })}
         </T>
-        <Pressable onPress={onChat} style={styles.chatBtn} hitSlop={6}>
-          <Ionicons name="chatbubbles" size={17} color="#fff" />
-        </Pressable>
-        <View style={[styles.timer, seconds <= 10 && g.phase !== 'reveal' && { backgroundColor: '#DC2626' }]}>
-          <Ionicons name="alarm" size={13} color="#fff" />
-          <T style={styles.timerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            {seconds}
-          </T>
+        <View style={[styles.topSide, { alignItems: 'flex-end' }]}>
+          <View style={[styles.timer, seconds <= 10 && g.phase !== 'reveal' && { backgroundColor: '#DC2626' }]}>
+            <Ionicons name="alarm" size={13} color="#fff" />
+            <T style={styles.timerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {seconds}
+            </T>
+          </View>
         </View>
       </View>
 
-      {/* The word: letter boxes, centred, sized to fit */}
-      <Animated.View style={[styles.wordRow, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
-        {g.phase === 'choose' ? null : (
-          <>
-            <View style={styles.letters}>
-              {shownWord.split('').map((ch, i) =>
-                ch === ' ' ? (
-                  <View key={i} style={{ width: cellW * 0.5 }} />
-                ) : (
-                  <View key={i} style={[styles.letterBox, { width: cellW, height: cellW * 1.2 }, ch !== '_' && styles.letterOn, (iGuessed || g.phase === 'reveal' || iDraw) && ch !== '_' && styles.letterWin]}>
-                    <T style={[styles.letter, { fontSize: cellW * 0.62, lineHeight: cellW * 0.8 }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                      {ch === '_' ? '' : ch.toUpperCase()}
-                    </T>
-                  </View>
-                ),
-              )}
-            </View>
-            {!iDraw && !iGuessed && g.phase === 'draw' ? (
-              <T style={styles.wordLen} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {t('party.draw.letters', { count: wordLen })}
-              </T>
-            ) : null}
-          </>
-        )}
-      </Animated.View>
+      {/* The word: a card like the room code — gold edge, dark pill, big gold letters; "N letters" under it */}
+      {g.phase === 'choose' ? null : (
+        <Animated.View style={[styles.wordWrap, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
+          <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.wordEdge}>
+            <LinearGradient colors={['#3B0764', '#6B21A8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.wordCard}>
+              <View style={styles.wordPill}>
+                <View style={styles.wordKey}>
+                  <T style={{ fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {iDraw || iGuessed || g.phase === 'reveal' ? '✏️' : '💡'}
+                  </T>
+                </View>
+                <View style={styles.letters}>
+                  {shownWord.split('').map((ch, i) =>
+                    ch === ' ' ? (
+                      <View key={i} style={{ width: cellW * 0.45 }} />
+                    ) : (
+                      <View key={i} style={[styles.letterBox, { width: cellW, height: cellW * 1.25 }]}>
+                        <T style={[styles.letter, { fontSize: cellW * 0.86, lineHeight: cellW * 1.05 }, (iGuessed || iDraw) && ch !== '_' && { color: '#86EFAC' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                          {ch === '_' ? '' : ch.toUpperCase()}
+                        </T>
+                        <View style={[styles.letterLine, ch !== '_' && { opacity: 0.35 }]} />
+                      </View>
+                    ),
+                  )}
+                </View>
+              </View>
+              {showLen ? (
+                <T style={styles.wordLen} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {t('party.draw.letters', { count: wordLen })}
+                </T>
+              ) : null}
+            </LinearGradient>
+          </LinearGradient>
+        </Animated.View>
+      )}
 
       {/* The canvas */}
       <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }]} onLayout={measure} {...pan.panHandlers}>
@@ -329,44 +344,45 @@ export function DrawBoard({
             </T>
           </View>
         ) : null}
-        {g.phase === 'reveal' ? (
-          <View style={styles.reveal} pointerEvents="none">
-            <T style={styles.revealLabel} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {t('party.draw.wordWas')}
-            </T>
-            <T style={styles.revealWord} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {(s.word ?? '').toUpperCase()}
-            </T>
-            <T style={styles.revealSub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {t('party.draw.guessedCount', { count: guessed.length })}
-            </T>
-          </View>
-        ) : null}
       </View>
 
-      {/* Drawer's tools: one colour ball (opens the picker), brushes, eraser, undo, clear — across the row */}
+      {/* Drawer's tools: the colour balls in one row (the rainbow ball opens all colours), then brushes, eraser, undo, clear */}
       {drawing ? (
-        <View style={styles.toolRow}>
-          <Pressable onPress={() => setPickerOpen(true)} style={styles.toolBtn}>
-            <LinearGradient colors={['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.colorRing}>
-              <View style={[styles.colorDot, { backgroundColor: eraser ? '#FFFFFF' : color }]} />
-            </LinearGradient>
-          </Pressable>
-          {SIZES.map((sz) => (
-            <Pressable key={sz} onPress={() => { setSize(sz); setEraser(false); }} style={[styles.toolBtn, size === sz && !eraser && styles.toolOn]}>
-              <View style={{ width: sz / 1.6 + 4, height: sz / 1.6 + 4, borderRadius: 20, backgroundColor: color === '#FFFFFF' ? '#9CA3AF' : color }} />
+        <>
+          <View style={styles.ballRow}>
+            {COLORS.map((c) => (
+              <Pressable
+                key={c}
+                onPress={() => {
+                  setColor(c);
+                  setEraser(false);
+                }}
+                style={[styles.ball, { width: ballW, height: ballW, borderRadius: ballW / 2, backgroundColor: c }, color === c && !eraser && styles.ballOn]}
+              />
+            ))}
+            <Pressable onPress={() => setPickerOpen(true)}>
+              <LinearGradient colors={['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.ball, { width: ballW, height: ballW, borderRadius: ballW / 2, alignItems: 'center', justifyContent: 'center' }, !COLORS.includes(color) && !eraser && styles.ballOn]}>
+                <View style={{ width: ballW * 0.5, height: ballW * 0.5, borderRadius: ballW, backgroundColor: COLORS.includes(color) ? '#FFFFFF' : color, borderWidth: 1.5, borderColor: '#fff' }} />
+              </LinearGradient>
             </Pressable>
-          ))}
-          <Pressable onPress={() => setEraser((e) => !e)} style={[styles.toolBtn, eraser && styles.toolOn]}>
-            <Ionicons name="bandage" size={19} color="#fff" />
-          </Pressable>
-          <Pressable onPress={undo} style={styles.toolBtn}>
-            <Ionicons name="arrow-undo" size={19} color="#fff" />
-          </Pressable>
-          <Pressable onPress={clear} style={[styles.toolBtn, { backgroundColor: 'rgba(220,38,38,0.75)' }]}>
-            <Ionicons name="trash" size={19} color="#fff" />
-          </Pressable>
-        </View>
+          </View>
+          <View style={styles.toolRow}>
+            {SIZES.map((sz) => (
+              <Pressable key={sz} onPress={() => { setSize(sz); setEraser(false); }} style={[styles.toolBtn, size === sz && !eraser && styles.toolOn]}>
+                <View style={{ width: sz / 1.6 + 4, height: sz / 1.6 + 4, borderRadius: 20, backgroundColor: color === '#FFFFFF' ? '#9CA3AF' : color, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' }} />
+              </Pressable>
+            ))}
+            <Pressable onPress={() => setEraser((e) => !e)} style={[styles.toolBtn, eraser && styles.toolOn]}>
+              <Ionicons name="bandage" size={19} color="#fff" />
+            </Pressable>
+            <Pressable onPress={undo} style={styles.toolBtn}>
+              <Ionicons name="arrow-undo" size={19} color="#fff" />
+            </Pressable>
+            <Pressable onPress={clear} style={[styles.toolBtn, { backgroundColor: 'rgba(220,38,38,0.75)' }]}>
+              <Ionicons name="trash" size={19} color="#fff" />
+            </Pressable>
+          </View>
+        </>
       ) : null}
 
       {/* Players under the canvas: equal glass cards (hidden while typing) */}
@@ -410,9 +426,9 @@ export function DrawBoard({
       )}
 
       {/* Guesses: the feed fills what is left, the box at the bottom */}
-      {drawing ? <View style={{ flex: 1 }} /> : (
+      {(
         <View style={styles.guessArea}>
-          <ScrollView ref={feedRef} style={styles.feed} contentContainerStyle={{ padding: 8, gap: 3 }}>
+          <ScrollView ref={feedRef} style={styles.feed} contentContainerStyle={styles.feedIn}>
             {feed.slice(-40).map((f) => (
               <T
                 key={f.key}
@@ -448,7 +464,7 @@ export function DrawBoard({
               />
               <Pressable onPress={send} style={({ pressed }) => [styles.sendBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
                 <LinearGradient colors={['#FDE68A', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sendFill}>
-                  <Ionicons name="paper-plane" size={19} color="#3B0764" />
+                  <Ionicons name="send" size={19} color="#3B0764" />
                 </LinearGradient>
               </Pressable>
             </View>
@@ -486,48 +502,143 @@ export function DrawBoard({
         </Pressable>
       </Modal>
 
-      {/* Choose a word (the drawer): glass cards on the game's colours */}
-      <Modal visible={iDraw && g.phase === 'choose' && choices.length > 0} transparent animationType="fade" statusBarTranslucent>
+      {/* Choose a word (the drawer): like the Housie winner card — gold frame, glow, turning rays, a glint, words on name plates */}
+      <ChooseWord
+        visible={iDraw && g.phase === 'choose' && choices.length > 0}
+        choices={choices}
+        seconds={seconds}
+        onChoose={(i) => {
+          Keyboard.dismiss();
+          playGameSound('drawPick');
+          onChoose(i);
+        }}
+      />
+
+      {/* The word at the end of a turn: a pop-up over the board */}
+      <Modal visible={g.phase === 'reveal' && revealClosed !== turnKey} transparent animationType="fade" onRequestClose={() => setRevealClosed(turnKey)} statusBarTranslucent>
         <View style={styles.chooseBack}>
-          <LinearGradient colors={['#3B0764', '#6B21A8', '#86198F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chooseCard}>
-            <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 0.6 }} style={StyleSheet.absoluteFill} />
-            <View style={styles.chooseHead}>
-              <View style={styles.chooseBadge}>
-                <T style={{ fontSize: 24, lineHeight: 30 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  🎨
+          <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.revealEdge}>
+            <LinearGradient colors={['#3B0764', '#6B21A8', '#86198F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.revealCard}>
+              <Pressable onPress={() => setRevealClosed(turnKey)} hitSlop={10} style={styles.revealClose}>
+                <Ionicons name="close" size={18} color="#fff" />
+              </Pressable>
+              <View style={styles.revealIcon}>
+                <T style={{ fontSize: 30, lineHeight: 38 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  💡
                 </T>
               </View>
-              <View style={{ flex: 1 }}>
-                <T style={styles.chooseTitle} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              <T style={styles.revealLabel} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {t('party.draw.wordWas')}
+              </T>
+              <View style={styles.revealPlate}>
+                <T style={styles.revealWord} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {(s.word ?? '').toUpperCase()}
+                </T>
+              </View>
+              <T style={styles.revealSub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                ✏️ {nameOf(drawer)} · {t('party.draw.guessedCount', { count: guessed.length })}
+              </T>
+            </LinearGradient>
+          </LinearGradient>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+/** The drawer's word choice, dressed like the Housie winner card. */
+function ChooseWord({ visible, choices, seconds, onChoose }: { visible: boolean; choices: string[]; seconds: number; onChoose: (i: number) => void }) {
+  const { t } = useTranslation();
+  const card = useRef(new Animated.Value(0)).current;
+  const spin = useRef(new Animated.Value(0)).current;
+  const glint = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!visible) return;
+    card.setValue(0);
+    Animated.spring(card, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }).start();
+    const loops = [
+      Animated.loop(Animated.timing(spin, { toValue: 1, duration: 16000, easing: Easing.linear, useNativeDriver: true })),
+      Animated.loop(Animated.sequence([Animated.timing(glint, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.delay(1600), Animated.timing(glint, { toValue: 0, duration: 0, useNativeDriver: true })])),
+      Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: true }), Animated.timing(pulse, { toValue: 0, duration: 900, useNativeDriver: true })])),
+    ];
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [visible, card, spin, glint, pulse]);
+  const turn = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  return (
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
+      <View style={styles.chooseBack}>
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
+          <Animated.View style={{ width: 1100, height: 1100, opacity: card, transform: [{ rotate: turn }] }}>
+            <Rays size={1100} color="#FDE68A" opacity={0.13} count={20} />
+          </Animated.View>
+        </View>
+        <Animated.View style={[styles.winCard, { opacity: card, transform: [{ scale: card.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }, { rotate: card.interpolate({ inputRange: [0, 1], outputRange: ['-8deg', '0deg'] }) }] }]}>
+          <LinearGradient colors={['#FFF7CC', '#F5B700', '#FFE27A', '#B87400', '#FDE68A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.winFrame}>
+            <View style={styles.winInner}>
+              <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+                <Defs>
+                  <RadialGradient id="pickGlow" cx="50%" cy="22%" r="85%">
+                    <Stop offset="0" stopColor="#F0ABFC" />
+                    <Stop offset="0.3" stopColor="#A21CAF" />
+                    <Stop offset="0.7" stopColor="#4A044E" />
+                    <Stop offset="1" stopColor="#12041F" />
+                  </RadialGradient>
+                </Defs>
+                <Rect x={0} y={0} width="100%" height="100%" fill="url(#pickGlow)" />
+              </Svg>
+              <View style={styles.winRaysWrap} pointerEvents="none">
+                <Animated.View style={{ width: 900, height: 900, marginTop: -400, transform: [{ rotate: turn }] }}>
+                  <Rays size={900} opacity={0.14} />
+                </Animated.View>
+              </View>
+              <View style={styles.winContent}>
+                <View style={styles.winTimer}>
+                  <T style={styles.chooseTimerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {seconds}
+                  </T>
+                </View>
+                <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+                  <Animated.View pointerEvents="none" style={{ position: 'absolute', opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.9] }) }}>
+                    <Svg width={120} height={120}>
+                      <Defs>
+                        <RadialGradient id="pickIcon" cx="50%" cy="50%" r="50%">
+                          <Stop offset="0" stopColor="#FFE27A" stopOpacity={0.95} />
+                          <Stop offset="0.55" stopColor="#FFB020" stopOpacity={0.3} />
+                          <Stop offset="1" stopColor="#FFB020" stopOpacity={0} />
+                        </RadialGradient>
+                      </Defs>
+                      <Circle cx={60} cy={60} r={60} fill="url(#pickIcon)" />
+                    </Svg>
+                  </Animated.View>
+                  <Animated.Text style={{ fontSize: 52, lineHeight: 64, transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }] }}>🎨</Animated.Text>
+                </View>
+                <T style={styles.winTitle} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {t('party.draw.pickWord')}
                 </T>
                 <T style={styles.chooseSub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {t('party.draw.onlyYou')}
                 </T>
+                <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 14 }}>
+                  {choices.map((w, i) => (
+                    <ChoiceCard key={w} word={w} index={i} letters={t('party.draw.letters', { count: w.replace(/ /g, '').length })} onPress={() => onChoose(i)} />
+                  ))}
+                </View>
               </View>
-              <View style={styles.chooseTimer}>
-                <T style={styles.chooseTimerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {seconds}
-                </T>
-              </View>
+              {[{ top: 14, left: 16 }, { top: 40, right: 54 }, { bottom: 18, left: 20 }, { bottom: 26, right: 18 }].map((pos, i) => (
+                <Animated.Text key={i} pointerEvents="none" style={[styles.sparkle, pos, { fontSize: 14 + (i % 2) * 4, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: i % 2 ? [1, 0.2] : [0.2, 1] }) }]}>
+                  ✦
+                </Animated.Text>
+              ))}
             </View>
-            {choices.map((w, i) => (
-              <ChoiceCard
-                key={w}
-                word={w}
-                index={i}
-                letters={t('party.draw.letters', { count: w.replace(/ /g, '').length })}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  playGameSound('drawPick');
-                  onChoose(i);
-                }}
-              />
-            ))}
+            <Animated.View pointerEvents="none" style={[styles.glint, { transform: [{ translateX: glint.interpolate({ inputRange: [0, 1], outputRange: [-160, 560] }) }, { rotate: '18deg' }] }]}>
+              <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.38)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ flex: 1 }} />
+            </Animated.View>
           </LinearGradient>
-        </View>
-      </Modal>
-    </View>
+        </Animated.View>
+      </View>
+    </Modal>
   );
 }
 
@@ -543,29 +654,31 @@ const PALETTE = [
   '#831843', '#DB2777', '#EC4899', '#F9A8D4', '#92400E', '#D2A679', '#F5D0A9', '#8D5524',
 ];
 
-/** A word to pick: a glass card that pops in one after another. */
+/** A word to pick: a solid name plate with a gold edge (like a winner's row), popping in one after another. */
 function ChoiceCard({ word, index, letters, onPress }: { word: string; index: number; letters: string; onPress: () => void }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: 320, delay: 120 + index * 90, easing: Easing.out(Easing.back(1.5)), useNativeDriver: true }).start();
+    v.setValue(0);
+    Animated.timing(v, { toValue: 1, duration: 360, delay: 260 + index * 110, easing: Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();
   }, [v, index]);
-  const accents = ['#FDE68A', '#86EFAC', '#93C5FD', '#F9A8D4', '#C4B5FD'];
-  const accent = accents[index % accents.length];
   return (
-    <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
-      <Pressable onPress={onPress} style={({ pressed }) => [styles.choice, pressed && { transform: [{ scale: 0.97 }], backgroundColor: 'rgba(255,255,255,0.24)' }]}>
-        <LinearGradient colors={['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
-        <View style={[styles.choiceAccent, { backgroundColor: accent }]} />
+    <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
+      <Pressable onPress={onPress} style={({ pressed }) => [styles.choice, pressed && { transform: [{ scale: 0.97 }], borderColor: '#FFF7CC' }]}>
+        <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.choiceNum}>
+          <T style={styles.choiceNumText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {index + 1}
+          </T>
+        </LinearGradient>
         <View style={{ flex: 1 }}>
           <T style={styles.choiceText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {word.toUpperCase()}
           </T>
-          <T style={[styles.choiceLen, { color: accent }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+          <T style={styles.choiceLen} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {letters}
           </T>
         </View>
-        <View style={[styles.choiceGo, { backgroundColor: accent }]}>
-          <Ionicons name="brush" size={17} color="#3B0764" />
+        <View style={styles.choiceGo}>
+          <Ionicons name="brush" size={17} color="#3B1D00" />
         </View>
       </Pressable>
     </Animated.View>
@@ -574,31 +687,39 @@ function ChoiceCard({ word, index, letters, onPress }: { word: string; index: nu
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, height: 36, marginBottom: 4 },
+  topSide: { width: 72 },
   roundPill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.35)' },
   roundText: { fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 15, color: '#E9D5FF' },
   choosing: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: '#FDE68A', textAlign: 'center' },
-  chatBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: '#7E22CE' },
   timerText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#fff' },
-  wordRow: { height: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md },
-  letters: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4 },
-  letterBox: { borderRadius: 6, borderBottomWidth: 3, borderBottomColor: 'rgba(255,255,255,0.75)', backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
-  letterOn: { backgroundColor: 'rgba(253,230,138,0.25)', borderBottomColor: '#FDE68A' },
-  letterWin: { backgroundColor: 'rgba(74,222,128,0.25)', borderBottomColor: '#4ADE80' },
-  letter: { fontFamily: fonts.display, color: '#fff', textAlign: 'center', includeFontPadding: false },
-  wordLen: { fontFamily: fonts.medium, fontSize: 10, lineHeight: 12, color: 'rgba(255,255,255,0.7)', marginTop: 1 },
+  wordWrap: { alignSelf: 'center', marginBottom: 8, maxWidth: '100%', paddingHorizontal: spacing.md },
+  wordEdge: { borderRadius: 20, padding: 1.5 },
+  wordCard: { borderRadius: 19, paddingHorizontal: 6, paddingVertical: 6, alignItems: 'center' },
+  wordPill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.16)' },
+  wordKey: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
+  letters: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 3 },
+  letterBox: { alignItems: 'center', justifyContent: 'flex-end' },
+  letterLine: { position: 'absolute', left: 1, right: 1, bottom: 0, height: 3, borderRadius: 2, backgroundColor: '#FDE68A' },
+  letter: { fontFamily: fonts.display, color: '#FDE68A', textAlign: 'center', includeFontPadding: false, marginBottom: 3 },
+  wordLen: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: '#FDE68A', letterSpacing: 1, paddingTop: 5, paddingBottom: 1 },
   canvas: { alignSelf: 'center', borderRadius: 16, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 3, borderColor: '#F0ABFC' },
   canvasNote: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 6 },
   canvasNoteText: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: '#334155' },
-  reveal: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(46,10,87,0.85)', gap: 4 },
-  revealLabel: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 19, color: '#E9D5FF' },
-  revealWord: { fontFamily: fonts.display, fontSize: 34, lineHeight: 42, color: '#FDE68A', letterSpacing: 2 },
-  revealSub: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: '#fff' },
+  revealEdge: { borderRadius: 28, padding: 2.5 },
+  revealCard: { borderRadius: 26, padding: spacing.lg, alignItems: 'center', gap: 6, overflow: 'hidden' },
+  revealClose: { position: 'absolute', right: 12, top: 12, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)' },
+  revealIcon: { width: 62, height: 62, borderRadius: 31, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)' },
+  revealLabel: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: '#E9D5FF', marginTop: 4 },
+  revealPlate: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.6)' },
+  revealWord: { fontFamily: fonts.display, fontSize: 32, lineHeight: 40, color: '#FDE68A', letterSpacing: 4 },
+  revealSub: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: '#fff', marginTop: 2 },
+  ballRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.md, marginTop: 10 },
+  ball: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.45)' },
+  ballOn: { borderColor: '#FDE68A', borderWidth: 3.5, transform: [{ scale: 1.1 }] },
   toolRow: { flexDirection: 'row', gap: 6, paddingHorizontal: spacing.md, marginTop: 10 },
   toolBtn: { flex: 1, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
   toolOn: { borderColor: '#FDE68A', backgroundColor: 'rgba(253,230,138,0.22)' },
-  colorRing: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  colorDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#fff' },
   playersRow: { paddingHorizontal: spacing.md, gap: 8, paddingTop: 10, paddingBottom: 2 },
   pCard: { width: 128, height: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)' },
   pRing: { borderWidth: 2, borderRadius: 18, padding: 1 },
@@ -609,6 +730,8 @@ const styles = StyleSheet.create({
   pPlus: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: '#4ADE80' },
   guessArea: { flex: 1, marginTop: 10, paddingHorizontal: spacing.md, paddingBottom: 6 },
   feed: { flex: 1, minHeight: 56, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.25)' },
+  // room on the left for the floating chat button
+  feedIn: { paddingVertical: 8, paddingRight: 8, paddingLeft: 66, gap: 3 },
   feedLine: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: '#E2E8F0' },
   feedGood: { color: '#4ADE80', fontFamily: fonts.bold },
   feedClose: { color: '#FDE68A', fontFamily: fonts.semibold },
@@ -624,16 +747,21 @@ const styles = StyleSheet.create({
   pickerDot: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' },
   pickerOn: { borderColor: '#FDE68A', borderWidth: 4 },
   chooseBack: { flex: 1, backgroundColor: 'rgba(10,2,20,0.7)', justifyContent: 'center', padding: spacing.lg },
-  chooseCard: { borderRadius: 28, padding: spacing.lg, gap: 10, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)', overflow: 'hidden' },
-  chooseHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6 },
-  chooseBadge: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)' },
-  chooseTitle: { fontFamily: fonts.display, fontSize: 21, lineHeight: 27, color: '#fff' },
-  chooseSub: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.75)' },
-  chooseTimer: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 2, borderColor: '#FDE68A' },
+  winCard: { width: '100%', maxWidth: 420, borderRadius: 28, elevation: 24, shadowColor: '#FFC400', shadowOpacity: 0.7, shadowRadius: 24, shadowOffset: { width: 0, height: 0 } },
+  winFrame: { borderRadius: 28, padding: 4, overflow: 'hidden' },
+  winInner: { borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,248,204,0.7)' },
+  winRaysWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center' },
+  winContent: { alignItems: 'center', padding: spacing.lg, paddingTop: spacing.md },
+  winTimer: { position: 'absolute', right: 12, top: 12, zIndex: 5, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(28,6,58,0.75)', borderWidth: 2, borderColor: '#FDE68A' },
+  winTitle: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 34, color: '#FFD43B', letterSpacing: 2, includeFontPadding: false, textShadowColor: 'rgba(255,196,0,0.75)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14 },
+  sparkle: { position: 'absolute', color: '#FFF3B0', textShadowColor: '#FFC400', textShadowRadius: 8 },
+  glint: { position: 'absolute', top: -80, bottom: -80, width: 90 },
+  chooseSub: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 17, color: 'rgba(255,255,255,0.85)', textAlign: 'center' },
   chooseTimerText: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: '#FDE68A' },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 64, paddingLeft: 18, paddingRight: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)' },
-  choiceAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 6 },
-  choiceText: { fontFamily: fonts.display, fontSize: 21, lineHeight: 27, color: '#fff', letterSpacing: 1.5 },
-  choiceLen: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15 },
-  choiceGo: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 62, paddingLeft: 10, paddingRight: 10, borderRadius: 18, backgroundColor: 'rgba(28,6,58,0.82)', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.75)' },
+  choiceNum: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  choiceNumText: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: '#3B1D00' },
+  choiceText: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 25, color: '#fff', letterSpacing: 1.5, textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  choiceLen: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15, color: '#FDE68A' },
+  choiceGo: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5B700', borderWidth: 1.5, borderColor: '#FFF1A8' },
 });

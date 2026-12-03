@@ -31,16 +31,19 @@ export function PartyChat({
   onOpenChange,
   hideFab = false,
   openKey = 0,
+  fabLift = 0,
 }: {
   partyId: string;
   meId: string;
   colors: [string, string];
   players: number;
   onOpenChange?: (open: boolean) => void;
-  /** No floating button: the game opens the chat itself (Draw & Guess has a chat button in its top bar). */
+  /** No floating button (the game opens the chat itself). */
   hideFab?: boolean;
   /** Changes = open the chat. */
   openKey?: number;
+  /** Raise the floating button (Draw & Guess: above the guess box). */
+  fabLift?: number;
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
@@ -181,7 +184,7 @@ export function PartyChat({
   return (
     <>
       {open || hideFab ? null : (
-        <Pressable onPress={show} style={[styles.fab, { bottom: spacing.lg + insets.bottom }]} accessibilityLabel={t('chat.title')}>
+        <Pressable onPress={show} style={[styles.fab, { bottom: spacing.lg + insets.bottom + fabLift }]} accessibilityLabel={t('chat.title')}>
           <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabInner}>
             <Ionicons name="chatbubbles" size={24} color="#fff" />
           </LinearGradient>

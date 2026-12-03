@@ -702,8 +702,9 @@
     "SELL_HOUSES_FIRST": "Sell the houses in this country first.",
     "TRADE_PENDING": "A trade offer is already waiting.",
     "INVALID_TRADE": "That trade isn’t possible any more.",
-    "INVALID_TOKEN": "That token isn’t available.",
-    "TOKEN_TAKEN": "Someone already picked that token."
+    "INVALID_TOKEN": "That colour isn’t available.",
+    "TOKEN_TAKEN": "Someone already has that colour.",
+    "BID_TOO_LOW": "Someone bid more — bid higher."
   },
   "update": {
     "title": "Updating app…",
@@ -1284,14 +1285,23 @@
       "optJailRent": "Rent while in prison",
       "optJailRentDesc": "Off: an owner in prison collects no rent",
       "map_world": "World",
-      "map_world_desc": "8 countries round the board",
-      "map_four1": "Four Nations",
-      "map_four1_desc": "India, Japan, UK, USA — one a side",
-      "map_four2": "Grand Tour",
-      "map_four2_desc": "Brazil, China, France, UAE — one a side",
-      "map_two": "Two Nations",
-      "map_two_desc": "India vs USA — two sides each",
-      "pickToken": "Pick your token"
+      "map_world_desc": "8 countries · 3 cities each",
+      "map_pairs": "Pairs",
+      "map_pairs_desc": "11 countries · 2 cities each",
+      "map_quads": "Big Four",
+      "map_quads_desc": "6 countries · 4 cities each",
+      "map_sides": "Sides",
+      "map_sides_desc": "India, Japan, UK, USA · one a side",
+      "pickColor": "Pick your colour",
+      "preview": "See the board",
+      "useMap": "Use this map",
+      "optAuction": "Auction",
+      "optAuctionDesc": "A place nobody buys goes to auction — the top bid buys it",
+      "auction": "Auction",
+      "auctionPrice": "Price {{amount}} · top bid buys it",
+      "youLead": "You lead",
+      "noBids": "No bids yet — tap to bid",
+      "logAuction": "{{name}} won {{place}} at auction for {{amount}}"
     }
   },
   "offline": {

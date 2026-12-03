@@ -2,7 +2,7 @@ import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { EmptyCard } from '@/components/EmptyCard';
 import React, { useEffect, useRef, useState } from 'react';
 import { withTap } from '@/services/sounds';
-import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { BigAction, SectionHeading } from '@/screens/home/HomeScreen';
 import { PartyGamesStack, PartyPublicCard } from './parts/PartyLists';
 import { PartyMenu } from './parts/PartyMenu';
@@ -27,7 +27,8 @@ import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { BOARD_DESIGNS, designTile } from './parts/snakesThemes';
 import { CodeInput } from './parts/CodeInput';
 import { SNL_BOARDS, SNL_LEVELS, SNL_PER_LEVEL, snlLevelOf } from '@/game/engine/board';
-import { BIZ_MAP_IDS, BIZ_MAPS } from '@/game/engine/biz';
+import { BIZ_MAP_IDS, BIZ_MAPS, type BizMapId } from '@/game/engine/biz';
+import { BizMapPreview } from './parts/BizBoard';
 import { ChoiceTile } from '@/screens/room/CreateRoomScreen';
 import { Avatar } from '@/components/Avatar';
 import { Rays } from '@/components/Wordmark';
@@ -224,7 +225,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   // Draw & Guess: players, rounds, seconds to draw, hint letters, words to choose from.
   const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 80, hints: 2, choices: 3 });
   // Business: map, players, starting cash, round limit (0 = until one is left).
-  const [bizOpts, setBizOpts] = useState<{ map: 'world' | 'four1' | 'four2' | 'two'; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 25, vacationCash: true, jailRent: true });
+  const [bizOpts, setBizOpts] = useState<{ map: BizMapId; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean; auction: boolean }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 25, vacationCash: true, jailRent: true, auction: true });
+  const [mapPreview, setMapPreview] = useState<BizMapId | null>(null);
   const [entry, setEntry] = useState(10);
   const [amount, setAmount] = useState('10');
   const [boardNo, setBoardNo] = useState(SNL_PER_LEVEL); // medium, board 1
@@ -292,7 +294,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             : kind === 'draw'
               ? { maxPlayers: drawOpts.maxPlayers, drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices }
               : kind === 'biz'
-                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: bizOpts.maxRounds, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent }
+                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: bizOpts.maxRounds, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent, auction: bizOpts.auction }
                 : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
       const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'biz' || board ? 1 : rounds;
@@ -492,6 +494,10 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                           <Ionicons name="checkmark" size={14} color="#fff" />
                         </View>
                       ) : null}
+                      {/* See the whole board of this map */}
+                      <Pressable onPress={withTap(() => setMapPreview(id))} hitSlop={6} accessibilityLabel={t('party.biz.preview')} style={({ pressed }) => [styles.mapEye, pressed && { opacity: 0.7 }]}>
+                        <Ionicons name="eye" size={15} color="#fff" />
+                      </Pressable>
                     </Pressable>
                   );
                 })}
@@ -553,6 +559,40 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               </View>
               <Toggle value={bizOpts.jailRent} onValueChange={(v) => setBizOpts({ ...bizOpts, jailRent: v })} />
             </Row>
+            <Row gap={spacing.md}>
+              <View style={{ flex: 1 }}>
+                <T variant="bodyMedium">{t('party.biz.optAuction')}</T>
+                <T variant="tiny" muted>
+                  {t('party.biz.optAuctionDesc')}
+                </T>
+              </View>
+              <Toggle value={bizOpts.auction} onValueChange={(v) => setBizOpts({ ...bizOpts, auction: v })} />
+            </Row>
+            <Modal visible={mapPreview !== null} transparent animationType="fade" onRequestClose={() => setMapPreview(null)} statusBarTranslucent>
+              <Pressable style={styles.previewBack} onPress={() => setMapPreview(null)}>
+                <Pressable onPress={(e) => e.stopPropagation()}>
+                  <LinearGradient colors={['#2E0F52', '#120624']} style={styles.previewCard}>
+                    <Row gap={8} style={{ marginBottom: 10 }}>
+                      <T variant="h3" color="#fff" style={{ flex: 1 }}>
+                        {mapPreview ? t(`party.biz.map_${mapPreview}`) : ''}
+                      </T>
+                      <Pressable onPress={() => setMapPreview(null)} hitSlop={8}>
+                        <Ionicons name="close" size={22} color="#fff" />
+                      </Pressable>
+                    </Row>
+                    {mapPreview ? <BizMapPreview id={mapPreview} size={Math.min(screenW - 64, 420)} /> : null}
+                    <Button
+                      title={t('party.biz.useMap')}
+                      onPress={() => {
+                        if (mapPreview) setBizOpts({ ...bizOpts, map: mapPreview });
+                        setMapPreview(null);
+                      }}
+                      style={{ marginTop: 14 }}
+                    />
+                  </LinearGradient>
+                </Pressable>
+              </Pressable>
+            </Modal>
           </>
         ) : null}
 
@@ -892,6 +932,9 @@ const styles = StyleSheet.create({
   mapArt: { height: 74, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#F0ABFC' },
   mapRing: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(240,171,252,0.5)', backgroundColor: 'rgba(240,171,252,0.1)' },
   mapFlags: { fontSize: 20, lineHeight: 26, textAlign: 'center' },
+  mapEye: { position: 'absolute', left: 14, top: 14, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(5,1,15,0.7)', borderWidth: 1, borderColor: '#F0ABFC' },
+  previewBack: { flex: 1, backgroundColor: 'rgba(5,1,15,0.8)', justifyContent: 'center', padding: spacing.md },
+  previewCard: { borderRadius: 24, padding: spacing.md, borderWidth: 1.5, borderColor: 'rgba(240,171,252,0.6)' },
   mapTick: { position: 'absolute', right: 6, top: 6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#16A34A', borderWidth: 1.5, borderColor: '#fff' },
   optPill: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1.5, justifyContent: 'center' },
   lsTrack: { flexDirection: 'row', padding: 4, borderRadius: 20, backgroundColor: 'rgba(15,23,42,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
