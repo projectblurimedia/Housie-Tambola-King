@@ -29,6 +29,8 @@ import { CodeInput } from './parts/CodeInput';
 import { SNL_BOARDS, SNL_LEVELS, SNL_PER_LEVEL, snlLevelOf } from '@/game/engine/board';
 import { ChoiceTile } from '@/screens/room/CreateRoomScreen';
 import { Avatar } from '@/components/Avatar';
+import { Rays } from '@/components/Wordmark';
+import { GOLD_EDGE } from './parts/Premium';
 
 const COIN_PRESETS = [10, 25, 50, 100, 200];
 const AMOUNT_PRESETS = [10, 20, 50, 100, 200];
@@ -221,7 +223,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   // Draw & Guess: players, rounds, seconds to draw, hint letters, words to choose from.
   const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 80, hints: 2, choices: 3 });
   // Business: map, players, starting cash, round limit (0 = until one is left).
-  const [bizOpts, setBizOpts] = useState<{ map: 'world' | 'india'; maxPlayers: number; cash: number; maxRounds: number }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 25 });
+  const [bizOpts, setBizOpts] = useState<{ map: 'world' | 'india'; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 25, vacationCash: true, jailRent: true });
   const [entry, setEntry] = useState(10);
   const [amount, setAmount] = useState('10');
   const [boardNo, setBoardNo] = useState(SNL_PER_LEVEL); // medium, board 1
@@ -261,6 +263,12 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const coins = Number(me.data?.coins ?? 0);
 
   const drift = useRef(new Animated.Value(0)).current;
+  const spinRays = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(spinRays, { toValue: 1, duration: 30000, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [spinRays]);
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
@@ -283,7 +291,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             : kind === 'draw'
               ? { maxPlayers: drawOpts.maxPlayers, drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices }
               : kind === 'biz'
-                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: bizOpts.maxRounds }
+                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: bizOpts.maxRounds, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent }
                 : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
       const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'biz' || board ? 1 : rounds;
@@ -321,9 +329,15 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
     >
       {/* Hero: the game's illustration on its own colours, name, line, and quick facts */}
       {mode === 'intro' ? (
-      <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+      <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroEdge}>
+      <LinearGradient colors={[look.colors[0], look.colors[1], look.colors[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <HeaderStars few />
-        <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.7 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.7 }} style={StyleSheet.absoluteFill} />
+        {/* Turning light rays and a soft glow behind the picture */}
+        <Animated.View pointerEvents="none" style={[styles.heroRays, { transform: [{ rotate: spinRays.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
+          <Rays size={420} opacity={0.12} count={20} color={look.accent} />
+        </Animated.View>
+        <View pointerEvents="none" style={[styles.heroGlow, { backgroundColor: look.accent }]} />
         <Animated.View style={{ alignSelf: 'center', transform: [{ translateY: drift.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }] }}>
           {/* Parsed once for the whole app (GameArtView), so it shows straight away. */}
           <GameArtView kind={kind} width={232} height={174} />
@@ -355,6 +369,24 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           </Pressable>
         </Row>
       </LinearGradient>
+      </LinearGradient>
+      ) : null}
+      {mode === 'intro' ? (
+        // How to play, as cards to swipe through.
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 2, paddingRight: 4 }} style={{ marginTop: spacing.md, marginHorizontal: -2 }}>
+          {[1, 2, 3, 4].map((n) => (
+            <LinearGradient key={n} colors={[look.colors[1], look.colors[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stepCard}>
+              <View style={[styles.stepBadge, { backgroundColor: look.accent }]}>
+                <T style={styles.stepNumText} maxFontSizeMultiplier={1}>
+                  {n}
+                </T>
+              </View>
+              <T style={styles.stepText} numberOfLines={5}>
+                {t(`party.${kind}.step${n}`)}
+              </T>
+            </LinearGradient>
+          ))}
+        </ScrollView>
       ) : null}
       <RulesModal kind={kind} visible={rulesOpen} onClose={() => setRulesOpen(false)} />
 
@@ -494,6 +526,24 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               ))}
             </Row>
             </View>
+            <Row gap={spacing.md}>
+              <View style={{ flex: 1 }}>
+                <T variant="bodyMedium">{t('party.biz.optVacation')}</T>
+                <T variant="tiny" muted>
+                  {t('party.biz.optVacationDesc')}
+                </T>
+              </View>
+              <Toggle value={bizOpts.vacationCash} onValueChange={(v) => setBizOpts({ ...bizOpts, vacationCash: v })} />
+            </Row>
+            <Row gap={spacing.md}>
+              <View style={{ flex: 1 }}>
+                <T variant="bodyMedium">{t('party.biz.optJailRent')}</T>
+                <T variant="tiny" muted>
+                  {t('party.biz.optJailRentDesc')}
+                </T>
+              </View>
+              <Toggle value={bizOpts.jailRent} onValueChange={(v) => setBizOpts({ ...bizOpts, jailRent: v })} />
+            </Row>
           </>
         ) : null}
 
@@ -845,10 +895,17 @@ const styles = StyleSheet.create({
   designTick: { position: 'absolute', right: 2, top: 2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
   placeBtn: { height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   placeNum: { fontFamily: fonts.display, fontSize: 20, lineHeight: 25 },
-  hero: { borderRadius: 26, padding: spacing.lg, paddingTop: spacing.sm, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  heroEdge: { borderRadius: 28, padding: 2 },
+  hero: { borderRadius: 26, padding: spacing.lg, paddingTop: spacing.sm, overflow: 'hidden' },
+  heroRays: { position: 'absolute', top: -110, left: '50%', marginLeft: -210 },
+  heroGlow: { position: 'absolute', top: 30, alignSelf: 'center', width: 180, height: 180, borderRadius: 90, opacity: 0.18 },
+  stepCard: { width: 230, borderRadius: 18, padding: 12, gap: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  stepBadge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  stepNumText: { fontFamily: fonts.display, fontSize: 14, lineHeight: 18, color: '#1E1B4B' },
+  stepText: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: '#fff' },
   heroWatermark: { position: 'absolute', right: -14, bottom: -24, fontSize: 130, lineHeight: 150, opacity: 0.2 },
   heroBadge: { width: 50, height: 50, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.24)', alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { fontFamily: fonts.display, fontSize: 26, lineHeight: 34, color: '#fff' },
+  heroTitle: { fontFamily: fonts.display, fontSize: 30, lineHeight: 38, color: '#fff', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 2 } },
   heroChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   label: { marginTop: spacing.lg, marginBottom: spacing.sm, letterSpacing: 0.8 },
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.md },

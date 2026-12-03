@@ -66,7 +66,12 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const pushFeed = (item: Omit<DrawFeedItem, 'key'>) => setFeed((f) => [...f.slice(-60), { ...item, key: Date.now() + Math.random() }]);
   const onEvent = (e: PartyEvent) => {
     if (e.type === 'guess') pushFeed({ kind: 'guess', userId: e.userId, text: e.text });
-    if (e.type === 'guessed') pushFeed({ kind: 'guessed', userId: e.userId, text: '', points: e.points });
+    if (e.type === 'guessed') {
+      pushFeed({ kind: 'guessed', userId: e.userId, text: '', points: e.points });
+      if (e.userId !== qc.getQueryData<PartyState>(partyKey(partyId))?.me.userId) playGameSound('drawDing');
+    }
+    // Someone is one letter off: everyone sees it (not what they typed).
+    if (e.type === 'nearly' && e.userId !== qc.getQueryData<PartyState>(partyKey(partyId))?.me.userId) pushFeed({ kind: 'nearly', userId: e.userId, text: '' });
     // Entries are paid at the start and the pot at the end: refresh the coin balance.
     if (e.type === 'round' || e.type === 'finished' || e.type === 'closed') qc.invalidateQueries({ queryKey: ['me'] });
     // A finished game is saved in Your games.
@@ -299,8 +304,11 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                   .then((r) => {
                     if (r.result === 'correct') {
                       buzz('success');
-                      playGameSound('right');
-                    } else if (r.result === 'close') pushFeed({ kind: 'close', text });
+                      playGameSound('drawCorrect');
+                    } else if (r.result === 'close') {
+                      playGameSound('drawClose');
+                      pushFeed({ kind: 'close', text });
+                    }
                   })
                   .catch((err) => showToast({ variant: 'error', title: errorMessage(err) }))
                   .finally(() => qc.invalidateQueries({ queryKey: partyKey(partyId) }))
@@ -323,6 +331,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 end: () => act(() => partyService.bizEnd(partyId)),
                 trade: (to, give, giveCash, get, getCash) => act(() => partyService.bizTrade(partyId, to, give, giveCash, get, getCash)),
                 reply: (accept) => act(() => partyService.bizTradeReply(partyId, accept)),
+                kick: (target) => act(() => partyService.bizVoteKick(partyId, target)),
               }}
             />
           ) : g.kind === 'chamma' ? (

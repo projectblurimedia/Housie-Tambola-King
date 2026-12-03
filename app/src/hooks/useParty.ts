@@ -19,7 +19,8 @@ export type PartyEvent =
   | { type: 'closed' }
   | { type: 'roundWon'; winners: string[]; roundNo: number }
   | { type: 'guess'; userId: string; text: string }
-  | { type: 'guessed'; userId: string; order: number; points: number };
+  | { type: 'guessed'; userId: string; order: number; points: number }
+  | { type: 'nearly'; userId: string };
 
 /**
  * A party game's live state: one get_party_state fetch, refetched (coalesced) on every broadcast
@@ -80,6 +81,7 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
     on('hint');
     on('guessed', (p) => ({ type: 'guessed', userId: String(p.userId), order: Number(p.order) || 0, points: Number(p.points) || 0 }));
     on('trade');
+    on('close', (p) => ({ type: 'nearly', userId: String(p.userId) }));
     // A wrong guess changes nothing on the server: straight into the guess feed, no reload.
     channel.on('broadcast', { event: 'guess' }, ({ payload }) => {
       const p = payload as { userId: string; text: string };

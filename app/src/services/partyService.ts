@@ -124,7 +124,10 @@ export interface PartyRoundState {
 
 /** Business: one line of the game log. */
 export interface BizLogEntry {
-  t: 'start' | 'rent' | 'tax' | 'card' | 'buy' | 'build' | 'jail' | 'broke' | 'trade';
+  t: 'start' | 'rent' | 'tax' | 'card' | 'buy' | 'build' | 'jail' | 'broke' | 'trade' | 'vacation' | 'out';
+  /** card deck (t treasure / s surprise), why someone is out */
+  d?: 't' | 's';
+  why?: 'broke' | 'idle' | 'kicked' | 'left';
   u: string;
   to?: string;
   n?: number;
@@ -173,6 +176,9 @@ export interface PartyOptions {
   map?: 'world' | 'india';
   cash?: number;
   maxRounds?: number;
+  /** Business: taxes and fees wait on Vacation; rent while the owner is in prison */
+  vacationCash?: boolean;
+  jailRent?: boolean;
   // Show
   category?: string;
   title?: string;
@@ -333,6 +339,10 @@ export const partyService = {
   },
   async bizTrade(id: string, to: string, give: number[], giveCash: number, get: number[], getCash: number): Promise<void> {
     unwrap(await supabase.rpc('biz_trade', { p_game: id, p_to: to, p_give: give, p_give_cash: giveCash, p_get: get, p_get_cash: getCash }));
+  },
+  /** Business: vote a player out (3+ players; all the others must vote). */
+  async bizVoteKick(id: string, target: string): Promise<void> {
+    unwrap(await supabase.rpc('biz_vote_kick', { p_game: id, p_target: target }));
   },
   async bizTradeReply(id: string, accept: boolean): Promise<void> {
     unwrap(await supabase.rpc('biz_trade_reply', { p_game: id, p_accept: accept }));

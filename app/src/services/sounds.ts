@@ -104,7 +104,10 @@ export function playStrikeSound() {
   }
 }
 
-export type GameSound = 'dice' | 'step' | 'ladder' | 'snake' | 'winSeeta' | 'winShow' | 'winSnakes' | 'winChamma' | 'seeds' | 'move' | 'cut' | 'home' | 'deal' | 'reveal' | 'right' | 'wrong' | 'pass' | 'pick' | 'show' | 'lucky';
+export type GameSound = 'dice' | 'step' | 'ladder' | 'snake' | 'winSeeta' | 'winShow' | 'winSnakes' | 'winChamma' | 'seeds' | 'move' | 'cut' | 'home' | 'deal' | 'reveal' | 'right' | 'wrong' | 'pass' | 'pick' | 'show' | 'lucky'
+  // Draw & Guess and Business: their own sounds (owner, 2026-12-03)
+  | 'drawTurn' | 'drawPick' | 'drawCorrect' | 'drawDing' | 'drawClose' | 'drawReveal' | 'winDraw'
+  | 'bizDice' | 'bizBuy' | 'bizCoins' | 'bizCard' | 'bizJail' | 'bizBuild' | 'bizTrade' | 'bizTurn' | 'winBiz';
 const GAME_SOURCES: Record<GameSound, number> = {
   dice: require('../../assets/sounds/dice.wav'),
   step: require('../../assets/sounds/step.wav'),
@@ -116,6 +119,22 @@ const GAME_SOURCES: Record<GameSound, number> = {
   winShow: require('../../assets/sounds/win_show.wav'),
   winSnakes: require('../../assets/sounds/win_snakes.wav'),
   winChamma: require('../../assets/sounds/win_chamma.wav'),
+  winDraw: require('../../assets/sounds/win_draw.wav'),
+  winBiz: require('../../assets/sounds/win_biz.wav'),
+  drawTurn: require('../../assets/sounds/draw_turn.wav'),
+  drawPick: require('../../assets/sounds/draw_pick.wav'),
+  drawCorrect: require('../../assets/sounds/draw_correct.wav'),
+  drawDing: require('../../assets/sounds/draw_ding.wav'),
+  drawClose: require('../../assets/sounds/draw_close.wav'),
+  drawReveal: require('../../assets/sounds/draw_reveal.wav'),
+  bizDice: require('../../assets/sounds/biz_dice.wav'),
+  bizBuy: require('../../assets/sounds/biz_buy.wav'),
+  bizCoins: require('../../assets/sounds/biz_coins.wav'),
+  bizCard: require('../../assets/sounds/biz_card.wav'),
+  bizJail: require('../../assets/sounds/biz_jail.wav'),
+  bizBuild: require('../../assets/sounds/biz_build.wav'),
+  bizTrade: require('../../assets/sounds/biz_trade.wav'),
+  bizTurn: require('../../assets/sounds/biz_turn.wav'),
   seeds: require('../../assets/sounds/seeds.wav'),
   move: require('../../assets/sounds/move.wav'),
   cut: require('../../assets/sounds/cut.wav'),
@@ -133,7 +152,9 @@ const GAME_SOURCES: Record<GameSound, number> = {
   lucky: require('../../assets/sounds/lucky.wav'),
 };
 const gamePlayers: Partial<Record<GameSound, Player>> = {};
-const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, ladder: 0.85, snake: 0.85, winSeeta: 0.9, winShow: 0.9, winSnakes: 0.9, winChamma: 0.9, seeds: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85 };
+const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, ladder: 0.85, snake: 0.85, winSeeta: 0.9, winShow: 0.9, winSnakes: 0.9, winChamma: 0.9, seeds: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85,
+  winDraw: 0.9, winBiz: 0.9, drawTurn: 0.7, drawPick: 0.6, drawCorrect: 0.85, drawDing: 0.6, drawClose: 0.7, drawReveal: 0.8,
+  bizDice: 0.9, bizBuy: 0.8, bizCoins: 0.7, bizCard: 0.8, bizJail: 0.85, bizBuild: 0.75, bizTrade: 0.8, bizTurn: 0.6 };
 
 /**
  * Board-game effects: dice, a pop per square, ladder harp, snake slide (Snakes & Ladders);

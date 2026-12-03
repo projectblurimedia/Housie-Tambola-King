@@ -102,15 +102,15 @@ try {
     check(close.result === 'close', 'one letter off = "close"');
   }
   const r1 = await guessers[0].rpc('draw_guess', { p_game: dg.id, p_text: '  ' + word.toUpperCase() + ' ' });
-  check(r1.result === 'correct' && r1.points === 400, 'first right guess (any case / spaces) = 400');
+  check(r1.result === 'correct' && r1.points > 300 && r1.points <= 400, `first right guess (any case / spaces), fast = more points (${r1.points})`);
   const g1 = await stateOf(guessers[0], dg.id);
   check(g1.me.role === word, 'who guessed it now sees the word');
   const r2 = await guessers[1].rpc('draw_guess', { p_game: dg.id, p_text: word });
-  check(r2.result === 'correct' && r2.points === 325, 'second right guess = 325');
+  check(r2.result === 'correct' && r2.points < r1.points && r2.points >= 260, `second right guess gets less (${r2.points})`);
   s = await stateOf(a, dg.id);
   const score = (id) => s.players.find((p) => p.userId === id).score;
   check(s.game.phase === 'reveal' && s.game.state.word === word, 'everyone guessed → the word is shown');
-  check(score(s.game.state.drawer) === 150, 'the drawer gets 75 for each right guess');
+  check(score(s.game.state.drawer) >= 180 && score(s.game.state.drawer) <= 200, `the drawer gets 40 + time bonus for each right guess (${score(s.game.state.drawer)})`);
   await sleep(6500);
   await a.rpc('party_nudge', { p_game: dg.id }).catch(() => undefined);
   s = await stateOf(a, dg.id);
@@ -183,14 +183,32 @@ try {
   }
   // Build needs the whole country.
   const turn = z.game.state.turn;
-  const myCity = Object.keys(z.game.state.owner).find((k) => z.game.state.owner[k] === turn && [1, 3, 6, 7, 9, 11, 12, 14, 17, 18, 19, 21, 23, 25, 26, 29, 31].includes(Number(k)));
+  const myCity = Object.keys(z.game.state.owner).find((k) => z.game.state.owner[k] === turn && [1, 3, 6, 8, 9, 11, 13, 14, 16, 18, 19, 21, 23, 24, 26, 27, 29, 31, 32, 34, 37, 39].includes(Number(k)));
   if (myCity && z.game.status === 'playing' && ['roll', 'act'].includes(z.game.phase)) {
     const err = await zid[turn].rpc('biz_build', { p_game: bz.id, p_tile: Number(myCity), p_up: true }).then(() => 'built', (e) => e.message);
     check(err === 'built' || err.includes('NEED_WHOLE_COUNTRY'), `building needs the whole country (${err === 'built' ? 'owned whole: built' : 'refused'})`);
     const m = await zid[turn].rpc('biz_mortgage', { p_game: bz.id, p_tile: Number(myCity), p_on: true }).then(() => 'ok', (e) => e.message);
     check(m === 'ok' || m.includes('SELL_HOUSES_FIRST'), 'mortgage gives half the price (or houses must go first)');
   }
+  check(Object.values(z.game.state.pos).every((p) => p >= 0 && p < 40) && typeof z.game.state.pot === 'number', `40-tile board; Vacation pot ₹${z.game.state.pot}`);
   await a.rpc('end_party', { p_game: bz.id }).catch(() => undefined);
+
+  // Vote a player out: needs 3+ players and every other player's vote.
+  const bk = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { maxPlayers: 3 } });
+  await b.rpc('join_party_by_code', { p_code: bk.code });
+  await c.rpc('join_party_by_code', { p_code: bk.code });
+  await a.rpc('start_party', { p_game: bk.id });
+  let k = await stateOf(a, bk.id);
+  const cid = (await stateOf(c, bk.id)).me.userId;
+  await a.rpc('biz_vote_kick', { p_game: bk.id, p_target: cid });
+  k = await stateOf(a, bk.id);
+  check(!(k.game.state.out ?? []).includes(cid) && (k.game.state.kick?.[cid] ?? []).length === 1, 'one vote is not enough');
+  await b.rpc('biz_vote_kick', { p_game: bk.id, p_target: cid });
+  k = await stateOf(a, bk.id);
+  check((k.game.state.out ?? []).includes(cid) && k.game.state.outWhy?.[cid] === 'kicked', 'all the others voted → out (still in the room to watch)');
+  check(k.game.status === 'playing', 'the game goes on without them');
+  check(await expectError(a.rpc('biz_vote_kick', { p_game: bk.id, p_target: (await stateOf(b, bk.id)).me.userId }), 'NOT_NOW'), 'with only 2 left nobody can be voted out');
+  await a.rpc('end_party', { p_game: bk.id }).catch(() => undefined);
 } catch (e) {
   console.error(e);
   failures++;
