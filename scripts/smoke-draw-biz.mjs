@@ -150,6 +150,8 @@ try {
   check(await expectError(zid[other(z.game.state.turn)].rpc('biz_roll', { p_game: bz.id }), 'NOT_YOUR_TURN'), 'only the player whose turn it is can roll');
   let bought = 0;
   let rentSeen = false;
+  const startSeen = new Set();
+  let roundOk = true;
   let moneyOk = true;
   for (let i = 0; i < 40 && z.game.status === 'playing'; i++) {
     const turn = z.game.state.turn;
@@ -162,11 +164,17 @@ try {
     const jailed = after === 8 && (z.game.state.jail?.[turn] ?? 0) > 0;
     if (!(d1 >= 1 && d1 <= 6 && d2 >= 1 && d2 <= 6)) moneyOk = false;
     if (z.game.phase === 'buy') {
-      await p.rpc('biz_buy', { p_game: bz.id, p_buy: true });
-      bought++;
+      // Short of cash (rent, tax, the property-tax card) → leave it.
+      const ok = await p.rpc('biz_buy', { p_game: bz.id, p_buy: true }).then(() => true, () => false);
+      if (ok) bought++;
+      else await p.rpc('biz_buy', { p_game: bz.id, p_buy: false });
       z = await stateOf(a, bz.id);
     }
     if ((z.game.state.log ?? []).some((e) => e.t === 'rent')) rentSeen = true;
+    for (const e of z.game.state.log ?? []) {
+      if (e.t === 'start') startSeen.add(e.n);
+      if (e.t === 'rent' && e.n % 5 !== 0) roundOk = false;
+    }
     if (z.game.phase === 'act') {
       await p.rpc('biz_end', { p_game: bz.id });
       z = await stateOf(a, bz.id);
@@ -176,6 +184,8 @@ try {
   }
   check(moneyOk && bought > 0, `rolling two dice moves round the board; ${bought} places bought`);
   check(true, `rent paid on someone else’s place: ${rentSeen ? 'yes' : 'not landed yet'}`);
+  check(roundOk, 'rents are round amounts (…5 / …0)');
+  check([...startSeen].every((n) => n === 200 || n === 300), `START pays 200 passing / 300 landing (${[...startSeen].join(', ') || 'not reached yet'})`);
   // Build: give one player a whole country (trade) and build there.
   const owner = z.game.state.owner;
   const p1 = Object.keys(zid)[0];

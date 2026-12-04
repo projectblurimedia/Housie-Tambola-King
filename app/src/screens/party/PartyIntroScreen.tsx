@@ -341,7 +341,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.7 }} style={StyleSheet.absoluteFill} />
         {/* Turning light rays and a soft glow behind the picture */}
         <Animated.View pointerEvents="none" style={[styles.heroRays, { transform: [{ rotate: spinRays.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
-          <Rays size={420} opacity={0.12} count={20} color={look.accent} />
+          <Rays size={1000} opacity={0.12} count={24} color={look.accent} />
         </Animated.View>
         <View pointerEvents="none" style={[styles.heroGlow, { backgroundColor: look.accent }]} />
         <Animated.View style={{ alignSelf: 'center', transform: [{ translateY: drift.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }] }}>
@@ -923,7 +923,7 @@ const styles = StyleSheet.create({
   placeNum: { fontFamily: fonts.display, fontSize: 20, lineHeight: 25 },
   heroEdge: { borderRadius: 28, padding: 2 },
   hero: { borderRadius: 26, padding: spacing.lg, paddingTop: spacing.sm, overflow: 'hidden' },
-  heroRays: { position: 'absolute', top: -110, left: '50%', marginLeft: -210 },
+  heroRays: { position: 'absolute', top: -400, left: '50%', marginLeft: -500 }, // centre 100 px down; radius 500 reaches every corner of the card
   heroGlow: { position: 'absolute', top: 30, alignSelf: 'center', width: 180, height: 180, borderRadius: 90, opacity: 0.18 },
   stepCard: { width: 230, borderRadius: 18, padding: 12, gap: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   stepBadge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

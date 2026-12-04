@@ -5,9 +5,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
 import { T } from '@/components/ui';
-import { BIZ_BOARD, BIZ_COLORS, BIZ_MAPS, BIZ_TILES, bizCell, bizColors, bizGroupTiles, bizMapOf, bizRent, bizTileGroup, bizTileName, type BizMap, type BizMapId } from '@/game/engine/biz';
+import { BIZ_BOARD, BIZ_COLORS, bizNice, BIZ_MAPS, BIZ_TILES, bizCell, bizColors, bizGroupTiles, bizMapOf, bizRent, bizTileGroup, bizTileName, type BizMap, type BizMapId } from '@/game/engine/biz';
 import type { BizLogEntry, PartyPlayer, PartyState } from '@/services/partyService';
 import { playGameSound } from '@/services/sounds';
+import { showToast } from '@/state/toastStore';
+import { ConfirmModal } from '@/components/ConfirmModal';
 import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { ShineSweep } from './Premium';
@@ -217,6 +219,8 @@ export function BizBoard({
   const cash = s.cash ?? {};
   const out = s.out ?? [];
   const jail = s.jail ?? {};
+  // Vacation: turns still to sit out.
+  const vac = (s as { vac?: Record<string, number> }).vac ?? {};
   const misses = (s as { misses?: Record<string, number> }).misses ?? {};
   // Board look chosen at create: 'grout' = neon squares with dark gaps, 'gold' = gold lines.
   const gold = g.options.board === 'gold';
@@ -305,6 +309,25 @@ export function BizBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(pos), JSON.stringify(jail), G.u]);
 
+  // ------------------------------------------------------------ a whole country is mine: fanfare
+  const ownedSets = useRef<Set<number> | null>(null);
+  useEffect(() => {
+    const mine = new Set<number>();
+    map.groups.forEach((_, gi) => {
+      const tiles = bizGroupTiles(map, gi);
+      if (tiles.length && tiles.every((j) => owner[j] === me)) mine.add(gi);
+    });
+    const before = ownedSets.current;
+    ownedSets.current = mine;
+    if (!before) return;
+    const fresh = [...mine].filter((gi) => !before.has(gi));
+    if (fresh.length) {
+      playGameSound('bizSet');
+      showToast({ variant: 'success', title: t('party.biz.wholeCountry', { country: map.groups[fresh[0]].name, flag: map.groups[fresh[0]].flag }) });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(owner)]);
+
   // ------------------------------------------------------------ dice
   const spin = useRef(new Animated.Value(1)).current;
   const lastAt = (s as { last?: { at?: number } }).last?.at;
@@ -347,22 +370,25 @@ export function BizBoard({
   }, [JSON.stringify(cash)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------ cards
-  const [card, setCard] = useState<{ d: string; c: number; u: string; to?: number } | null>(null);
+  const [card, setCard] = useState<{ d: string; c: number; u: string; to?: number; n?: number } | null>(null);
   const cardAt = useRef((s.card as { at?: number } | undefined)?.at);
   useEffect(() => {
-    const c = s.card as { d?: string; c: number; u: string; to?: number; at: number } | undefined;
+    const c = s.card as { d?: string; c: number; u: string; to?: number; n?: number; at: number } | undefined;
     if (!c || c.at === cardAt.current) return;
     cardAt.current = c.at;
-    setCard({ d: c.d ?? 's', c: c.c, u: c.u, to: c.to });
+    setCard({ d: c.d ?? 's', c: c.c, u: c.u, to: c.to, n: c.n });
     const id = setTimeout(() => setCard(null), 3400);
     return () => clearTimeout(id);
   }, [s.card]);
-  const cardText = (d: string, c: number, to?: number) => (d === 't' ? t(`party.biz.treasure${c}`) : c === 4 ? t('party.biz.surpriseTrip', { place: tileName(to ?? 0) }) : t(`party.biz.surprise${c}`));
+  const cardText = (d: string, c: number, to?: number, n?: number) =>
+    d === 't' ? t(`party.biz.treasure${c}`) : c === 4 ? t('party.biz.surpriseTrip', { place: tileName(to ?? 0) }) : c === 8 ? t('party.biz.surprise8', { amount: money(n ?? 0) }) : t(`party.biz.surprise${c}`);
 
   // ------------------------------------------------------------ sheets
   const [tile, setTile] = useState<number | null>(null);
   const [who, setWho] = useState<string | null>(null);
   const [tradeWith, setTradeWith] = useState<string | null>(null);
+  // Asked first (owner, 2026-12-04): going bankrupt, mortgaging / paying back, selling to the bank.
+  const [ask, setAsk] = useState<{ kind: 'broke' | 'mortgage' | 'unmortgage' | 'sell'; tile?: number } | null>(null);
   const incoming = s.trade && s.trade.to === me ? s.trade : null;
   const outgoing = s.trade && s.trade.from === me ? s.trade : null;
   // An offer can be closed and looked at later (owner, 2026-12-03); a new offer opens again.
@@ -386,7 +412,7 @@ export function BizBoard({
     const n = e.n ?? 0;
     switch (e.t as string) {
       case 'start':
-        return t('party.biz.logStart', { name: nameOf(e.u) });
+        return t('party.biz.logStart', { name: nameOf(e.u), amount: money(n || 200) });
       case 'rent':
         return t('party.biz.logRent', { name: nameOf(e.u), to: nameOf(e.to), amount: money(n), place: tileName(e.tile ?? 0) });
       case 'tax':
@@ -394,7 +420,9 @@ export function BizBoard({
       case 'vacation':
         return t('party.biz.logVacation', { name: nameOf(e.u), amount: money(n) });
       case 'card':
-        return `${nameOf(e.u)}: ${cardText(e.d ?? 's', e.c ?? 0, e.tile)}`;
+        return `${nameOf(e.u)}: ${cardText(e.d ?? 's', e.c ?? 0, e.tile, e.n)}`;
+      case 'vacskip':
+        return t('party.biz.logVacSkip', { name: nameOf(e.u), n });
       case 'sell':
         return t('party.biz.logSell', { name: nameOf(e.u), place: tileName(e.tile ?? 0), amount: money(n) });
       case 'buy':
@@ -451,7 +479,7 @@ export function BizBoard({
                 </LinearGradient>
               ),
               title: t('party.biz.start'),
-              sub: '+₹200',
+              sub: '+₹200 · ₹300',
             }
           : i === 10
             ? { colors: ['#57534E', '#292524', '#1C1917'], art: null, title: '', sub: '' }
@@ -696,7 +724,7 @@ export function BizBoard({
               </T>
             </View>
           ) : (cash[me] ?? 0) < 0 ? (
-            <GlowButton colors={['#FCA5A5', '#DC2626', '#7F1D1D']} icon="alert-circle" label={t('party.biz.endBroke')} onPress={act.end} disabled={busy} />
+            <GlowButton colors={['#FCA5A5', '#DC2626', '#7F1D1D']} icon="alert-circle" label={t('party.biz.bankrupt')} onPress={() => setAsk({ kind: 'broke' })} disabled={busy} />
           ) : (s.doubles ?? 0) > 0 && !inJail ? (
             <GlowButton colors={['#67E8F9', '#0EA5E9', '#6D28D9']} icon="dice" label={t('party.biz.rollAgain')} onPress={act.again} disabled={busy} />
           ) : (
@@ -771,9 +799,9 @@ export function BizBoard({
                         🔒
                       </T>
                     ) : null}
-                    {!isOut && (pos[p.userId] ?? 0) === 20 ? (
+                    {!isOut && (vac[p.userId] ?? 0) > 0 ? (
                       <T style={styles.pMetaText} maxFontSizeMultiplier={F}>
-                        🏝️
+                        🏝️ {vac[p.userId]}
                       </T>
                     ) : null}
                     {s.turn === p.userId && !isOut ? <View style={[styles.pTurnDot, { backgroundColor: colorOf(p.userId) }]} /> : null}
@@ -836,9 +864,9 @@ export function BizBoard({
         rentNow={tile !== null ? bizRent(map, tile, owner, level, 7) : 0}
         busy={busy}
         onBuild={(up) => tile !== null && act.build(tile, up)}
-        onMortgage={(on) => tile !== null && act.mortgage(tile, on)}
+        onMortgage={(on) => tile !== null && setAsk({ kind: on ? 'mortgage' : 'unmortgage', tile })}
         mortgageOn={mortgageOn}
-        onSell={() => tile !== null && act.sell(tile)}
+        onSell={() => tile !== null && setAsk({ kind: 'sell', tile })}
       />
 
       <TradeSheet
@@ -907,6 +935,33 @@ export function BizBoard({
         </View>
       </Modal>
 
+      <ConfirmModal
+        visible={ask !== null}
+        icon={ask?.kind === 'broke' ? 'alert-circle' : ask?.kind === 'sell' ? 'cash' : 'document-lock'}
+        gradient={ask?.kind === 'broke' ? ['#F87171', '#B91C1C'] : ['#F0ABFC', '#7C3AED']}
+        title={ask ? t(`party.biz.ask_${ask.kind}`) : ''}
+        message={
+          ask?.kind === 'broke'
+            ? t('party.biz.ask_brokeMsg')
+            : ask && ask.tile !== undefined
+              ? t(`party.biz.ask_${ask.kind}Msg`, {
+                  place: tileName(ask.tile),
+                  amount: money(bizNice((('price' in BIZ_BOARD[ask.tile] ? (BIZ_BOARD[ask.tile] as { price: number }).price : 0) * (ask.kind === 'unmortgage' ? 0.55 : 0.5)))),
+                })
+              : ''
+        }
+        confirmLabel={ask ? t(`party.biz.ask_${ask.kind}Yes`) : ''}
+        onCancel={() => setAsk(null)}
+        onConfirm={() => {
+          const a = ask;
+          setAsk(null);
+          if (!a) return;
+          if (a.kind === 'broke') act.end();
+          else if (a.kind === 'sell' && a.tile !== undefined) act.sell(a.tile);
+          else if (a.tile !== undefined) act.mortgage(a.tile, a.kind === 'mortgage');
+        }}
+      />
+
       {/* Treasure / surprise card */}
       {card ? (
         <View pointerEvents="none" style={styles.cardWrap}>
@@ -918,7 +973,7 @@ export function BizBoard({
               {(card.d === 't' ? t('party.biz.treasure') : t('party.biz.surprise')).toUpperCase()} · {nameOf(card.u)}
             </T>
             <T style={styles.cardText} maxFontSizeMultiplier={F}>
-              {cardText(card.d, card.c, card.to)}
+              {cardText(card.d, card.c, card.to, card.n)}
             </T>
           </LinearGradient>
         </View>
@@ -1184,13 +1239,13 @@ function TileSheet({
                 {mortgageOn || mortgaged ? (
                   <Pressable disabled={busy} onPress={() => onMortgage(!mortgaged)} style={[styles.actionBtn, styles.lightBtn]}>
                     <T style={styles.lightText} maxFontSizeMultiplier={F}>
-                      {mortgaged ? t('party.biz.unmortgage', { amount: money(Math.ceil(price * 0.55)) }) : t('party.biz.mortgage', { amount: money(price / 2) })}
+                      {mortgaged ? t('party.biz.unmortgage', { amount: money(bizNice(price * 0.55)) }) : t('party.biz.mortgage', { amount: money(bizNice(price / 2)) })}
                     </T>
                   </Pressable>
                 ) : (
                   <Pressable disabled={busy || level > 0} onPress={onSell} style={[styles.actionBtn, styles.lightBtn, level > 0 && { opacity: 0.45 }]}>
                     <T style={styles.lightText} maxFontSizeMultiplier={F}>
-                      {t('party.biz.sellPlace', { amount: money(price / 2) })}
+                      {t('party.biz.sellPlace', { amount: money(bizNice(price / 2)) })}
                     </T>
                   </Pressable>
                 )}
