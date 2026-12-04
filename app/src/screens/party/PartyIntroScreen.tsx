@@ -34,7 +34,7 @@ import { ChoiceTile } from '@/screens/room/CreateRoomScreen';
 import { Avatar } from '@/components/Avatar';
 import { Rays } from '@/components/Wordmark';
 import { GOLD_EDGE } from './parts/Premium';
-import { ChoiceCard, OptionGrid, OptionSection, RuleCard, StepCard } from './parts/CreateOptions';
+import { ChoiceCard, DropCard, OptionGrid, OptionSection, RuleCard, StepCard } from './parts/CreateOptions';
 
 const COIN_PRESETS = [50, 100, 250, 500, 1000];
 const AMOUNT_PRESETS = [10, 20, 50, 100, 200];
@@ -227,8 +227,9 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   // Draw & Guess: players, rounds, seconds to draw, hint letters, words to choose from.
   const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 100, hints: 2, choices: 3 });
   // Business: map, players, starting cash, round limit (0 = until one is left).
-  const [bizOpts, setBizOpts] = useState<{ map: BizMapId; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean; auction: boolean; mortgage: boolean; board: 'grout' | 'gold'; shuffle: boolean }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 25, vacationCash: true, jailRent: true, auction: true, mortgage: true, board: 'grout', shuffle: true });
+  const [bizOpts, setBizOpts] = useState<{ map: BizMapId; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean; auction: boolean; mortgage: boolean; board: 'grout' | 'gold'; shuffle: boolean; evenBuild: boolean }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 0, vacationCash: true, jailRent: true, auction: true, mortgage: true, board: 'grout', shuffle: true, evenBuild: true });
   const [mapPreview, setMapPreview] = useState<BizMapId | null>(null);
+  const [lookPreview, setLookPreview] = useState<'grout' | 'gold' | null>(null);
   const [entry, setEntry] = useState(50);
   const [amount, setAmount] = useState('10');
   const [boardNo, setBoardNo] = useState(SNL_PER_LEVEL); // medium, board 1
@@ -296,7 +297,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             : kind === 'draw'
               ? { maxPlayers: drawOpts.maxPlayers, drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices }
               : kind === 'biz'
-                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: bizOpts.maxRounds, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent, auction: bizOpts.auction, mortgage: bizOpts.mortgage, board: bizOpts.board, shuffle: bizOpts.shuffle }
+                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: 0, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent, auction: bizOpts.auction, mortgage: bizOpts.mortgage, board: bizOpts.board, shuffle: bizOpts.shuffle, evenBuild: bizOpts.evenBuild }
                 : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
       const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'biz' || board ? 1 : rounds;
@@ -424,76 +425,57 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         {/* Business options */}
         {kind === 'biz' ? (
           <>
-            <View>
-              <T variant="bodyMedium" style={{ marginBottom: 6 }}>
-                {t('party.biz.optMap')}
-              </T>
-              {/* Four maps, each as a little card: its flags round a mini board */}
-              <View style={styles.mapGrid}>
-                {BIZ_MAP_IDS.map((id) => {
-                  const on = bizOpts.map === id;
-                  const flags = Array.from(new Set(BIZ_MAPS[id].groups.map((gr) => gr.flag)));
-                  return (
-                    <Pressable key={id} onPress={withTap(() => setBizOpts({ ...bizOpts, map: id }))} style={({ pressed }) => [styles.mapCard, on && styles.mapCardOn, pressed && { transform: [{ scale: 0.97 }] }]}>
-                      <LinearGradient colors={['#1A0533', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mapArt}>
-                        <View style={styles.mapRing}>
-                          <T style={styles.mapFlags} maxFontSizeMultiplier={1} numberOfLines={2}>
-                            {flags.join(' ')}
-                          </T>
+            {/* Map and board look (owner, 2026-12-04): clean cards — name + a Preview button, no flags / boxes */}
+            <OptionSection icon="earth" title={t('party.biz.optMap')} accent="#F0ABFC" />
+            <View style={styles.mapGrid}>
+              {BIZ_MAP_IDS.map((id) => {
+                const on = bizOpts.map === id;
+                return (
+                  <Pressable key={id} onPress={withTap(() => setBizOpts({ ...bizOpts, map: id }))} style={({ pressed }) => [styles.pickCard, pressed && { transform: [{ scale: 0.97 }] }]}>
+                    <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#B45309'] : ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.pickFill, on && styles.pickFillOn]}>
+                      <View style={styles.pickHead}>
+                        <View style={[styles.pickIcon, on && { backgroundColor: 'rgba(59,29,0,0.85)' }]}>
+                          <Ionicons name={"earth"} size={17} color={on ? '#FDE68A' : '#F0ABFC'} />
                         </View>
-                      </LinearGradient>
-                      <T variant="smallBold" numberOfLines={1} style={{ marginTop: 6 }}>
-                        {t(`party.biz.map_${id}`)}
-                      </T>
-                      <T variant="tiny" muted numberOfLines={2}>
-                        {t(`party.biz.map_${id}_desc`)}
-                      </T>
-                      {on ? (
-                        <View style={styles.mapTick}>
-                          <Ionicons name="checkmark" size={14} color="#fff" />
-                        </View>
-                      ) : null}
-                      {/* See the whole board of this map */}
-                      <Pressable onPress={withTap(() => setMapPreview(id))} hitSlop={6} accessibilityLabel={t('party.biz.preview')} style={({ pressed }) => [styles.mapEye, pressed && { opacity: 0.7 }]}>
-                        <Ionicons name="eye" size={15} color="#fff" />
+                        <T style={[styles.pickName, on && { color: '#3B1D00' }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
+                          {t(`party.biz.map_${id}`)}
+                        </T>
+                        {on ? <Ionicons name="checkmark-circle" size={20} color="#3B1D00" /> : null}
+                      </View>
+                      <Pressable onPress={withTap(() => setMapPreview(id))} hitSlop={4} style={({ pressed }) => [styles.pickEye, on && styles.pickEyeOn, pressed && { opacity: 0.7 }]}>
+                        <Ionicons name="eye" size={15} color={on ? '#FDE68A' : '#fff'} />
+                        <T style={[styles.pickEyeText, on && { color: '#FDE68A' }]} maxFontSizeMultiplier={1}>
+                          {t('party.biz.preview')}
+                        </T>
                       </Pressable>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                    </LinearGradient>
+                  </Pressable>
+                );
+              })}
             </View>
             <OptionSection icon="grid" title={t('party.biz.optBoard')} accent="#F0ABFC" />
             <View style={styles.mapGrid}>
-              {(['grout', 'gold'] as const).map((b) => {
-                const on = bizOpts.board === b;
+              {(['grout', 'gold'] as const).map((id) => {
+                const on = bizOpts.board === id;
                 return (
-                  <Pressable key={b} onPress={withTap(() => setBizOpts({ ...bizOpts, board: b }))} style={({ pressed }) => [styles.mapCard, on && styles.mapCardOn, pressed && { transform: [{ scale: 0.97 }] }]}>
-                    <LinearGradient colors={['#1A0533', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.lookArt, b === 'grout' ? { gap: 3, padding: 6 } : { gap: 0, padding: 6 }]}>
-                      {[0, 1, 2].map((row) => (
-                        <View key={row} style={{ flexDirection: 'row', flex: 1, gap: b === 'grout' ? 3 : 0 }}>
-                          {[0, 1, 2, 3].map((col) => (
-                            <LinearGradient
-                              key={col}
-                              colors={(row + col) % 3 === 0 ? ['#2E0F52', '#120624'] : ['#120624', '#05010F']}
-                              style={[{ flex: 1 }, b === 'grout' ? { borderRadius: 5, borderWidth: 1, borderColor: 'rgba(240,171,252,0.6)' } : { borderWidth: 0.8, borderColor: '#D4A017' }]}
-                            >
-                              {row === 1 && col === 1 ? <View style={[styles.lookToken, { backgroundColor: '#F97316' }]} /> : null}
-                            </LinearGradient>
-                          ))}
+                  <Pressable key={id} onPress={withTap(() => setBizOpts({ ...bizOpts, board: id }))} style={({ pressed }) => [styles.pickCard, pressed && { transform: [{ scale: 0.97 }] }]}>
+                    <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#B45309'] : ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.pickFill, on && styles.pickFillOn]}>
+                      <View style={styles.pickHead}>
+                        <View style={[styles.pickIcon, on && { backgroundColor: 'rgba(59,29,0,0.85)' }]}>
+                          <Ionicons name={id === 'grout' ? 'grid' : 'apps'} size={17} color={on ? '#FDE68A' : '#F0ABFC'} />
                         </View>
-                      ))}
-                    </LinearGradient>
-                    <T variant="smallBold" numberOfLines={1} style={{ marginTop: 6 }}>
-                      {t(`party.biz.board_${b}`)}
-                    </T>
-                    <T variant="tiny" muted numberOfLines={2}>
-                      {t(`party.biz.board_${b}_desc`)}
-                    </T>
-                    {on ? (
-                      <View style={styles.mapTick}>
-                        <Ionicons name="checkmark" size={14} color="#fff" />
+                        <T style={[styles.pickName, on && { color: '#3B1D00' }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
+                          {t(`party.biz.board_${id}`)}
+                        </T>
+                        {on ? <Ionicons name="checkmark-circle" size={20} color="#3B1D00" /> : null}
                       </View>
-                    ) : null}
+                      <Pressable onPress={withTap(() => setLookPreview(id))} hitSlop={4} style={({ pressed }) => [styles.pickEye, on && styles.pickEyeOn, pressed && { opacity: 0.7 }]}>
+                        <Ionicons name="eye" size={15} color={on ? '#FDE68A' : '#fff'} />
+                        <T style={[styles.pickEyeText, on && { color: '#FDE68A' }]} maxFontSizeMultiplier={1}>
+                          {t('party.biz.preview')}
+                        </T>
+                      </Pressable>
+                    </LinearGradient>
                   </Pressable>
                 );
               })}
@@ -502,36 +484,52 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             <OptionSection icon="options" title={t('party.biz.optGame')} accent="#F0ABFC" />
             <OptionGrid>
               <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={bizOpts.maxPlayers} min={2} max={6} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} />
-              <StepCard
-                icon="repeat"
-                colors={['#A78BFA', '#7C3AED']}
-                title={t('party.biz.optRounds')}
-                value={bizOpts.maxRounds}
-                min={0}
-                max={60}
-                step={5}
-                show={(v) => (v ? String(v) : '∞')}
-                onChange={(v) => setBizOpts({ ...bizOpts, maxRounds: v })}
+              <DropCard
+                icon="cash"
+                colors={['#6EE7B7', '#059669']}
+                title={t('party.biz.optCash')}
+                options={[1000, 1500, 2000, 2500, 3000, 4000, 5000]}
+                value={bizOpts.cash}
+                show={(v) => `₹${v.toLocaleString('en-IN')}`}
+                onChange={(v) => setBizOpts({ ...bizOpts, cash: v })}
               />
             </OptionGrid>
-            <ChoiceCard
-              icon="cash"
-              colors={['#6EE7B7', '#059669']}
-              title={t('party.biz.optCash')}
-              options={[1000, 1500, 2000, 3000]}
-              value={bizOpts.cash}
-              show={(v) => `₹${v.toLocaleString('en-IN')}`}
-              onChange={(v) => setBizOpts({ ...bizOpts, cash: v })}
-            />
 
             <OptionSection icon="sparkles" title={t('party.biz.optRules')} accent="#F0ABFC" />
             <OptionGrid>
-              <RuleCard icon="shuffle" colors={['#A78BFA', '#7C3AED', '#4C1D95']} title={t('party.biz.optShuffle')} desc={bizOpts.shuffle ? t('party.biz.optShuffleDesc') : t('party.biz.optShuffleOffDesc')} value={bizOpts.shuffle} onChange={(v) => setBizOpts({ ...bizOpts, shuffle: v })} />
+              <RuleCard icon="shuffle" colors={['#A78BFA', '#7C3AED', '#4C1D95']} title={t('party.biz.optShuffle')} desc={t('party.biz.optShuffleInfo')} value={bizOpts.shuffle} onChange={(v) => setBizOpts({ ...bizOpts, shuffle: v })} />
+              <RuleCard icon="business" colors={['#34D399', '#059669', '#065F46']} title={t('party.biz.optEven')} desc={t('party.biz.optEvenInfo')} value={bizOpts.evenBuild} onChange={(v) => setBizOpts({ ...bizOpts, evenBuild: v })} />
               <RuleCard icon="hammer" colors={['#FBBF24', '#D97706', '#92400E']} title={t('party.biz.optAuction')} desc={t('party.biz.optAuctionDesc')} value={bizOpts.auction} onChange={(v) => setBizOpts({ ...bizOpts, auction: v })} />
-              <RuleCard icon="document-lock" colors={['#60A5FA', '#2563EB', '#1E3A8A']} title={t('party.biz.optMortgage')} desc={bizOpts.mortgage ? t('party.biz.optMortgageDesc') : t('party.biz.optMortgageOffDesc')} value={bizOpts.mortgage} onChange={(v) => setBizOpts({ ...bizOpts, mortgage: v })} />
+              <RuleCard icon="document-lock" colors={['#60A5FA', '#2563EB', '#1E3A8A']} title={t('party.biz.optMortgage')} desc={t('party.biz.optMortgageInfo')} value={bizOpts.mortgage} onChange={(v) => setBizOpts({ ...bizOpts, mortgage: v })} />
               <RuleCard icon="umbrella" colors={['#22D3EE', '#0E7490', '#164E63']} title={t('party.biz.optVacation')} desc={t('party.biz.optVacationDesc')} value={bizOpts.vacationCash} onChange={(v) => setBizOpts({ ...bizOpts, vacationCash: v })} />
               <RuleCard icon="lock-closed" colors={['#F472B6', '#BE185D', '#831843']} title={t('party.biz.optJailRent')} desc={t('party.biz.optJailRentDesc')} value={bizOpts.jailRent} onChange={(v) => setBizOpts({ ...bizOpts, jailRent: v })} />
             </OptionGrid>
+            {/* Board look preview: the chosen map drawn in that look */}
+            <Modal visible={lookPreview !== null} transparent animationType="fade" onRequestClose={() => setLookPreview(null)} statusBarTranslucent>
+              <Pressable style={styles.previewBack} onPress={() => setLookPreview(null)}>
+                <Pressable onPress={(e) => e.stopPropagation()}>
+                  <LinearGradient colors={['#2E0F52', '#120624']} style={styles.previewCard}>
+                    <Row gap={8} style={{ marginBottom: 10 }}>
+                      <T variant="h3" color="#fff" style={{ flex: 1 }}>
+                        {lookPreview ? t(`party.biz.board_${lookPreview}`) : ''}
+                      </T>
+                      <Pressable onPress={() => setLookPreview(null)} hitSlop={8}>
+                        <Ionicons name="close" size={22} color="#fff" />
+                      </Pressable>
+                    </Row>
+                    {lookPreview ? <BizMapPreview id={bizOpts.map} look={lookPreview} size={Math.min(screenW - 64, 420)} /> : null}
+                    <Button
+                      title={t('party.biz.useLook')}
+                      onPress={() => {
+                        if (lookPreview) setBizOpts({ ...bizOpts, board: lookPreview });
+                        setLookPreview(null);
+                      }}
+                      style={{ marginTop: 14 }}
+                    />
+                  </LinearGradient>
+                </Pressable>
+              </Pressable>
+            </Modal>
             <Modal visible={mapPreview !== null} transparent animationType="fade" onRequestClose={() => setMapPreview(null)} statusBarTranslucent>
               <Pressable style={styles.previewBack} onPress={() => setMapPreview(null)}>
                 <Pressable onPress={(e) => e.stopPropagation()}>
@@ -544,7 +542,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                         <Ionicons name="close" size={22} color="#fff" />
                       </Pressable>
                     </Row>
-                    {mapPreview ? <BizMapPreview id={mapPreview} size={Math.min(screenW - 64, 420)} /> : null}
+                    {mapPreview ? <BizMapPreview id={mapPreview} look={bizOpts.board} size={Math.min(screenW - 64, 420)} /> : null}
                     <Button
                       title={t('party.biz.useMap')}
                       onPress={() => {
@@ -892,6 +890,15 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
 const styles = StyleSheet.create({
   lookArt: { height: 74, borderRadius: 12, overflow: 'hidden' },
   lookToken: { position: 'absolute', alignSelf: 'center', top: '22%', width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
+  pickCard: { width: '48.5%' },
+  pickFill: { padding: 10, gap: 10, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
+  pickFillOn: { borderColor: '#FFF1A8', borderWidth: 1.5 },
+  pickHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pickIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(240,171,252,0.16)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.45)' },
+  pickName: { flex: 1, fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 19, color: '#fff' },
+  pickEye: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.32)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.55)' },
+  pickEyeOn: { backgroundColor: 'rgba(59,29,0,0.85)', borderColor: 'rgba(59,29,0,0.85)' },
+  pickEyeText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, color: '#fff' },
   mapGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   mapCard: { width: '48.5%', padding: 8, borderRadius: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,0.15)', backgroundColor: 'rgba(255,255,255,0.06)' },
   mapCardOn: { borderColor: '#F5B700', backgroundColor: 'rgba(245,183,0,0.12)' },

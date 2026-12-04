@@ -559,11 +559,16 @@ export function BizBoard({
     <View>
       {/* Round · timer (whose turn shows in the middle of the board) */}
       <View style={styles.topRow}>
-        <View style={styles.roundPill}>
-          <T style={styles.roundText} maxFontSizeMultiplier={F}>
-            {rounds}
-          </T>
-        </View>
+        {/* No round limit (owner, 2026-12-04): play till one is left — the pill shows only for old limited games */}
+        {s.maxRounds ? (
+          <View style={styles.roundPill}>
+            <T style={styles.roundText} maxFontSizeMultiplier={F}>
+              {rounds}
+            </T>
+          </View>
+        ) : (
+          <View />
+        )}
         <View style={[styles.timer, seconds <= 5 && { backgroundColor: '#DC2626' }]}>
           <Ionicons name="time" size={12} color="#fff" />
           <T style={styles.timerText} maxFontSizeMultiplier={F}>
@@ -1688,7 +1693,7 @@ export function BizColorButton({ state, onPick }: { state: PartyState; onPick: (
 }
 
 /** A small picture of a map's board: every city in its country's colour with the flag, the rest dark. */
-export function BizMapPreview({ id, size }: { id: BizMapId; size: number }) {
+export function BizMapPreview({ id, size, look }: { id: BizMapId; size: number; /** Board look to show (Create preview). */ look?: 'grout' | 'gold' }) {
   const { t } = useTranslation();
   const map = BIZ_MAPS[id];
   const u = size / 12.5;
@@ -1716,7 +1721,13 @@ export function BizMapPreview({ id, size }: { id: BizMapId; size: number }) {
           const gi = bizTileGroup(map, i);
           const grp = gi >= 0 ? map.groups[gi] : null;
           return (
-            <View key={i} style={{ position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h, borderWidth: 0.5, borderColor: '#05010F', backgroundColor: grp ? grp.color : '#1A0B33', alignItems: 'center', justifyContent: 'center' }}>
+            <View
+              key={i}
+              style={[
+                { position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h, borderWidth: 0.5, borderColor: '#05010F', backgroundColor: grp ? grp.color : '#1A0B33', alignItems: 'center', justifyContent: 'center' },
+                look === 'grout' ? { left: r.x + 1, top: r.y + 1, width: r.w - 2, height: r.h - 2, borderRadius: u * 0.16, borderWidth: 1, borderColor: '#F0ABFC' } : look === 'gold' ? { borderWidth: 0.8, borderColor: '#D4A017' } : null,
+              ]}
+            >
               <T style={{ fontSize: u * 0.5, lineHeight: u * 0.62 }} maxFontSizeMultiplier={F}>
                 {grp ? grp.flag : icon(i)}
               </T>

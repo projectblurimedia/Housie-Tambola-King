@@ -225,6 +225,7 @@ try {
     await a.rpc('start_party', { p_game: so.id });
     const sx = await stateOf(a, so.id);
     check(sx.game.options.shuffle === false && sx.game.state.order[0] === sx.me.userId && sx.game.state.turn === sx.me.userId, 'Randomize order off: the order players joined in');
+    check(sx.game.options.evenBuild === true && sx.game.options.maxRounds === 0, 'new games: Even build on by default, no round limit');
     await a.rpc('leave_party', { p_game: so.id }).catch(() => undefined);
     await b.rpc('leave_party', { p_game: so.id }).catch(() => undefined);
     const mo = await a.rpc('create_party', { p_kind: 'biz', p_rounds: 1, p_entry: 0, p_options: { maxPlayers: 2, auction: false, mortgage: false, board: 'gold' } });

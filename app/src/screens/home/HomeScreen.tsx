@@ -248,9 +248,9 @@ const PEEK_SHRINK = 0.05;
  */
 /** Home section heading, the same everywhere: gradient icon · title · thin rule · See all · N. */
 /**
- * A party game card (owner, 2026-12-03: no subtitle, more attractive): three a row, a thin gold
- * frame round the game's jewel colours, its picture big and floating on a glow, the name on a dark
- * glass plate, a light sweep now and then.
+ * A party game card (owner, 2026-12-04 redesign): three a row, a gold rim round the game's jewel
+ * colours with foil light bands, an inner hairline and a gold gem; its picture floats; the name sits
+ * on a dark foot with an accent underline; a light sweep now and then.
  */
 function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: number; onPress: () => void; delay: number }) {
   const { t } = useTranslation();
@@ -283,14 +283,23 @@ function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: numb
       <Pressable onPress={withTap(open)} style={({ pressed }) => [styles.partyTile, { transform: [{ scale: pressed || opening ? 0.96 : 1 }] }]}>
         <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyEdge}>
           <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyGradient}>
-            <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.55 }} style={StyleSheet.absoluteFill} />
-            <Animated.View style={{ marginTop: 10, transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [2, -2] }) }] }}>
-              <GameArtView kind={kind} width={78} height={60} />
+            {/* Foil: top light, two soft diagonal light bands, a dark foot for the name */}
+            <LinearGradient colors={['rgba(255,255,255,0.26)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.5 }} style={StyleSheet.absoluteFill} />
+            <View pointerEvents="none" style={[styles.partyBand, { left: -10 }]} />
+            <View pointerEvents="none" style={[styles.partyBand, { left: 34, width: 8, opacity: 0.6 }]} />
+            <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.partyFoot} pointerEvents="none" />
+            <View style={styles.partyInner} pointerEvents="none" />
+            <View style={styles.partyGem} pointerEvents="none">
+              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            </View>
+            <Animated.View style={{ marginTop: 14, transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }, { scale: float.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] }}>
+              <GameArtView kind={kind} width={88} height={66} />
             </Animated.View>
-            <View style={styles.partyPlate}>
+            <View style={styles.partyNameBox}>
               <T style={styles.partyName} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
                 {t(`party.${kind}.title`)}
               </T>
+              <LinearGradient colors={['rgba(253,230,138,0)', look.accent, 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.partyUnder} />
             </View>
             <ShineSweep width={140} every={3200 + delay * 2} />
             {live ? (
@@ -687,13 +696,18 @@ const styles = StyleSheet.create({
   partyGroup: { alignItems: 'center', marginBottom: spacing.sm },
   partyGroupVs: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, color: '#F59E0B' },
   partyGroupLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  partyTile: { borderRadius: 20, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
-  partyEdge: { borderRadius: 20, padding: 1.5 },
-  partyGradient: { height: 122, borderRadius: 18.5, alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' },
-  partyPlate: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', height: 30, paddingHorizontal: 6, backgroundColor: 'rgba(0,0,0,0.38)', borderTopWidth: 1, borderTopColor: 'rgba(253,230,138,0.45)' },
-  partyName: { fontFamily: fonts.display, fontSize: 13.5, lineHeight: 18, color: '#fff', textAlign: 'center' },
-  partyLive: { position: 'absolute', right: 6, top: 6, flexDirection: 'row', alignItems: 'center', gap: 4, height: 20, borderRadius: 10, paddingHorizontal: 7, backgroundColor: 'rgba(0,0,0,0.3)' },
-  partyOpening: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 18 },
+  partyTile: { borderRadius: 22, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 7 }, elevation: 8 },
+  partyEdge: { borderRadius: 22, padding: 2 },
+  partyGradient: { height: 138, borderRadius: 20, alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' },
+  partyInner: { position: 'absolute', left: 3, right: 3, top: 3, bottom: 3, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  partyBand: { position: 'absolute', top: -40, bottom: -40, width: 22, backgroundColor: 'rgba(255,255,255,0.08)', transform: [{ rotate: '24deg' }] },
+  partyFoot: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 52 },
+  partyGem: { position: 'absolute', left: 9, top: 9, width: 9, height: 9, borderRadius: 2, overflow: 'hidden', transform: [{ rotate: '45deg' }], borderWidth: 0.8, borderColor: '#FFF7D6' },
+  partyNameBox: { alignSelf: 'stretch', alignItems: 'center', paddingHorizontal: 6, paddingBottom: 9, gap: 4 },
+  partyUnder: { width: '70%', height: 2, borderRadius: 1 },
+  partyName: { fontFamily: fonts.display, fontSize: 14, lineHeight: 19, color: '#fff', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  partyLive: { position: 'absolute', right: 7, top: 7, flexDirection: 'row', alignItems: 'center', gap: 4, height: 20, borderRadius: 10, paddingHorizontal: 7, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  partyOpening: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 20 },
   partyLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#4ADE80' },
   qaGradient: { padding: 14, paddingTop: 12, paddingBottom: 12, justifyContent: 'flex-start' },
   qaWatermark: { position: 'absolute', right: -12, top: -14 },

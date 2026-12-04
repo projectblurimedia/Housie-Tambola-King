@@ -704,7 +704,9 @@
     "INVALID_TRADE": "That trade isn’t possible any more.",
     "INVALID_TOKEN": "That colour isn’t available.",
     "TOKEN_TAKEN": "Someone already has that colour.",
-    "BID_TOO_LOW": "Someone bid more — bid higher."
+    "BID_TOO_LOW": "Someone bid more — bid higher.",
+    "BUILD_EVENLY": "Build evenly: raise the other cities of this country to this level first.",
+    "SELL_EVENLY": "Sell evenly: take houses off the higher cities of this country first."
   },
   "update": {
     "title": "Updating app…",
@@ -1169,7 +1171,7 @@
       "optTimeDesc": "Seconds for each drawing",
       "optHints": "Hint letters",
       "optHintsDesc": "Letters shown as time runs out (1 for short words, 2 at most)",
-      "optWords": "Words to choose from",
+      "optWords": "Word choices",
       "optWordsDesc": "The drawer picks one of these",
       "nearly": "🔥 {{name}} is very close!",
       "yourDrawing": "Your turn to draw!",
@@ -1297,7 +1299,7 @@
       "map_sides": "Sides",
       "map_sides_desc": "India, Japan, UK, USA · one a side",
       "pickColor": "Pick your colour",
-      "preview": "See the board",
+      "preview": "Preview",
       "useMap": "Use this map",
       "optAuction": "Auction",
       "optAuctionDesc": "A place nobody buys goes to auction — the top bid buys it",
@@ -1332,10 +1334,16 @@
       "offerStaleToast": "Trade cancelled — the offer was out of date",
       "optShuffle": "Randomize order",
       "optShuffleDesc": "A random player rolls first, the order is shuffled",
-      "optShuffleOffDesc": "Who joined first rolls first, then the next to join"
+      "optShuffleOffDesc": "Who joined first rolls first, then the next to join",
+      "useLook": "Use this look",
+      "optEven": "Even build",
+      "optEvenInfo": "On: build a country evenly — a city goes up to the next level only when every other city of that country has the same level (step 2 needs step 1 on all of them), and houses come down the same way. Off: build any city of the country you own all the way to level 5 as you like. Level 5 is the top.",
+      "optShuffleInfo": "On: a random player rolls first and the turn order is shuffled. Off: whoever joined first rolls first, then the second to join, and so on.",
+      "optMortgageInfo": "On: short of money? Mortgage a place for half its price — no rent while it is mortgaged; pay back to lift it. Off: no mortgages — sell a place back to the bank for half its price instead."
     },
     "optOn": "ON",
-    "optOff": "OFF"
+    "optOff": "OFF",
+    "optInfo": "What this means"
   },
   "offline": {
     "title": "No internet connection",

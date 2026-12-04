@@ -88,6 +88,7 @@ Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta C
 | `draw_push` | `p_game, p_turn, p_ops` | seq (drawer only, phase draw: a batch of drawing steps, broadcast "strokes" {turn, seq, prev, ops}) | `NOT_NOW` |
 | `draw_ops_since` | `p_game, p_turn, p_after` | [{ seq, ops }] of this turn after p_after (members) | `NOT_A_MEMBER` |
 | `biz_sell` | `p_game, p_tile` | – (Mortgage off only: sell a place without houses in its country back to the bank for ½ its price) | `NOT_NOW`, `NOT_YOURS`, `SELL_HOUSES_FIRST` |
+| `biz_build` (even build) | `p_game, p_tile, p_up` | – (with options.evenBuild: up only when no other city of the country is lower, down only when none is higher; level 5 = top) | `NEED_WHOLE_COUNTRY`, `MAX_LEVEL`, `BUILD_EVENLY`, `SELL_EVENLY` |
 | `biz_bid` | `p_game, p_amount` | – (phase auction, 15 s: more than the top bid, no more than my cash; +4 s per bid; state.auction.bids = last 6 bids {by, n}, newest first) | `NOT_NOW`, `BID_TOO_LOW`, `NOT_ENOUGH_CASH` |
 | `biz_vote_kick` | `p_game, p_target` | – (3+ players still in; out when every other player has voted) | `NOT_NOW` |
 | `biz_trade` / `biz_trade_reply` | `p_game, p_to, p_give[], p_give_cash, p_get[], p_get_cash` / `p_accept` | – / reply returns 'accepted', 'declined' or 'stale' (one open offer at a time; places without houses; an offer whose places changed owner / got houses / a mortgage, or whose cash is gone, is cancelled as 'stale' and nothing moves) | `TRADE_PENDING`, `INVALID_TRADE` |

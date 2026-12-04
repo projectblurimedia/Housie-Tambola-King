@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -69,37 +69,123 @@ export function StepCard({ icon, colors, title, value, min, max, step = 1, show,
   );
 }
 
-/** An on / off rule: the whole card lights up in its colours when on. */
+/**
+ * An on / off rule (owner, 2026-12-04: all one size, no subtitle, an ⓘ for what it means): glossy
+ * icon, name, and a switch along the bottom; the whole card lights up in its colours when on.
+ */
 export function RuleCard({ icon, colors, title, desc, value, onChange }: { icon: Icon; colors: Grad; title: string; desc: string; value: boolean; onChange: (v: boolean) => void }) {
   const { t } = useTranslation();
+  const [info, setInfo] = useState(false);
+  const knob = useRef(new Animated.Value(value ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.spring(knob, { toValue: value ? 1 : 0, friction: 7, useNativeDriver: true }).start();
+  }, [value, knob]);
   return (
     <Pressable onPress={withTap(() => onChange(!value))} style={({ pressed }) => [styles.ruleWrap, pressed && { transform: [{ scale: 0.97 }] }]}>
       <LinearGradient
-        colors={value ? colors : ['rgba(255,255,255,0.08)', 'rgba(255,255,255,0.03)']}
+        colors={value ? colors : ['rgba(255,255,255,0.09)', 'rgba(255,255,255,0.03)']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.card, styles.rule, value ? styles.ruleOn : null]}
+        style={[styles.rule, value ? styles.ruleOn : null]}
       >
-        {value ? <LinearGradient colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} style={styles.ruleGloss} pointerEvents="none" /> : null}
-        <View style={styles.cardHead}>
-          <View style={[styles.ruleIcon, { backgroundColor: value ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.08)' }]}>
-            <Ionicons name={icon} size={17} color={value ? '#fff' : 'rgba(255,255,255,0.6)'} />
-          </View>
-          <View style={[styles.pill, value ? styles.pillOn : styles.pillOff]}>
-            <Ionicons name={value ? 'checkmark' : 'close'} size={11} color={value ? '#065F46' : 'rgba(255,255,255,0.7)'} />
-            <T style={[styles.pillText, { color: value ? '#065F46' : 'rgba(255,255,255,0.7)' }]} maxFontSizeMultiplier={1}>
-              {value ? t('party.optOn') : t('party.optOff')}
-            </T>
-          </View>
+        {value ? <LinearGradient colors={['rgba(255,255,255,0.3)', 'rgba(255,255,255,0)']} style={styles.ruleGloss} pointerEvents="none" /> : null}
+        <View style={styles.ruleTop}>
+          <LinearGradient colors={value ? ['rgba(255,255,255,0.4)', 'rgba(255,255,255,0.12)'] : colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.ruleIcon, !value && { opacity: 0.55 }]}>
+            <Ionicons name={icon} size={18} color="#fff" />
+          </LinearGradient>
+          <Pressable onPress={withTap(() => setInfo(true))} hitSlop={10} style={({ pressed }) => [styles.infoBtn, pressed && { opacity: 0.6 }]} accessibilityLabel={t('party.optInfo')}>
+            <Ionicons name="information" size={15} color="#fff" />
+          </Pressable>
         </View>
-        <T style={[styles.ruleTitle, !value && { color: 'rgba(255,255,255,0.8)' }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
+        <T style={[styles.ruleTitle, !value && { color: 'rgba(255,255,255,0.78)' }]} numberOfLines={2} maxFontSizeMultiplier={1}>
           {title}
         </T>
-        <T style={[styles.ruleDesc, !value && { color: 'rgba(255,255,255,0.5)' }]} numberOfLines={3} maxFontSizeMultiplier={1}>
-          {desc}
-        </T>
+        <View style={styles.ruleBottom}>
+          <View style={[styles.track, value ? styles.trackOn : styles.trackOff]}>
+            <Animated.View style={[styles.knob, { backgroundColor: value ? '#16A34A' : 'rgba(255,255,255,0.75)', transform: [{ translateX: knob.interpolate({ inputRange: [0, 1], outputRange: [0, 18] }) }] }]} />
+          </View>
+          <T style={[styles.pillText, { color: value ? '#fff' : 'rgba(255,255,255,0.6)' }]} maxFontSizeMultiplier={1}>
+            {value ? t('party.optOn') : t('party.optOff')}
+          </T>
+        </View>
       </LinearGradient>
+      <Modal visible={info} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setInfo(false)}>
+        <Pressable style={styles.infoBack} onPress={() => setInfo(false)}>
+          <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.infoCard}>
+            <LinearGradient colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} style={styles.ruleGloss} pointerEvents="none" />
+            <View style={styles.infoHead}>
+              <View style={styles.infoIcon}>
+                <Ionicons name={icon} size={22} color="#fff" />
+              </View>
+              <T style={styles.infoTitle} maxFontSizeMultiplier={1}>
+                {title}
+              </T>
+            </View>
+            <T style={styles.infoText} maxFontSizeMultiplier={1}>
+              {desc}
+            </T>
+            <Pressable onPress={withTap(() => setInfo(false))} style={({ pressed }) => [styles.infoOk, pressed && { opacity: 0.8 }]}>
+              <T style={styles.infoOkText} maxFontSizeMultiplier={1}>
+                {t('common.ok')}
+              </T>
+            </Pressable>
+          </LinearGradient>
+        </Pressable>
+      </Modal>
     </Pressable>
+  );
+}
+
+/** A value picked from a short list (owner: "starting money like a dropdown"): opens under the card. */
+export function DropCard<V extends string | number>({ icon, colors, title, options, value, show, onChange }: { icon: Icon; colors: Grad; title: string; options: V[]; value: V; show: (v: V) => string; onChange: (v: V) => void }) {
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
+  const [at, setAt] = useState<{ x: number; y: number; w: number } | null>(null);
+  const open = () => ref.current?.measureInWindow((x: number, y: number, w: number, h: number) => setAt({ x, y: y + h + 6, w }));
+  return (
+    <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+      <View style={styles.cardHead}>
+        <Badge icon={icon} colors={colors} />
+        <T style={styles.cardTitle} numberOfLines={2} maxFontSizeMultiplier={1}>
+          {title}
+        </T>
+      </View>
+      <View ref={ref} collapsable={false}>
+      <Pressable onPress={withTap(open)} style={({ pressed }) => [styles.drop, pressed && { opacity: 0.8 }]}>
+        <T style={[styles.value, { fontSize: 18 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
+          {show(value)}
+        </T>
+        <View style={styles.dropChevron}>
+          <Ionicons name={at ? 'chevron-up' : 'chevron-down'} size={16} color="#fff" />
+        </View>
+      </Pressable>
+      </View>
+      <Modal visible={!!at} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setAt(null)}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => setAt(null)}>
+          {at ? (
+            <LinearGradient colors={['#2E1065', '#12021F']} style={[styles.dropList, { left: at.x, top: at.y, width: at.w }]}>
+              {options.map((o) => {
+                const on = o === value;
+                return (
+                  <Pressable
+                    key={String(o)}
+                    onPress={withTap(() => {
+                      onChange(o);
+                      setAt(null);
+                    })}
+                    style={({ pressed }) => [styles.dropItem, on && styles.dropItemOn, pressed && { opacity: 0.7 }]}
+                  >
+                    <T style={[styles.dropItemText, on && { color: '#3B1D00' }]} maxFontSizeMultiplier={1}>
+                      {show(o)}
+                    </T>
+                    {on ? <Ionicons name="checkmark-circle" size={16} color="#3B1D00" /> : null}
+                  </Pressable>
+                );
+              })}
+            </LinearGradient>
+          ) : null}
+        </Pressable>
+      </Modal>
+    </LinearGradient>
   );
 }
 
@@ -152,16 +238,33 @@ const styles = StyleSheet.create({
   round: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   value: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: '#FDE68A' },
   ruleWrap: { width: '48.5%' },
-  rule: { width: '100%', gap: 6, minHeight: 124 },
-  ruleOn: { borderColor: 'rgba(255,241,168,0.85)', borderWidth: 1.5 },
+  pillText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, letterSpacing: 0.6 },
+  rule: { height: 128, padding: 12, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', overflow: 'hidden', justifyContent: 'space-between' },
+  ruleOn: { borderColor: 'rgba(255,241,168,0.9)', borderWidth: 1.5 },
   ruleGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '45%' },
-  ruleIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  ruleTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  ruleIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
   ruleTitle: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#fff' },
-  ruleDesc: { fontFamily: fonts.regular, fontSize: 11.5, lineHeight: 15, color: 'rgba(255,255,255,0.88)' },
-  pill: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 22, borderRadius: 11 },
-  pillOn: { backgroundColor: '#ECFDF5' },
-  pillOff: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  pillText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 14, letterSpacing: 0.5 },
+  ruleBottom: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  track: { width: 40, height: 22, borderRadius: 11, padding: 2, justifyContent: 'center' },
+  trackOn: { backgroundColor: '#fff' },
+  trackOff: { backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  knob: { width: 18, height: 18, borderRadius: 9 },
+  infoBtn: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
+  infoBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 28 },
+  infoCard: { width: '100%', maxWidth: 380, borderRadius: 24, padding: 18, gap: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: 'rgba(255,241,168,0.85)' },
+  infoHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  infoIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
+  infoTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, color: '#fff' },
+  infoText: { fontFamily: fonts.medium, fontSize: 14.5, lineHeight: 21, color: 'rgba(255,255,255,0.95)' },
+  infoOk: { alignSelf: 'flex-end', paddingHorizontal: 22, height: 40, borderRadius: 20, justifyContent: 'center', backgroundColor: '#fff' },
+  infoOkText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#1F1300' },
+  drop: { flexDirection: 'row', alignItems: 'center', height: 42, paddingLeft: 12, paddingRight: 5, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  dropChevron: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  dropList: { position: 'absolute', borderRadius: 16, padding: 5, gap: 3, borderWidth: 1, borderColor: 'rgba(253,230,138,0.6)', elevation: 12, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 12 },
+  dropItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 38, paddingHorizontal: 12, borderRadius: 12 },
+  dropItemOn: { backgroundColor: '#F5B700' },
+  dropItemText: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 19, color: '#fff' },
   choiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   choice: { flexGrow: 1, minWidth: 58, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   choiceText: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 18, color: '#fff' },
