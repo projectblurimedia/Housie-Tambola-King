@@ -14,8 +14,8 @@ type Grad = readonly [string, string, ...string[]];
  * Create-game option cards for the party games on dark pages (owner, 2026-12-03: "not switches —
  * more attractive, advanced design"): glass cards in a two-column grid with a glossy icon.
  */
-export function OptionGrid({ children }: { children: React.ReactNode }) {
-  return <View style={styles.grid}>{children}</View>;
+export function OptionGrid({ children, top }: { children: React.ReactNode; /** Cards keep their own height (a dropdown opening in one does not stretch the other). */ top?: boolean }) {
+  return <View style={[styles.grid, top && { alignItems: 'flex-start' }]}>{children}</View>;
 }
 
 export function OptionSection({ icon, title, accent }: { icon: Icon; title: string; accent: string }) {
@@ -132,12 +132,46 @@ export function RuleCard({ icon, colors, title, desc, value, onChange }: { icon:
   );
 }
 
-/** A value picked from a short list (owner: "starting money like a dropdown"): opens under the card. */
+// Open dropdowns close on a tap anywhere else inside a DropScope (a drag / scroll keeps them open).
+const openDrops = new Set<() => void>();
+let touchInDrop = false;
+
+/** Wrap a create page: a tap (not a drag) outside an open DropCard closes it. */
+export function DropScope({ children }: { children: React.ReactNode }) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  return (
+    <View
+      onTouchStart={(e) => {
+        start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+      }}
+      onTouchEnd={(e) => {
+        const d = start.current;
+        const tap = d && Math.abs(e.nativeEvent.pageX - d.x) < 10 && Math.abs(e.nativeEvent.pageY - d.y) < 10;
+        if (tap && !touchInDrop) openDrops.forEach((close) => close());
+        touchInDrop = false;
+        start.current = null;
+      }}
+      style={{ gap: 14 }}
+    >
+      {children}
+    </View>
+  );
+}
+
+/**
+ * A value picked from a short list (owner: "starting money like a dropdown"): the list opens inside
+ * the card, so the page still scrolls while it is open (a pop-up window blocked scrolling).
+ */
 export function DropCard<V extends string | number>({ icon, colors, title, options, value, show, onChange, wide }: { icon: Icon; colors: Grad; title: string; options: V[]; value: V; show: (v: V) => string; onChange: (v: V) => void; wide?: boolean }) {
-  const down = useRef<{ x: number; y: number } | null>(null);
-  const ref = useRef<React.ComponentRef<typeof View>>(null);
-  const [at, setAt] = useState<{ x: number; y: number; w: number } | null>(null);
-  const open = () => ref.current?.measureInWindow((x: number, y: number, w: number, h: number) => setAt({ x, y: y + h + 6, w }));
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    openDrops.add(close);
+    return () => {
+      openDrops.delete(close);
+    };
+  }, [open]);
   return (
     <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, wide && { width: '100%' }]}>
       <View style={styles.cardHead}>
@@ -146,53 +180,43 @@ export function DropCard<V extends string | number>({ icon, colors, title, optio
           {title}
         </T>
       </View>
-      <View ref={ref} collapsable={false}>
-      <Pressable onPress={withTap(open)} style={({ pressed }) => [styles.drop, pressed && { opacity: 0.8 }]}>
-        <T style={[styles.value, { fontSize: 18 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
-          {show(value)}
-        </T>
-        <View style={styles.dropChevron}>
-          <Ionicons name={at ? 'chevron-up' : 'chevron-down'} size={16} color="#fff" />
-        </View>
-      </Pressable>
+      <View
+        onTouchStart={() => {
+          touchInDrop = true;
+        }}
+        style={{ gap: 6 }}
+      >
+        <Pressable onPress={withTap(() => setOpen((o) => !o))} style={({ pressed }) => [styles.drop, pressed && { opacity: 0.8 }]}>
+          <T style={[styles.value, { fontSize: 18 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
+            {show(value)}
+          </T>
+          <View style={styles.dropChevron}>
+            <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color="#fff" />
+          </View>
+        </Pressable>
+        {open ? (
+          <LinearGradient colors={['#2E1065', '#12021F']} style={styles.dropList}>
+            {options.map((o) => {
+              const on = o === value;
+              return (
+                <Pressable
+                  key={String(o)}
+                  onPress={withTap(() => {
+                    onChange(o);
+                    setOpen(false);
+                  })}
+                  style={({ pressed }) => [styles.dropItem, on && styles.dropItemOn, pressed && { opacity: 0.7 }]}
+                >
+                  <T style={[styles.dropItemText, on && { color: '#3B1D00' }]} maxFontSizeMultiplier={1}>
+                    {show(o)}
+                  </T>
+                  {on ? <Ionicons name="checkmark-circle" size={16} color="#3B1D00" /> : null}
+                </Pressable>
+              );
+            })}
+          </LinearGradient>
+        ) : null}
       </View>
-      <Modal visible={!!at} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setAt(null)}>
-        {/* Only a tap outside closes it — a drag or scroll gesture does not (owner, 2026-12-04) */}
-        <View
-          style={StyleSheet.absoluteFill}
-          onStartShouldSetResponder={() => true}
-          onResponderGrant={(e) => {
-            down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
-          }}
-          onResponderRelease={(e) => {
-            const d = down.current;
-            if (d && Math.abs(e.nativeEvent.pageX - d.x) < 10 && Math.abs(e.nativeEvent.pageY - d.y) < 10) setAt(null);
-            down.current = null;
-          }}
-        />
-          {at ? (
-            <LinearGradient colors={['#2E1065', '#12021F']} style={[styles.dropList, { left: at.x, top: at.y, width: at.w }]}>
-              {options.map((o) => {
-                const on = o === value;
-                return (
-                  <Pressable
-                    key={String(o)}
-                    onPress={withTap(() => {
-                      onChange(o);
-                      setAt(null);
-                    })}
-                    style={({ pressed }) => [styles.dropItem, on && styles.dropItemOn, pressed && { opacity: 0.7 }]}
-                  >
-                    <T style={[styles.dropItemText, on && { color: '#3B1D00' }]} maxFontSizeMultiplier={1}>
-                      {show(o)}
-                    </T>
-                    {on ? <Ionicons name="checkmark-circle" size={16} color="#3B1D00" /> : null}
-                  </Pressable>
-                );
-              })}
-            </LinearGradient>
-          ) : null}
-      </Modal>
     </LinearGradient>
   );
 }
@@ -273,7 +297,7 @@ const styles = StyleSheet.create({
   infoOkText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#1F1300' },
   drop: { flexDirection: 'row', alignItems: 'center', height: 42, paddingLeft: 12, paddingRight: 5, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   dropChevron: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
-  dropList: { position: 'absolute', borderRadius: 16, padding: 5, gap: 3, borderWidth: 1, borderColor: 'rgba(253,230,138,0.6)', elevation: 12, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 12 },
+  dropList: { borderRadius: 16, padding: 5, gap: 3, borderWidth: 1, borderColor: 'rgba(253,230,138,0.6)', elevation: 12, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 12 },
   dropItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 38, paddingHorizontal: 12, borderRadius: 12 },
   dropItemOn: { backgroundColor: '#F5B700' },
   dropItemText: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 19, color: '#fff' },

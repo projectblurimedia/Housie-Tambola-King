@@ -8,9 +8,10 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 /** Each party game's look: a deep jewel-tone gradient, an accent, its emblem (illustrations: gameArt.ts). */
 export const PARTY_LOOK: Record<PartyKind, { emoji: string; colors: [string, string]; accent: string }> = {
   seeta: { emoji: '🏹', colors: ['#4A0D2E', '#9F1239'], accent: '#FDE68A' },
-  show: { emoji: '🃏', colors: ['#1E1B4B', '#4338CA'], accent: '#A5F3FC' },
-  // Festival pink → marigold (owner, 2026-12-04: green and then blue were not nice).
-  snakes: { emoji: '🐍', colors: ['#DB2777', '#F59E0B'], accent: '#FFF7D6' },
+  // NearbyU's brand blue (#0A3FB8 → #1E6BF5 → #4FA3FF), owner 2026-12-04.
+  show: { emoji: '🃏', colors: ['#0A3FB8', '#3B8BFF'], accent: '#BFE0FF' },
+  // Maroon → crimson (owner, 2026-12-04: green, blue, pink-marigold all rejected).
+  snakes: { emoji: '🐍', colors: ['#5B0A14', '#B91C1C'], accent: '#FDE68A' },
   chamma: { emoji: '🌰', colors: ['#3B1A06', '#9A3412'], accent: '#FDE68A' },
   draw: { emoji: '🎨', colors: ['#3B0764', '#7E22CE'], accent: '#F0ABFC' },
   // Neon City (the owner's board pick #26): night purple with pink neon.
@@ -144,8 +145,8 @@ const partyPalette = (bg: string, surface: string, surfaceAlt: string, border: s
 });
 export const PARTY_THEME: Record<PartyKind, { palette: ThemeColors; page: [string, string] }> = {
   seeta: { palette: partyPalette('#2A0718', '#3D0F26', '#521633', '#6B2343', '#FB7185'), page: ['#3A0A22', '#1C0410'] },
-  show: { palette: partyPalette('#110F33', '#1E1B4B', '#2A2770', '#3B3790', '#818CF8'), page: ['#1B1850', '#0B0A24'] },
-  snakes: { palette: partyPalette('#2A0716', '#3F0C22', '#55112F', '#701A3F', '#F472B6'), page: ['#5A0F33', '#1A030F'] },
+  show: { palette: partyPalette('#041640', '#0A2561', '#0E3180', '#1642A6', '#4FA3FF'), page: ['#0A3FB8', '#04154A'] },
+  snakes: { palette: partyPalette('#24050A', '#3A0A12', '#4F0F1A', '#6B1624', '#F87171'), page: ['#4A0A14', '#1A0306'] },
   chamma: { palette: partyPalette('#241004', '#3A1A07', '#4F250C', '#6B3413', '#F59E0B'), page: ['#3A1A07', '#1A0B02'] },
   draw: { palette: partyPalette('#1A0533', '#2A0B4D', '#3B0F6B', '#4C1D95', '#C084FC'), page: ['#2E0A57', '#12021F'] },
   biz: { palette: partyPalette('#05010F', '#120624', '#1A0533', '#2E0F52', '#D946EF'), page: ['#1A0533', '#05010F'] },

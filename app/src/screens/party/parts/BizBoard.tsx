@@ -1743,18 +1743,6 @@ export function BizMapPreview({ id, size, look }: { id: BizMapId; size: number; 
           </T>
         </View>
       </View>
-      <View style={styles.legend}>
-        {map.groups.map((gr, g) => (
-          <View key={g} style={[styles.legendItem, { borderColor: gr.color }]}>
-            <T style={{ fontSize: 13, lineHeight: 17 }} maxFontSizeMultiplier={F}>
-              {gr.flag}
-            </T>
-            <T style={styles.legendText} maxFontSizeMultiplier={F}>
-              {gr.name} · {bizGroupTiles(map, g).length}
-            </T>
-          </View>
-        ))}
-      </View>
     </View>
   );
 }

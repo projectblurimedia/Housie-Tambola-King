@@ -34,7 +34,7 @@ import { ChoiceTile } from '@/screens/room/CreateRoomScreen';
 import { Avatar } from '@/components/Avatar';
 import { Rays } from '@/components/Wordmark';
 import { GOLD_EDGE } from './parts/Premium';
-import { ChoiceCard, DropCard, OptionGrid, OptionSection, RuleCard, StepCard } from './parts/CreateOptions';
+import { ChoiceCard, DropCard, DropScope, OptionGrid, OptionSection, RuleCard, StepCard } from './parts/CreateOptions';
 
 const COIN_PRESETS = [50, 100, 250, 500, 1000];
 const AMOUNT_PRESETS = [10, 20, 50, 100, 200];
@@ -425,6 +425,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         {/* Business options */}
         {kind === 'biz' ? (
           <>
+            <DropScope>
             {/* Map and board look (owner, 2026-12-04): clean cards — name + a Preview button, no flags / boxes */}
             <OptionSection icon="earth" title={t('party.biz.optMap')} accent="#F0ABFC" />
             <View style={styles.mapGrid}>
@@ -474,10 +475,9 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             </View>
 
             <OptionSection icon="options" title={t('party.biz.optGame')} accent="#F0ABFC" />
-            <OptionGrid>
-              <StepCard wide icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={bizOpts.maxPlayers} min={2} max={6} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} />
+            <OptionGrid top>
+              <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={bizOpts.maxPlayers} min={2} max={6} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} />
               <DropCard
-                wide
                 icon="cash"
                 colors={['#6EE7B7', '#059669']}
                 title={t('party.biz.optCash')}
@@ -523,6 +523,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                 </Pressable>
               </Pressable>
             </Modal>
+            </DropScope>
             <Modal visible={mapPreview !== null} transparent animationType="fade" onRequestClose={() => setMapPreview(null)} statusBarTranslucent>
               <Pressable style={styles.previewBack} onPress={() => setMapPreview(null)}>
                 <Pressable onPress={(e) => e.stopPropagation()}>
