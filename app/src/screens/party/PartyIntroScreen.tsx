@@ -478,7 +478,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             <OptionGrid top>
               <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={bizOpts.maxPlayers} min={2} max={6} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} />
               <DropCard
-                icon="cash"
+                icon="wallet"
                 colors={['#6EE7B7', '#059669']}
                 title={t('party.biz.optCash')}
                 options={[1000, 1500, 2000, 2500, 3000, 4000, 5000]}

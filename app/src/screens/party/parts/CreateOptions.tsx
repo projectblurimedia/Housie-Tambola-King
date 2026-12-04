@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -132,46 +132,103 @@ export function RuleCard({ icon, colors, title, desc, value, onChange }: { icon:
   );
 }
 
-// Open dropdowns close on a tap anywhere else inside a DropScope (a drag / scroll keeps them open).
-const openDrops = new Set<() => void>();
-let touchInDrop = false;
+// Dropdowns (owner, 2026-12-04): the list floats over the form as an overlay drawn by the DropScope
+// (so it never pushes the cards below down, the page still scrolls, and a tap outside closes it; a
+// drag does not).
+type Overlay = { x: number; y: number; w: number; node: React.ReactNode; owner: object } | null;
+const DropCtx = React.createContext<{ scope: React.RefObject<React.ComponentRef<typeof View> | null>; show: (o: Overlay) => void; inside: React.MutableRefObject<boolean>; owner: React.MutableRefObject<object | null> } | null>(null);
 
-/** Wrap a create page: a tap (not a drag) outside an open DropCard closes it. */
 export function DropScope({ children }: { children: React.ReactNode }) {
+  const scope = useRef<React.ComponentRef<typeof View>>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
+  const inside = useRef(false);
+  const owner = useRef<object | null>(null);
+  const [overlay, setOverlayState] = useState<Overlay>(null);
+  const ctx = useMemo(
+    () => ({
+      scope,
+      inside,
+      owner,
+      show: (o: Overlay) => {
+        owner.current = o?.owner ?? null;
+        setOverlayState(o);
+      },
+    }),
+    [],
+  );
+  const setOverlay = ctx.show;
   return (
-    <View
-      onTouchStart={(e) => {
-        start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
-      }}
-      onTouchEnd={(e) => {
-        const d = start.current;
-        const tap = d && Math.abs(e.nativeEvent.pageX - d.x) < 10 && Math.abs(e.nativeEvent.pageY - d.y) < 10;
-        if (tap && !touchInDrop) openDrops.forEach((close) => close());
-        touchInDrop = false;
-        start.current = null;
-      }}
-      style={{ gap: 14 }}
-    >
-      {children}
-    </View>
+    <DropCtx.Provider value={ctx}>
+      <View
+        ref={scope}
+        collapsable={false}
+        onTouchStart={(e) => {
+          start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+        }}
+        onTouchEnd={(e) => {
+          const d = start.current;
+          const tap = d && Math.abs(e.nativeEvent.pageX - d.x) < 10 && Math.abs(e.nativeEvent.pageY - d.y) < 10;
+          if (tap && !inside.current) setOverlay(null);
+          inside.current = false;
+          start.current = null;
+        }}
+        style={{ gap: 14 }}
+      >
+        {children}
+        {overlay ? (
+          <View
+            onTouchStart={() => {
+              inside.current = true;
+            }}
+            style={[styles.dropFloat, { left: overlay.x, top: overlay.y, width: overlay.w }]}
+          >
+            {overlay.node}
+          </View>
+        ) : null}
+      </View>
+    </DropCtx.Provider>
   );
 }
 
-/**
- * A value picked from a short list (owner: "starting money like a dropdown"): the list opens inside
- * the card, so the page still scrolls while it is open (a pop-up window blocked scrolling).
- */
+/** A value picked from a short list: the list floats over the cards below (DropScope). */
 export function DropCard<V extends string | number>({ icon, colors, title, options, value, show, onChange, wide }: { icon: Icon; colors: Grad; title: string; options: V[]; value: V; show: (v: V) => string; onChange: (v: V) => void; wide?: boolean }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const close = () => setOpen(false);
-    openDrops.add(close);
-    return () => {
-      openDrops.delete(close);
-    };
-  }, [open]);
+  const ctx = React.useContext(DropCtx);
+  const pill = useRef<React.ComponentRef<typeof View>>(null);
+  const me = useRef({}).current;
+  const list = (
+    <LinearGradient colors={['#2E1065', '#12021F']} style={styles.dropList}>
+      {options.map((o) => {
+        const on = o === value;
+        return (
+          <Pressable
+            key={String(o)}
+            onPress={withTap(() => {
+              onChange(o);
+              ctx?.show(null);
+            })}
+            style={({ pressed }) => [styles.dropItem, on && styles.dropItemOn, pressed && { opacity: 0.7 }]}
+          >
+            <T style={[styles.dropItemText, on && { color: '#3B1D00' }]} maxFontSizeMultiplier={1}>
+              {show(o)}
+            </T>
+            {on ? <Ionicons name="checkmark-circle" size={16} color="#3B1D00" /> : null}
+          </Pressable>
+        );
+      })}
+    </LinearGradient>
+  );
+  const toggle = () => {
+    if (!ctx) return;
+    if (ctx.owner.current === me) {
+      ctx.show(null);
+      return;
+    }
+    const scope = ctx.scope.current;
+    if (!scope || !pill.current) return;
+    pill.current.measureLayout(scope, (x: number, y: number, w: number, h: number) => {
+      ctx.show({ x, y: y + h + 6, w, node: list, owner: me });
+    });
+  };
   return (
     <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, wide && { width: '100%' }]}>
       <View style={styles.cardHead}>
@@ -181,41 +238,20 @@ export function DropCard<V extends string | number>({ icon, colors, title, optio
         </T>
       </View>
       <View
+        ref={pill}
+        collapsable={false}
         onTouchStart={() => {
-          touchInDrop = true;
+          if (ctx) ctx.inside.current = true;
         }}
-        style={{ gap: 6 }}
       >
-        <Pressable onPress={withTap(() => setOpen((o) => !o))} style={({ pressed }) => [styles.drop, pressed && { opacity: 0.8 }]}>
+        <Pressable onPress={withTap(toggle)} style={({ pressed }) => [styles.drop, pressed && { opacity: 0.8 }]}>
           <T style={[styles.value, { fontSize: 18 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
             {show(value)}
           </T>
           <View style={styles.dropChevron}>
-            <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color="#fff" />
+            <Ionicons name="chevron-down" size={16} color="#fff" />
           </View>
         </Pressable>
-        {open ? (
-          <LinearGradient colors={['#2E1065', '#12021F']} style={styles.dropList}>
-            {options.map((o) => {
-              const on = o === value;
-              return (
-                <Pressable
-                  key={String(o)}
-                  onPress={withTap(() => {
-                    onChange(o);
-                    setOpen(false);
-                  })}
-                  style={({ pressed }) => [styles.dropItem, on && styles.dropItemOn, pressed && { opacity: 0.7 }]}
-                >
-                  <T style={[styles.dropItemText, on && { color: '#3B1D00' }]} maxFontSizeMultiplier={1}>
-                    {show(o)}
-                  </T>
-                  {on ? <Ionicons name="checkmark-circle" size={16} color="#3B1D00" /> : null}
-                </Pressable>
-              );
-            })}
-          </LinearGradient>
-        ) : null}
       </View>
     </LinearGradient>
   );
@@ -297,6 +333,7 @@ const styles = StyleSheet.create({
   infoOkText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#1F1300' },
   drop: { flexDirection: 'row', alignItems: 'center', height: 42, paddingLeft: 12, paddingRight: 5, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   dropChevron: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  dropFloat: { position: 'absolute', zIndex: 50, elevation: 50 },
   dropList: { borderRadius: 16, padding: 5, gap: 3, borderWidth: 1, borderColor: 'rgba(253,230,138,0.6)', elevation: 12, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 12 },
   dropItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 38, paddingHorizontal: 12, borderRadius: 12 },
   dropItemOn: { backgroundColor: '#F5B700' },
