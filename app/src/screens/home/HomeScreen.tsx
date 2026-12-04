@@ -292,7 +292,7 @@ function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: numb
             <View style={styles.partyGem} pointerEvents="none">
               <LinearGradient colors={['#FFF1A8', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
             </View>
-            <Animated.View style={{ marginTop: 14, transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }, { scale: float.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] }}>
+            <Animated.View style={{ marginTop: 10, transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }, { scale: float.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] }}>
               <GameArtView kind={kind} width={88} height={66} />
             </Animated.View>
             <View style={styles.partyNameBox}>
@@ -698,7 +698,7 @@ const styles = StyleSheet.create({
   partyGroupLine: { flex: 1, height: StyleSheet.hairlineWidth },
   partyTile: { borderRadius: 22, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 7 }, elevation: 8 },
   partyEdge: { borderRadius: 22, padding: 2 },
-  partyGradient: { height: 138, borderRadius: 20, alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' },
+  partyGradient: { height: 118, borderRadius: 20, alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' },
   partyInner: { position: 'absolute', left: 3, right: 3, top: 3, bottom: 3, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   partyBand: { position: 'absolute', top: -40, bottom: -40, width: 22, backgroundColor: 'rgba(255,255,255,0.08)', transform: [{ rotate: '24deg' }] },
   partyFoot: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 52 },

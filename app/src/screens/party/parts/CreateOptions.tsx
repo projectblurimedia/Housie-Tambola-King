@@ -76,10 +76,6 @@ export function StepCard({ icon, colors, title, value, min, max, step = 1, show,
 export function RuleCard({ icon, colors, title, desc, value, onChange }: { icon: Icon; colors: Grad; title: string; desc: string; value: boolean; onChange: (v: boolean) => void }) {
   const { t } = useTranslation();
   const [info, setInfo] = useState(false);
-  const knob = useRef(new Animated.Value(value ? 1 : 0)).current;
-  useEffect(() => {
-    Animated.spring(knob, { toValue: value ? 1 : 0, friction: 7, useNativeDriver: true }).start();
-  }, [value, knob]);
   return (
     <Pressable onPress={withTap(() => onChange(!value))} style={({ pressed }) => [styles.ruleWrap, pressed && { transform: [{ scale: 0.97 }] }]}>
       <LinearGradient
@@ -88,25 +84,25 @@ export function RuleCard({ icon, colors, title, desc, value, onChange }: { icon:
         end={{ x: 1, y: 1 }}
         style={[styles.rule, value ? styles.ruleOn : null]}
       >
-        {value ? <LinearGradient colors={['rgba(255,255,255,0.3)', 'rgba(255,255,255,0)']} style={styles.ruleGloss} pointerEvents="none" /> : null}
+        {value ? <LinearGradient colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} style={styles.ruleGloss} pointerEvents="none" /> : null}
         <View style={styles.ruleTop}>
-          <LinearGradient colors={value ? ['rgba(255,255,255,0.4)', 'rgba(255,255,255,0.12)'] : colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.ruleIcon, !value && { opacity: 0.55 }]}>
-            <Ionicons name={icon} size={18} color="#fff" />
-          </LinearGradient>
+          <View style={[styles.ruleIcon, { backgroundColor: value ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.08)' }]}>
+            <Ionicons name={icon} size={17} color={value ? '#fff' : 'rgba(255,255,255,0.6)'} />
+          </View>
+          <View style={[styles.pill, value ? styles.pillOn : styles.pillOff]}>
+            <Ionicons name={value ? 'checkmark' : 'close'} size={11} color={value ? '#065F46' : 'rgba(255,255,255,0.7)'} />
+            <T style={[styles.pillText, { color: value ? '#065F46' : 'rgba(255,255,255,0.7)' }]} maxFontSizeMultiplier={1}>
+              {value ? t('party.optOn') : t('party.optOff')}
+            </T>
+          </View>
+        </View>
+        <View style={styles.ruleRow}>
+          <T style={[styles.ruleTitle, !value && { color: 'rgba(255,255,255,0.8)' }]} numberOfLines={2} maxFontSizeMultiplier={1}>
+            {title}
+          </T>
           <Pressable onPress={withTap(() => setInfo(true))} hitSlop={10} style={({ pressed }) => [styles.infoBtn, pressed && { opacity: 0.6 }]} accessibilityLabel={t('party.optInfo')}>
             <Ionicons name="information" size={15} color="#fff" />
           </Pressable>
-        </View>
-        <T style={[styles.ruleTitle, !value && { color: 'rgba(255,255,255,0.78)' }]} numberOfLines={2} maxFontSizeMultiplier={1}>
-          {title}
-        </T>
-        <View style={styles.ruleBottom}>
-          <View style={[styles.track, value ? styles.trackOn : styles.trackOff]}>
-            <Animated.View style={[styles.knob, { backgroundColor: value ? '#16A34A' : 'rgba(255,255,255,0.75)', transform: [{ translateX: knob.interpolate({ inputRange: [0, 1], outputRange: [0, 18] }) }] }]} />
-          </View>
-          <T style={[styles.pillText, { color: value ? '#fff' : 'rgba(255,255,255,0.6)' }]} maxFontSizeMultiplier={1}>
-            {value ? t('party.optOn') : t('party.optOff')}
-          </T>
         </View>
       </LinearGradient>
       <Modal visible={info} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setInfo(false)}>
@@ -137,12 +133,13 @@ export function RuleCard({ icon, colors, title, desc, value, onChange }: { icon:
 }
 
 /** A value picked from a short list (owner: "starting money like a dropdown"): opens under the card. */
-export function DropCard<V extends string | number>({ icon, colors, title, options, value, show, onChange }: { icon: Icon; colors: Grad; title: string; options: V[]; value: V; show: (v: V) => string; onChange: (v: V) => void }) {
+export function DropCard<V extends string | number>({ icon, colors, title, options, value, show, onChange, wide }: { icon: Icon; colors: Grad; title: string; options: V[]; value: V; show: (v: V) => string; onChange: (v: V) => void; wide?: boolean }) {
+  const down = useRef<{ x: number; y: number } | null>(null);
   const ref = useRef<React.ComponentRef<typeof View>>(null);
   const [at, setAt] = useState<{ x: number; y: number; w: number } | null>(null);
   const open = () => ref.current?.measureInWindow((x: number, y: number, w: number, h: number) => setAt({ x, y: y + h + 6, w }));
   return (
-    <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+    <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, wide && { width: '100%' }]}>
       <View style={styles.cardHead}>
         <Badge icon={icon} colors={colors} />
         <T style={styles.cardTitle} numberOfLines={2} maxFontSizeMultiplier={1}>
@@ -160,7 +157,19 @@ export function DropCard<V extends string | number>({ icon, colors, title, optio
       </Pressable>
       </View>
       <Modal visible={!!at} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setAt(null)}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => setAt(null)}>
+        {/* Only a tap outside closes it — a drag or scroll gesture does not (owner, 2026-12-04) */}
+        <View
+          style={StyleSheet.absoluteFill}
+          onStartShouldSetResponder={() => true}
+          onResponderGrant={(e) => {
+            down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+          }}
+          onResponderRelease={(e) => {
+            const d = down.current;
+            if (d && Math.abs(e.nativeEvent.pageX - d.x) < 10 && Math.abs(e.nativeEvent.pageY - d.y) < 10) setAt(null);
+            down.current = null;
+          }}
+        />
           {at ? (
             <LinearGradient colors={['#2E1065', '#12021F']} style={[styles.dropList, { left: at.x, top: at.y, width: at.w }]}>
               {options.map((o) => {
@@ -183,7 +192,6 @@ export function DropCard<V extends string | number>({ icon, colors, title, optio
               })}
             </LinearGradient>
           ) : null}
-        </Pressable>
       </Modal>
     </LinearGradient>
   );
@@ -238,13 +246,17 @@ const styles = StyleSheet.create({
   round: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   value: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: '#FDE68A' },
   ruleWrap: { width: '48.5%' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 22, borderRadius: 11 },
+  pillOn: { backgroundColor: '#ECFDF5' },
+  pillOff: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   pillText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, letterSpacing: 0.6 },
-  rule: { height: 128, padding: 12, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', overflow: 'hidden', justifyContent: 'space-between' },
+  ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rule: { height: 100, padding: 12, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', overflow: 'hidden', justifyContent: 'space-between' },
   ruleOn: { borderColor: 'rgba(255,241,168,0.9)', borderWidth: 1.5 },
   ruleGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '45%' },
   ruleTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  ruleIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
-  ruleTitle: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#fff' },
+  ruleIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  ruleTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#fff' },
   ruleBottom: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   track: { width: 40, height: 22, borderRadius: 11, padding: 2, justifyContent: 'center' },
   trackOn: { backgroundColor: '#fff' },

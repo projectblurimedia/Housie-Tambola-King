@@ -435,19 +435,15 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                     <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#B45309'] : ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.pickFill, on && styles.pickFillOn]}>
                       <View style={styles.pickHead}>
                         <View style={[styles.pickIcon, on && { backgroundColor: 'rgba(59,29,0,0.85)' }]}>
-                          <Ionicons name={"earth"} size={17} color={on ? '#FDE68A' : '#F0ABFC'} />
+                          <Ionicons name={on ? 'checkmark' : 'earth'} size={17} color={on ? '#FDE68A' : '#F0ABFC'} />
                         </View>
                         <T style={[styles.pickName, on && { color: '#3B1D00' }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
                           {t(`party.biz.map_${id}`)}
                         </T>
-                        {on ? <Ionicons name="checkmark-circle" size={20} color="#3B1D00" /> : null}
+                        <Pressable onPress={withTap(() => setMapPreview(id))} hitSlop={8} accessibilityLabel={t('party.biz.preview')} style={({ pressed }) => [styles.pickEye, on && styles.pickEyeOn, pressed && { opacity: 0.7 }]}>
+                          <Ionicons name="eye" size={16} color={on ? '#FDE68A' : '#fff'} />
+                        </Pressable>
                       </View>
-                      <Pressable onPress={withTap(() => setMapPreview(id))} hitSlop={4} style={({ pressed }) => [styles.pickEye, on && styles.pickEyeOn, pressed && { opacity: 0.7 }]}>
-                        <Ionicons name="eye" size={15} color={on ? '#FDE68A' : '#fff'} />
-                        <T style={[styles.pickEyeText, on && { color: '#FDE68A' }]} maxFontSizeMultiplier={1}>
-                          {t('party.biz.preview')}
-                        </T>
-                      </Pressable>
                     </LinearGradient>
                   </Pressable>
                 );
@@ -462,19 +458,15 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                     <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#B45309'] : ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.pickFill, on && styles.pickFillOn]}>
                       <View style={styles.pickHead}>
                         <View style={[styles.pickIcon, on && { backgroundColor: 'rgba(59,29,0,0.85)' }]}>
-                          <Ionicons name={id === 'grout' ? 'grid' : 'apps'} size={17} color={on ? '#FDE68A' : '#F0ABFC'} />
+                          <Ionicons name={on ? 'checkmark' : id === 'grout' ? 'grid' : 'apps'} size={17} color={on ? '#FDE68A' : '#F0ABFC'} />
                         </View>
                         <T style={[styles.pickName, on && { color: '#3B1D00' }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
                           {t(`party.biz.board_${id}`)}
                         </T>
-                        {on ? <Ionicons name="checkmark-circle" size={20} color="#3B1D00" /> : null}
+                        <Pressable onPress={withTap(() => setLookPreview(id))} hitSlop={8} accessibilityLabel={t('party.biz.preview')} style={({ pressed }) => [styles.pickEye, on && styles.pickEyeOn, pressed && { opacity: 0.7 }]}>
+                          <Ionicons name="eye" size={16} color={on ? '#FDE68A' : '#fff'} />
+                        </Pressable>
                       </View>
-                      <Pressable onPress={withTap(() => setLookPreview(id))} hitSlop={4} style={({ pressed }) => [styles.pickEye, on && styles.pickEyeOn, pressed && { opacity: 0.7 }]}>
-                        <Ionicons name="eye" size={15} color={on ? '#FDE68A' : '#fff'} />
-                        <T style={[styles.pickEyeText, on && { color: '#FDE68A' }]} maxFontSizeMultiplier={1}>
-                          {t('party.biz.preview')}
-                        </T>
-                      </Pressable>
                     </LinearGradient>
                   </Pressable>
                 );
@@ -483,8 +475,9 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
 
             <OptionSection icon="options" title={t('party.biz.optGame')} accent="#F0ABFC" />
             <OptionGrid>
-              <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={bizOpts.maxPlayers} min={2} max={6} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} />
+              <StepCard wide icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={bizOpts.maxPlayers} min={2} max={6} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} />
               <DropCard
+                wide
                 icon="cash"
                 colors={['#6EE7B7', '#059669']}
                 title={t('party.biz.optCash')}
@@ -891,12 +884,12 @@ const styles = StyleSheet.create({
   lookArt: { height: 74, borderRadius: 12, overflow: 'hidden' },
   lookToken: { position: 'absolute', alignSelf: 'center', top: '22%', width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
   pickCard: { width: '48.5%' },
-  pickFill: { padding: 10, gap: 10, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
+  pickFill: { padding: 10, gap: 0, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
   pickFillOn: { borderColor: '#FFF1A8', borderWidth: 1.5 },
   pickHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pickIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(240,171,252,0.16)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.45)' },
   pickName: { flex: 1, fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 19, color: '#fff' },
-  pickEye: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.32)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.55)' },
+  pickEye: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.32)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.55)' },
   pickEyeOn: { backgroundColor: 'rgba(59,29,0,0.85)', borderColor: 'rgba(59,29,0,0.85)' },
   pickEyeText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, color: '#fff' },
   mapGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
