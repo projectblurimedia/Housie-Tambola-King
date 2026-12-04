@@ -19,9 +19,12 @@ const GAP = 2;
 type Rect = { x: number; y: number; w: number; h: number; side: 'top' | 'right' | 'bottom' | 'left' | 'corner' };
 
 /** The board's geometry: corners are big squares, the 9 tiles between them narrow. */
+const BORDER = 1.5;
+
 function useGeometry(width: number) {
   return useMemo(() => {
-    const size = Math.min(width - 6, 560);
+    // Squares fill the space inside the 1.5 px frame exactly (the frame used to clip 3 px off).
+    const size = Math.min(width - 9, 557);
     const u = size / 12.5; // a side tile's width
     const c = u * 1.75; // a corner (and a side tile's depth)
     const rect = (i: number): Rect => {
@@ -578,7 +581,7 @@ export function BizBoard({
       </View>
 
       {/* The board */}
-      <View style={[styles.board, { width: G.size, height: G.size }]}>
+      <View style={[styles.board, { width: G.size + BORDER * 2, height: G.size + BORDER * 2, borderRadius: gold ? 3 : tileRad + 2.5, borderColor: gold ? '#D4A017' : '#F0ABFC' }]}>
         <LinearGradient colors={['#05010F', '#1A0533']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {Array.from({ length: BIZ_TILES }, (_, i) => renderTile(i))}
 
@@ -1696,7 +1699,9 @@ export function BizColorButton({ state, onPick }: { state: PartyState; onPick: (
 export function BizMapPreview({ id, size, look }: { id: BizMapId; size: number; /** Board look to show (Create preview). */ look?: 'grout' | 'gold' }) {
   const { t } = useTranslation();
   const map = BIZ_MAPS[id];
-  const u = size / 12.5;
+  // The squares fit inside the frame; the frame's corners follow the squares' corners.
+  const inner = size - BORDER * 2;
+  const u = inner / 12.5;
   const c = u * 1.75;
   const rect = (i: number) => {
     if (i === 0) return { x: 0, y: 0, w: c, h: c };
@@ -1714,7 +1719,7 @@ export function BizMapPreview({ id, size, look }: { id: BizMapId; size: number; 
   };
   return (
     <View>
-      <View style={{ width: size, height: size, borderRadius: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: '#F0ABFC' }}>
+      <View style={{ width: size, height: size, borderRadius: look === 'grout' ? u * 0.16 + 2.5 : look === 'gold' ? 3 : 12, overflow: 'hidden', borderWidth: BORDER, borderColor: look === 'gold' ? '#D4A017' : '#F0ABFC' }}>
         <LinearGradient colors={['#05010F', '#1A0533']} style={StyleSheet.absoluteFill} />
         {BIZ_BOARD.map((_, i) => {
           const r = rect(i);
@@ -1734,7 +1739,7 @@ export function BizMapPreview({ id, size, look }: { id: BizMapId; size: number; 
             </View>
           );
         })}
-        <View style={{ position: 'absolute', left: c, top: c, width: size - 2 * c, height: size - 2 * c, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ position: 'absolute', left: c, top: c, width: inner - 2 * c, height: inner - 2 * c, alignItems: 'center', justifyContent: 'center' }}>
           <T style={[styles.mapTitle, { fontSize: size * 0.07, lineHeight: size * 0.09 }]} maxFontSizeMultiplier={F}>
             {t('party.biz.title').toUpperCase()}
           </T>

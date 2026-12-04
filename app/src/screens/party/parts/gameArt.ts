@@ -38,10 +38,11 @@ const card = (x: number, y: number, r: number, a: string, b: string, sym: string
 </g>`;
 const show = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
 <defs><radialGradient id="g2" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#67E8F9" stop-opacity="0.45"/><stop offset="1" stop-color="#67E8F9" stop-opacity="0"/></radialGradient></defs>
-<circle cx="80" cy="64" r="54" fill="url(#g2)"/>
+<g transform="translate(80 62) scale(1.28) translate(-80 -60)">
 ${card(52, 66, -22, 'c1', '#F87171,#B91C1C', '<path d="M0 8 C-12 0 -10 -12 0 -6 C10 -12 12 0 0 8 Z" fill="#fff"/>')}
 ${card(80, 58, 0, 'c2', '#60A5FA,#1D4ED8', '<path d="M0 -10 C6 -2 8 4 0 10 C-8 4 -6 -2 0 -10 Z" fill="#fff"/>')}
 ${card(108, 66, 22, 'c3', '#4ADE80,#15803D', '<path d="M-7 8 C-9 -4 0 -10 8 -8 C8 2 2 9 -7 8 Z" fill="#fff"/>')}
+</g>
 <path d="M80 6 l2.4 -7 l2.4 7 l7 2.4 l-7 2.4 l-2.4 7 l-2.4 -7 l-7 -2.4 Z" fill="#FFF7D6" transform="translate(52 6)"/>
 </svg>`;
 
@@ -110,7 +111,7 @@ const draw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
   <rect x="-5" y="-30" width="10" height="8" rx="2" fill="#F472B6"/>
   <path d="M-5 14 l5 12 l5 -12 Z" fill="#FDE68A"/><path d="M-1.6 22 l1.6 4 l1.6 -4 Z" fill="#111827"/>
 </g>
-<g font-family="Arial" font-weight="bold" font-size="13" fill="#FDE68A"><text x="20" y="108">A _ _ L E</text></g>
+<g font-family="Arial" font-weight="bold" font-size="13" fill="#FDE68A"><text x="80" y="108" text-anchor="middle">A _ _ L E</text></g>
 <circle cx="140" cy="22" r="10" fill="#22C55E"/><path d="M135 22 l4 4 l7 -8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
 </svg>`;
 
