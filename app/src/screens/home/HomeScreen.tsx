@@ -362,11 +362,9 @@ export function SectionHeading({ icon, title, count, onSeeAll, gradient = accent
   );
 }
 
-function MyRoomsStack({ rooms, onOpen }: { rooms: MyRoomSummary[]; onOpen: (room: MyRoomSummary) => void }) {
+function MyRoomsStack({ rooms, onOpen, onSeeAll }: { rooms: MyRoomSummary[]; onOpen: (room: MyRoomSummary) => void; onSeeAll: () => void }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
-  const insets = useSafeAreaInsets();
-  const [listOpen, setListOpen] = useState(false);
   const [frontHeight, setFrontHeight] = useState(0);
   const front = rooms[0];
   const behind = rooms.slice(1, 1 + PEEK_CARDS);
@@ -377,7 +375,7 @@ function MyRoomsStack({ rooms, onOpen }: { rooms: MyRoomSummary[]; onOpen: (room
         icon="albums"
         title={t('home.myRooms')}
         count={rooms.length || undefined}
-        onSeeAll={rooms.length ? () => setListOpen(true) : undefined}
+        onSeeAll={rooms.length ? onSeeAll : undefined}
       />
 
       {front ? (
@@ -407,55 +405,69 @@ function MyRoomsStack({ rooms, onOpen }: { rooms: MyRoomSummary[]; onOpen: (room
                 .reverse()
             : null}
           <View onLayout={(e) => setFrontHeight(e.nativeEvent.layout.height)}>
-            <MyRoomRow room={front} onPress={() => (rooms.length > 1 ? setListOpen(true) : onOpen(front))} />
+            <MyRoomRow room={front} onPress={() => (rooms.length > 1 ? onSeeAll() : onOpen(front))} />
           </View>
         </View>
       ) : (
         <EmptyCard icon="albums" title={t('home.myRoomsEmptyTitle')} hint={t('home.myRoomsEmpty')} />
       )}
 
-      <Modal visible={listOpen} transparent animationType="fade" onRequestClose={() => setListOpen(false)} statusBarTranslucent>
-        <View style={{ flex: 1, backgroundColor: colors.background }}>
-          <LinearGradient
-            colors={heroGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.listHeader, { paddingTop: insets.top + 12 }]}
-          >
-            <StarScope>
-              <HeaderStars top={insets.top} />
-              <GoldLine />
-              <StarBox>
-                <BackButton onPress={() => setListOpen(false)} />
-              </StarBox>
-              <View style={{ flex: 1, alignItems: 'flex-start' }}>
-                <StarBox>
-                  <T variant="h2" color="#fff">
-                    {t('home.myRooms')}
-                  </T>
-                </StarBox>
-                <StarBox>
-                  <T variant="tiny" color="rgba(255,255,255,0.85)">
-                    {t('home.roomsCount', { count: rooms.length })}
-                  </T>
-                </StarBox>
-              </View>
-            </StarScope>
-          </LinearGradient>
-          <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
-            {rooms.map((r) => (
-              <MyRoomRow
-                key={r.id}
-                room={r}
-                onPress={() => {
-                  setListOpen(false);
-                  onOpen(r);
-                }}
-              />
-            ))}
-          </ScrollView>
-        </View>
-      </Modal>
+    </View>
+  );
+}
+
+/** A room from My rooms: the room itself, or its history when I have left it. */
+function openMyRoom(navigation: ScreenProps<'Home'>['navigation'] | ScreenProps<'MyRooms'>['navigation'], r: MyRoomSummary) {
+  if (r.isMember === false) navigation.navigate('RoomHistory', { roomId: r.id, title: r.title });
+  else navigation.navigate('Room', { roomId: r.id });
+}
+
+/**
+ * My rooms, the full list (owner, 2026-12-05: Back from a room opened here must come back here,
+ * not to Home) — a real screen in the stack instead of a pop-up that closed when a room opened.
+ */
+export function MyRoomsScreen({ navigation }: ScreenProps<'MyRooms'>) {
+  const { t } = useTranslation();
+  const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const myRooms = useQuery({ queryKey: ['myRooms'], queryFn: roomService.myRooms });
+  const rooms = myRooms.data ?? [];
+  const refetch = myRooms.refetch;
+  useFocusEffect(
+    React.useCallback(() => {
+      refetch();
+    }, [refetch]),
+  );
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.listHeader, { paddingTop: insets.top + 12 }]}>
+        <StarScope>
+          <HeaderStars top={insets.top} />
+          <GoldLine />
+          <StarBox>
+            <BackButton onPress={() => navigation.goBack()} />
+          </StarBox>
+          <View style={{ flex: 1, alignItems: 'flex-start' }}>
+            <StarBox>
+              <T variant="h2" color="#fff">
+                {t('home.myRooms')}
+              </T>
+            </StarBox>
+            <StarBox>
+              <T variant="tiny" color="rgba(255,255,255,0.85)">
+                {t('home.roomsCount', { count: rooms.length })}
+              </T>
+            </StarBox>
+          </View>
+        </StarScope>
+      </LinearGradient>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
+        {myRooms.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} /> : null}
+        {!myRooms.isLoading && !rooms.length ? <EmptyCard icon="albums" title={t('home.myRoomsEmptyTitle')} hint={t('home.myRoomsEmpty')} /> : null}
+        {rooms.map((r) => (
+          <MyRoomRow key={r.id} room={r} onPress={() => openMyRoom(navigation, r)} />
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -651,12 +663,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
           </View>
         )}
 
-        <MyRoomsStack
-          rooms={myRooms.data ?? []}
-          onOpen={(r) =>
-            r.isMember === false ? navigation.navigate('RoomHistory', { roomId: r.id, title: r.title }) : navigation.navigate('Room', { roomId: r.id })
-          }
-        />
+        <MyRoomsStack rooms={myRooms.data ?? []} onSeeAll={() => navigation.navigate('MyRooms')} onOpen={(r) => openMyRoom(navigation, r)} />
       </ScrollView>
       </PullToRefresh>
       <ConfirmModal

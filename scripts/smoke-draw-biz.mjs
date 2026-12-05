@@ -88,6 +88,10 @@ try {
     check(got.length === 2 && got[0].ops?.[0]?.id === 's1' && got[1].prev === got[0].seq, 'the drawing reaches the others live, in order (' + got.length + ' batches)');
     const since = await viewer.rpc('draw_ops_since', { p_game: dg.id, p_turn: turn, p_after: 0 });
     check(since.length === 2 && since[0].seq === seq1 && since[1].seq === seq2, 'a phone that missed it gets the whole drawing so far');
+    const sy = await viewer.rpc('draw_sync', { p_game: dg.id, p_turn: turn, p_after: seq1 });
+    check(sy.turn === turn && sy.phase === 'draw' && sy.ops.length === 1 && sy.ops[0].seq === seq2, 'draw_sync: the turn, phase and only what came after');
+    const old = await viewer.rpc('draw_sync', { p_game: dg.id, p_turn: turn - 1, p_after: 0 });
+    check(old.turn === turn && old.ops.length === 0, 'draw_sync: a phone on an old turn is told the new turn (and gets no old drawing)');
     await viewer.client.removeChannel(rx);
   }
   s = await stateOf(a, dg.id);

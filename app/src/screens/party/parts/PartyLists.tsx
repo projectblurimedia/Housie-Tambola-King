@@ -1,12 +1,14 @@
 import { EmptyCard } from '@/components/EmptyCard';
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useFocusEffect } from '@react-navigation/native';
+import type { ScreenProps } from '@/navigation/types';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { partyService } from '@/services/partyService';
 import { showToast } from '@/state/toastStore';
 import { errorMessage } from '@/localization/errorMessages';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,10 +16,10 @@ import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
 import { BackButton, Card, Row, T } from '@/components/ui';
 import { SectionHeading } from '@/screens/home/HomeScreen';
-import { fonts, radius, spacing, useThemeColors } from '@/theme';
+import { fonts, radius, spacing, ThemeOverride, useThemeColors } from '@/theme';
 import { useSessionStore } from '@/state/sessionStore';
 import type { MyParty, PartyKind, PublicParty } from '@/services/partyService';
-import { PARTY_LOOK } from './Premium';
+import { PARTY_LOOK, PARTY_THEME } from './Premium';
 import { withTap } from '@/services/sounds';
 
 /**
@@ -301,12 +303,10 @@ const PEEK_OFFSET = 9;
 const PEEK_SHRINK = 0.05;
 
 /** "Your games": heading with See all · N, the latest game in front and up to two peeking behind. */
-export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; games: MyParty[]; onOpen: (g: MyParty) => void }) {
+export function PartyGamesStack({ kind, games, onOpen, onSeeAll }: { kind: PartyKind; games: MyParty[]; onOpen: (g: MyParty) => void; onSeeAll: () => void }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
-  const insets = useSafeAreaInsets();
   const look = PARTY_LOOK[kind];
-  const [listOpen, setListOpen] = useState(false);
   const [frontHeight, setFrontHeight] = useState(0);
   const [result, setResult] = useState<MyParty | null>(null);
   const open = (g: MyParty) => (g.historyId ? setResult(g) : onOpen(g));
@@ -319,7 +319,7 @@ export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; game
         title={t('party.yourGames')}
         count={games.length || undefined}
         gradient={look.colors}
-        onSeeAll={games.length ? () => setListOpen(true) : undefined}
+        onSeeAll={games.length ? onSeeAll : undefined}
       />
       {front ? (
         <View style={{ paddingBottom: behind.length * PEEK_OFFSET }}>
@@ -347,55 +347,14 @@ export function PartyGamesStack({ kind, games, onOpen }: { kind: PartyKind; game
                 .reverse()
             : null}
           <View onLayout={(e) => setFrontHeight(e.nativeEvent.layout.height)}>
-            <PartyGameRow game={front} onPress={() => (games.length > 1 ? setListOpen(true) : open(front))} />
+            <PartyGameRow game={front} onPress={() => (games.length > 1 ? onSeeAll() : open(front))} />
           </View>
         </View>
       ) : (
         <EmptyCard icon="albums" title={t('party.yourGamesEmptyTitle')} hint={t('party.yourGamesEmpty')} gradient={look.colors} />
       )}
 
-      <Modal visible={listOpen} transparent animationType="fade" onRequestClose={() => setListOpen(false)} statusBarTranslucent>
-        <View style={{ flex: 1, backgroundColor: colors.background }}>
-          <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.listHeader, { paddingTop: insets.top + 12 }]}>
-            <StarScope>
-              <HeaderStars top={insets.top} />
-              <GoldLine />
-              <StarBox>
-                <BackButton onPress={() => setListOpen(false)} />
-              </StarBox>
-              <View style={{ flex: 1, alignItems: 'flex-start' }}>
-                <StarBox>
-                  <T variant="h2" color="#fff">
-                    {t('party.yourGames')}
-                  </T>
-                </StarBox>
-                <StarBox>
-                  <T variant="tiny" color="rgba(255,255,255,0.85)">
-                    {t(`party.${kind}.title`)} · {games.length}
-                  </T>
-                </StarBox>
-              </View>
-            </StarScope>
-          </LinearGradient>
-          <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
-            {games.map((g) => (
-              <PartyGameRow
-                key={keyOf(g)}
-                game={g}
-                onPress={() => {
-                  if (g.historyId) setResult(g);
-                  else {
-                    setListOpen(false);
-                    onOpen(g);
-                  }
-                }}
-              />
-            ))}
-          </ScrollView>
-        </View>
-        {listOpen ? <PartyResult game={result} onClose={() => setResult(null)} /> : null}
-      </Modal>
-      {listOpen ? null : <PartyResult game={result} onClose={() => setResult(null)} />}
+      <PartyResult game={result} onClose={() => setResult(null)} />
     </View>
   );
 }
@@ -423,3 +382,66 @@ const styles = StyleSheet.create({
   resRow: { borderRadius: 14, borderWidth: 1, paddingVertical: 8, paddingHorizontal: 10 },
   resRemove: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(148,163,184,0.4)' },
 });
+
+/**
+ * Your games, the full list for one party game (owner, 2026-12-05: Back must undo one step) — a
+ * real screen, so Back from a game opened here comes back to this list. A finished game opens its
+ * result window here.
+ */
+export function PartyGamesScreen({ navigation, route }: ScreenProps<'PartyGames'>) {
+  const { kind } = route.params;
+  return (
+    <ThemeOverride colors={PARTY_THEME[kind].palette}>
+      <PartyGamesList kind={kind} onBack={() => navigation.goBack()} onOpen={(g) => (g.id ? navigation.navigate('Party', { partyId: g.id, kind: g.kind }) : undefined)} />
+    </ThemeOverride>
+  );
+}
+
+function PartyGamesList({ kind, onBack, onOpen }: { kind: PartyKind; onBack: () => void; onOpen: (g: MyParty) => void }) {
+  const { t } = useTranslation();
+  const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const look = PARTY_LOOK[kind];
+  const [result, setResult] = useState<MyParty | null>(null);
+  const mine = useQuery({ queryKey: ['myParties'], queryFn: partyService.mine });
+  const refetch = mine.refetch;
+  useFocusEffect(
+    React.useCallback(() => {
+      refetch();
+    }, [refetch]),
+  );
+  const games = (mine.data ?? []).filter((g) => g.kind === kind);
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.listHeader, { paddingTop: insets.top + 12 }]}>
+        <StarScope>
+          <HeaderStars top={insets.top} />
+          <GoldLine />
+          <StarBox>
+            <BackButton onPress={onBack} />
+          </StarBox>
+          <View style={{ flex: 1, alignItems: 'flex-start' }}>
+            <StarBox>
+              <T variant="h2" color="#fff">
+                {t('party.yourGames')}
+              </T>
+            </StarBox>
+            <StarBox>
+              <T variant="tiny" color="rgba(255,255,255,0.85)">
+                {t(`party.${kind}.title`)} · {games.length}
+              </T>
+            </StarBox>
+          </View>
+        </StarScope>
+      </LinearGradient>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
+        {mine.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} /> : null}
+        {!mine.isLoading && !games.length ? <EmptyCard icon="albums" title={t('party.yourGamesEmptyTitle')} hint={t('party.yourGamesEmpty')} gradient={look.colors} /> : null}
+        {games.map((g) => (
+          <PartyGameRow key={keyOf(g)} game={g} onPress={() => (g.historyId ? setResult(g) : onOpen(g))} />
+        ))}
+      </ScrollView>
+      <PartyResult game={result} onClose={() => setResult(null)} />
+    </View>
+  );
+}

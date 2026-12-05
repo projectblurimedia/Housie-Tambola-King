@@ -87,6 +87,7 @@ Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta C
 | `get_my_game_history` | – | { housie: [room, games, spent, won, prizes], party: [kind, place, won, stake, earned], prizes: [Housie prizes] } — Profile → Games / Prizes | – |
 | `draw_push` | `p_game, p_turn, p_ops` | seq (drawer only, phase draw: a batch of drawing steps, broadcast "strokes" {turn, seq, prev, ops}) | `NOT_NOW` |
 | `draw_ops_since` | `p_game, p_turn, p_after` | [{ seq, ops }] of this turn after p_after (members) | `NOT_A_MEMBER` |
+| `draw_sync` | `p_game, p_turn, p_after` | { turn, phase, status, drawer, ops: [{ seq, ops }] } — ops only when p_turn is the server's turn (members; watching phones call it every second, the drawer every 2 s with p_turn −1) | `NOT_A_MEMBER`, `NOT_NOW` |
 | `biz_sell` | `p_game, p_tile` | – (Mortgage off only: sell a place without houses in its country back to the bank for ½ its price) | `NOT_NOW`, `NOT_YOURS`, `SELL_HOUSES_FIRST` |
 | `biz_build` (even build) | `p_game, p_tile, p_up` | – (with options.evenBuild: up only when no other city of the country is lower, down only when none is higher; level 5 = top) | `NEED_WHOLE_COUNTRY`, `MAX_LEVEL`, `BUILD_EVENLY`, `SELL_EVENLY` |
 | `biz_bid` | `p_game, p_amount` | – (phase auction, 15 s: more than the top bid, no more than my cash; +4 s per bid; state.auction.bids = last 6 bids {by, n}, newest first) | `NOT_NOW`, `BID_TOO_LOW`, `NOT_ENOUGH_CASH` |

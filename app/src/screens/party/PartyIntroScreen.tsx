@@ -872,7 +872,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           )}
 
           {/* Your games — Housie's My rooms: the latest in front, two peeking behind, See all = the full list. */}
-          <PartyGamesStack kind={kind} games={myGames} onOpen={(g) => (g.id ? navigation.navigate('Party', { partyId: g.id, kind: g.kind }) : undefined)} />
+          <PartyGamesStack kind={kind} games={myGames} onSeeAll={() => navigation.navigate('PartyGames', { kind })} onOpen={(g) => (g.id ? navigation.navigate('Party', { partyId: g.id, kind: g.kind }) : undefined)} />
         </>
       ) : null}
 

@@ -8,6 +8,8 @@ export type RootStackParamList = {
   /** auto: opened from a shared room link — send the join request straight away. */
   JoinRoom: { code?: string; auto?: boolean } | undefined;
   Room: { roomId: string };
+  /** Every room I am in or was in (Home → My rooms → See all). A screen, so Back from a room returns here. */
+  MyRooms: undefined;
   /** A room this player left: standings + game-by-game, read only. */
   RoomHistory: { roomId: string; title: string };
   Caller: undefined;
@@ -21,6 +23,8 @@ export type RootStackParamList = {
   /** Join a party game: code + public games (like Housie's Join Room). */
   PartyJoin: { kind: import('@/services/partyService').PartyKind };
   /** kind (when known) themes the screen in the game's colours before it has loaded. */
+  /** Every game of one party kind I played (game page → Your games → See all). */
+  PartyGames: { kind: import('@/services/partyService').PartyKind };
   Party: { partyId: string; kind?: import('@/services/partyService').PartyKind };
 };
 

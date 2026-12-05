@@ -2,6 +2,17 @@ import { supabase } from '@/lib/supabase';
 import { unwrap } from './errors';
 import type { DrawOp } from '@/state/drawBus';
 
+/** Runs a call that is cancelled after `ms` (it then throws TIMEOUT). */
+async function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await run(ctl.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export type PartyKind = 'seeta' | 'show' | 'snakes' | 'chamma' | 'draw' | 'biz';
 
 /** Players per game: [min, max]. Board games are one game (no rounds). */
@@ -332,7 +343,17 @@ export const partyService = {
   },
   /** Draw & Guess: the drawer sends a batch of drawing steps (saved in order, sent to everyone). */
   async drawPush(id: string, turn: number, ops: DrawOp[]): Promise<number> {
-    return Number(unwrap(await supabase.rpc('draw_push', { p_game: id, p_turn: turn, p_ops: ops })));
+    // A hung call on a weak network must never stop the drawing (owner, 2026-12-05): give up after 5 s and send again.
+    return withTimeout(5000, async (signal) => Number(unwrap(await supabase.rpc('draw_push', { p_game: id, p_turn: turn, p_ops: ops }).abortSignal(signal))));
+  },
+  /**
+   * Draw & Guess, every second on a watching phone: the server's turn / phase / drawer and every
+   * drawing batch of my turn after `after` (none when my turn is out of date).
+   */
+  async drawSync(id: string, turn: number, after: number): Promise<{ turn: number | null; phase: string; status: string; drawer: string | null; ops: { seq: number; ops: DrawOp[] }[] }> {
+    return withTimeout(4000, async (signal) =>
+      unwrap(await supabase.rpc('draw_sync', { p_game: id, p_turn: turn, p_after: after }).abortSignal(signal)) as { turn: number | null; phase: string; status: string; drawer: string | null; ops: { seq: number; ops: DrawOp[] }[] },
+    );
   },
   /** Draw & Guess: every drawing batch of this turn after `after` (a late or disconnected phone catches up). */
   async drawOpsSince(id: string, turn: number, after: number): Promise<{ seq: number; ops: DrawOp[] }[]> {

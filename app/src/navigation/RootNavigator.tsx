@@ -7,7 +7,8 @@ import type { RootStackParamList } from './types';
 
 import { LanguageSelectScreen } from '@/screens/auth/LanguageSelectScreen';
 import { WelcomeScreen } from '@/screens/auth/WelcomeScreen';
-import { HomeScreen } from '@/screens/home/HomeScreen';
+import { HomeScreen, MyRoomsScreen } from '@/screens/home/HomeScreen';
+import { PartyGamesScreen } from '@/screens/party/parts/PartyLists';
 import { CreateRoomScreen } from '@/screens/room/CreateRoomScreen';
 import { JoinRoomScreen } from '@/screens/room/JoinRoomScreen';
 import { RoomScreen } from '@/screens/room/RoomScreen';
@@ -42,6 +43,7 @@ export function RootNavigator() {
           <Stack.Screen name="CreateRoom" component={CreateRoomScreen} />
           <Stack.Screen name="JoinRoom" component={JoinRoomScreen} />
           <Stack.Screen name="Room" component={RoomScreen} />
+          <Stack.Screen name="MyRooms" component={MyRoomsScreen} />
           <Stack.Screen name="RoomHistory" component={RoomHistoryScreen} />
           <Stack.Screen name="Caller" component={CallerScreen} />
           <Stack.Screen name="Profile" component={ProfileScreen} />
@@ -50,6 +52,7 @@ export function RootNavigator() {
           <Stack.Screen name="PartyIntro" component={PartyIntroScreen} />
           <Stack.Screen name="PartyCreate" component={PartyCreateScreen} />
           <Stack.Screen name="PartyJoin" component={PartyJoinScreen} />
+          <Stack.Screen name="PartyGames" component={PartyGamesScreen} />
           <Stack.Screen name="Party" component={PartyScreen} />
         </>
       )}

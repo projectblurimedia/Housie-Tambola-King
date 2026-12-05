@@ -5,6 +5,8 @@ import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-nativ
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { partyService } from '@/services/partyService';
+import { useQueryClient } from '@tanstack/react-query';
+import { partyKey } from '@/hooks/useParty';
 import { drawBus, type DrawOp } from '@/state/drawBus';
 import { Avatar } from '@/components/Avatar';
 import { T } from '@/components/ui';
@@ -110,9 +112,23 @@ export function DrawBoard({
   // The drawing travels through the server (owner, 2026-12-03: phone-to-phone left the others' canvas
   // empty): the drawer sends small batches in order (draw_push), everyone gets them on the party
   // channel and fetches whatever they missed (draw_ops_since) — on joining, on a gap, every 2 s.
+  // Sync (owner, 2026-12-05: "the drawing is not coming to the others sometimes"). Rules:
+  //  • every call has a time limit and belongs to one turn (gen): a hung or old call never blocks the
+  //    next one (a stuck "busy" flag used to stop a phone sending / catching up for the whole game);
+  //  • a watching phone asks draw_sync every second (skipped while live batches arrive in order):
+  //    it gets what it missed and the server's turn / phase, so a missed turn change reloads the game;
+  //  • a batch for a newer turn than mine reloads the game at once (it used to be thrown away).
+  const qc = useQueryClient();
   const turnNo = Number(s.turn ?? 0);
-  const live = useRef({ iDraw, turnKey, turn: turnNo });
-  live.current = { iDraw, turnKey, turn: turnNo };
+  const live = useRef({ iDraw, turnKey, turn: turnNo, phase: g.phase });
+  live.current = { iDraw, turnKey, turn: turnNo, phase: g.phase };
+  const gen = useRef(0);
+  const lastReload = useRef(0);
+  const reloadGame = () => {
+    if (Date.now() - lastReload.current < 1200) return;
+    lastReload.current = Date.now();
+    qc.invalidateQueries({ queryKey: partyKey(g.id) });
+  };
   const applyOps = (ops: DrawOp[]) => {
     for (const op of ops) {
       if (op.t === 's') {
@@ -133,86 +149,122 @@ export function DrawBoard({
     }
   };
   const lastSeq = useRef(0);
-  const fetching = useRef(false);
-  const catchUp = async (restore = false) => {
-    if (fetching.current) return;
-    if (live.current.iDraw && !restore) return;
-    fetching.current = true;
-    const key = live.current.turnKey;
+  const lastLive = useRef(0);
+  const syncing = useRef<number | null>(null);
+  const syncAgain = useRef(false);
+  const sync = async (restore = false) => {
+    const myGen = gen.current;
+    if (syncing.current === myGen) {
+      syncAgain.current = true;
+      return;
+    }
+    syncing.current = myGen;
+    // The drawer only checks the turn / phase (turn -1 = no drawing back), except when reopening mid-turn.
+    const wantOps = !live.current.iDraw || restore;
     try {
-      const rows = await partyService.drawOpsSince(g.id, live.current.turn, lastSeq.current);
-      if (key !== live.current.turnKey) return;
+      const r = await partyService.drawSync(g.id, wantOps ? live.current.turn : -1, lastSeq.current);
+      if (myGen !== gen.current) return;
+      if (r.turn !== live.current.turn || (r.phase !== live.current.phase && r.status === 'playing')) reloadGame();
       let changed = false;
-      for (const r of rows) {
-        if (r.seq <= lastSeq.current) continue;
-        applyOps(r.ops ?? []);
-        lastSeq.current = r.seq;
+      for (const row of r.ops ?? []) {
+        if (row.seq <= lastSeq.current) continue;
+        applyOps(row.ops ?? []);
+        lastSeq.current = row.seq;
         changed = true;
       }
       if (changed) bump();
     } catch {
-      // the next check tries again
+      // timed out / offline: the next tick tries again
     } finally {
-      fetching.current = false;
+      if (syncing.current === myGen) syncing.current = null;
+      if (syncAgain.current && myGen === gen.current) {
+        syncAgain.current = false;
+        sync();
+      }
     }
   };
   // A new turn (or opening the game mid-turn): empty canvas, then everything drawn so far.
   useEffect(() => {
+    gen.current += 1;
     strokes.current = [];
     outbox.current = [];
     lastSeq.current = 0;
-    fetching.current = false;
+    lastLive.current = 0;
+    syncing.current = null;
+    syncAgain.current = false;
+    pushing.current = null;
     bump();
-    catchUp(true);
+    sync(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey]);
   // Live batches from the party channel; a missed one (prev ≠ what I have) = fetch the rest.
   useEffect(
     () =>
       drawBus.on(g.id, (b) => {
-        if (b.turn !== live.current.turn || live.current.iDraw) return;
-        if (b.seq <= lastSeq.current) return;
+        if (live.current.iDraw) return;
+        if (b.turn > live.current.turn) {
+          // My game is behind (missed the turn change): reload it; the new turn then fetches everything.
+          reloadGame();
+          return;
+        }
+        if (b.turn !== live.current.turn || b.seq <= lastSeq.current) return;
         if (b.prev !== lastSeq.current || !b.ops) {
-          catchUp();
+          sync();
           return;
         }
         applyOps(b.ops);
         lastSeq.current = b.seq;
+        lastLive.current = Date.now();
         bump();
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [g.id],
   );
-  // Safety net while the drawing is on screen: fetch anything missed every 2 s.
+  // The safety net: every second while watching (unless live batches are arriving in order), every
+  // 2 s for the drawer (only to notice a turn / phase change its phone missed).
   useEffect(() => {
-    if (iDraw || (g.phase !== 'draw' && g.phase !== 'reveal')) return;
-    const id = setInterval(() => catchUp(), 2000);
+    if (g.status !== 'playing') return;
+    const id = setInterval(
+      () => {
+        if (!live.current.iDraw && live.current.phase === 'draw' && Date.now() - lastLive.current < 1500) return;
+        sync();
+      },
+      iDraw ? 2000 : 1000,
+    );
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [iDraw, g.phase, turnKey]);
-  // Drawer: send what was drawn every 150 ms, one batch at a time, in order.
+  }, [iDraw, g.status, turnKey]);
+  // Drawer: send what was drawn every 100 ms (and at once when a line ends), one batch at a time, in order.
   const outbox = useRef<DrawOp[]>([]);
-  const pushing = useRef(false);
+  const pushing = useRef<number | null>(null);
   const queue = (op: DrawOp) => outbox.current.push(op);
   const pushNow = async () => {
-    if (pushing.current || !outbox.current.length) return;
-    pushing.current = true;
+    const myGen = gen.current;
+    if (pushing.current === myGen || !outbox.current.length) return;
+    if (!live.current.iDraw || live.current.phase !== 'draw') return;
+    pushing.current = myGen;
     const ops = outbox.current;
     outbox.current = [];
-    const key = live.current.turnKey;
     try {
       const seq = await partyService.drawPush(g.id, live.current.turn, ops);
-      if (key === live.current.turnKey) lastSeq.current = Math.max(lastSeq.current, seq);
+      if (myGen === gen.current) lastSeq.current = Math.max(lastSeq.current, seq);
     } catch (e) {
-      // No connection: keep them and try again (a finished turn refuses them: dropped).
-      if (key === live.current.turnKey && !String((e as Error)?.message ?? e).includes('NOT_NOW')) outbox.current = [...ops, ...outbox.current];
+      if (myGen === gen.current) {
+        if (String((e as Error)?.message ?? e).includes('NOT_NOW')) {
+          // The server is on another turn / phase than my phone: reload (the turn is over = dropped).
+          reloadGame();
+        } else {
+          // Timed out / offline: keep them in front and send again (repeats are harmless: every piece knows its place).
+          outbox.current = [...ops, ...outbox.current];
+        }
+      }
     } finally {
-      pushing.current = false;
+      if (pushing.current === myGen) pushing.current = null;
     }
   };
   useEffect(() => {
     if (!iDraw || g.phase !== 'draw') return;
-    const id = setInterval(pushNow, 150);
+    const id = setInterval(pushNow, 100);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [iDraw, g.phase, turnKey]);
@@ -266,7 +318,7 @@ export function DrawBoard({
           strokes.current.push(st);
           pending.current = [x, y];
           bump();
-          sendTimer.current = setInterval(flush, 80);
+          sendTimer.current = setInterval(flush, 50);
         },
         onPanResponderMove: (e) => {
           const st = current.current;
@@ -292,6 +344,8 @@ export function DrawBoard({
     sendTimer.current = null;
     flush();
     current.current = null;
+    // The line is finished: send it now instead of waiting for the next tick.
+    pushNow();
   }
   const undo = () => {
     const last = strokes.current.pop();
