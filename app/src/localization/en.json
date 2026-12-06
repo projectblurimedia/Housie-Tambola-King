@@ -426,7 +426,7 @@
     "ticket": "Ticket #{{serial}}",
     "each": "{{amount}} each",
     "you": "That's you! 🎉",
-    "sharedNote": "Shared with others who finished on the same number",
+    "sharedNote": "🤝 Shared win",
     "congrats": "CONGRATULATIONS!"
   },
   "results": {
@@ -651,6 +651,7 @@
     "CANNOT_REMOVE_SELF": "You can't remove yourself.",
     "TICKETS_NOT_OPEN": "Tickets are not open yet. Wait for the host.",
     "CHAT_OFF": "Chat is turned off in this room.",
+    "NO_TICKETS": "You have no tickets in this game.",
     "CHAT_TOO_FAST": "Slow down — wait a few seconds before sending more.",
     "INVALID_MESSAGE": "Type a message (up to 200 characters).",
     "screenCrashed": "Something went wrong",
@@ -771,6 +772,16 @@
   },
   "chat": {
     "title": "Room chat",
+    "reply": "Reply",
+    "replyingTo": "Replying to {{name}}",
+    "ticketsLabel": "🎫 Tickets",
+    "ticketsOf": "{{name}} · tickets · Game {{game}}",
+    "shareTickets": "Send my tickets",
+    "shareTicketsTitle": "Send your tickets?",
+    "shareTicketsMsg_one": "A picture of your ticket (with the numbers you have struck) goes to the room chat. Pictures are removed when the room ends.",
+    "shareTicketsMsg_other": "A picture of your {{count}} tickets (with the numbers you have struck) goes to the room chat. Pictures are removed when the room ends.",
+    "shareTicketsYes": "Send",
+    "ticketsSent": "Your tickets are in the chat",
     "members_one": "{{count}} player",
     "members_other": "{{count}} players",
     "mute": "Mute this player",

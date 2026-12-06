@@ -117,9 +117,23 @@ export interface ChatMessage {
   avatarKey: string;
   body: string;
   at: string;
-  /** 'join' / 'leave' lines are written by the server when someone joins or leaves. */
-  kind?: 'user' | 'join' | 'leave' | 'removed';
+  /** 'join' / 'leave' lines are written by the server when someone joins or leaves; 'tickets' = a picture of a player's tickets. */
+  kind?: 'user' | 'join' | 'leave' | 'removed' | 'tickets';
   /** Deleted for everyone (body is null then). */
+  deleted?: boolean;
+  /** kind 'tickets': the shared tickets (numbers from the server, struck numbers from the player). */
+  data?: { gameNo: number; tickets: { serial: number; cells: number[]; marks: number[] }[] } | null;
+  /** The message this one replies to. */
+  replyTo?: ChatReplyTo | null;
+}
+
+/** A replied message, as the quote in a bubble shows it. */
+export interface ChatReplyTo {
+  id: number;
+  userId: string;
+  name: string;
+  body: string | null;
+  kind?: string;
   deleted?: boolean;
 }
 

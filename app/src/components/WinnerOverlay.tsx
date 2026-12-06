@@ -74,11 +74,18 @@ function WinnersList({ items, meId }: { items: PrizeWin[]; meId?: string }) {
               <View style={styles.prizeChips}>
                 {prizes.map((p) => (
                   <View key={p} style={styles.chip}>
-                    <Text style={styles.chipText}>{p}</Text>
+                    <Text style={styles.chipText} numberOfLines={1}>
+                      {p}
+                    </Text>
                   </View>
                 ))}
               </View>
-              {shared ? <Text style={styles.sub}>{t('winner.sharedNote')}</Text> : null}
+              {/* One short line (owner, 2026-12-06: the long note ran out of the card with 3–4 winners). */}
+              {shared ? (
+                <Text style={styles.sub} numberOfLines={1}>
+                  {t('winner.sharedNote')}
+                </Text>
+              ) : null}
             </View>
             {isFreeRoom() ? null : (
               <LinearGradient colors={goldGradient} style={styles.totalPill}>
@@ -380,7 +387,7 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
-  sub: { fontFamily: fonts.medium, fontSize: 12, color: 'rgba(255,255,255,0.88)' },
+  sub: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.88)', marginTop: 2 },
   patterns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md },
   patternLabel: {
     fontFamily: fonts.semibold,
@@ -392,8 +399,8 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     overflow: 'hidden',
   },
-  prizeChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
-  chip: { backgroundColor: 'rgba(253,230,138,0.22)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  prizeChips: { flexDirection: 'row', flexWrap: 'nowrap', gap: 4, marginTop: 4, overflow: 'hidden' },
+  chip: { backgroundColor: 'rgba(253,230,138,0.22)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, flexShrink: 1 },
   chipText: { fontFamily: fonts.semibold, fontSize: 11, color: '#FDE68A' },
   total: { fontFamily: fonts.display, fontSize: 18, color: '#3B1D00' },
   totalPill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },

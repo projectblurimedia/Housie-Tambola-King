@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Ionicons } from '@expo/vector-icons';
+import Svg, { Circle, ClipPath, Defs, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { partyService } from '@/services/partyService';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,25 +28,37 @@ const COLORS = ['#111827', '#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6'
 const SIZES = [6, 14, 28];
 const UNIT = 1000;
 
+/** The eraser draws white lines (it rubs out to the white canvas). */
+const isWhite = (c: string) => c.toUpperCase() === '#FFFFFF';
+
+type Paint = { st: Stroke; key: string } | { clip: Stroke; key: string; items: { st: Stroke; color: string }[] };
+
 /**
- * What to draw, in order: every stroke and fill; after a fill, the earlier lines round it are drawn
- * again on top (the fill tucks a little under them, so no white edge shows) — not lines of the colour
- * the fill replaced, which it is meant to cover.
+ * What to draw, in order: every stroke and fill. A fill tucks one cell under the lines round it, so the
+ * earlier lines near it are drawn again on top — but only INSIDE the fill (clipped to it), and in order
+ * with the eraser: a rubbed-out part of a line stays rubbed out (owner, 2026-12-06: filling over an erased
+ * spot brought the old line back / left it white). Inside the fill, white (rubbed out) = the fill colour.
+ * Lines of the colour the fill replaced are not drawn again — the fill is meant to cover them.
  */
-function paintOrder(all: Stroke[]): { st: Stroke; key: string }[] {
-  const out: { st: Stroke; key: string }[] = [];
+function paintOrder(all: Stroke[]): Paint[] {
+  const out: Paint[] = [];
   all.forEach((st, i) => {
     out.push({ st, key: st.id });
     if (!st.f) return;
     const [x0, y0, x1, y1] = runsBox(st.f);
     const o = (st.o ?? '').toUpperCase();
+    const items: { st: Stroke; color: string }[] = [];
     for (let j = 0; j < i; j++) {
       const a = all[j];
-      if (a.f || a.c.toUpperCase() === o) continue;
+      if (a.f) continue;
+      const white = isWhite(a.c);
+      if (!white && a.c.toUpperCase() === o) continue;
       let hit = false;
       for (let q = 0; q + 1 < a.p.length && !hit; q += 2) hit = a.p[q] >= x0 - 30 && a.p[q] <= x1 + 30 && a.p[q + 1] >= y0 - 30 && a.p[q + 1] <= y1 + 30;
-      if (hit) out.push({ st: a, key: `${st.id}:${a.id}` });
+      if (hit) items.push({ st: a, color: white ? st.c : a.c });
     }
+    // Only worth drawing when a real (coloured) line is among them.
+    if (items.some((x) => !isWhite(x.st.c))) out.push({ clip: st, key: `clip:${st.id}`, items });
   });
   return out;
 }
@@ -371,6 +383,7 @@ export function DrawBoard({
 
   // ------------------------------------------------------------ guessing
   const [text, setText] = useState('');
+  const guessRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const send = () => {
     const v = text.trim();
     if (!v) return;
@@ -445,6 +458,8 @@ export function DrawBoard({
       {/* The word: a card like the room code — gold edge, dark pill, big gold letters; "N letters" under it */}
       {g.phase === 'choose' ? null : (
         <Animated.View style={[styles.wordWrap, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
+          {/* Guessing: tap the word = the guess box with the keyboard (owner, 2026-12-06). */}
+          <Pressable disabled={!guessing} onPress={() => guessRef.current?.focus()} accessibilityLabel={t('party.draw.typeGuess')}>
           <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.wordEdge}>
             <LinearGradient colors={['#3B0764', '#6B21A8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.wordCard}>
               <View style={styles.wordPill}>
@@ -481,6 +496,7 @@ export function DrawBoard({
               ) : null}
             </LinearGradient>
           </LinearGradient>
+          </Pressable>
         </Animated.View>
       )}
 
@@ -488,13 +504,31 @@ export function DrawBoard({
       <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }]} onLayout={measure} {...pan.panHandlers}>
         <Svg width={side} height={side} pointerEvents="none">
           <Rect x={0} y={0} width={side} height={side} fill="#FFFFFF" />
-          {paintOrder(strokes.current).map(({ st, key }) =>
-            st.f ? (
+          {paintOrder(strokes.current).map((it) => {
+            if ('clip' in it) {
+              const cid = `fc${it.clip.id}`;
+              return (
+                <G key={it.key}>
+                  <Defs>
+                    <ClipPath id={cid}>
+                      <Path d={runsPath(it.clip.f ?? [], side / FILL_GRID)} />
+                    </ClipPath>
+                  </Defs>
+                  <G clipPath={`url(#${cid})`}>
+                    {it.items.map(({ st, color }) => (
+                      <Path key={st.id} d={pathOf(st, k)} stroke={color} strokeWidth={Math.max(1.5, st.w * k)} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                    ))}
+                  </G>
+                </G>
+              );
+            }
+            const { st, key } = it;
+            return st.f ? (
               <Path key={key} d={runsPath(st.f, side / FILL_GRID)} fill={st.c} />
             ) : (
               <Path key={key} d={pathOf(st, k)} stroke={st.c} strokeWidth={Math.max(1.5, st.w * k)} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            ),
-          )}
+            );
+          })}
         </Svg>
         {g.phase === 'choose' && !iDraw ? (
           <View style={styles.canvasNote} pointerEvents="none">
@@ -535,7 +569,7 @@ export function DrawBoard({
               </Pressable>
             ))}
             <Pressable onPress={() => { setFilling((v) => !v); setEraser(false); }} accessibilityLabel={t('party.draw.fill')} style={[styles.toolBtn, filling && styles.toolOn]}>
-              <Ionicons name="color-fill" size={20} color={filling ? '#FDE68A' : '#fff'} />
+              <MaterialCommunityIcons name="format-color-fill" size={22} color={filling ? '#FDE68A' : '#fff'} />
             </Pressable>
             <Pressable onPress={() => { setEraser((e) => !e); setFilling(false); }} style={[styles.toolBtn, eraser && styles.toolOn]}>
               <Ionicons name="bandage" size={19} color="#fff" />
@@ -620,6 +654,7 @@ export function DrawBoard({
             {guessing ? (
               <>
                 <TextInput
+                  ref={guessRef}
                   value={text}
                   onChangeText={setText}
                   onSubmitEditing={send}

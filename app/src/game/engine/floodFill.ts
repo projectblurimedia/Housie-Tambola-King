@@ -6,6 +6,13 @@
  */
 export const FILL_GRID = 200;
 const UNIT = 1000;
+/**
+ * A rubbed-out cell (the eraser draws white lines). Erasing REMOVES paint (owner, 2026-12-06), so a rubbed-out
+ * spot is not a white island: it joins whatever area is filled round it (fill a yellow canvas blue and the
+ * erased spots turn blue too).
+ */
+const ERASED = -1;
+const isEraser = (c: string) => c.toUpperCase() === '#FFFFFF';
 
 /** A stroke, or a fill: f = its runs, o = the colour it replaced. */
 export type PaintItem = { c: string; w: number; p: number[]; f?: number[]; o?: string };
@@ -23,14 +30,14 @@ export function rasterize(items: PaintItem[]): { grid: Int32Array; colors: strin
   };
   const s = G / UNIT;
   for (const it of items) {
-    const id = idOf(it.c);
+    const id = !it.f && isEraser(it.c) ? ERASED : idOf(it.c);
     if (it.f) {
       // Only the cells that had the replaced colour: the extra edge cell drawn under the lines is not
       // counted, so filling again and again never eats through a line.
       const from = it.o ? idOf(it.o) : -1;
       for (let i = 0; i + 2 < it.f.length; i += 3) {
         const y = it.f[i];
-        for (let x = it.f[i + 1]; x <= it.f[i + 2]; x++) if (from < 0 || grid[y * G + x] === from) grid[y * G + x] = id;
+        for (let x = it.f[i + 1]; x <= it.f[i + 2]; x++) if (from < 0 || grid[y * G + x] === from || grid[y * G + x] === ERASED) grid[y * G + x] = id;
       }
       continue;
     }
@@ -72,7 +79,8 @@ export function floodFill(items: PaintItem[], x: number, y: number, color: strin
   const { grid, colors } = rasterize(items);
   const sx = Math.min(G - 1, Math.max(0, Math.floor((x / UNIT) * G)));
   const sy = Math.min(G - 1, Math.max(0, Math.floor((y / UNIT) * G)));
-  const target = grid[sy * G + sx];
+  // Tapping a rubbed-out spot = tapping the white canvas.
+  const target = grid[sy * G + sx] === ERASED ? 0 : grid[sy * G + sx];
   if (colors[target] === color.toUpperCase()) return null;
   const inR = new Uint8Array(G * G);
   const stack = [sy * G + sx];
@@ -83,7 +91,7 @@ export function floodFill(items: PaintItem[], x: number, y: number, color: strin
     const cy = (i - cx) / G;
     const next = [cx > 0 ? i - 1 : -1, cx < G - 1 ? i + 1 : -1, cy > 0 ? i - G : -1, cy < G - 1 ? i + G : -1];
     for (const j of next) {
-      if (j >= 0 && !inR[j] && grid[j] === target) {
+      if (j >= 0 && !inR[j] && (grid[j] === target || grid[j] === ERASED)) {
         inR[j] = 1;
         stack.push(j);
       }

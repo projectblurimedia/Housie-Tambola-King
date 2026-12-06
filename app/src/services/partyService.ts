@@ -241,6 +241,8 @@ export interface PartyChatMessage {
   avatarKey: string;
   body: string;
   at: string;
+  /** The message this one replies to. */
+  replyTo?: import('@/types/api').ChatReplyTo | null;
 }
 
 /** A public game waiting in the lobby (listed on the game's page). */
@@ -411,8 +413,8 @@ export const partyService = {
   async chat(id: string): Promise<PartyChatMessage[]> {
     return ((unwrap(await supabase.rpc('get_party_chat', { p_game: id })) as PartyChatMessage[] | null) ?? []);
   },
-  async sendChat(id: string, body: string): Promise<PartyChatMessage> {
-    return unwrap(await supabase.rpc('send_party_chat', { p_game: id, p_body: body })) as PartyChatMessage;
+  async sendChat(id: string, body: string, replyTo?: number | null): Promise<PartyChatMessage> {
+    return unwrap(await supabase.rpc('send_party_chat', { p_game: id, p_body: body, p_reply: replyTo ?? null })) as PartyChatMessage;
   },
   async chatTyping(id: string): Promise<void> {
     unwrap(await supabase.rpc('party_chat_typing', { p_game: id }));

@@ -190,6 +190,11 @@ try {
   check(chats.includes('All the best!'), 'chat message reached the other player live');
   check((await friend.rpc('get_chat', { p_room: room.roomId })).some((m) => m.body === 'All the best!'), 'chat history saved');
   check((await host.rpc('get_chat', { p_room: room.roomId })).some((m) => m.kind === 'join' && m.userId === friendId), 'chat shows "friend joined" line');
+  // Swipe to reply: the reply carries the quoted message.
+  const hello = (await friend.rpc('get_chat', { p_room: room.roomId })).find((m) => m.body === 'All the best!');
+  const replied = await friend.rpc('send_chat', { p_room: room.roomId, p_body: 'Thanks!', p_reply: hello.id });
+  check(replied.replyTo?.id === hello.id && replied.replyTo?.body === 'All the best!', 'a reply carries the quoted message');
+  check((await host.rpc('get_chat', { p_room: room.roomId })).some((m) => m.body === 'Thanks!' && m.replyTo?.id === hello.id), 'the reply quote is in the chat history');
 
   // A late joiner sees chat only from when they joined; leaving writes a "left" line.
   const late = await guest('Late Joiner');
@@ -228,6 +233,16 @@ try {
   const players = [host, friend];
   const tickets = {};
   for (const p of players) tickets[p.name] = (await p.rpc('get_room_state', { p_room: room.roomId })).myTickets;
+  // Camera: a picture of my tickets (server numbers + my strikes) in the chat; removed when the room ends.
+  {
+    const mine = (await host.rpc('get_room_state', { p_room: room.roomId })).myTickets;
+    const tk = mine[0];
+    const onIt = tk.cells.filter((n) => n > 0);
+    const shot = await host.rpc('share_tickets', { p_game: game1, p_marks: { [tk.id]: [onIt[0], onIt[1], 999] } });
+    check(shot.kind === 'tickets' && shot.data.tickets.length === mine.length && shot.data.tickets[0].cells.length === 27, 'camera: my tickets go to the chat');
+    check(shot.data.tickets.find((x) => x.serial === tk.serial).marks.length === 2, 'only struck numbers that are on the ticket are kept');
+    check((await friend.rpc('get_chat', { p_room: room.roomId })).some((m) => m.id === shot.id && m.data?.tickets?.length), 'everyone sees the tickets picture');
+  }
   const claimed = new Set();
   const started = Date.now();
   for (;;) {
@@ -282,6 +297,7 @@ try {
   await host.rpc('end_room', { p_room: room.roomId });
   state = await host.rpc('get_room_state', { p_room: room.roomId });
   check(state.room.status === 'ended', 'host can end the series');
+  check(!(await host.rpc('get_chat', { p_room: room.roomId })).some((m) => m.kind === 'tickets'), 'ticket pictures are removed when the room ends');
 
   // A player who leaves keeps the room's history; ended rooms show their delete date.
   await friend.rpc('leave_room', { p_room: room.roomId });
@@ -517,6 +533,9 @@ try {
     check(movesOk, 'every roll is 1–6, a 1 brings a token onto the board, and moves follow the ladders and snakes');
     await friend.rpc('send_party_chat', { p_game: snl.id, p_body: 'Good luck!' });
     check((await host.rpc('get_party_chat', { p_game: snl.id })).some((m) => m.body === 'Good luck!'), 'party games have chat');
+    const gl = (await host.rpc('get_party_chat', { p_game: snl.id })).find((m) => m.body === 'Good luck!');
+    const pr = await host.rpc('send_party_chat', { p_game: snl.id, p_body: 'You too!', p_reply: gl.id });
+    check(pr.replyTo?.id === gl.id, 'party chat replies carry the quoted message');
     await friend.rpc('party_chat_typing', { p_game: snl.id });
     check(true, 'party chat typing signal accepted');
     const winner = snlState.players.find((p) => p.userId === snlState.game.state.winnerId);

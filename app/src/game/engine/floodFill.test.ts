@@ -39,4 +39,18 @@ describe('paint bucket', () => {
       all = [...all, { c, w: 0, p: [], f: r.runs, o: r.replaced }];
     }
   });
+  it('a rubbed-out spot is filled with the area round it (erasing removes paint)', () => {
+    // The whole canvas yellow, then a rub-out in the middle, then fill the yellow blue.
+    const yellow = floodFill([], 500, 500, '#FACC15')!;
+    const items: PaintItem[] = [{ c: '#FACC15', w: 0, p: [], f: yellow.runs, o: yellow.replaced }, { c: '#FFFFFF', w: 40, p: [400, 500, 600, 500] }];
+    const blue = floodFill(items, 100, 100, '#2563EB')!;
+    expect(blue.replaced).toBe('#FACC15');
+    const has = (x: number, y: number) => {
+      const gx = Math.floor((x / 1000) * FILL_GRID), gy = Math.floor((y / 1000) * FILL_GRID);
+      for (let i = 0; i < blue.runs.length; i += 3) if (blue.runs[i] === gy && gx >= blue.runs[i + 1] && gx <= blue.runs[i + 2]) return true;
+      return false;
+    };
+    expect(has(500, 500)).toBe(true);
+    expect(cells(blue.runs)).toBe(FILL_GRID * FILL_GRID);
+  });
 });

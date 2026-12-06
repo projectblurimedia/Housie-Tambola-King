@@ -48,11 +48,12 @@ Testing phase only: no proof of owning the number. Replace with SMS OTP before l
 | `tell_host` | `p_room, p_text` (member; 1 per 15 s) — broadcast `player_issue` to the host | – | `NOT_IN_ROOM`, `INVALID_MESSAGE`, `CHAT_TOO_FAST` |
 | `mark_chat_read` / `get_chat_reads` | `p_room, p_last_id` / `p_room` — read receipts (broadcast `chat_read`) | – / `[{userId, lastReadId}]` | `NOT_IN_ROOM` |
 | `chat_typing` | `p_room` — broadcast `typing` (nothing stored) | – | – |
-| `delete_chat_message` | `p_id` (own message) — broadcast `chat_deleted` | – | `NOT_YOUR_MESSAGE` |
+| `delete_chat_message` | `p_id` (own message or ticket picture) — broadcast `chat_deleted` | – | `NOT_YOUR_MESSAGE` |
+| `share_tickets` | `p_game, p_marks ({ ticketId: [struck numbers] })` — Housie camera: my tickets in that game to the room chat (kind `tickets`, data `{gameNo, tickets: [{serial, cells, marks}]}`; numbers from the server's rows, marks kept only if on the ticket); deleted when the room ends (trigger) | message (also broadcast `chat`) | `CHAT_OFF`, `CHAT_TOO_FAST`, `NO_TICKETS`, `NOT_IN_ROOM`, `GAME_NOT_FOUND` |
 | `get_my_coin_ledger` | `p_limit` | `[{delta, reason, roomTitle, at}]` | – |
 | `admin_adjust_coins` | `p_user, p_delta, p_note` (admin; never below 0; audit-logged) | new balance | `NOT_ENOUGH_COINS`, `INVALID_AMOUNT` |
 | `set_late_claim` | `p_room, p_calls (0–90; 0 = off)` (host, not while a game is running; broadcasts `room_settings`) — Normal rule "Late claim" | – | `NOT_HOST`, `INVALID_LATE_CLAIM`, `GAME_ALREADY_STARTED` |
-| `send_chat` | `p_room, p_body (1–200 chars)` | message `{id, userId, name, avatarKey, body, at}` (also broadcast `chat`) | `CHAT_OFF`, `CHAT_TOO_FAST` (5 per 10 s), `INVALID_MESSAGE`, `NOT_IN_ROOM` |
+| `send_chat` | `p_room, p_body (1–200 chars), p_reply? (a message id of this room)` | message `{id, userId, name, avatarKey, body, at, kind, replyTo?}` (also broadcast `chat`); replyTo = `{id, userId, name, body, kind, deleted}` | `CHAT_OFF`, `CHAT_TOO_FAST` (5 per 10 s), `INVALID_MESSAGE`, `NOT_IN_ROOM` |
 | `get_chat` | `p_room` | last 50 messages, oldest first | `NOT_IN_ROOM` |
 | `nudge_game` | `p_game` | – (advances only if a call is overdue) | – |
 | `get_room_state` | `p_room` | room + current game + prizes + my tickets + members + previousGameId + serverTime | `NOT_IN_ROOM` |
@@ -97,7 +98,7 @@ Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta C
 | `snakes_roll` | `p_game` | – (your turn; die 1–6, ladders / snakes, 6 = again) | `NOT_YOUR_TURN`, `NOT_NOW` |
 | `chamma_throw` | `p_game` | – (4 seeds; none up = 8) | `NOT_YOUR_TURN`, `NOT_NOW` |
 | `chamma_move` | `p_game, p_pawn (0–3)` | – | `INVALID_PAWN`, `INVALID_MOVE`, `NOT_YOUR_TURN` |
-| `send_party_chat` / `get_party_chat` | `p_game` (+ `p_body` 1–200) | message / last 80 since I joined (broadcast `chat` on party:<id>) | `INVALID_MESSAGE`, `CHAT_TOO_FAST`, `NOT_A_MEMBER` |
+| `send_party_chat` / `get_party_chat` | `p_game` (+ `p_body` 1–200, `p_reply?` a message of this game) — messages carry `replyTo` | message / last 80 since I joined (broadcast `chat` on party:<id>) | `INVALID_MESSAGE`, `CHAT_TOO_FAST`, `NOT_A_MEMBER` |
 | `party_nudge` | `p_game` | – (acts on a passed deadline; pg_cron `party-tick` does too) | – |
 
 Private channel `party:<id>` (members only): `players`, `picked {userId}`, `move {userId, …}`, `throw {userId, throw, seeds}`, `turn {userId}`, `round {roundNo}`, `turn {turn}`, `show {userId, first}`, `reveal`, `finished`, `lobby`, `closed`.

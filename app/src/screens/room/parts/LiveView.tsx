@@ -19,7 +19,7 @@ import { PrizeList, PrizeRow } from '@/components/PrizeList';
 import { TicketView } from '@/components/TicketView';
 import { Card, BackButton, IconButton, Row, Segmented, T } from '@/components/ui';
 import { useCaller } from '@/hooks/useCaller';
-import { roomKey } from '@/hooks/useRoom';
+import { appendChat, roomKey } from '@/hooks/useRoom';
 import { useNow } from '@/hooks/useNow';
 import { roomService } from '@/services/roomService';
 import { errorMessage } from '@/localization/errorMessages';
@@ -254,6 +254,22 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
   const progressPct = game.paused ? frozenPct.current : livePct;
 
   const [confirmLeave, setConfirmLeave] = useState(false);
+  // Camera (owner, 2026-12-06): a picture of my tickets (as they are struck now) to the room chat, after asking.
+  const [confirmShare, setConfirmShare] = useState(false);
+  const shareTickets = useMutation({
+    mutationFn: () =>
+      roomService.shareTickets(
+        game.id,
+        Object.fromEntries(state.myTickets.map((tk, i) => [tk.id, [...struckSets[i]]])),
+      ),
+    onSuccess: (msg) => {
+      appendChat(qc, room.id, msg);
+      showToast({ variant: 'success', title: t('chat.ticketsSent') });
+    },
+    onError: (err) => showToast({ variant: 'error', title: errorMessage(err) }),
+  });
+  const canShare = room.chatEnabled && state.myTickets.length > 0;
+  const canAskPause = !isHost && state.myTickets.length > 0;
   const leave = () => setConfirmLeave(true);
 
   return (
@@ -277,6 +293,15 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
                 {connected ? gameLabel(room, game.gameNo) : t('game.reconnecting')}
               </T>
             </View>
+            {canAskPause ? (
+              <IconButton
+                icon="hand-left"
+                color={game.paused ? 'rgba(255,255,255,0.45)' : '#FDE68A'}
+                onPress={() => !game.paused && !askPause.isPending && askPause.mutate()}
+                accessibilityLabel={t('game.askPause')}
+              />
+            ) : null}
+            {canShare ? <IconButton icon="camera" color="#fff" onPress={() => setConfirmShare(true)} accessibilityLabel={t('chat.shareTickets')} /> : null}
             <IconButton icon="settings-sharp" color="#fff" onPress={() => setSettingsOpen(true)} accessibilityLabel={t('game.settings')} />
           </Row>
           {checking ? (
@@ -497,12 +522,12 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
         ) : null}
         {tab === 'standings' ? <StandingsList roomId={room.id} meId={me.id} /> : null}
       </ScrollView>
-      {/* Floating buttons: room chat bottom-left; pause / resume (host) or ask to pause bottom-right. */}
+      {/* Floating buttons (owner, 2026-12-06): room chat bottom-right as in every game; the host's pause / resume bottom-left. Ask to pause is the ✋ in the header. */}
       {room.chatEnabled && !chatOpen ? (
         <Pressable
           onPress={() => setChatOpen(true)}
           accessibilityLabel={t('chat.title')}
-          style={({ pressed }) => [styles.fab, styles.fabLeft, { bottom: spacing.xl + insets.bottom, transform: [{ scale: pressed ? 0.94 : 1 }] }]}
+          style={({ pressed }) => [styles.fab, { bottom: spacing.xl + insets.bottom, transform: [{ scale: pressed ? 0.94 : 1 }] }]}
         >
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fabInner}>
             <Ionicons name="chatbubbles" size={26} color="#fff" />
@@ -524,26 +549,29 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
           }}
           disabled={togglePause.isPending}
           accessibilityLabel={game.paused ? t('game.resume') : t('game.pause')}
-          style={({ pressed }) => [styles.fab, { bottom: spacing.xl + insets.bottom, opacity: pressed || togglePause.isPending ? 0.8 : 1 }]}
+          style={({ pressed }) => [styles.fab, styles.fabLeft, { bottom: spacing.xl + insets.bottom, opacity: pressed || togglePause.isPending ? 0.8 : 1 }]}
         >
           <LinearGradient colors={game.paused ? ['#22C55E', '#15803D'] : ['#F59E0B', '#D97706']} style={styles.fabInner}>
             <Ionicons name={game.paused ? 'play' : 'pause'} size={28} color="#fff" />
           </LinearGradient>
         </Pressable>
-      ) : state.myTickets.length ? (
-        <Pressable
-          onPress={() => askPause.mutate()}
-          disabled={game.paused || askPause.isPending}
-          accessibilityLabel={t('game.askPause')}
-          style={({ pressed }) => [styles.fab, { bottom: spacing.xl + insets.bottom, opacity: game.paused ? 0.45 : pressed ? 0.8 : 1 }]}
-        >
-          <LinearGradient colors={['#F59E0B', '#D97706']} style={styles.fabInner}>
-            <Ionicons name="hand-left" size={26} color="#fff" />
-          </LinearGradient>
-        </Pressable>
       ) : null}
       {room.chatEnabled ? <RoomChat state={state} meId={me.id} showFab={false} open={chatOpen} onClose={() => setChatOpen(false)} /> : null}
       <GameSettingsSheet visible={settingsOpen} state={state} isHost={isHost} onClose={() => setSettingsOpen(false)} />
+      <ConfirmModal
+        visible={confirmShare}
+        icon="camera"
+        gradient={BRAND_GRADIENT}
+        title={t('chat.shareTicketsTitle')}
+        message={t('chat.shareTicketsMsg', { count: state.myTickets.length })}
+        confirmLabel={t('chat.shareTicketsYes')}
+        loading={shareTickets.isPending}
+        onCancel={() => setConfirmShare(false)}
+        onConfirm={() => {
+          setConfirmShare(false);
+          shareTickets.mutate();
+        }}
+      />
       <ConfirmModal
         visible={confirmLeave}
         icon="exit-outline"

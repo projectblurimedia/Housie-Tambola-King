@@ -31,7 +31,9 @@ import { useChatStore } from '@/state/chatStore';
 import { TYPING_MS, useChatLiveStore } from '@/state/chatLiveStore';
 import { showToast } from '@/state/toastStore';
 import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
-import type { ChatMessage, RoomState } from '@/types/api';
+import type { ChatMessage, ChatReplyTo, RoomState } from '@/types/api';
+import { ReplyBar, ReplyQuote, SwipeReply, replyOf } from '@/components/ChatReply';
+import { ChatTickets } from '@/components/ChatTickets';
 
 function timeOf(iso: string) {
   const d = new Date(iso);
@@ -48,7 +50,7 @@ export function useChatUnread(roomId: string, meId: string): number {
   const chat = useChat(roomId);
   const muted = useChatStore((s) => s.muted);
   const lastSeen = useChatStore((s) => s.lastSeen[roomId] ?? 0);
-  return (chat.data ?? []).filter((m) => (m.kind ?? 'user') === 'user' && !m.deleted && !muted[m.userId] && m.id > lastSeen && m.userId !== meId)
+  return (chat.data ?? []).filter((m) => ((m.kind ?? 'user') === 'user' || m.kind === 'tickets') && !m.deleted && !muted[m.userId] && m.id > lastSeen && m.userId !== meId)
     .length;
 }
 
@@ -123,6 +125,19 @@ export function RoomChat({
   const reads = useChatLiveStore((s) => s.reads[roomId]) ?? {};
   const [picked, setPicked] = useState<ChatMessage | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Swipe a message to reply to it (owner, 2026-12-06).
+  const [reply, setReply] = useState<ChatReplyTo | null>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const listRef = useRef<FlatList<ChatMessage>>(null);
+  const startReply = (m: ChatMessage) => {
+    setReply(replyOf(m));
+    setTimeout(() => inputRef.current?.focus(), 60);
+  };
+  /** Tap a quote: scroll to the message it quotes (if it is still in the list). */
+  const jumpTo = (id: number) => {
+    const index = bottomUp.findIndex((m) => m.id === id);
+    if (index >= 0) listRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
+  };
 
   // ── Size: half the phone, drag the header for full screen ──
   const { height: screenH } = useWindowDimensions();
@@ -252,9 +267,10 @@ export function RoomChat({
   };
 
   const send = useMutation({
-    mutationFn: (body: string) => roomService.sendChat(roomId, body),
+    mutationFn: (body: string) => roomService.sendChat(roomId, body, reply?.id),
     onSuccess: (msg) => {
       setText('');
+      setReply(null);
       appendChat(qc, roomId, msg);
     },
     onError: (err) => showToast({ variant: 'error', title: errorMessage(err) }),
@@ -346,8 +362,10 @@ export function RoomChat({
             ) : null}
 
             <FlatList
+              ref={listRef}
               data={bottomUp}
               inverted
+              onScrollToIndexFailed={() => undefined}
               keyExtractor={(m) => String(m.id)}
               style={{ flex: 1 }}
               contentContainerStyle={{ padding: spacing.md, gap: spacing.sm, flexGrow: 1 }}
@@ -362,7 +380,7 @@ export function RoomChat({
               }
               renderItem={({ item }) => {
                 const kind = item.kind ?? 'user';
-                if (kind !== 'user') {
+                if (kind !== 'user' && kind !== 'tickets') {
                   const who = item.userId === meId ? t('common.you') : item.name;
                   return (
                     <View style={[styles.system, { backgroundColor: colors.surfaceAlt }]}>
@@ -377,6 +395,7 @@ export function RoomChat({
                 const seen = mine ? seenBy(item.id) : [];
                 const allSeen = mine && others.length > 0 && seen.length >= others.length;
                 return (
+                  <SwipeReply onReply={() => startReply(item)} disabled={readOnly || item.deleted}>
                   <Pressable
                     onLongPress={() => !item.deleted && setPicked(item)}
                     delayLongPress={300}
@@ -396,6 +415,7 @@ export function RoomChat({
                           {item.name}
                         </T>
                       )}
+                      {item.replyTo && !item.deleted ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
                       {item.deleted ? (
                         <Row gap={4}>
                           <Ionicons name="ban" size={13} color={mine ? 'rgba(255,255,255,0.7)' : colors.textMuted} />
@@ -403,6 +423,8 @@ export function RoomChat({
                             {t('chat.deleted')}
                           </T>
                         </Row>
+                      ) : kind === 'tickets' && item.data ? (
+                        <ChatTickets data={item.data} name={mine ? t('common.you') : item.name} />
                       ) : (
                         <T color={mine ? '#fff' : colors.text}>{item.body}</T>
                       )}
@@ -420,6 +442,7 @@ export function RoomChat({
                       </Row>
                     </View>
                   </Pressable>
+                  </SwipeReply>
                 );
               }}
             />
@@ -445,8 +468,11 @@ export function RoomChat({
                 </T>
               </View>
             ) : (
+              <>
+              {reply ? <ReplyBar reply={reply} meId={meId} accent={colors.primary} onCancel={() => setReply(null)} /> : null}
               <Row style={[styles.inputRow, { borderTopColor: colors.border, paddingBottom: spacing.md + (kb ? 0 : insets.bottom) }]}>
                 <TextInput
+                  ref={inputRef}
                   value={text}
                   onChangeText={onType}
                   placeholder={t('chat.placeholder')}
@@ -463,6 +489,7 @@ export function RoomChat({
                   <Ionicons name="send" size={20} color="#fff" />
                 </Pressable>
               </Row>
+              </>
             )}
           </Animated.View>
         </View>
@@ -477,7 +504,7 @@ export function RoomChat({
                 <T variant="tiny" color={colors.primary}>
                   {picked.userId === meId ? t('common.you') : picked.name}
                 </T>
-                <T numberOfLines={3}>{picked.body}</T>
+                <T numberOfLines={3}>{picked.kind === 'tickets' ? t('chat.ticketsLabel') : picked.body}</T>
               </View>
               <Row gap={8}>
                 <Ionicons name="time-outline" size={16} color={colors.textMuted} />
@@ -485,6 +512,21 @@ export function RoomChat({
                   {t('chat.sentAt', { time: `${new Date(picked.at).toLocaleDateString()} ${timeOf(picked.at)}` })}
                 </T>
               </Row>
+              {!readOnly ? (
+                <Pressable
+                  onPress={() => {
+                    const m = picked;
+                    setPicked(null);
+                    startReply(m);
+                  }}
+                  style={[styles.infoAction, { borderTopColor: colors.border }]}
+                >
+                  <Ionicons name="arrow-undo" size={18} color={colors.primary} />
+                  <T variant="smallBold" color={colors.primary}>
+                    {t('chat.reply')}
+                  </T>
+                </Pressable>
+              ) : null}
               {picked.userId === meId ? (
                 <View style={{ gap: 6 }}>
                   <Row gap={8}>
@@ -552,7 +594,7 @@ const styles = StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   system: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   msgRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
-  bubble: { maxWidth: '78%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
+  bubble: { maxWidth: '84%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
   typingRow: { paddingHorizontal: spacing.md, paddingBottom: 4 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   inputRow: { padding: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },

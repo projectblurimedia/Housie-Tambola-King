@@ -16,6 +16,8 @@ import { TYPING_MS, usePartyTyping } from '@/state/partyTypingStore';
 import { showToast } from '@/state/toastStore';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { ReplyBar, ReplyQuote, SwipeReply, replyOf } from '@/components/ChatReply';
+import type { ChatReplyTo } from '@/types/api';
 
 /**
  * Party game chat, the same as the Housie room chat: a floating button (in the game's
@@ -63,6 +65,18 @@ export function PartyChat({
   const sheetH = useRef(new Animated.Value(HALF)).current;
   const startH = useRef(HALF);
   const lastTyping = useRef(0);
+  // Swipe a message to reply to it (owner, 2026-12-06).
+  const [reply, setReply] = useState<ChatReplyTo | null>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const listRef = useRef<FlatList<PartyChatMessage>>(null);
+  const startReply = (m: PartyChatMessage) => {
+    setReply(replyOf(m));
+    setTimeout(() => inputRef.current?.focus(), 60);
+  };
+  const jumpTo = (id: number) => {
+    const index = reversed.findIndex((m) => m.id === id);
+    if (index >= 0) listRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
+  };
   // Keyboard: lift the panel by exactly the part of the keyboard that covers it, and never let
   // it grow past the space left above (so it can't run off the top whatever the phone does).
   const wrapRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -170,9 +184,10 @@ export function PartyChat({
     if (!body || sending) return;
     setSending(true);
     try {
-      const msg = await partyService.sendChat(partyId, body);
+      const msg = await partyService.sendChat(partyId, body, reply?.id);
       qc.setQueryData<PartyChatMessage[]>(partyChatKey(partyId), (old) => (old?.some((m) => m.id === msg.id) ? old : [...(old ?? []), msg]));
       setText('');
+      setReply(null);
       lastTyping.current = 0;
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
@@ -226,8 +241,11 @@ export function PartyChat({
             </View>
 
             <FlatList
+              ref={listRef}
               data={reversed}
               inverted
+              onScrollToIndexFailed={() => undefined}
+              keyboardShouldPersistTaps="handled"
               keyExtractor={(m) => String(m.id)}
               style={{ flex: 1 }}
               contentContainerStyle={{ padding: spacing.md, gap: 8, flexGrow: 1 }}
@@ -241,6 +259,7 @@ export function PartyChat({
               renderItem={({ item }) => {
                 const mine = item.userId === meId;
                 return (
+                  <SwipeReply onReply={() => startReply(item)}>
                   <Row gap={6} style={{ justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end' }}>
                     {mine ? null : <Avatar avatarKey={item.avatarKey} size={28} />}
                     <View style={[styles.bubble, mine ? { backgroundColor: gradient[1] } : { backgroundColor: colors.surfaceAlt }]}>
@@ -249,6 +268,7 @@ export function PartyChat({
                           {item.name}
                         </T>
                       )}
+                      {item.replyTo ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
                       <T variant="small" color={mine ? '#fff' : colors.text}>
                         {item.body}
                       </T>
@@ -257,6 +277,7 @@ export function PartyChat({
                       </T>
                     </View>
                   </Row>
+                  </SwipeReply>
                 );
               }}
             />
@@ -273,8 +294,10 @@ export function PartyChat({
               </Row>
             ) : null}
 
+            {reply ? <ReplyBar reply={reply} meId={meId} accent={colors.primary} onCancel={() => setReply(null)} /> : null}
             <Row gap={8} style={[styles.inputRow, { borderTopColor: colors.border, paddingBottom: spacing.sm + (kb ? 0 : insets.bottom) }]}>
               <TextInput
+                ref={inputRef}
                 value={text}
                 onChangeText={onType}
                 placeholder={t('chat.placeholder')}
@@ -297,7 +320,7 @@ export function PartyChat({
 }
 
 const styles = StyleSheet.create({
-  fab: { position: 'absolute', left: spacing.lg, zIndex: 20 },
+  fab: { position: 'absolute', right: spacing.lg, zIndex: 20 },
   fabInner: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', elevation: 6 },
   badge: { position: 'absolute', right: -2, top: -2, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
   badgeText: { color: '#fff', fontSize: 10, lineHeight: 13, fontWeight: '700' },
