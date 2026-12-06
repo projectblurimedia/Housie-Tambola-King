@@ -122,14 +122,19 @@ export function floodFill(items: PaintItem[], x: number, y: number, color: strin
   return { runs, replaced: colors[target] };
 }
 
-/** The fill as one SVG path at q pixels a cell (rows overlap a hair so no seams show). */
+/**
+ * The fill as one SVG path at q pixels a cell. Each row overlaps the next by more than a whole pixel
+ * (owner, 2026-12-06: with a hair of overlap the soft edges of two rows let a faint stripe of the old
+ * drawing under the fill show through — the "rubbed out marks" came back slightly after a fill).
+ */
 export function runsPath(runs: number[], q: number): string {
   let d = '';
+  const over = 1.4;
   for (let i = 0; i + 2 < runs.length; i += 3) {
     const y = runs[i] * q;
-    const x = runs[i + 1] * q;
-    const w = (runs[i + 2] - runs[i + 1] + 1) * q;
-    d += `M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}v${(q + 0.6).toFixed(1)}h${(-w).toFixed(1)}z`;
+    const x = runs[i + 1] * q - 0.3;
+    const w = (runs[i + 2] - runs[i + 1] + 1) * q + 0.6;
+    d += `M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}v${(q + over).toFixed(1)}h${(-w).toFixed(1)}z`;
   }
   return d;
 }

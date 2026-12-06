@@ -77,13 +77,18 @@ export function ReplyQuote({ reply, meId, mine, accent, onPress }: { reply: Chat
   const { colors } = useThemeColors();
   const text = useReplyText();
   return (
-    <Pressable onPress={onPress} style={[styles.quote, { backgroundColor: mine ? 'rgba(255,255,255,0.18)' : colors.surface, borderLeftColor: mine ? '#fff' : accent }]}>
-      <T variant="tiny" numberOfLines={1} color={mine ? '#fff' : accent} style={{ fontFamily: fonts.semibold }}>
-        {reply.userId === meId ? t('common.you') : reply.name}
-      </T>
-      <T variant="tiny" numberOfLines={1} color={mine ? 'rgba(255,255,255,0.85)' : colors.textMuted}>
-        {text(reply)}
-      </T>
+    // Owner, 2026-12-06: the quote fills the bubble's width and its accent is a bar inside the rounded box
+    // (a coloured left border on a rounded box is drawn bent on Android and looked like it did not fit).
+    <Pressable onPress={onPress} style={[styles.quote, { backgroundColor: mine ? 'rgba(0,0,0,0.18)' : colors.surface, borderColor: mine ? 'rgba(255,255,255,0.22)' : colors.border }]}>
+      <View style={[styles.quoteBar, { backgroundColor: mine ? '#fff' : accent }]} />
+      <View style={styles.quoteBody}>
+        <T variant="tiny" numberOfLines={1} color={mine ? '#fff' : accent} style={{ fontFamily: fonts.semibold }}>
+          {reply.userId === meId ? t('common.you') : reply.name}
+        </T>
+        <T variant="tiny" numberOfLines={1} color={mine ? 'rgba(255,255,255,0.85)' : colors.textMuted}>
+          {text(reply)}
+        </T>
+      </View>
     </Pressable>
   );
 }
@@ -123,7 +128,9 @@ export const replyOf = (m: { id: number; userId: string; name: string; body: str
 
 const styles = StyleSheet.create({
   arrow: { position: 'absolute', top: '50%', marginTop: -15, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  quote: { borderLeftWidth: 3, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, marginBottom: 4, gap: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderLeftWidth: 3, borderRadius: 10, marginHorizontal: spacing.sm, marginTop: spacing.sm, paddingVertical: 6, paddingHorizontal: spacing.sm },
+  quote: { alignSelf: 'stretch', flexDirection: 'row', borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginTop: 2, marginBottom: 5, minWidth: 140 },
+  quoteBar: { width: 4 },
+  quoteBody: { flexShrink: 1, flexGrow: 1, paddingHorizontal: 8, paddingVertical: 5, gap: 1 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderLeftWidth: 4, borderRadius: 4, marginHorizontal: spacing.sm, marginTop: spacing.sm, paddingVertical: 6, paddingHorizontal: spacing.sm },
   barClose: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
 });

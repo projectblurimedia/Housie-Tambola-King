@@ -275,7 +275,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <LinearGradient colors={heroGradient} style={styles.top}>
-        <HeaderStars top={insets.top} avoid={(_w, h) => [{ x1: 0, y1: insets.top, x2: 62, y2: h }]} />
+        <HeaderStars top={insets.top} avoid={(w) => [{ x1: 0, y1: insets.top, x2: 112, y2: insets.top + 60 }, { x1: w - 112, y1: insets.top, x2: w, y2: insets.top + 60 }]} />
         <GoldLine />
         <SafeAreaView edges={['top']}>
           <Row
@@ -284,7 +284,23 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
               paddingHorizontal: spacing.md,
             }}
           >
-            <BackButton onPress={leave} />
+            {/* Owner, 2026-12-06: back + ✋ on the left, camera + settings on the right, both sides the same
+                width so the room name sits truly in the middle (the host gets an empty slot instead of ✋). */}
+            <View style={styles.headSide}>
+              <BackButton onPress={leave} />
+              {canAskPause ? (
+                <IconButton
+                  icon="hand-left"
+                  color="#fff"
+                  size={20}
+                  style={game.paused ? { opacity: 0.45 } : undefined}
+                  onPress={() => !game.paused && !askPause.isPending && askPause.mutate()}
+                  accessibilityLabel={t('game.askPause')}
+                />
+              ) : (
+                <View style={styles.headSlot} />
+              )}
+            </View>
             <View style={{ alignItems: 'center', flex: 1 }}>
               <T variant="h3" color="#fff" numberOfLines={1}>
                 {room.title}
@@ -293,16 +309,10 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
                 {connected ? gameLabel(room, game.gameNo) : t('game.reconnecting')}
               </T>
             </View>
-            {canAskPause ? (
-              <IconButton
-                icon="hand-left"
-                color={game.paused ? 'rgba(255,255,255,0.45)' : '#FDE68A'}
-                onPress={() => !game.paused && !askPause.isPending && askPause.mutate()}
-                accessibilityLabel={t('game.askPause')}
-              />
-            ) : null}
-            {canShare ? <IconButton icon="camera" color="#fff" onPress={() => setConfirmShare(true)} accessibilityLabel={t('chat.shareTickets')} /> : null}
-            <IconButton icon="settings-sharp" color="#fff" onPress={() => setSettingsOpen(true)} accessibilityLabel={t('game.settings')} />
+            <View style={[styles.headSide, { justifyContent: 'flex-end' }]}>
+              {canShare ? <IconButton icon="camera" color="#fff" size={20} onPress={() => setConfirmShare(true)} accessibilityLabel={t('chat.shareTickets')} /> : <View style={styles.headSlot} />}
+              <IconButton icon="settings-sharp" color="#fff" size={20} onPress={() => setSettingsOpen(true)} accessibilityLabel={t('game.settings')} />
+            </View>
           </Row>
           {checking ? (
             <ClaimHeader state={state} me={me} serverNow={serverNow} />
@@ -602,6 +612,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
   },
   fabLeft: { right: undefined, left: spacing.lg },
+  headSide: { width: 92, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headSlot: { width: 42, height: 42 },
   fabBadge: { position: 'absolute', top: -2, right: -2, minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   fabInner: {
     width: 62,
