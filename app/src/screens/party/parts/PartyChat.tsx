@@ -262,14 +262,14 @@ export function PartyChat({
                   <SwipeReply onReply={() => startReply(item)}>
                   <Row gap={6} style={{ justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end' }}>
                     {mine ? null : <Avatar avatarKey={item.avatarKey} size={28} />}
-                    <View style={[styles.bubble, mine ? { backgroundColor: gradient[1] } : { backgroundColor: colors.surfaceAlt }]}>
+                    <View style={[styles.bubble, item.replyTo ? styles.replyBubble : null, mine ? { backgroundColor: gradient[1] } : { backgroundColor: colors.surfaceAlt }]}>
                       {mine ? null : (
                         <T variant="tiny" color={colors.primary} style={{ fontFamily: fonts.semibold }}>
                           {item.name}
                         </T>
                       )}
                       {item.replyTo ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
-                      <T variant="small" color={mine ? '#fff' : colors.text}>
+                      <T variant="small" color={mine ? '#fff' : colors.text} style={item.replyTo ? { paddingHorizontal: 4 } : undefined}>
                         {item.body}
                       </T>
                       <T variant="tiny" color={mine ? 'rgba(255,255,255,0.75)' : colors.textMuted} style={{ alignSelf: 'flex-end' }}>
@@ -329,7 +329,8 @@ const styles = StyleSheet.create({
   handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.7)' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: spacing.md, paddingRight: spacing.xs, paddingBottom: spacing.sm },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
-  bubble: { maxWidth: '78%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, gap: 1 },
+  bubble: { maxWidth: '78%', borderRadius: 16, paddingHorizontal: 11, paddingVertical: 6, gap: 1 },
+  replyBubble: { paddingHorizontal: 6, paddingTop: 5, paddingBottom: 5 },
   typingRow: { paddingHorizontal: spacing.md, paddingBottom: 6 },
   inputRow: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   input: { flex: 1, height: 46, borderRadius: 23, borderWidth: 1, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 14 },

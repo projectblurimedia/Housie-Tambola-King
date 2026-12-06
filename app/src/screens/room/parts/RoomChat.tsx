@@ -405,6 +405,7 @@ export function RoomChat({
                     <View
                       style={[
                         styles.bubble,
+                        item.replyTo && !item.deleted ? styles.replyBubble : null,
                         mine
                           ? { backgroundColor: colors.primary, borderBottomRightRadius: 4 }
                           : { backgroundColor: colors.surfaceAlt, borderBottomLeftRadius: 4 },
@@ -426,7 +427,9 @@ export function RoomChat({
                       ) : kind === 'tickets' && item.data ? (
                         <ChatTickets data={item.data} name={mine ? t('common.you') : item.name} />
                       ) : (
-                        <T color={mine ? '#fff' : colors.text}>{item.body}</T>
+                        <T color={mine ? '#fff' : colors.text} style={item.replyTo ? { paddingHorizontal: 4 } : undefined}>
+                          {item.body}
+                        </T>
                       )}
                       <Row gap={3} style={{ alignSelf: 'flex-end' }}>
                         <T variant="tiny" color={mine ? 'rgba(255,255,255,0.7)' : colors.textMuted}>
@@ -594,7 +597,9 @@ const styles = StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   system: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   msgRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
-  bubble: { maxWidth: '84%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
+  bubble: { maxWidth: '84%', borderRadius: 16, paddingHorizontal: 11, paddingVertical: 6 },
+  /** A reply's bubble hugs its quote (owner, 2026-12-06: the padding made replies look big). */
+  replyBubble: { paddingHorizontal: 6, paddingTop: 5, paddingBottom: 5 },
   typingRow: { paddingHorizontal: spacing.md, paddingBottom: 4 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   inputRow: { padding: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },

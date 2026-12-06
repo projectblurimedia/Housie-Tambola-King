@@ -128,9 +128,9 @@ export const replyOf = (m: { id: number; userId: string; name: string; body: str
 
 const styles = StyleSheet.create({
   arrow: { position: 'absolute', top: '50%', marginTop: -15, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  quote: { alignSelf: 'stretch', flexDirection: 'row', borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginTop: 2, marginBottom: 5, minWidth: 140 },
+  quote: { alignSelf: 'stretch', flexDirection: 'row', borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginTop: 1, marginBottom: 3, minWidth: 120 },
   quoteBar: { width: 4 },
-  quoteBody: { flexShrink: 1, flexGrow: 1, paddingHorizontal: 8, paddingVertical: 5, gap: 1 },
+  quoteBody: { flexShrink: 1, flexGrow: 1, paddingHorizontal: 7, paddingVertical: 4, gap: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderLeftWidth: 4, borderRadius: 4, marginHorizontal: spacing.sm, marginTop: spacing.sm, paddingVertical: 6, paddingHorizontal: spacing.sm },
   barClose: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
 });

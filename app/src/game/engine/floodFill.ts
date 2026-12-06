@@ -151,3 +151,86 @@ export function runsBox(runs: number[]): [number, number, number, number] {
   const k = UNIT / FILL_GRID;
   return [x0 * k, y0 * k, (x1 + 1) * k, (y1 + 1) * k];
 }
+
+/**
+ * The eraser REALLY removes lines (owner, 2026-12-06: after a fill, rubbed-out lines still showed faintly,
+ * because they were only painted over in white and came back at the soft edges). Every eraser stroke cuts
+ * the earlier lines it touches: a line is split where it runs under the eraser (its whole width inside the
+ * eraser's reach), and the rubbed-out part is gone. Worked out the same way on every phone from the same
+ * strokes, so nothing new is sent. Fills are not cut (the white eraser still paints over them, and a later
+ * fill joins the rubbed-out spot). Results are cached, so redrawing while drawing stays cheap.
+ */
+export type Cuttable = PaintItem & { id: string };
+const cutCache = new Map<string, number[][] | null>();
+
+/** The pieces of line `p` (width w) left after eraser `e` (width ew), or null when it is not touched. */
+export function cutLine(p: number[], w: number, e: number[], ew: number): number[][] | null {
+  if (p.length < 2 || e.length < 2) return null;
+  const reach = ew / 2 + w / 2;
+  const r2 = reach * reach;
+  let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+  for (let i = 0; i + 1 < e.length; i += 2) {
+    bx0 = Math.min(bx0, e[i]);
+    bx1 = Math.max(bx1, e[i]);
+    by0 = Math.min(by0, e[i + 1]);
+    by1 = Math.max(by1, e[i + 1]);
+  }
+  bx0 -= reach; by0 -= reach; bx1 += reach; by1 += reach;
+  const under = (x: number, y: number) => {
+    if (x < bx0 || x > bx1 || y < by0 || y > by1) return false;
+    if (e.length < 4) return (x - e[0]) ** 2 + (y - e[1]) ** 2 < r2;
+    for (let i = 2; i + 1 < e.length; i += 2) {
+      const ax = e[i - 2], ay = e[i - 1], dx = e[i] - ax, dy = e[i + 1] - ay;
+      const l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+      if ((x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2 < r2) return true;
+    }
+    return false;
+  };
+  const pieces: number[][] = [];
+  let cur: number[] = [];
+  let touched = false;
+  const visit = (x: number, y: number) => {
+    if (under(x, y)) {
+      touched = true;
+      if (cur.length) pieces.push(cur);
+      cur = [];
+    } else cur.push(x, y);
+  };
+  visit(p[0], p[1]);
+  for (let i = 2; i + 1 < p.length; i += 2) {
+    const ax = p[i - 2], ay = p[i - 1], bx = p[i], by = p[i + 1];
+    // A part far from the eraser keeps its own points; near it, it is checked every 2 units.
+    if (Math.max(ax, bx) < bx0 || Math.min(ax, bx) > bx1 || Math.max(ay, by) < by0 || Math.min(ay, by) > by1) {
+      visit(bx, by);
+      continue;
+    }
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 2));
+    for (let k = 1; k <= n; k++) visit(ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n);
+  }
+  if (cur.length) pieces.push(cur);
+  return touched ? pieces : null;
+}
+
+/** The strokes with every eraser applied: lines cut into what is left (piece ids `id~n`), the rest as they are. */
+export function eraseLines<T extends Cuttable>(items: T[]): T[] {
+  if (cutCache.size > 20000) cutCache.clear();
+  const out: T[] = [];
+  for (const it of items) {
+    if (!it.f && isEraser(it.c) && it.p.length >= 2) {
+      for (let i = out.length - 1; i >= 0; i--) {
+        const a = out[i];
+        if (a.f || isEraser(a.c)) continue;
+        const key = `${a.id}|${a.p.length}|${it.id}|${it.p.length}`;
+        let pieces = cutCache.get(key);
+        if (pieces === undefined) {
+          pieces = cutLine(a.p, a.w, it.p, it.w);
+          cutCache.set(key, pieces);
+        }
+        if (pieces) out.splice(i, 1, ...pieces.map((p, n) => ({ ...a, id: `${a.id}~${n}`, p })));
+      }
+    }
+    out.push(it);
+  }
+  return out;
+}

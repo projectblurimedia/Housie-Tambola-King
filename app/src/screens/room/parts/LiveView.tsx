@@ -301,8 +301,8 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
                 <View style={styles.headSlot} />
               )}
             </View>
-            <View style={{ alignItems: 'center', flex: 1 }}>
-              <T variant="h3" color="#fff" numberOfLines={1}>
+            <View style={{ alignItems: 'center', flex: 1, minWidth: 0, paddingHorizontal: 4 }}>
+              <T variant="h3" color="#fff" numberOfLines={1} style={{ maxWidth: '100%' }}>
                 {room.title}
               </T>
               <T variant="tiny" color={connected ? 'rgba(255,255,255,0.8)' : '#FDE68A'}>

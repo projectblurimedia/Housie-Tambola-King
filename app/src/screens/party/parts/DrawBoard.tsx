@@ -16,7 +16,7 @@ import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { Rays } from '@/components/Wordmark';
 import { GOLD_EDGE } from './Premium';
-import { FILL_GRID, floodFill, runsBox, runsPath } from '@/game/engine/floodFill';
+import { FILL_GRID, eraseLines, floodFill, runsBox, runsPath } from '@/game/engine/floodFill';
 
 /** A stroke: colour, width (in 1000ths of the canvas) and points x, y, x, y … (0–1000). */
 /** A fill (paint bucket) has f = its runs on the fill grid and o = the colour it replaced. */
@@ -35,9 +35,9 @@ type Paint = { st: Stroke; key: string } | { clip: Stroke; key: string; items: {
 
 /**
  * What to draw, in order: every stroke and fill. A fill tucks one cell under the lines round it, so the
- * earlier lines near it are drawn again on top — but only INSIDE the fill (clipped to it), and in order
- * with the eraser: a rubbed-out part of a line stays rubbed out (owner, 2026-12-06: filling over an erased
- * spot brought the old line back / left it white). Inside the fill, white (rubbed out) = the fill colour.
+ * earlier lines near it are drawn again on top — but only INSIDE the fill (clipped to it). The strokes come
+ * here with the eraser already applied (eraseLines: rubbed-out parts of lines are gone), so only real
+ * lines are drawn again and nothing rubbed out can show through (owner, 2026-12-06).
  * Lines of the colour the fill replaced are not drawn again — the fill is meant to cover them.
  */
 function paintOrder(all: Stroke[]): Paint[] {
@@ -51,14 +51,12 @@ function paintOrder(all: Stroke[]): Paint[] {
     for (let j = 0; j < i; j++) {
       const a = all[j];
       if (a.f) continue;
-      const white = isWhite(a.c);
-      if (!white && a.c.toUpperCase() === o) continue;
+      if (isWhite(a.c) || a.c.toUpperCase() === o) continue;
       let hit = false;
       for (let q = 0; q + 1 < a.p.length && !hit; q += 2) hit = a.p[q] >= x0 - 30 && a.p[q] <= x1 + 30 && a.p[q + 1] >= y0 - 30 && a.p[q + 1] <= y1 + 30;
-      if (hit) items.push({ st: a, color: white ? st.c : a.c });
+      if (hit) items.push({ st: a, color: a.c });
     }
-    // Only worth drawing when a real (coloured) line is among them.
-    if (items.some((x) => !isWhite(x.st.c))) out.push({ clip: st, key: `clip:${st.id}`, items });
+    if (items.length) out.push({ clip: st, key: `clip:${st.id}`, items });
   });
   return out;
 }
@@ -317,7 +315,7 @@ export function DrawBoard({
           const tl = tool.current;
           // Paint bucket: fill the shape under the finger with the chosen colour.
           if (tl.filling) {
-            const r = floodFill(strokes.current, x, y, tl.color);
+            const r = floodFill(eraseLines(strokes.current), x, y, tl.color);
             if (!r) return;
             const fl: Stroke = { id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, c: tl.color, w: 0, p: [], f: r.runs, o: r.replaced };
             strokes.current.push(fl);
@@ -504,7 +502,7 @@ export function DrawBoard({
       <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }]} onLayout={measure} {...pan.panHandlers}>
         <Svg width={side} height={side} pointerEvents="none">
           <Rect x={0} y={0} width={side} height={side} fill="#FFFFFF" />
-          {paintOrder(strokes.current).map((it) => {
+          {paintOrder(eraseLines(strokes.current)).map((it) => {
             if ('clip' in it) {
               const cid = `fc${it.clip.id}`;
               return (

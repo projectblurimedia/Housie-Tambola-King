@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FILL_GRID, floodFill, runsPath, type PaintItem } from './floodFill';
+import { FILL_GRID, cutLine, eraseLines, floodFill, runsPath, type PaintItem } from './floodFill';
 
 // A closed square outline from 200 to 800.
 const square = { c: '#111827', w: 14, p: [200, 200, 800, 200, 800, 800, 200, 800, 200, 200] };
@@ -52,5 +52,41 @@ describe('paint bucket', () => {
     };
     expect(has(500, 500)).toBe(true);
     expect(cells(blue.runs)).toBe(FILL_GRID * FILL_GRID);
+  });
+});
+
+describe('eraser removes lines', () => {
+  it('cuts a line in two where the eraser crosses it', () => {
+    const pieces = cutLine([100, 500, 900, 500], 6, [500, 300, 500, 700], 40);
+    expect(pieces).toHaveLength(2);
+    const [a, b] = pieces!;
+    // Left piece ends before the eraser's reach (20 + 3), right piece starts after it.
+    expect(a[a.length - 2]).toBeLessThan(500 - 23 + 0.01);
+    expect(b[0]).toBeGreaterThan(500 + 23 - 0.01);
+  });
+
+  it('leaves untouched lines alone and drops fully erased ones', () => {
+    expect(cutLine([100, 100, 200, 100], 6, [500, 500, 600, 600], 40)).toBeNull();
+    const items = [
+      { id: 'l', c: '#111827', w: 6, p: [480, 500, 520, 500] },
+      { id: 'e', c: '#FFFFFF', w: 40, p: [500, 500, 501, 500] },
+    ];
+    expect(eraseLines(items).map((s) => s.id)).toEqual(['e']);
+  });
+
+  it('an erased line leaves nothing to show through a fill', () => {
+    const items = [
+      { id: 'sq', ...square },
+      { id: 'l', c: '#111827', w: 14, p: [300, 500, 700, 500] },
+      { id: 'e', c: '#FFFFFF', w: 40, p: [250, 500, 750, 500] },
+    ];
+    const left = eraseLines(items);
+    expect(left.some((s) => s.id.startsWith('l'))).toBe(false);
+    const r = floodFill(left, 500, 400, '#3B82F6')!;
+    // The fill covers where the line was.
+    const row = (500 / 1000) * FILL_GRID;
+    let covered = false;
+    for (let i = 0; i + 2 < r.runs.length; i += 3) if (r.runs[i] === row && r.runs[i + 1] <= 100 && r.runs[i + 2] >= 100) covered = true;
+    expect(covered).toBe(true);
   });
 });
