@@ -227,7 +227,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   // Draw & Guess: players, rounds, seconds to draw, hint letters, words to choose from.
   const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 100, hints: 2, choices: 3 });
   // Find the Spy: players, rounds, seconds to write a word, seconds to vote.
-  const [spyOpts, setSpyOpts] = useState({ maxPlayers: 8, rounds: 5, clueTime: 40, voteTime: 30 });
+  const [spyOpts, setSpyOpts] = useState({ maxPlayers: 8, rounds: 5, clueTime: 25, voteTime: 30 });
   // Business: map, players, starting cash, round limit (0 = until one is left).
   const [bizOpts, setBizOpts] = useState<{ map: BizMapId; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean; auction: boolean; mortgage: boolean; board: 'grout' | 'gold'; shuffle: boolean; evenBuild: boolean }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 0, vacationCash: true, jailRent: true, auction: true, mortgage: true, board: 'grout', shuffle: true, evenBuild: true });
   const [mapPreview, setMapPreview] = useState<BizMapId | null>(null);
@@ -433,7 +433,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             <OptionGrid>
               <StepCard icon="people" colors={['#FB7185', '#9F1239']} title={t('party.spy.optPlayers')} value={spyOpts.maxPlayers} min={3} max={12} onChange={(v) => setSpyOpts({ ...spyOpts, maxPlayers: v })} />
               <StepCard icon="repeat" colors={['#A78BFA', '#7C3AED']} title={t('party.rounds')} value={spyOpts.rounds} min={1} max={10} onChange={(v) => setSpyOpts({ ...spyOpts, rounds: v })} />
-              <StepCard icon="create" colors={['#FDE68A', '#F59E0B']} title={t('party.spy.optClueTime')} value={spyOpts.clueTime} min={20} max={90} step={10} show={(v) => `${v}s`} onChange={(v) => setSpyOpts({ ...spyOpts, clueTime: v })} />
+              <StepCard icon="create" colors={['#FDE68A', '#F59E0B']} title={t('party.spy.optClueTime')} value={spyOpts.clueTime} min={10} max={60} step={5} show={(v) => `${v}s`} onChange={(v) => setSpyOpts({ ...spyOpts, clueTime: v })} />
               <StepCard icon="hand-left" colors={['#FCA5A5', '#DC2626']} title={t('party.spy.optVoteTime')} value={spyOpts.voteTime} min={20} max={60} step={10} show={(v) => `${v}s`} onChange={(v) => setSpyOpts({ ...spyOpts, voteTime: v })} />
             </OptionGrid>
           </View>

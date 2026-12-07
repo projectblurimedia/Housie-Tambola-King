@@ -76,7 +76,7 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `get_public_parties` | kind | public party games waiting in the lobby with room (host, players / max, entry, stake), newest first, max 30; create_party p_options.public = true lists a game (default private) | – |
 | `start_party` / `play_party_again` / `end_party` | `p_game` | – (host) | `NOT_HOST`, `NEED_3_PLAYERS`, `PARTY_STARTED` |
 | `leave_party` / `remove_party_player` | `p_game` (+ `p_user`) | – (mid-game: inactive; < 3 left ends the game) | `NOT_HOST` |
-| `spy_clue` | `p_game, p_text (1–30 chars)` — my word about the secret word (once a round; all shown when everyone has written) | – | `NOT_NOW`, `NOT_IN_ROUND`, `EMPTY_CLUE`, `ALREADY_SENT`, `CLUE_HAS_WORD` |
+| `spy_clue` | `p_game, p_text (1–30 chars)` — my word, on my turn at the round table (shown to all at once; the next player goes) | – | `NOT_NOW`, `NOT_IN_ROUND`, `NOT_YOUR_TURN`, `EMPTY_CLUE`, `CLUE_HAS_WORD`, `CLUE_TAKEN` (already said this round) |
 | `spy_vote` | `p_game, p_target` — who I think the spy is (can change until all have voted) | – (all voted → reveal) | `NOT_NOW`, `NOT_IN_ROUND`, `INVALID_TARGET` |
 | `show_pick` | `p_game, p_index (0–3)` | – (all picked → every card passes to the next seat) | `NOT_NOW`, `INVALID_CARD` |
 | `show_call` | `p_game` | – (needs 4 of a kind; that player takes the next place and leaves the circle, the rest play on; one left = round over) | `NOT_A_SHOW`, `NOT_NOW` |

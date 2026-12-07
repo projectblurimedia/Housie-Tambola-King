@@ -507,10 +507,19 @@ export function PartyFinished({
   const winnerIds: string[] = g.state.winners ?? (g.state.winnerId ? [g.state.winnerId] : []);
   const wins = (g.state as { wins?: Record<string, number> }).wins ?? {};
   // Best first: winners, then series wins, then score.
-  const ranked = [...state.players]
-    .filter((p) => p.active || p.score > 0 || winnerIds.includes(p.userId))
+  // Everyone who was in the game when it ended (state.final), even if they have left since.
+  const final = g.state.final ?? [];
+  const all: PartyPlayer[] = [
+    ...state.players,
+    ...final.filter((f) => !state.players.some((p) => p.userId === f.userId)).map((f) => ({ ...f, paid: 0, picked: false }) as PartyPlayer),
+  ].map((p) => {
+    const f = final.find((x) => x.userId === p.userId);
+    return f ? { ...p, score: f.score } : p;
+  });
+  const ranked = all
+    .filter((p) => p.active || p.score > 0 || winnerIds.includes(p.userId) || final.some((f) => f.userId === p.userId))
     .sort((a, b) => Number(winnerIds.includes(b.userId)) - Number(winnerIds.includes(a.userId)) || (wins[b.userId] ?? 0) - (wins[a.userId] ?? 0) || b.score - a.score);
-  const champs = (winnerIds.length ? winnerIds.map((id) => state.players.find((p) => p.userId === id)) : ranked.slice(0, 1)).filter(Boolean) as PartyPlayer[];
+  const champs = (winnerIds.length ? winnerIds.map((id) => all.find((p) => p.userId === id)) : ranked.slice(0, 1)).filter(Boolean) as PartyPlayer[];
   const iWon = champs.some((p) => p.userId === me);
   const payout = g.state.payout;
   const top = ranked.slice(0, 3);

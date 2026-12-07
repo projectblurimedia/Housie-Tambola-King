@@ -385,19 +385,35 @@ try {
     const spyIdx = roles.indexOf('spy');
     const spyId = states[spyIdx].me.userId;
     const word = words[0].slice(2).split('|')[0];
-    const civ = crew[(spyIdx + 1) % 3];
-    check(await expectError(civ.rpc('spy_clue', { p_game: spyGame.id, p_text: 'big ' + word.toLowerCase() }), 'CLUE_HAS_WORD'), 'writing the secret word itself is refused');
-    for (let i = 0; i < 3; i++) await crew[i].rpc('spy_clue', { p_game: spyGame.id, p_text: i === spyIdx ? 'hmm' : 'clue ' + i });
+    const byId = (id) => crew[states.findIndex((st) => st.me.userId === id)];
+    const order = states[0].game.state.order;
+    check(order.length === 3 && states[0].game.state.turn === order[0], 'round table: an order of all 3, the first one speaks first');
+    check(await expectError(byId(order[1]).rpc('spy_clue', { p_game: spyGame.id, p_text: 'early' }), 'NOT_YOUR_TURN'), 'nobody can speak out of turn');
+    const civId = order.find((id) => id !== spyId);
+    // Make sure the civilian whose turn it is tries the secret word: speak in order until their turn.
+    let said = 0;
+    const speak = async (txt) => { await byId(order[said]).rpc('spy_clue', { p_game: spyGame.id, p_text: txt }); said += 1; };
+    while (order[said] !== civId) await speak('hmm ' + said);
+    check(await expectError(byId(civId).rpc('spy_clue', { p_game: spyGame.id, p_text: 'big ' + word.toLowerCase() }), 'CLUE_HAS_WORD'), 'saying the secret word itself is refused');
+    if (said > 0) check(await expectError(byId(civId).rpc('spy_clue', { p_game: spyGame.id, p_text: 'HMM 0' }), 'CLUE_TAKEN'), 'a word already said this round is refused');
+    while (said < 3) await speak('clue ' + said);
     states = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
-    check(states[0].game.phase === 'vote' && (states[0].game.state.clues ?? []).length === 3, 'all wrote → every word is shown and the vote starts');
+    check(states[0].game.phase === 'vote' && (states[0].game.state.clues ?? []).map((c) => c.userId).join() === order.join(), 'all spoke in order → the words in that order, then the vote');
     check(await expectError(crew[0].rpc('spy_vote', { p_game: spyGame.id, p_target: states[0].me.userId }), 'INVALID_TARGET'), 'nobody can vote for themselves');
     for (let i = 0; i < 3; i++) {
       await crew[i].rpc('spy_vote', { p_game: spyGame.id, p_target: i === spyIdx ? states[(spyIdx + 1) % 3].me.userId : spyId });
     }
     states = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
     const score = (s, i) => s.players.find((p) => p.userId === states[i].me.userId).score;
-    check(states[0].game.phase === 'reveal' && states[0].game.state.caught === true && states[0].game.state.spyId === spyId, 'most votes on the spy → caught, revealed to all');
-    check(score(states[0], (spyIdx + 1) % 3) === 150 && score(states[0], spyIdx) === 0, 'the others get 100 + 50 for voting the spy, the spy 0');
+    const rs = states[0].game.state;
+    check(states[0].game.phase === 'reveal' && rs.result === 'caught' && rs.caught === true && rs.spyId === spyId && rs.right === 2 && rs.wrong === 1, 'right 2 > wrong 1 → caught, revealed to all');
+    check(score(states[0], (spyIdx + 1) % 3) === 100 && score(states[0], spyIdx) === 15 && rs.votes[spyId], 'right voters 100, the spy 15 per wrong vote, who voted whom shown');
+    // Next round: the first speaker moves one seat on, and the spy is someone else.
+    await sleep(13500);
+    const r2 = await stateOf(host, spyGame.id);
+    check(r2.game.roundNo === 2 && r2.game.state.order[0] === order[1], 'round 2: the next player speaks first');
+    const r2roles = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
+    check(r2roles.find((st) => st.me.role === 'spy')?.me.userId !== spyId, 'round 2: a different spy (dealt at random)');
 
     // Show
     const show = await host.rpc('create_party', { p_kind: 'show', p_rounds: 3 });
@@ -478,7 +494,9 @@ try {
     }
     // Leaving mid-game below 3 players ends it.
     await third.rpc('leave_party', { p_game: show.id });
-    check((await stateOf(host, show.id)).game.status === 'finished', 'fewer than 3 players ends the game');
+    const fin = await stateOf(host, show.id);
+    check(fin.game.status === 'finished', 'fewer than 3 players ends the game');
+    check((fin.game.state.final ?? []).length === 3, 'the finished game keeps all 3 players in its final standings');
     await host.rpc('play_party_again', { p_game: show.id });
     check((await stateOf(host, show.id)).game.status === 'lobby', 'host can play again');
     await host.rpc('end_party', { p_game: show.id });
@@ -591,8 +609,20 @@ try {
         const pawns = ac.game.state.pawns[turn];
         const cut = ac.game.state.cut[turn];
         const th = ac.game.state.throw;
-        const k = pawns.findIndex((x) => target(x, th, cut) !== null);
-        await p.rpc('chamma_move', { p_game: ach.id, p_pawn: k });
+        // Pawns that can move by the simple rule; groups have extra rules, so a refused pawn = try the next.
+        const ks = pawns.map((x, j) => (target(x, th, cut) !== null ? j : -1)).filter((j) => j >= 0);
+        let moved = false;
+        for (const k of ks) {
+          try {
+            await p.rpc('chamma_move', { p_game: ach.id, p_pawn: k });
+            moved = true;
+            break;
+          } catch (err) {
+            if (!String(err.message).includes('INVALID_MOVE')) throw err;
+          }
+        }
+        if (!moved) await sleep(21000); // nothing allowed: the turn timer plays it
+
         ac = await stateOf(host, ach.id);
         cuts += ac.game.state.last?.captured?.length ?? 0;
       }

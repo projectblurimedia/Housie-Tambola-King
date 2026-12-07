@@ -50,6 +50,12 @@ export interface PartyRoundState {
   clues?: { userId: string; text: string }[];
   spyId?: string | null;
   caught?: boolean;
+  /** Find the Spy reveal: caught (more right votes) / escaped (more wrong) / draw; right / wrong vote counts. */
+  result?: 'caught' | 'escaped' | 'draw';
+  right?: number;
+  wrong?: number;
+  /** Every finished game: the players and scores when it ended (kept even if someone leaves after). */
+  final?: { userId: string; name: string; avatarKey: string; seat: number; score: number; active: boolean }[];
   tally?: Record<string, number>;
   votes?: Record<string, string>;
   firstId?: string;

@@ -715,7 +715,8 @@
     "CLUE_HAS_WORD": "Don't write the secret word itself — describe it.",
     "EMPTY_CLUE": "Write a word first.",
     "ALREADY_SENT": "You have already written your word.",
-    "NOT_IN_ROUND": "You are not playing this round."
+    "NOT_IN_ROUND": "You are not playing this round.",
+    "CLUE_TAKEN": "Someone already said that word — think of a better one."
   },
   "update": {
     "title": "Updating app…",
@@ -898,9 +899,9 @@
       "short": "One blank card hides the spy",
       "tagline": "Everyone gets the same word — except the spy, whose card is blank. Write a word, then vote!",
       "step1": "Each round everyone gets a card with the same secret word. One player's card is blank — that player is the spy.",
-      "step2": "Everyone writes one word about it. Don't give the word away! The spy writes something too and tries to blend in.",
-      "step3": "When all have written, every word is shown. Vote for who you think the spy is.",
-      "step4": "Spy gets the most votes → everyone else gets 100 points (+50 if you voted for the spy). Otherwise the spy escapes and gets 300.",
+      "step2": "Round the table, one by one, each player says one word about it — everyone sees it at once. A word already said is not allowed, so find a better one. The spy says something too and tries to blend in. Each round the next player starts.",
+      "step3": "When all have spoken, vote for who you think the spy is (you cannot vote for yourself).",
+      "step4": "More right votes than wrong → spy caught: right voters 100, the spy 15 per wrong vote. More wrong → spy escapes: the spy 150 + 15 per wrong vote, right voters 50. Equal → draw: right voters 60, the spy 15 per wrong vote.",
       "yourWord": "Your word",
       "youAreSpy": "You are the spy",
       "wordHint": "Write one word about it — don't give it away to the spy!",
@@ -923,8 +924,23 @@
       "theWord": "The word was",
       "optGame": "Game",
       "optPlayers": "Max players",
-      "optClueTime": "Time to write",
-      "optVoteTime": "Time to vote"
+      "optClueTime": "Time per turn",
+      "optVoteTime": "Time to vote",
+      "draw": "It's a draw!",
+      "turnOf": "Turn {{n}} / {{total}}",
+      "yourTurn": "Your turn!",
+      "thinking": "{{name}} is thinking…",
+      "yourTurnHint": "Your turn — say one word about it. A word already said is not allowed.",
+      "wordsSaid": "Words on the table",
+      "passed": "Passed",
+      "waiting": "Waiting…",
+      "typing": "Thinking…",
+      "whoVoted": "Who voted for whom",
+      "noVote": "No vote",
+      "rightVotes_one": "{{count}} right vote",
+      "rightVotes_other": "{{count}} right votes",
+      "wrongVotes_one": "{{count}} wrong",
+      "wrongVotes_other": "{{count}} wrong"
     },
     "show": {
       "title": "Show",
