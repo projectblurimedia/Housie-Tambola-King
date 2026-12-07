@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -233,7 +233,7 @@ export function SpyBoard({
       <View>
         <RoundBar state={state} seconds={seconds} label={t('party.spy.turnOf', { n: Math.max(1, turnIdx + 1), total: order.length })} />
         {cardView}
-        <RoundTable state={state} order={order} turnId={turnId} clues={clues} seconds={seconds} nameOf={nameOf} centreLabel={myTurn ? t('party.spy.yourTurn') : turnId ? t('party.spy.thinking', { name: nameOf(turnId) }) : ''} />
+        <SpeakerStage state={state} order={order} turnId={turnId} clues={clues} seconds={seconds} nameOf={nameOf} title={myTurn ? t('party.spy.yourTurn') : turnId ? t('party.spy.thinking', { name: nameOf(turnId) }) : ''} saidLabel={(name) => t('party.spy.said', { name })} passedLabel={t('party.spy.passed')} />
         {myTurn ? (
           <View style={styles.myTurnBox}>
             <T variant="smallBold" color="#FDE68A">
@@ -289,17 +289,20 @@ export function SpyBoard({
 }
 
 /**
- * The round table: every player in a seat round a rosewood table, numbered in this round's speaking
- * order; the speaker glows gold, those who spoke show their word. Me at the bottom.
+ * The speaker's spotlight: whose turn it is (big photo in a pulsing gold ring, rays, the seconds left)
+ * and the speaking order as a strip of seats under it (said ✓ / passed / now / next). When a word is
+ * said, a gold plate pops up over the spotlight for everyone: "Ravi said — BANANA".
  */
-function RoundTable({
+function SpeakerStage({
   state,
   order,
   turnId,
   clues,
   seconds,
   nameOf,
-  centreLabel,
+  title,
+  saidLabel,
+  passedLabel,
 }: {
   state: PartyState;
   order: string[];
@@ -307,81 +310,122 @@ function RoundTable({
   clues: { userId: string; text: string }[];
   seconds: number;
   nameOf: (id?: string | null) => string;
-  centreLabel: string;
+  title: string;
+  saidLabel: (name: string) => string;
+  passedLabel: string;
 }) {
-  const [w, setW] = useState(0);
   const pulse = useRef(new Animated.Value(0)).current;
+  const spin = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.timing(pulse, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true })]));
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
-  const seats = [...state.players].filter((p) => p.active).sort((a, b) => a.seat - b.seat);
-  const meIdx = Math.max(0, seats.findIndex((p) => p.userId === state.me.userId));
-  const n = seats.length;
-  const D = Math.min(w, 360);
-  const AV = n > 8 ? 34 : 40;
-  const R = D / 2 - AV / 2 - 22;
-  const T_D = D - AV * 2 - 70; // the table inside the seats
-  const said = (id: string) => clues.find((c) => c.userId === id);
-  const speaker = state.players.find((p) => p.userId === turnId);
+    const loops = [
+      Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 750, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.timing(pulse, { toValue: 0, duration: 750, easing: Easing.inOut(Easing.quad), useNativeDriver: true })])),
+      Animated.loop(Animated.timing(spin, { toValue: 1, duration: 20000, easing: Easing.linear, useNativeDriver: true })),
+    ];
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [pulse, spin]);
 
+  // The newest word pops up as a gold announcement for 2.6 s.
+  const [shown, setShown] = useState<{ userId: string; text: string } | null>(null);
+  const pop = useRef(new Animated.Value(0)).current;
+  const seen = useRef(clues.length);
+  useEffect(() => {
+    if (clues.length > seen.current) {
+      const c = clues[clues.length - 1];
+      setShown(c);
+      pop.setValue(0);
+      Animated.sequence([
+        Animated.spring(pop, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),
+        Animated.delay(2200),
+        Animated.timing(pop, { toValue: 0, duration: 260, useNativeDriver: true }),
+      ]).start(({ finished }) => finished && setShown(null));
+    }
+    seen.current = clues.length;
+  }, [clues, pop]);
+
+  const speaker = state.players.find((p) => p.userId === turnId);
+  const urgent = seconds <= 5;
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginTop: spacing.md, alignItems: 'center' }}>
-      {D > 0 ? (
-        <View style={{ width: D, height: D }}>
-          {/* The table: gold rim, rosewood, felt */}
-          <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tableRim, { width: T_D + 10, height: T_D + 10, borderRadius: (T_D + 10) / 2, left: (D - T_D - 10) / 2, top: (D - T_D - 10) / 2 }]}>
-            <LinearGradient colors={['#5B1239', '#3A0A22', '#1C0410']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[styles.tableTop, { width: T_D, height: T_D, borderRadius: T_D / 2 }]}>
-              <View style={[styles.tableInlay, { width: T_D - 22, height: T_D - 22, borderRadius: (T_D - 22) / 2 }]} />
-              {speaker ? (
-                <View style={{ alignItems: 'center', paddingHorizontal: 10 }}>
-                  <Avatar avatarKey={speaker.avatarKey} size={Math.min(46, T_D / 4)} />
-                  <T variant="smallBold" color="#FDE68A" center numberOfLines={1} style={{ marginTop: 4, maxWidth: T_D - 30 }}>
-                    {centreLabel}
-                  </T>
-                  <T style={styles.tableSeconds} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {seconds}s
-                  </T>
-                </View>
-              ) : (
-                <T style={{ fontSize: 34 }}>🕵️</T>
-              )}
-            </LinearGradient>
-          </LinearGradient>
-          {/* Seats */}
-          {seats.map((p, i) => {
-            const a = Math.PI / 2 + ((i - meIdx) * 2 * Math.PI) / n; // me at the bottom
-            const cx = D / 2 + R * Math.cos(a);
-            const cy = D / 2 + R * Math.sin(a);
-            const num = order.indexOf(p.userId) + 1;
-            const speaking = p.userId === turnId;
-            const word = said(p.userId);
+    <View style={{ marginTop: spacing.md }}>
+      <GoldFrame radius={24} colors={['#3A0A22', '#6B1239', '#9F1239']} innerStyle={styles.stage}>
+        <View style={styles.stageRays} pointerEvents="none">
+          <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
+            <Rays size={620} opacity={0.12} count={24} />
+          </Animated.View>
+        </View>
+        <View style={styles.spotlight} pointerEvents="none" />
+        {speaker ? (
+          <>
+            <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+              <Animated.View style={[styles.speakerGlow, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.85] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.1] }) }] }]} />
+              <LinearGradient colors={GOLD_EDGE} style={[styles.ring, { borderRadius: 50, padding: 3 }]}>
+                <Avatar avatarKey={speaker.avatarKey} size={72} />
+              </LinearGradient>
+              <View style={[styles.stageTimer, urgent && { backgroundColor: '#E11D48' }]}>
+                <Ionicons name="time" size={12} color="#fff" />
+                <T style={styles.stageTimerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {seconds}s
+                </T>
+              </View>
+            </View>
+            <T style={styles.stageTitle} center numberOfLines={1} adjustsFontSizeToFit>
+              {title}
+            </T>
+          </>
+        ) : (
+          <T style={{ fontSize: 44, lineHeight: 54 }}>🕵️</T>
+        )}
+
+        {/* Speaking order */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.orderStrip}>
+          {order.map((id, i) => {
+            const p = state.players.find((x) => x.userId === id);
+            if (!p) return null;
+            const c = clues.find((x) => x.userId === id);
+            const now = id === turnId;
             return (
-              <View key={p.userId} style={[styles.seat, { left: cx - 40, top: cy - AV / 2 - 4, width: 80 }]}>
+              <View key={id} style={[styles.orderSeat, now && styles.orderSeatNow, !c && !now && { opacity: 0.6 }]}>
                 <View>
-                  {speaking ? <Animated.View style={[styles.seatGlow, { width: AV + 16, height: AV + 16, borderRadius: (AV + 16) / 2, left: -8, top: -8, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.9] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.08] }) }] }]} /> : null}
-                  <LinearGradient colors={speaking ? GOLD_EDGE : word ? ['#FDA4AF', '#9F1239'] : ['rgba(255,255,255,0.35)', 'rgba(255,255,255,0.12)']} style={[styles.ring, { borderRadius: AV }]}>
-                    <Avatar avatarKey={p.avatarKey} size={AV} />
-                  </LinearGradient>
-                  {num > 0 ? (
-                    <View style={[styles.seatNum, speaking && { backgroundColor: '#F5B700' }]}>
-                      <T style={[styles.seatNumText, speaking && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                        {num}
+                  <Avatar avatarKey={p.avatarKey} size={30} />
+                  <View style={[styles.orderBadge, c ? { backgroundColor: c.text ? '#F5B700' : '#64748B' } : now ? { backgroundColor: '#E11D48' } : null]}>
+                    {c ? (
+                      <Ionicons name={c.text ? 'checkmark' : 'remove'} size={9} color={c.text ? '#3B1D00' : '#fff'} />
+                    ) : (
+                      <T style={styles.orderBadgeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                        {i + 1}
                       </T>
-                    </View>
-                  ) : null}
+                    )}
+                  </View>
                 </View>
-                <View style={[styles.seatPlate, word && { backgroundColor: word.text ? 'rgba(253,230,138,0.95)' : 'rgba(0,0,0,0.55)' }]}>
-                  <T style={[styles.seatText, word?.text ? { color: '#3B1D00' } : null]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {word ? (word.text ? word.text : '—') : nameOf(p.userId).split(' ')[0]}
-                  </T>
-                </View>
+                <T style={[styles.orderName, now && { color: '#FDE68A' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {nameOf(id).split(' ')[0]}
+                </T>
               </View>
             );
           })}
-        </View>
-      ) : null}
+        </ScrollView>
+
+        {/* "Ravi said — BANANA" for everyone */}
+        {shown ? (
+          <Animated.View pointerEvents="none" style={[styles.announce, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>
+            <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.announceCard}>
+              <ShineSweep every={1600} />
+              <Row gap={8} style={{ alignSelf: 'center' }}>
+                {(() => {
+                  const p = state.players.find((x) => x.userId === shown.userId);
+                  return p ? <Avatar avatarKey={p.avatarKey} size={26} /> : null;
+                })()}
+                <T variant="smallBold" color="#3B1D00" numberOfLines={1}>
+                  {saidLabel(nameOf(shown.userId))}
+                </T>
+              </Row>
+              <T style={styles.announceWord} center numberOfLines={2} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {shown.text ? shown.text.toUpperCase() : passedLabel}
+              </T>
+            </LinearGradient>
+          </Animated.View>
+        ) : null}
+      </GoldFrame>
     </View>
   );
 }
@@ -419,23 +463,23 @@ function WordsSaid({
           if (!p) return null;
           const c = clues.find((x) => x.userId === id);
           const speaking = id === turnId;
-          return <SaidRow key={id} n={i + 1} player={p} name={nameOf(id)} mine={id === meId} text={c ? c.text || passed : speaking ? typing : waiting} state={c ? (c.text ? 'said' : 'passed') : speaking ? 'speaking' : 'waiting'} />;
+          return <SaidRow key={id} latest={!!c && clues[clues.length - 1]?.userId === id} n={i + 1} player={p} name={nameOf(id)} mine={id === meId} text={c ? c.text || passed : speaking ? typing : waiting} state={c ? (c.text ? 'said' : 'passed') : speaking ? 'speaking' : 'waiting'} />;
         })}
       </View>
     </View>
   );
 }
 
-function SaidRow({ n, player, name, mine, text, state }: { n: number; player: PartyPlayer; name: string; mine: boolean; text: string; state: 'said' | 'passed' | 'speaking' | 'waiting' }) {
+function SaidRow({ latest, n, player, name, mine, text, state }: { latest: boolean; n: number; player: PartyPlayer; name: string; mine: boolean; text: string; state: 'said' | 'passed' | 'speaking' | 'waiting' }) {
   const pop = useRef(new Animated.Value(state === 'said' ? 0 : 1)).current;
   useEffect(() => {
     if (state === 'said') Animated.spring(pop, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }).start();
   }, [state, pop]);
   const said = state === 'said';
   return (
-    <Row gap={spacing.sm} style={[styles.saidRow, state === 'speaking' && styles.saidRowSpeaking, state === 'waiting' && { opacity: 0.55 }]}>
+    <Row gap={spacing.sm} style={[styles.saidRow, latest && styles.saidRowLatest, state === 'speaking' && styles.saidRowSpeaking, state === 'waiting' && { opacity: 0.55 }]}>
       <View style={[styles.saidNum, state === 'speaking' && { backgroundColor: '#F5B700' }]}>
-        <T style={[styles.seatNumText, state === 'speaking' && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+        <T style={[styles.orderBadgeText, state === 'speaking' && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
           {n}
         </T>
       </View>
@@ -445,7 +489,7 @@ function SaidRow({ n, player, name, mine, text, state }: { n: number; player: Pa
       </T>
       <Animated.View style={{ flex: 1, alignItems: 'flex-start', transform: [{ scale: pop }] }}>
         <View style={[styles.bubble, said ? styles.bubbleSaid : styles.bubbleDim]}>
-          <T style={[styles.bubbleText, said ? { color: '#3B1D00' } : { color: 'rgba(255,255,255,0.75)', fontFamily: fonts.medium, fontSize: 13 }]} numberOfLines={1}>
+          <T style={[styles.bubbleText, said ? { color: '#3B1D00' } : { color: 'rgba(255,255,255,0.75)', fontFamily: fonts.medium, fontSize: 13 }]} numberOfLines={2}>
             {said ? `“${text}”` : text}
           </T>
         </View>
@@ -588,16 +632,23 @@ const styles = StyleSheet.create({
   word: { fontFamily: fonts.display, fontSize: 30, lineHeight: 40, color: '#FDE68A', letterSpacing: 1 },
   blank: { width: '62%', height: 50, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.45)', backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center', marginVertical: 2 },
   blankMark: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32, color: 'rgba(255,255,255,0.55)' },
-  tableRim: { position: 'absolute', padding: 5, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
-  tableTop: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  tableInlay: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(253,230,138,0.35)', borderStyle: 'dashed' },
-  tableSeconds: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, color: '#fff' },
-  seat: { position: 'absolute', alignItems: 'center' },
-  seatGlow: { position: 'absolute', backgroundColor: '#F5B700' },
-  seatNum: { position: 'absolute', left: -4, top: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: '#3A0A22', borderWidth: 1.5, borderColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
-  seatNumText: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#FDE68A', includeFontPadding: false },
-  seatPlate: { marginTop: 3, maxWidth: 80, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.35)' },
-  seatText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 14, color: '#fff', includeFontPadding: false },
+  stage: { paddingTop: spacing.lg, paddingBottom: spacing.sm, alignItems: 'center', overflow: 'hidden', minHeight: 230 },
+  stageRays: { position: 'absolute', top: -200, left: '50%', marginLeft: -310 },
+  spotlight: { position: 'absolute', top: -60, width: 260, height: 260, borderRadius: 130, backgroundColor: 'rgba(253,230,138,0.12)' },
+  speakerGlow: { position: 'absolute', width: 104, height: 104, borderRadius: 52, backgroundColor: '#F5B700' },
+  stageTimer: { position: 'absolute', bottom: -8, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: '#3A0A22', borderWidth: 1.5, borderColor: '#FDE68A' },
+  stageTimerText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, color: '#fff', includeFontPadding: false },
+  stageTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, color: '#FDE68A', marginTop: 14, paddingHorizontal: spacing.md },
+  orderStrip: { gap: 6, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: 4 },
+  orderSeat: { width: 54, alignItems: 'center', paddingVertical: 5, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  orderSeatNow: { borderColor: '#FDE68A', backgroundColor: 'rgba(245,183,0,0.22)' },
+  orderBadge: { position: 'absolute', right: -5, top: -4, width: 16, height: 16, borderRadius: 8, backgroundColor: '#3A0A22', borderWidth: 1, borderColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
+  orderBadgeText: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#FDE68A', includeFontPadding: false },
+  orderName: { marginTop: 3, fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#fff', maxWidth: 50, includeFontPadding: false },
+  announce: { position: 'absolute', left: spacing.md, right: spacing.md, top: '22%', alignItems: 'center' },
+  announceCard: { alignSelf: 'stretch', paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: 20, borderWidth: 2, borderColor: '#FFF7CC', overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 12 },
+  announceWord: { fontFamily: fonts.display, fontSize: 34, lineHeight: 42, color: '#3B0A22', marginTop: 4, letterSpacing: 1 },
+  saidRowLatest: { borderColor: '#F5B700', backgroundColor: 'rgba(245,183,0,0.16)' },
   myTurnBox: { marginTop: spacing.md, padding: spacing.md, borderRadius: 18, backgroundColor: 'rgba(245,183,0,0.12)', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.75)' },
   input: { flex: 1, height: 50, borderRadius: 25, paddingHorizontal: 18, paddingVertical: 0, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'rgba(251,113,133,0.6)', color: '#fff', fontFamily: fonts.medium, fontSize: 16, includeFontPadding: false, textAlignVertical: 'center' },
   sendBtn: { width: 50, height: 50, borderRadius: 25, overflow: 'hidden' },

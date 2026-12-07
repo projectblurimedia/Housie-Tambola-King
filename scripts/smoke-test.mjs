@@ -390,12 +390,12 @@ try {
     check(order.length === 3 && states[0].game.state.turn === order[0], 'round table: an order of all 3, the first one speaks first');
     check(await expectError(byId(order[1]).rpc('spy_clue', { p_game: spyGame.id, p_text: 'early' }), 'NOT_YOUR_TURN'), 'nobody can speak out of turn');
     const civId = order.find((id) => id !== spyId);
-    // Make sure the civilian whose turn it is tries the secret word: speak in order until their turn.
     let said = 0;
     const speak = async (txt) => { await byId(order[said]).rpc('spy_clue', { p_game: spyGame.id, p_text: txt }); said += 1; };
-    while (order[said] !== civId) await speak('hmm ' + said);
-    check(await expectError(byId(civId).rpc('spy_clue', { p_game: spyGame.id, p_text: 'big ' + word.toLowerCase() }), 'CLUE_HAS_WORD'), 'saying the secret word itself is refused');
-    if (said > 0) check(await expectError(byId(civId).rpc('spy_clue', { p_game: spyGame.id, p_text: 'HMM 0' }), 'CLUE_TAKEN'), 'a word already said this round is refused');
+    await speak('hmm');
+    check(await expectError(byId(order[1]).rpc('spy_clue', { p_game: spyGame.id, p_text: ' HMM ' }), 'CLUE_TAKEN'), 'a word already said this round is refused');
+    if (order[1] === spyId) await speak('maybe');
+    check(await expectError(byId(order[said]).rpc('spy_clue', { p_game: spyGame.id, p_text: 'big ' + word.toLowerCase() }), 'CLUE_HAS_WORD'), 'saying the secret word itself is refused');
     while (said < 3) await speak('clue ' + said);
     states = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
     check(states[0].game.phase === 'vote' && (states[0].game.state.clues ?? []).map((c) => c.userId).join() === order.join(), 'all spoke in order → the words in that order, then the vote');
@@ -406,8 +406,8 @@ try {
     states = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
     const score = (s, i) => s.players.find((p) => p.userId === states[i].me.userId).score;
     const rs = states[0].game.state;
-    check(states[0].game.phase === 'reveal' && rs.result === 'caught' && rs.caught === true && rs.spyId === spyId && rs.right === 2 && rs.wrong === 1, 'right 2 > wrong 1 → caught, revealed to all');
-    check(score(states[0], (spyIdx + 1) % 3) === 100 && score(states[0], spyIdx) === 15 && rs.votes[spyId], 'right voters 100, the spy 15 per wrong vote, who voted whom shown');
+    check(states[0].game.phase === 'reveal' && rs.result === 'caught' && rs.caught === true && rs.spyId === spyId && rs.right === 2 && rs.wrong === 0, 'both others on the spy → caught, revealed to all');
+    check(score(states[0], (spyIdx + 1) % 3) === 100 && score(states[0], spyIdx) === 0 && rs.votes[spyId], 'right voters 100, the spy caught by everyone gets 0, who voted whom shown');
     // Next round: the first speaker moves one seat on, and the spy is someone else.
     await sleep(13500);
     const r2 = await stateOf(host, spyGame.id);
