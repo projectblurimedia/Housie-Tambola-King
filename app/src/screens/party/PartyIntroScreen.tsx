@@ -226,6 +226,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const [seriesGames, setSeriesGames] = useState(3);
   // Draw & Guess: players, rounds, seconds to draw, hint letters, words to choose from.
   const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 100, hints: 2, choices: 3 });
+  // Find the Spy: players, rounds, seconds to write a word, seconds to vote.
+  const [spyOpts, setSpyOpts] = useState({ maxPlayers: 8, rounds: 5, clueTime: 40, voteTime: 30 });
   // Business: map, players, starting cash, round limit (0 = until one is left).
   const [bizOpts, setBizOpts] = useState<{ map: BizMapId; maxPlayers: number; cash: number; maxRounds: number; vacationCash: boolean; jailRent: boolean; auction: boolean; mortgage: boolean; board: 'grout' | 'gold'; shuffle: boolean; evenBuild: boolean }>({ map: 'world', maxPlayers: 4, cash: 1500, maxRounds: 0, vacationCash: true, jailRent: true, auction: true, mortgage: true, board: 'grout', shuffle: true, evenBuild: true });
   const [mapPreview, setMapPreview] = useState<BizMapId | null>(null);
@@ -296,11 +298,13 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             ? { board: boardNo, theme: design, icons: pictures }
             : kind === 'draw'
               ? { maxPlayers: drawOpts.maxPlayers, drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices }
+              : kind === 'spy'
+                ? { maxPlayers: spyOpts.maxPlayers, clueTime: spyOpts.clueTime, voteTime: spyOpts.voteTime }
               : kind === 'biz'
                 ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: 0, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent, auction: bizOpts.auction, mortgage: bizOpts.mortgage, board: bizOpts.board, shuffle: bizOpts.shuffle, evenBuild: bizOpts.evenBuild }
                 : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
-      const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'biz' || board ? 1 : rounds;
+      const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'spy' ? spyOpts.rounds : kind === 'biz' || board ? 1 : rounds;
       const res = await partyService.create(kind, games, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor, public: isPublic });
       // Back from the game goes to the game's page, not to this form.
       navigation.replace('Party', { partyId: res.id, kind });
@@ -418,6 +422,19 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               <StepCard wide icon="timer" colors={['#6EE7B7', '#059669']} title={t('party.draw.optTime')} value={drawOpts.drawTime} min={30} max={180} step={10} show={(v) => `${v}s`} onChange={(v) => setDrawOpts({ ...drawOpts, drawTime: v })} />
               <StepCard icon="bulb" colors={['#FDE68A', '#F59E0B']} title={t('party.draw.optHints')} value={drawOpts.hints} min={0} max={2} onChange={(v) => setDrawOpts({ ...drawOpts, hints: v })} />
               <StepCard icon="list" colors={['#67E8F9', '#0891B2']} title={t('party.draw.optWords')} value={drawOpts.choices} min={1} max={5} onChange={(v) => setDrawOpts({ ...drawOpts, choices: v })} />
+            </OptionGrid>
+          </View>
+        ) : null}
+
+        {/* Find the Spy options: glass cards like Draw & Guess */}
+        {kind === 'spy' ? (
+          <View style={{ gap: 10 }}>
+            <OptionSection icon="eye" title={t('party.spy.optGame')} accent="#99F6E4" />
+            <OptionGrid>
+              <StepCard icon="people" colors={['#5EEAD4', '#0F766E']} title={t('party.spy.optPlayers')} value={spyOpts.maxPlayers} min={3} max={12} onChange={(v) => setSpyOpts({ ...spyOpts, maxPlayers: v })} />
+              <StepCard icon="repeat" colors={['#A78BFA', '#7C3AED']} title={t('party.rounds')} value={spyOpts.rounds} min={1} max={10} onChange={(v) => setSpyOpts({ ...spyOpts, rounds: v })} />
+              <StepCard icon="create" colors={['#FDE68A', '#F59E0B']} title={t('party.spy.optClueTime')} value={spyOpts.clueTime} min={20} max={90} step={10} show={(v) => `${v}s`} onChange={(v) => setSpyOpts({ ...spyOpts, clueTime: v })} />
+              <StepCard icon="hand-left" colors={['#FCA5A5', '#DC2626']} title={t('party.spy.optVoteTime')} value={spyOpts.voteTime} min={20} max={60} step={10} show={(v) => `${v}s`} onChange={(v) => setSpyOpts({ ...spyOpts, voteTime: v })} />
             </OptionGrid>
           </View>
         ) : null}
@@ -552,7 +569,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           </>
         ) : null}
 
-        {board || kind === 'draw' || kind === 'biz' ? null : (
+        {board || kind === 'draw' || kind === 'biz' || kind === 'spy' ? null : (
           <Row gap={spacing.md}>
             <View style={{ flex: 1 }}>
               <T variant="bodyMedium">{t('party.rounds')}</T>

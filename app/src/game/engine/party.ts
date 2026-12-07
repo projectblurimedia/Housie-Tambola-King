@@ -3,27 +3,23 @@
  * Kept in step with supabase/migrations/20261205000001_party_games.sql.
  */
 
-/** Find Seeta roles in dealing order, with their points (Ram / Seeta depend on the guess). */
-export const SEETA_ROLES = [
-  { key: 'ram', points: 1000 },
-  { key: 'seeta', points: 0 },
-  { key: 'lakshmana', points: 800 },
-  { key: 'bharatha', points: 700 },
-  { key: 'shatrughna', points: 600 },
-  { key: 'anjaneya', points: 500 },
-  { key: 'sugreeva', points: 450 },
-  { key: 'vibhishana', points: 400 },
-  { key: 'jambavantha', points: 350 },
-  { key: 'angada', points: 300 },
-  { key: 'nala', points: 250 },
-  { key: 'neela', points: 200 },
-  { key: 'dasaratha', points: 150 },
-  { key: 'janaka', points: 100 },
-  { key: 'guha', points: 50 },
-] as const;
+/**
+ * Find the Spy: what my card says. The server deals "w:English|Telugu" to everyone but the spy,
+ * who gets "spy" (a blank card). null = no card this round.
+ */
+export function spyCard(role: string | null | undefined, lang: string): { spy: boolean; word: string } | null {
+  if (!role) return null;
+  if (role === 'spy') return { spy: true, word: '' };
+  if (!role.startsWith('w:')) return null;
+  return { spy: false, word: spyWord(role.slice(2), lang) };
+}
 
-export const rolePoints = (role: string | null | undefined): number =>
-  SEETA_ROLES.find((r) => r.key === role)?.points ?? 0;
+/** "English|Telugu" in the app's language (English when there is no Telugu). */
+export function spyWord(pair: string | null | undefined, lang: string): string {
+  if (!pair) return '';
+  const [en, te] = pair.split('|');
+  return lang.startsWith('te') && te ? te : en;
+}
 
 /** Show card colours, by the server's colour number 0..9. Each has an icon too (colour-blind safe). */
 export const SHOW_COLORS = [

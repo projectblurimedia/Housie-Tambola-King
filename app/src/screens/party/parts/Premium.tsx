@@ -7,7 +7,7 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 /** Each party game's look: a deep jewel-tone gradient, an accent, its emblem (illustrations: gameArt.ts). */
 export const PARTY_LOOK: Record<PartyKind, { emoji: string; colors: [string, string]; accent: string }> = {
-  seeta: { emoji: '🏹', colors: ['#4A0D2E', '#9F1239'], accent: '#FDE68A' },
+  spy: { emoji: '🕵️', colors: ['#042F2E', '#0F766E'], accent: '#99F6E4' },
   // Owner's pick #4 from the colour board (2026-12-04): Sapphire night.
   show: { emoji: '🃏', colors: ['#0B1E5B', '#2563EB'], accent: '#BFDBFE' },
   // Owner's pick #9 from the colour board (2026-12-04): Plum wine.
@@ -144,7 +144,7 @@ const partyPalette = (bg: string, surface: string, surfaceAlt: string, border: s
   overlay: 'rgba(0,0,0,0.65)',
 });
 export const PARTY_THEME: Record<PartyKind, { palette: ThemeColors; page: [string, string] }> = {
-  seeta: { palette: partyPalette('#2A0718', '#3D0F26', '#521633', '#6B2343', '#FB7185'), page: ['#3A0A22', '#1C0410'] },
+  spy: { palette: partyPalette('#021C1B', '#042F2E', '#0B3D3B', '#115E59', '#2DD4BF'), page: ['#063B39', '#021514'] },
   show: { palette: partyPalette('#050D2B', '#0A1A4A', '#0F2566', '#173385', '#60A5FA'), page: ['#0B1E5B', '#071338'] },
   snakes: { palette: partyPalette('#1F0221', '#330438', '#45074B', '#5E0C66', '#E879F9'), page: ['#4A044E', '#2A022C'] },
   chamma: { palette: partyPalette('#241004', '#3A1A07', '#4F250C', '#6B3413', '#F59E0B'), page: ['#3A1A07', '#1A0B02'] },

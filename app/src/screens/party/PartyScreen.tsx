@@ -14,7 +14,7 @@ import { showToast } from '@/state/toastStore';
 import { spacing, ThemeOverride } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
 import { PartyFinished, PartyLobby, ScoreStrip, useNow } from './parts/PartyCommon';
-import { SeetaBoard } from './parts/SeetaBoard';
+import { SpyBoard } from './parts/SpyBoard';
 import { ShowBoard } from './parts/ShowBoard';
 import { SnakesBoard } from './parts/SnakesBoard';
 import { ChammaBoard } from './parts/ChammaBoard';
@@ -34,7 +34,7 @@ const buzz = (kind: 'light' | 'heavy' | 'success') => {
   else Haptics.impactAsync(kind === 'heavy' ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
 };
 
-/** One party game (Find Seeta or Show): lobby → rounds → final scores, all live. */
+/** One party game: lobby → rounds → final scores, all live. */
 export function PartyScreen(props: ScreenProps<'Party'>) {
   // Reads the cached game (filled by useParty inside) to theme the whole screen in its colours.
   const cached = useQuery<PartyState>({ queryKey: partyKey(props.route.params.partyId), enabled: false });
@@ -297,8 +297,13 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         </>
       ) : (
         <>
-          {g.kind === 'seeta' ? (
-            <SeetaBoard state={state} seconds={seconds} onGuess={(id) => act(() => partyService.guess(partyId, id))} />
+          {g.kind === 'spy' ? (
+            <SpyBoard
+              state={state}
+              seconds={seconds}
+              onClue={(text) => act(() => partyService.spyClue(partyId, text))}
+              onVote={(id) => act(() => partyService.spyVote(partyId, id))}
+            />
           ) : g.kind === 'snakes' ? (
             <SnakesBoard
               state={state}

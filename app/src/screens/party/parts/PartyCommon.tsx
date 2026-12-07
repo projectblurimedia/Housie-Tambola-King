@@ -67,7 +67,7 @@ const RANK_RING: [string, string][] = [
 ];
 
 /**
- * The scores (Find Seeta, Show) as a leaderboard: the leader on a gold card with 🥇 and a ring
+ * The scores (Find the Spy, Show) as a leaderboard: the leader on a gold card with 🥇 and a ring
  * round the photo, 🥈 🥉 next, then the rest; my own row is highlighted; scores sit in gold pills.
  */
 export function ScoreStrip({ players, meId, format }: { players: PartyPlayer[]; meId: string; format?: (score: number) => string }) {

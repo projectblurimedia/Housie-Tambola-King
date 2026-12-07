@@ -4,26 +4,40 @@
  */
 import type { PartyKind } from '@/services/partyService';
 
-const seeta = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+const spy = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
 <defs>
-  <linearGradient id="bow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1A8"/><stop offset="0.5" stop-color="#F5B700"/><stop offset="1" stop-color="#9A6200"/></linearGradient>
-  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FDE68A" stop-opacity="0.55"/><stop offset="1" stop-color="#FDE68A" stop-opacity="0"/></radialGradient>
-  <linearGradient id="petal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBCFE8"/><stop offset="1" stop-color="#DB2777"/></linearGradient>
+  <radialGradient id="spGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5EEAD4" stop-opacity="0.5"/><stop offset="1" stop-color="#5EEAD4" stop-opacity="0"/></radialGradient>
+  <linearGradient id="spCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFDF5"/><stop offset="1" stop-color="#E7E1CF"/></linearGradient>
+  <linearGradient id="spHat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0F172A"/></linearGradient>
+  <linearGradient id="spCoat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B45309"/><stop offset="1" stop-color="#78350F"/></linearGradient>
+  <linearGradient id="spGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1A8"/><stop offset="0.5" stop-color="#F5B700"/><stop offset="1" stop-color="#9A6200"/></linearGradient>
 </defs>
-<circle cx="80" cy="58" r="56" fill="url(#glow)"/>
-<path d="M44 16 Q104 58 44 100" fill="none" stroke="url(#bow)" stroke-width="7" stroke-linecap="round"/>
-<path d="M44 16 L44 100" stroke="#FEF3C7" stroke-width="1.6"/>
-<path d="M30 92 L118 26" stroke="#FDE68A" stroke-width="3.2" stroke-linecap="round"/>
-<path d="M118 26 L106 28 L113 36 Z" fill="#FDE68A"/>
-<path d="M30 92 l-8 -2 l4 6 Z M33 89 l-8 -2 l4 6 Z" fill="#FB7185"/>
-<g transform="translate(118 92)">
-  <ellipse cx="0" cy="6" rx="22" ry="5" fill="#065F46" opacity="0.5"/>
-  <path d="M0 4 C-6 -6 -6 -16 0 -22 C6 -16 6 -6 0 4 Z" fill="url(#petal)"/>
-  <path d="M0 4 C-12 -2 -18 -10 -18 -16 C-10 -14 -4 -8 0 4 Z" fill="url(#petal)"/>
-  <path d="M0 4 C12 -2 18 -10 18 -16 C10 -14 4 -8 0 4 Z" fill="url(#petal)"/>
+<circle cx="80" cy="60" r="56" fill="url(#spGlow)"/>
+<g transform="translate(30 70) rotate(-14)">
+  <rect x="-16" y="-24" width="32" height="46" rx="6" fill="#000" opacity="0.25" transform="translate(2 3)"/>
+  <rect x="-16" y="-24" width="32" height="46" rx="6" fill="url(#spCard)" stroke="#D4A017" stroke-width="1.6"/>
+  <rect x="-10" y="-6" width="20" height="4" rx="2" fill="#0F766E"/><rect x="-7" y="2" width="14" height="3" rx="1.5" fill="#5EEAD4"/>
 </g>
-<path d="M132 18 l2 -6 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 Z" fill="#FFF7D6"/>
-<path d="M20 30 l1.4 -4 l1.4 4 l4 1.4 l-4 1.4 l-1.4 4 l-1.4 -4 l-4 -1.4 Z" fill="#FFF7D6" opacity="0.8"/>
+<g transform="translate(130 70) rotate(14)">
+  <rect x="-16" y="-24" width="32" height="46" rx="6" fill="#000" opacity="0.25" transform="translate(2 3)"/>
+  <rect x="-16" y="-24" width="32" height="46" rx="6" fill="url(#spCard)" stroke="#D4A017" stroke-width="1.6"/>
+  <rect x="-10" y="-6" width="20" height="4" rx="2" fill="#0F766E"/><rect x="-7" y="2" width="14" height="3" rx="1.5" fill="#5EEAD4"/>
+</g>
+<path d="M50 112 C52 88 64 80 80 80 C96 80 108 88 110 112 Z" fill="url(#spCoat)"/>
+<path d="M80 80 L72 112 M80 80 L88 112" stroke="#451A03" stroke-width="2" opacity="0.6"/>
+<circle cx="80" cy="62" r="17" fill="#F2C29B"/>
+<rect x="64" y="57" width="32" height="9" rx="4.5" fill="#0F172A"/>
+<circle cx="72" cy="61.5" r="4" fill="#38BDF8" opacity="0.55"/><circle cx="88" cy="61.5" r="4" fill="#38BDF8" opacity="0.55"/>
+<path d="M74 72 Q80 75 86 72" stroke="#7C2D12" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<ellipse cx="80" cy="48" rx="31" ry="6" fill="url(#spHat)"/>
+<path d="M62 48 C62 30 68 24 80 24 C92 24 98 30 98 48 Z" fill="url(#spHat)"/>
+<rect x="62" y="41" width="36" height="5" fill="#0F766E"/>
+<g transform="translate(118 30)">
+  <circle cx="0" cy="0" r="11" fill="#E0F2FE" opacity="0.35" stroke="url(#spGold)" stroke-width="3.5"/>
+  <path d="M8 8 L18 18" stroke="url(#spGold)" stroke-width="5" stroke-linecap="round"/>
+  <text x="0" y="5" font-size="14" font-weight="700" text-anchor="middle" fill="#FDE68A">?</text>
+</g>
+<path d="M24 22 l2 -6 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 Z" fill="#FFF7D6"/>
 </svg>`;
 
 const card = (x: number, y: number, r: number, a: string, b: string, sym: string) => `
@@ -130,4 +144,4 @@ const biz = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
 <g transform="translate(26 92)"><circle r="11" fill="#F5B700" stroke="#92400E" stroke-width="2"/><text x="-4" y="5" font-family="Arial" font-weight="bold" font-size="13" fill="#7C2D12">₹</text></g>
 </svg>`;
 
-export const GAME_ART: Record<PartyKind, string> = { seeta, show, snakes, chamma, draw, biz };
+export const GAME_ART: Record<PartyKind, string> = { spy, show, snakes, chamma, draw, biz };

@@ -36,7 +36,6 @@ Testing phase only: no proof of owning the number. Replace with SMS OTP before l
 | `open_ready` | `p_game` (host, tickets step; after `set_game_prizes`) — step 3 | – | `NOT_HOST`, `TICKETS_NOT_OPEN`, `NEED_TWO_PLAYERS` |
 | `set_ready` | `p_game` — the host can start once every ticket holder is ready | – | `NOT_READY_STEP`, `NO_TICKETS` |
 | `check_done` | `p_game` — "checked" in the current check round | – | `NO_TICKETS` |
-| `end_check` | `p_game` (host) — stop waiting for the check | – | `NOT_HOST` |
 | `set_hint_mode` | `p_room, p_mode ('next'/'struck')` (host) | – | `NOT_HOST`, `INVALID_HINT_MODE` |
 | `set_series_length` | `p_room, p_len (0 = no limit, else 2–50 and ≥ the game in the lobby)` (host, series rooms, lobby only; broadcasts `room_settings`) | – | `NOT_HOST`, `NOT_A_SERIES`, `GAME_ALREADY_STARTED`, `INVALID_SERIES_LENGTH` |
 | `request_pause` | `p_game` (member; running, not paused; once per 30 s) — broadcasts `pause_request {gameId, userId, name}` for the host | – | `NOT_IN_ROOM`, `GAME_NOT_RUNNING`, `PAUSE_ASKED_RECENTLY` |
@@ -44,7 +43,7 @@ Testing phase only: no proof of owning the number. Replace with SMS OTP before l
 | `get_chat` | `p_room` — messages since I (last) joined, with `kind` user / join / leave (join/leave lines are written by a trigger on room_members) | messages | `NOT_IN_ROOM` |
 | `set_stake_mode` | `p_room, p_mode (free / coins / amount)` (host, lobby, before tickets) | – | `NOT_HOST`, `INVALID_STAKE_MODE`, `GAME_ALREADY_STARTED`, `PRICE_LOCKED` |
 | `set_max_tickets` | `p_room, p_max (1–10)` (host, lobby) | – | `NOT_HOST`, `INVALID_TICKET_COUNT`, `GAME_ALREADY_STARTED` |
-| `set_my_tickets` | `p_game, p_count (1..rooms.max_tickets)` — each ticket = best of 40 (fewest numbers shared with my other tickets, no empty columns); coins rooms take ticket_price coins per ticket | tickets | `INVALID_TICKET_COUNT`, `NOT_ENOUGH_COINS`, … |
+| `set_my_tickets` | `p_game, p_count (1..rooms.max_tickets)` — each ticket shares as few numbers as possible with my other tickets (none for the first 5: `_pick_ticket` fits the layout into the unused numbers, then picks the least-used numbers of each column; no empty columns); coins rooms take ticket_price coins per ticket | tickets | `INVALID_TICKET_COUNT`, `NOT_ENOUGH_COINS`, … |
 | `tell_host` | `p_room, p_text` (member; 1 per 15 s) — broadcast `player_issue` to the host | – | `NOT_IN_ROOM`, `INVALID_MESSAGE`, `CHAT_TOO_FAST` |
 | `mark_chat_read` / `get_chat_reads` | `p_room, p_last_id` / `p_room` — read receipts (broadcast `chat_read`) | – / `[{userId, lastReadId}]` | `NOT_IN_ROOM` |
 | `chat_typing` | `p_room` — broadcast `typing` (nothing stored) | – | – |
@@ -64,7 +63,7 @@ Testing phase only: no proof of owning the number. Replace with SMS OTP before l
 | `register_push_token` | `p_token, p_platform` | – | `INVALID_PUSH_TOKEN` |
 
 ## Party games (`authenticated`, points only)
-Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta Chamma (2–4). Board games are one game (rounds = 1). Entry coins are paid by everyone at `start_party` (`PLAYER_LOW_COINS` if anyone is short; Ashta Chamma teams need 4: `TEAMS_NEED_4`), the winners split the pot, `end_party` mid-game refunds. Board games: 3 server-played turns = out; `start_party` raises `NEED_MORE_PLAYERS` below the minimum and `NOT_ENOUGH_ITEMS` for a custom Show category with fewer items than players. Roles / hands are in `party_secrets` (no client access); each player reads only their own.
+Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta Chamma (2–4). Board games are one game (rounds = 1). Entry coins are paid by everyone at `start_party` (`PLAYER_LOW_COINS` if anyone is short; Ashta Chamma teams need 4: `TEAMS_NEED_4`), the winners split the pot, `end_party` mid-game refunds. Board games: 3 server-played turns = out; `start_party` raises `NEED_MORE_PLAYERS` below the minimum and `NOT_ENOUGH_ITEMS` for a custom Show category with fewer items than players. Roles / hands are in `party_secrets` (no client access); each player reads only their own.
 
 | RPC | Args | Returns | Errors |
 |---|---|---|---|
@@ -77,7 +76,8 @@ Find Seeta (3–15 players), Show (3–10), Snakes & Ladders (2–6) and Ashta C
 | `get_public_parties` | kind | public party games waiting in the lobby with room (host, players / max, entry, stake), newest first, max 30; create_party p_options.public = true lists a game (default private) | – |
 | `start_party` / `play_party_again` / `end_party` | `p_game` | – (host) | `NOT_HOST`, `NEED_3_PLAYERS`, `PARTY_STARTED` |
 | `leave_party` / `remove_party_player` | `p_game` (+ `p_user`) | – (mid-game: inactive; < 3 left ends the game) | `NOT_HOST` |
-| `seeta_guess` | `p_game, p_target` | – (Ram only; reveals all roles + scores) | `NOT_RAM`, `NOT_NOW`, `INVALID_TARGET` |
+| `spy_clue` | `p_game, p_text (1–30 chars)` — my word about the secret word (once a round; all shown when everyone has written) | – | `NOT_NOW`, `NOT_IN_ROUND`, `EMPTY_CLUE`, `ALREADY_SENT`, `CLUE_HAS_WORD` |
+| `spy_vote` | `p_game, p_target` — who I think the spy is (can change until all have voted) | – (all voted → reveal) | `NOT_NOW`, `NOT_IN_ROUND`, `INVALID_TARGET` |
 | `show_pick` | `p_game, p_index (0–3)` | – (all picked → every card passes to the next seat) | `NOT_NOW`, `INVALID_CARD` |
 | `show_call` | `p_game` | – (needs 4 of a kind; that player takes the next place and leaves the circle, the rest play on; one left = round over) | `NOT_A_SHOW`, `NOT_NOW` |
 | `draw_choose` | `p_game, p_index` | – (Draw & Guess: the drawer picks one of the word choices) | `NOT_NOW`, `INVALID_WORD` |

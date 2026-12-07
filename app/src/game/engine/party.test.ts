@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { circleSeats, isShowHand, nextSeatPlayer, rolePoints, SEETA_ROLES, showColor } from './party';
+import { circleSeats, isShowHand, nextSeatPlayer, showColor, spyCard, spyWord } from './party';
 
 describe('party games', () => {
-  it('has 15 Seeta roles with Ram first and Seeta second', () => {
-    expect(SEETA_ROLES).toHaveLength(15);
-    expect(SEETA_ROLES[0].key).toBe('ram');
-    expect(SEETA_ROLES[1].key).toBe('seeta');
-    expect(rolePoints('lakshmana')).toBe(800);
-    expect(rolePoints('unknown')).toBe(0);
+  it('reads Find the Spy cards in the app language', () => {
+    expect(spyCard('spy', 'en')).toEqual({ spy: true, word: '' });
+    expect(spyCard('w:Mango|మామిడి పండు', 'en')).toEqual({ spy: false, word: 'Mango' });
+    expect(spyCard('w:Mango|మామిడి పండు', 'te')).toEqual({ spy: false, word: 'మామిడి పండు' });
+    expect(spyCard(null, 'en')).toBeNull();
+    expect(spyWord('Zoo', 'te')).toBe('Zoo');
   });
 
   it('spots a SHOW only with four of one colour', () => {

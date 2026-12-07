@@ -750,10 +750,10 @@ function ClaimHeader({ state, me, serverNow }: { state: RoomState; me: Me; serve
   /** What "I have it too" found (shown inside the header, not as a passing toast). */
   const [notice, setNotice] = useState<'strikeFirst' | 'late' | 'none' | null>(null);
   const showClaim = state.myTickets.length > 0 && !iChecked && room.claimMode !== 'fair';
-  // Host: one "Checked" that also moves the game on. Players: "Checked" until they have.
-  const showChecked = !iChecked && (state.myTickets.length > 0 || isHost);
-  // After checking, the host doesn't see "Checked" again but a distinct "Continue game".
-  const hostContinue = isHost && !showChecked;
+  // "Checked" for everyone with tickets (host too). The round ends by itself when all have checked or
+  // the check time runs out — no host button to skip it (owner, 2026-12-07: a fast host tap let
+  // nobody else check).
+  const showChecked = !iChecked && state.myTickets.length > 0;
   const claimMine = useMutation({
     mutationFn: async () => {
       let best: 'none' | 'shared' | 'late' | 'strikeFirst' = 'none';
@@ -788,14 +788,6 @@ function ClaimHeader({ state, me, serverNow }: { state: RoomState; me: Me; serve
     onError,
   });
   const done = useMutation({ mutationFn: () => roomService.checkDone(game.id), onSuccess: refresh, onError });
-  const endCheck = useMutation({
-    mutationFn: async () => {
-      if (state.myTickets.length && !iChecked) await roomService.checkDone(game.id);
-      await roomService.endCheck(game.id);
-    },
-    onSuccess: refresh,
-    onError,
-  });
   const kick = useMutation({ mutationFn: (userId: string) => roomService.removeMember(room.id, userId), onSuccess: refresh, onError });
 
   return (
@@ -888,9 +880,9 @@ function ClaimHeader({ state, me, serverNow }: { state: RoomState; me: Me; serve
           ) : null}
           {showChecked ? (
             <Pressable
-              onPress={() => (isHost ? endCheck.mutate() : done.mutate())}
-              disabled={done.isPending || endCheck.isPending}
-              style={({ pressed }) => [{ flex: 1, opacity: pressed || done.isPending || endCheck.isPending ? 0.8 : 1 }]}
+              onPress={() => done.mutate()}
+              disabled={done.isPending}
+              style={({ pressed }) => [{ flex: 1, opacity: pressed || done.isPending ? 0.8 : 1 }]}
             >
               <LinearGradient colors={['#34D399', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.checkedBtn}>
                 <Ionicons name="checkmark-done" size={18} color="#fff" />
@@ -910,20 +902,6 @@ function ClaimHeader({ state, me, serverNow }: { state: RoomState; me: Me; serve
                 {pending.length ? t('game.waitingEveryone', { count: pending.length }) : t('game.checkedWaiting')}
               </T>
             </Row>
-          ) : null}
-          {hostContinue ? (
-            <Pressable
-              onPress={() => endCheck.mutate()}
-              disabled={endCheck.isPending}
-              style={({ pressed }) => [{ opacity: pressed || endCheck.isPending ? 0.8 : 1 }]}
-            >
-              <LinearGradient colors={['#FDE68A', '#F5B700']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.checkedBtn}>
-                <Ionicons name="play" size={17} color="#3B1D00" />
-                <T variant="smallBold" color="#3B1D00" numberOfLines={1}>
-                  {t('game.continueGame')}
-                </T>
-              </LinearGradient>
-            </Pressable>
           ) : null}
         </View>
       )}

@@ -104,7 +104,7 @@ export function playStrikeSound() {
   }
 }
 
-export type GameSound = 'dice' | 'step' | 'ladder' | 'snake' | 'winSeeta' | 'winShow' | 'winSnakes' | 'winChamma' | 'seeds' | 'move' | 'cut' | 'home' | 'deal' | 'reveal' | 'right' | 'wrong' | 'pass' | 'pick' | 'show' | 'lucky'
+export type GameSound = 'dice' | 'step' | 'ladder' | 'snake' | 'winSpy' | 'winShow' | 'winSnakes' | 'winChamma' | 'seeds' | 'move' | 'cut' | 'home' | 'deal' | 'reveal' | 'right' | 'wrong' | 'pass' | 'pick' | 'show' | 'lucky'
   // Draw & Guess and Business: their own sounds (owner, 2026-12-03)
   | 'drawTurn' | 'drawPick' | 'drawCorrect' | 'drawDing' | 'drawClose' | 'drawReveal' | 'winDraw'
   | 'bizDice' | 'bizBuy' | 'bizCoins' | 'bizCard' | 'bizJail' | 'bizBuild' | 'bizTrade' | 'bizTurn' | 'bizSet' | 'winBiz';
@@ -113,9 +113,9 @@ const GAME_SOURCES: Record<GameSound, number> = {
   step: require('../../assets/sounds/step.wav'),
   ladder: require('../../assets/sounds/ladder.wav'),
   snake: require('../../assets/sounds/snake.wav'),
-  // Each party game's winner (owner's picks; scripts/make-win-sounds.cjs): Find Seeta = shehnai + dhol,
+  // Each party game's winner (owner's picks; scripts/make-win-sounds.cjs): Find the Spy (was Find Seeta) = shehnai + dhol,
   // Show = rock victory, Snakes & Ladders = guitar hero, Ashta Chamma = steel drum party.
-  winSeeta: require('../../assets/sounds/win_seeta.wav'),
+  winSpy: require('../../assets/sounds/win_seeta.wav'),
   winShow: require('../../assets/sounds/win_show.wav'),
   winSnakes: require('../../assets/sounds/win_snakes.wav'),
   winChamma: require('../../assets/sounds/win_chamma.wav'),
@@ -140,7 +140,7 @@ const GAME_SOURCES: Record<GameSound, number> = {
   move: require('../../assets/sounds/move.wav'),
   cut: require('../../assets/sounds/cut.wav'),
   home: require('../../assets/sounds/home.wav'),
-  // Find Seeta
+  // Find the Spy (deal, reveal, right, wrong)
   deal: require('../../assets/sounds/deal.wav'),
   reveal: require('../../assets/sounds/reveal.wav'),
   right: require('../../assets/sounds/right.wav'),
@@ -153,7 +153,7 @@ const GAME_SOURCES: Record<GameSound, number> = {
   lucky: require('../../assets/sounds/lucky.wav'),
 };
 const gamePlayers: Partial<Record<GameSound, Player>> = {};
-const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, ladder: 0.85, snake: 0.85, winSeeta: 0.9, winShow: 0.9, winSnakes: 0.9, winChamma: 0.9, seeds: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85,
+const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, ladder: 0.85, snake: 0.85, winSpy: 0.9, winShow: 0.9, winSnakes: 0.9, winChamma: 0.9, seeds: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85,
   winDraw: 0.9, winBiz: 0.9, drawTurn: 0.7, drawPick: 0.6, drawCorrect: 0.85, drawDing: 0.6, drawClose: 0.7, drawReveal: 0.8,
   bizDice: 0.9, bizBuy: 0.8, bizCoins: 0.7, bizCard: 0.8, bizJail: 0.85, bizBuild: 0.75, bizTrade: 0.8, bizTurn: 0.6, bizSet: 0.9 };
 

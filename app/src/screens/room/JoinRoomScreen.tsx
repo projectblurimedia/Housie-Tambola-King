@@ -45,7 +45,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
       if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
       navigation.replace('Room', { roomId: res.roomId });
     } catch (err) {
-      // Not a Housie room? It may be a party game's code (Find Seeta / Show) — same links.
+      // Not a Housie room? It may be a party game's code — same links.
       if (toAppError(err).code === 'ROOM_NOT_FOUND') {
         try {
           const partyId = await partyService.joinByCode(code);

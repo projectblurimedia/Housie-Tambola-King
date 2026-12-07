@@ -200,11 +200,6 @@ export const roomService = {
     unwrap(await supabase.rpc('check_done', { p_game: gameId }));
   },
 
-  /** Host: stop waiting for the check round. */
-  async endCheck(gameId: string): Promise<void> {
-    unwrap(await supabase.rpc('end_check', { p_game: gameId }));
-  },
-
   async setPaused(gameId: string, paused: boolean): Promise<void> {
     unwrap(await supabase.rpc('set_game_paused', { p_game: gameId, p_paused: paused }));
   },

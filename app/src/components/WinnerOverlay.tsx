@@ -80,18 +80,18 @@ function WinnersList({ items, meId }: { items: PrizeWin[]; meId?: string }) {
                   </View>
                 ))}
               </View>
-              {/* One short line (owner, 2026-12-06: the long note ran out of the card with 3–4 winners). */}
-              {shared ? (
-                <Text style={styles.sub} numberOfLines={1}>
-                  {t('winner.sharedNote')}
-                </Text>
-              ) : null}
             </View>
             {isFreeRoom() ? null : (
               <LinearGradient colors={goldGradient} style={styles.totalPill}>
                 <Text style={styles.total}>{formatRupees(Math.round(total * 100) / 100)}</Text>
               </LinearGradient>
             )}
+            {/* Shared: a small badge on the card's right edge (owner, 2026-12-07: no extra line). */}
+            {shared ? (
+              <View style={styles.sharedBadge} accessibilityLabel={t('winner.sharedNote')}>
+                <Ionicons name="people" size={12} color="#3B1D00" />
+              </View>
+            ) : null}
           </View>
         </PopIn>
       ))}
@@ -404,6 +404,7 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.semibold, fontSize: 11, color: '#FDE68A' },
   total: { fontFamily: fonts.display, fontSize: 18, color: '#3B1D00' },
   totalPill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  sharedBadge: { position: 'absolute', right: -11, top: '50%', marginTop: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: '#FDE68A', borderWidth: 1.5, borderColor: '#B45309', alignItems: 'center', justifyContent: 'center' },
   numbersLabel: { fontFamily: fonts.semibold, fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: spacing.md, letterSpacing: 1 },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: spacing.sm },
   amountPill: { borderRadius: radius.pill, paddingHorizontal: 26, paddingVertical: 8, marginTop: spacing.lg },

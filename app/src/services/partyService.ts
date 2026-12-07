@@ -13,15 +13,15 @@ async function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<
   }
 }
 
-export type PartyKind = 'seeta' | 'show' | 'snakes' | 'chamma' | 'draw' | 'biz';
+export type PartyKind = 'spy' | 'show' | 'snakes' | 'chamma' | 'draw' | 'biz';
 
 /** Players per game: [min, max]. Board games are one game (no rounds). */
-export const PARTY_LIMITS: Record<PartyKind, [number, number]> = { seeta: [3, 15], show: [3, 10], snakes: [2, 10], chamma: [2, 4], draw: [2, 12], biz: [2, 6] };
+export const PARTY_LIMITS: Record<PartyKind, [number, number]> = { spy: [3, 12], show: [3, 10], snakes: [2, 10], chamma: [2, 4], draw: [2, 12], biz: [2, 6] };
 /** Turn-based games: one game or a series of games (wins), no rounds of points. */
 export const isBoardGame = (k: PartyKind) => k === 'snakes' || k === 'chamma';
 export type PartyStatus = 'lobby' | 'playing' | 'finished' | 'closed';
-/** lobby · seeta: guess, reveal · show: pass, show, reveal · done */
-export type PartyPhase = 'lobby' | 'guess' | 'pass' | 'show' | 'reveal' | 'turn' | 'throw' | 'move' | 'choose' | 'draw' | 'roll' | 'buy' | 'act' | 'auction' | 'done';
+/** lobby · spy: clue, vote, reveal · show: pass, show, reveal · done */
+export type PartyPhase = 'lobby' | 'clue' | 'vote' | 'pass' | 'show' | 'reveal' | 'turn' | 'throw' | 'move' | 'choose' | 'draw' | 'roll' | 'buy' | 'act' | 'auction' | 'done';
 
 
 
@@ -37,12 +37,6 @@ export interface PartyPlayer {
   picked: boolean | null;
 }
 
-export interface SeetaRoleResult {
-  userId: string;
-  role: string;
-  points: number;
-}
-
 export interface ShowResult {
   userId: string;
   place: number | null;
@@ -51,11 +45,13 @@ export interface ShowResult {
 
 /** Public round state — never another player's role or hand. */
 export interface PartyRoundState {
-  ramId?: string;
-  guessId?: string;
-  seetaId?: string;
-  correct?: boolean;
-  roles?: SeetaRoleResult[];
+  /** Find the Spy: every word written (shown at the vote), then the reveal: the spy, the word
+   *  ("English|Telugu"), caught or not, votes per player, who voted whom, points this round. */
+  clues?: { userId: string; text: string }[];
+  spyId?: string | null;
+  caught?: boolean;
+  tally?: Record<string, number>;
+  votes?: Record<string, string>;
   firstId?: string;
   color?: number;
   shows?: string[];
@@ -188,6 +184,9 @@ export interface PartyOptions {
   needCut?: boolean;
   // Draw & Guess / Business: seat limit chosen by the host
   maxPlayers?: number;
+  // Find the Spy: seconds to write a word, seconds to vote
+  clueTime?: number;
+  voteTime?: number;
   // Draw & Guess
   drawTime?: number;
   hints?: number;
@@ -230,7 +229,7 @@ export interface PartyState {
     pot: number;
   };
   players: PartyPlayer[];
-  me: { userId: string; role: string | null; hand: number[] | null; pick: number | null; coins: number };
+  me: { userId: string; role: string | null; hand: number[] | null; pick: number | null; coins: number; clue?: string | null; vote?: string | null };
   serverNow: string;
 }
 
@@ -285,7 +284,7 @@ export interface MyParty {
   winners?: string[];
 }
 
-/** Party games (Find Seeta, Show): points only. Every rule runs on the server. */
+/** Party games: points only. Every rule runs on the server. */
 export const partyService = {
   async create(kind: PartyKind, rounds: number, entry = 0, options: PartyOptions | null = null): Promise<{ id: string; code: string }> {
     return unwrap(await supabase.rpc('create_party', { p_kind: kind, p_rounds: rounds, p_entry: entry, p_options: options })) as { id: string; code: string };
@@ -321,8 +320,12 @@ export const partyService = {
   async end(id: string): Promise<void> {
     unwrap(await supabase.rpc('end_party', { p_game: id }));
   },
-  async guess(id: string, target: string): Promise<void> {
-    unwrap(await supabase.rpc('seeta_guess', { p_game: id, p_target: target }));
+  /** Find the Spy: my word about the secret word, then my vote. */
+  async spyClue(id: string, text: string): Promise<void> {
+    unwrap(await supabase.rpc('spy_clue', { p_game: id, p_text: text }));
+  },
+  async spyVote(id: string, target: string): Promise<void> {
+    unwrap(await supabase.rpc('spy_vote', { p_game: id, p_target: target }));
   },
   async pick(id: string, index: number): Promise<void> {
     unwrap(await supabase.rpc('show_pick', { p_game: id, p_index: index }));

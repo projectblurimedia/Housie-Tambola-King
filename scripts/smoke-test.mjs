@@ -330,13 +330,20 @@ try {
   check(await expectError(friend.rpc('set_my_tickets', { p_game: cgame, p_count: 7 }), 'INVALID_TICKET_COUNT'), 'more than the room limit is refused');
   const bought = await friend.rpc('set_my_tickets', { p_game: cgame, p_count: 6 });
   check((await coinsOf(friend)) === before - 150, `6 tickets × 25 coins taken (${before} → ${await coinsOf(friend)})`);
-  // Few repeats: pairs of a player's tickets share on average far fewer numbers than random (~2.5).
+  // Few repeats: a player's first 5 tickets share (almost) no numbers; with 6 a few are unavoidable
+  // (a ticket needs 5 numbers from 1–29, which has only 29).
+  let first5 = 0;
+  for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+    const a = new Set(bought[i].cells.filter((n) => n > 0));
+    first5 += bought[j].cells.filter((n) => n > 0 && a.has(n)).length;
+  }
+  check(first5 <= 2, `a player's first 5 tickets share ${first5} numbers`);
   let shared = 0, pairs = 0;
   for (let i = 0; i < bought.length; i++) for (let j = i + 1; j < bought.length; j++) {
     const a = new Set(bought[i].cells.filter((n) => n > 0));
     shared += bought[j].cells.filter((n) => n > 0 && a.has(n)).length; pairs++;
   }
-  check(shared / pairs < 1.8, `tickets share few numbers (avg ${(shared / pairs).toFixed(2)} per pair)`);
+  check(shared / pairs < 0.6, `tickets share few numbers (avg ${(shared / pairs).toFixed(2)} per pair)`);
   await friend.rpc('leave_room', { p_room: croom.roomId });
   check((await coinsOf(friend)) === before, 'leaving the lobby refunds the coins');
   await host.rpc('set_my_tickets', { p_game: cgame, p_count: 2 });
@@ -357,33 +364,40 @@ try {
     await host.rpc('end_room', { p_room: ar.roomId });
   }
 
-  // ── Party games: Find Seeta and Show (3 players, points only) ──
+  // ── Party games: Find the Spy and Show (3 players, points only) ──
   console.log('\n— Party games —');
   const third = await guest('Party Third');
   try {
     const crew = [host, friend, third];
     const stateOf = (p, id) => p.rpc('get_party_state', { p_game: id });
 
-    // Find Seeta
-    const seeta = await host.rpc('create_party', { p_kind: 'seeta', p_rounds: 3 });
-    await friend.rpc('join_party_by_code', { p_code: seeta.code });
-    check(await expectError(host.rpc('start_party', { p_game: seeta.id }), 'NEED_MORE_PLAYERS'), 'Find Seeta needs 3 players');
-    await third.rpc('join_party_by_code', { p_code: seeta.code });
-    await host.rpc('start_party', { p_game: seeta.id });
-    let states = await Promise.all(crew.map((p) => stateOf(p, seeta.id)));
+    // Find the Spy
+    const spyGame = await host.rpc('create_party', { p_kind: 'spy', p_rounds: 2, p_options: { clueTime: 40, voteTime: 30 } });
+    await friend.rpc('join_party_by_code', { p_code: spyGame.code });
+    check(await expectError(host.rpc('start_party', { p_game: spyGame.id }), 'NEED_MORE_PLAYERS'), 'Find the Spy needs 3 players');
+    await third.rpc('join_party_by_code', { p_code: spyGame.code });
+    await host.rpc('start_party', { p_game: spyGame.id });
+    let states = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
     const roles = states.map((s) => s.me.role);
-    check(roles.includes('ram') && roles.includes('seeta') && roles.includes('lakshmana'), `roles dealt (${roles.join(', ')})`);
-    check(states.every((s) => !JSON.stringify(s.game.state).includes('seeta"')), 'nobody can see Seeta before the guess');
-    const ramIdx = roles.indexOf('ram');
-    const seetaIdx = roles.indexOf('seeta');
-    const notRam = crew[(ramIdx + 1) % 3];
-    check(await expectError(notRam.rpc('seeta_guess', { p_game: seeta.id, p_target: states[seetaIdx].me.userId }), 'NOT_RAM'), 'only Ram can guess');
-    await crew[ramIdx].rpc('seeta_guess', { p_game: seeta.id, p_target: states[seetaIdx].me.userId });
-    states = await Promise.all(crew.map((p) => stateOf(p, seeta.id)));
+    const words = roles.filter((r) => r && r.startsWith('w:'));
+    check(roles.filter((r) => r === 'spy').length === 1 && words.length === 2 && new Set(words).size === 1, `one blank card, the others one word (${words[0]})`);
+    check(states.every((s) => !JSON.stringify(s.game.state).includes('w:') && !s.game.state.spyId), 'nobody sees the word or the spy in the shared state');
+    const spyIdx = roles.indexOf('spy');
+    const spyId = states[spyIdx].me.userId;
+    const word = words[0].slice(2).split('|')[0];
+    const civ = crew[(spyIdx + 1) % 3];
+    check(await expectError(civ.rpc('spy_clue', { p_game: spyGame.id, p_text: 'big ' + word.toLowerCase() }), 'CLUE_HAS_WORD'), 'writing the secret word itself is refused');
+    for (let i = 0; i < 3; i++) await crew[i].rpc('spy_clue', { p_game: spyGame.id, p_text: i === spyIdx ? 'hmm' : 'clue ' + i });
+    states = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
+    check(states[0].game.phase === 'vote' && (states[0].game.state.clues ?? []).length === 3, 'all wrote → every word is shown and the vote starts');
+    check(await expectError(crew[0].rpc('spy_vote', { p_game: spyGame.id, p_target: states[0].me.userId }), 'INVALID_TARGET'), 'nobody can vote for themselves');
+    for (let i = 0; i < 3; i++) {
+      await crew[i].rpc('spy_vote', { p_game: spyGame.id, p_target: i === spyIdx ? states[(spyIdx + 1) % 3].me.userId : spyId });
+    }
+    states = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
     const score = (s, i) => s.players.find((p) => p.userId === states[i].me.userId).score;
-    check(states[0].game.phase === 'reveal' && states[0].game.state.correct === true, 'right guess revealed');
-    check(score(states[0], ramIdx) === 1000 && score(states[0], seetaIdx) === 0, 'Ram keeps 1000, Seeta 0');
-    check(score(states[0], 3 - ramIdx - seetaIdx) === 800, 'Lakshmana gets 800');
+    check(states[0].game.phase === 'reveal' && states[0].game.state.caught === true && states[0].game.state.spyId === spyId, 'most votes on the spy → caught, revealed to all');
+    check(score(states[0], (spyIdx + 1) % 3) === 150 && score(states[0], spyIdx) === 0, 'the others get 100 + 50 for voting the spy, the spy 0');
 
     // Show
     const show = await host.rpc('create_party', { p_kind: 'show', p_rounds: 3 });
@@ -468,8 +482,8 @@ try {
     await host.rpc('play_party_again', { p_game: show.id });
     check((await stateOf(host, show.id)).game.status === 'lobby', 'host can play again');
     await host.rpc('end_party', { p_game: show.id });
-    await host.rpc('end_party', { p_game: seeta.id });
-    check(await expectError(third.rpc('join_party_by_code', { p_code: seeta.code }), 'PARTY_NOT_FOUND'), 'an ended game cannot be joined');
+    await host.rpc('end_party', { p_game: spyGame.id });
+    check(await expectError(third.rpc('join_party_by_code', { p_code: spyGame.code }), 'PARTY_NOT_FOUND'), 'an ended game cannot be joined');
 
     // Show categories: built-in or the host's own items (at least one per player).
     const cat = await host.rpc('create_party', { p_kind: 'show', p_rounds: 3 });
@@ -498,7 +512,7 @@ try {
     check(board.ladders['18'] === 83 && board.snakes['91'] === 11 && Object.keys(board.snakes).length === 9, 'hard board 3 (of 15) is the one the host picked');
     check(snlState.game.options?.theme === 7 && snlState.game.options?.icons === false, 'board design 8 with pictures off is saved for everyone');
     {
-      const amt = await host.rpc('create_party', { p_kind: 'seeta', p_rounds: 3, p_entry: 25, p_options: { stake: 'amount', amount: 50 } });
+      const amt = await host.rpc('create_party', { p_kind: 'spy', p_rounds: 3, p_entry: 25, p_options: { stake: 'amount', amount: 50 } });
       const amtState = await host.rpc('get_party_state', { p_game: amt.id });
       check(amtState.game.options?.stake === 'amount' && Number(amtState.game.options?.amount) === 50 && amtState.game.entryCoins === 0, 'party Play for ₹ Amount: ₹50 saved, no coins charged');
       await host.rpc('leave_party', { p_game: amt.id });
