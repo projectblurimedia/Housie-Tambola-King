@@ -429,9 +429,9 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         {/* Find the Spy options: glass cards like Draw & Guess */}
         {kind === 'spy' ? (
           <View style={{ gap: 10 }}>
-            <OptionSection icon="eye" title={t('party.spy.optGame')} accent="#99F6E4" />
+            <OptionSection icon="eye" title={t('party.spy.optGame')} accent="#FDE68A" />
             <OptionGrid>
-              <StepCard icon="people" colors={['#5EEAD4', '#0F766E']} title={t('party.spy.optPlayers')} value={spyOpts.maxPlayers} min={3} max={12} onChange={(v) => setSpyOpts({ ...spyOpts, maxPlayers: v })} />
+              <StepCard icon="people" colors={['#FB7185', '#9F1239']} title={t('party.spy.optPlayers')} value={spyOpts.maxPlayers} min={3} max={12} onChange={(v) => setSpyOpts({ ...spyOpts, maxPlayers: v })} />
               <StepCard icon="repeat" colors={['#A78BFA', '#7C3AED']} title={t('party.rounds')} value={spyOpts.rounds} min={1} max={10} onChange={(v) => setSpyOpts({ ...spyOpts, rounds: v })} />
               <StepCard icon="create" colors={['#FDE68A', '#F59E0B']} title={t('party.spy.optClueTime')} value={spyOpts.clueTime} min={20} max={90} step={10} show={(v) => `${v}s`} onChange={(v) => setSpyOpts({ ...spyOpts, clueTime: v })} />
               <StepCard icon="hand-left" colors={['#FCA5A5', '#DC2626']} title={t('party.spy.optVoteTime')} value={spyOpts.voteTime} min={20} max={60} step={10} show={(v) => `${v}s`} onChange={(v) => setSpyOpts({ ...spyOpts, voteTime: v })} />

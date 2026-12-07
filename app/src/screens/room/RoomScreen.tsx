@@ -27,6 +27,7 @@ import { useClaimCheckStore } from '@/state/claimCheckStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { usePauseRequestStore } from '@/state/pauseRequestStore';
 import { ReadySheet } from './parts/ReadySheet';
+import { useStandingsShare } from '@/components/StandingsShare';
 import { isCoinsRoom, isFreeRoom, useStakeStore } from '@/state/stakeStore';
 import * as Haptics from 'expo-haptics';
 import { playPrizeSound, soundFor } from '@/services/sounds';
@@ -54,7 +55,10 @@ function RoomHeader({ state, onBack }: { state: RoomState; onBack: () => void })
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { room } = state;
-  const share = () =>
+  // Once a game or the room has ended, share = the standings as a picture (owner, 2026-12-07).
+  const standings = useStandingsShare(room.id, room.title);
+  const finished = room.status === 'ended' || state.game?.status === 'finished' || (room.gamesPlayed > 0 && state.game?.status !== 'running');
+  const shareLink = () =>
     Share.share({ message: t('room.shareMessage', { title: room.title, app: APP_NAME, code: room.code, link: JOIN_LINK_BASE + room.code }) }).catch(() => undefined);
 
   // Just back · room name · share. The room code has its own card in the lobby.
@@ -63,6 +67,7 @@ function RoomHeader({ state, onBack }: { state: RoomState; onBack: () => void })
       <StarScope>
         <HeaderStars top={insets.top} />
         <GoldLine />
+        {standings.element}
         <SafeAreaView edges={['top']}>
           <Row style={{ paddingHorizontal: spacing.md, paddingTop: spacing.lg - 4, minHeight: 56, alignItems: 'center', justifyContent: 'space-between' }}>
             <StarBox>
@@ -76,7 +81,7 @@ function RoomHeader({ state, onBack }: { state: RoomState; onBack: () => void })
               </StarBox>
             </View>
             <StarBox>
-              <IconButton icon="share-social" color="#fff" onPress={share} />
+              <IconButton icon="share-social" color="#fff" onPress={finished ? standings.share : shareLink} />
             </StarBox>
           </Row>
         </SafeAreaView>

@@ -2,7 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button, Card, Screen, T } from '@/components/ui';
+import { Button, Card, IconButton, Screen, T } from '@/components/ui';
+import { useStandingsShare } from '@/components/StandingsShare';
 import { useMe } from '@/hooks/useMe';
 import { roomService } from '@/services/roomService';
 import { errorMessage } from '@/localization/errorMessages';
@@ -20,6 +21,7 @@ export function RoomHistoryScreen({ route, navigation }: ScreenProps<'RoomHistor
   const { t } = useTranslation();
   const qc = useQueryClient();
   const me = useMe();
+  const standings = useStandingsShare(roomId, title);
   const remove = useMutation({
     mutationFn: () => roomService.hideRoom(roomId),
     onSuccess: () => {
@@ -30,7 +32,8 @@ export function RoomHistoryScreen({ route, navigation }: ScreenProps<'RoomHistor
     onError: (err) => showToast({ variant: 'error', title: errorMessage(err) }),
   });
   return (
-    <Screen scroll title={title}>
+    <Screen scroll title={title} right={<IconButton icon="share-social" color="#fff" onPress={standings.share} />}>
+      {standings.element}
       <Card style={{ padding: spacing.md, marginBottom: spacing.md }}>
         <T variant="small" muted>
           {t('room.historyNote')}

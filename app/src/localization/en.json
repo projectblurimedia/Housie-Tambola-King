@@ -458,7 +458,12 @@
     "tapBox": "Tap a box for details",
     "potOf": "Pot {{pot}}",
     "noPrizesThisGame": "No prizes in this game.",
-    "wonNetLegend": "Net per game = prizes won − tickets (+ up, − down)"
+    "wonNetLegend": "Net per game = prizes won − tickets (+ up, − down)",
+    "shareTitle": "Standings",
+    "shareWins": "🏆 {{count}} Full Housie",
+    "shareFooter": "Play with friends on Housie Tambola King",
+    "shareNeedsUpdate": "Update the app from the Play Store to share standings as a picture.",
+    "shareFailed": "Could not share the standings. Try again."
   },
   "prizes": {
     "fast_3": "Fast 3",

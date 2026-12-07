@@ -6,7 +6,7 @@ import type { PartyKind } from '@/services/partyService';
 
 const spy = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
 <defs>
-  <radialGradient id="spGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5EEAD4" stop-opacity="0.5"/><stop offset="1" stop-color="#5EEAD4" stop-opacity="0"/></radialGradient>
+  <radialGradient id="spGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FDE68A" stop-opacity="0.5"/><stop offset="1" stop-color="#FDE68A" stop-opacity="0"/></radialGradient>
   <linearGradient id="spCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFDF5"/><stop offset="1" stop-color="#E7E1CF"/></linearGradient>
   <linearGradient id="spHat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0F172A"/></linearGradient>
   <linearGradient id="spCoat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B45309"/><stop offset="1" stop-color="#78350F"/></linearGradient>
@@ -16,12 +16,12 @@ const spy = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
 <g transform="translate(30 70) rotate(-14)">
   <rect x="-16" y="-24" width="32" height="46" rx="6" fill="#000" opacity="0.25" transform="translate(2 3)"/>
   <rect x="-16" y="-24" width="32" height="46" rx="6" fill="url(#spCard)" stroke="#D4A017" stroke-width="1.6"/>
-  <rect x="-10" y="-6" width="20" height="4" rx="2" fill="#0F766E"/><rect x="-7" y="2" width="14" height="3" rx="1.5" fill="#5EEAD4"/>
+  <rect x="-10" y="-6" width="20" height="4" rx="2" fill="#9F1239"/><rect x="-7" y="2" width="14" height="3" rx="1.5" fill="#FB7185"/>
 </g>
 <g transform="translate(130 70) rotate(14)">
   <rect x="-16" y="-24" width="32" height="46" rx="6" fill="#000" opacity="0.25" transform="translate(2 3)"/>
   <rect x="-16" y="-24" width="32" height="46" rx="6" fill="url(#spCard)" stroke="#D4A017" stroke-width="1.6"/>
-  <rect x="-10" y="-6" width="20" height="4" rx="2" fill="#0F766E"/><rect x="-7" y="2" width="14" height="3" rx="1.5" fill="#5EEAD4"/>
+  <rect x="-10" y="-6" width="20" height="4" rx="2" fill="#9F1239"/><rect x="-7" y="2" width="14" height="3" rx="1.5" fill="#FB7185"/>
 </g>
 <path d="M50 112 C52 88 64 80 80 80 C96 80 108 88 110 112 Z" fill="url(#spCoat)"/>
 <path d="M80 80 L72 112 M80 80 L88 112" stroke="#451A03" stroke-width="2" opacity="0.6"/>
@@ -31,7 +31,7 @@ const spy = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
 <path d="M74 72 Q80 75 86 72" stroke="#7C2D12" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 <ellipse cx="80" cy="48" rx="31" ry="6" fill="url(#spHat)"/>
 <path d="M62 48 C62 30 68 24 80 24 C92 24 98 30 98 48 Z" fill="url(#spHat)"/>
-<rect x="62" y="41" width="36" height="5" fill="#0F766E"/>
+<rect x="62" y="41" width="36" height="5" fill="#9F1239"/>
 <g transform="translate(118 30)">
   <circle cx="0" cy="0" r="11" fill="#E0F2FE" opacity="0.35" stroke="url(#spGold)" stroke-width="3.5"/>
   <path d="M8 8 L18 18" stroke="url(#spGold)" stroke-width="5" stroke-linecap="round"/>

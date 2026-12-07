@@ -14,8 +14,8 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { RoundBar } from './PartyCommon';
 import { GOLD_EDGE, GOLD_FILL, GoldFrame, Medallion, ShineSweep } from './Premium';
 
-const CARD_COLORS: [string, string, string] = ['#021C1B', '#0F766E', '#14B8A6'];
-const SPY_COLORS: [string, string, string] = ['#0B0F19', '#1E293B', '#334155'];
+const CARD_COLORS: [string, string, string] = ['#2A0518', '#9D174D', '#DB2777'];
+const SPY_COLORS: [string, string, string] = ['#140A12', '#3D0F26', '#6B2343'];
 
 /**
  * Find the Spy (owner, 2026-12-07), one round: everyone's card shows the same word except the spy's,
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   word: { fontFamily: fonts.display, fontSize: 36, lineHeight: 46, color: '#FDE68A', letterSpacing: 1, marginVertical: 4 },
   blank: { width: '70%', height: 64, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.45)', backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center', marginVertical: 4 },
   blankMark: { fontFamily: fonts.display, fontSize: 30, lineHeight: 36, color: 'rgba(255,255,255,0.55)' },
-  input: { flex: 1, height: 50, borderRadius: 25, paddingHorizontal: 18, paddingVertical: 0, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'rgba(153,246,228,0.6)', color: '#fff', fontFamily: fonts.medium, fontSize: 16, includeFontPadding: false, textAlignVertical: 'center' },
+  input: { flex: 1, height: 50, borderRadius: 25, paddingHorizontal: 18, paddingVertical: 0, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'rgba(251,113,133,0.6)', color: '#fff', fontFamily: fonts.medium, fontSize: 16, includeFontPadding: false, textAlignVertical: 'center' },
   sendBtn: { width: 50, height: 50, borderRadius: 25, overflow: 'hidden' },
   sendFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   sent: { marginTop: spacing.md, padding: spacing.md, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: 'rgba(134,239,172,0.45)' },
