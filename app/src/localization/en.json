@@ -214,7 +214,8 @@
     "confirmMessage": "Host: {{host}} · Ticket {{price}} · {{count}}/{{max}} players. The host will accept your request.",
     "full": "Full",
     "accept": "Accept",
-    "decline": "Decline"
+    "decline": "Decline",
+    "declinedTitle": "The host declined your request"
   },
   "room": {
     "code": "Room code",
@@ -716,7 +717,8 @@
     "EMPTY_CLUE": "Write a word first.",
     "ALREADY_SENT": "You have already written your word.",
     "NOT_IN_ROUND": "You are not playing this round.",
-    "CLUE_TAKEN": "Someone already said that word — think of a better one."
+    "CLUE_TAKEN": "Someone already said that word — think of a better one.",
+    "JOIN_APPROVAL_NEEDED": "This game is private — update the app to ask the host to join."
   },
   "update": {
     "title": "Updating app…",
@@ -843,7 +845,13 @@
   "coins": {
     "title": "Coins",
     "playOnly": "Play coins — no money value",
-    "amount": "{{n}} coins"
+    "amount": "{{n}} coins",
+    "yourCoins": "Your play coins",
+    "useRooms": "Pay entry in Coins rooms and party games",
+    "useWin": "Win prizes and pots to collect more",
+    "noMoney": "Coins are just for fun — no money value",
+    "addMore": "Add more coins",
+    "comingSoon": "Coming soon"
   },
   "party": {
     "homeTitle": "Party games",
@@ -876,7 +884,7 @@
     "start": "Start game",
     "needMore_one": "Need {{count}} more player to start",
     "needMore_other": "Need {{count}} more players to start",
-    "waitingHost": "Waiting for the host to start",
+    "waitingHost": "Waiting for the host",
     "leave": "Leave game",
     "removeTitle": "Remove player?",
     "removeMessage": "Remove {{name}} from this game?",
@@ -1384,7 +1392,14 @@
     },
     "optOn": "ON",
     "optOff": "OFF",
-    "optInfo": "What this means"
+    "optInfo": "What this means",
+    "joinRequests_one": "{{count}} player wants to join",
+    "joinRequests_other": "{{count}} players want to join",
+    "wantsToJoin": "{{name}} wants to join",
+    "waitingHostHint": "The game opens as soon as the host lets you in",
+    "cancelRequest": "Cancel request",
+    "hostGame": "{{name}}'s game",
+    "namePlaceholderList": "Friends game|Family game|Office game|Party night"
   },
   "offline": {
     "title": "No internet connection",
@@ -1419,6 +1434,21 @@
     "free": "Free",
     "gameNo": "Game {{n}}",
     "ofPlayers": "{{count}} players",
-    "kept": "Old rooms and games are cleared after a while"
+    "kept": "Old rooms and games are cleared after a while",
+    "title": "My games",
+    "allGames": "All games",
+    "housieName": "Housie",
+    "f_all": "All",
+    "f_won": "Won",
+    "f_lost": "Lost",
+    "p_all": "All prizes",
+    "p_full": "Full Housie",
+    "p_lines": "Lines",
+    "p_columns": "Columns",
+    "p_fast": "Fast",
+    "p_party": "Party wins",
+    "summaryGames": "{{count}} games · {{wins}} won",
+    "summaryPrizes": "{{count}} prizes",
+    "rounds": "{{count}} rounds"
   }
 }

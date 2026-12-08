@@ -89,6 +89,16 @@ async function checkPinLogin(player) {
   check(!!old.error, 'old number-only login is gone');
 }
 
+
+// Joining a party game: a public one lets me in, a private one waits for its host (who accepts here).
+const joinParty = async (p, code, h) => {
+  const r = await p.rpc('join_party', { p_code: code });
+  if (r.status === 'pending') {
+    const me = await p.rpc('get_me');
+    await h.rpc('respond_party_join', { p_game: r.id, p_user: me.id, p_accept: true });
+  }
+  return r.id;
+};
 const expectError = async (p, code) => {
   try {
     await p;
@@ -124,10 +134,9 @@ try {
   const pub = await friend.rpc('list_public_rooms');
   check(pub.some((r) => r.id === room.roomId), 'room listed as public');
   const jr = await friend.rpc('join_room_by_code', { p_code: room.code.toLowerCase() });
-  check(jr.status === 'pending', 'friend asked to join (waits for host)');
+  check(jr.status === 'member', 'public room: the friend is in at once (no host approval)');
   const friendId = (await friend.rpc('get_me')).id;
-  await host.rpc('respond_join_request', { p_room: room.roomId, p_user: friendId, p_accept: true });
-  check((await friend.rpc('my_join_status', { p_room: room.roomId })).status === 'member', 'host accepted the friend');
+  check((await friend.rpc('my_join_status', { p_room: room.roomId })).status === 'member', 'the friend is a member');
 
   let state = await host.rpc('get_room_state', { p_room: room.roomId });
   const game1 = state.game.id;
@@ -200,7 +209,6 @@ try {
   const late = await guest('Late Joiner');
   try {
     await late.rpc('join_room_by_code', { p_code: room.code });
-    await host.rpc('respond_join_request', { p_room: room.roomId, p_user: (await late.rpc('get_me')).id, p_accept: true });
     const lateChat = await late.rpc('get_chat', { p_room: room.roomId });
     check(!lateChat.some((m) => m.body === 'All the best!'), 'late joiner does not see the older chat');
     check(lateChat.some((m) => m.kind === 'join'), 'late joiner sees their own "joined" line');
@@ -320,7 +328,8 @@ try {
   });
   await host.rpc('set_stake_mode', { p_room: croom.roomId, p_mode: 'coins' });
   await host.rpc('set_max_tickets', { p_room: croom.roomId, p_max: 6 });
-  await friend.rpc('join_room_by_code', { p_code: croom.code });
+  const cj = await friend.rpc('join_room_by_code', { p_code: croom.code });
+  check(cj.status === 'pending', 'private room: joining waits for the host');
   await host.rpc('respond_join_request', { p_room: croom.roomId, p_user: friendId, p_accept: true });
   let cstate = await friend.rpc('get_room_state', { p_room: croom.roomId });
   check(cstate.room.stakeMode === 'coins' && cstate.room.maxTickets === 6, 'coins room with a 6-ticket limit');
@@ -373,9 +382,9 @@ try {
 
     // Find the Spy
     const spyGame = await host.rpc('create_party', { p_kind: 'spy', p_rounds: 2, p_options: { clueTime: 40, voteTime: 30 } });
-    await friend.rpc('join_party_by_code', { p_code: spyGame.code });
+    await joinParty(friend, spyGame.code, host);
     check(await expectError(host.rpc('start_party', { p_game: spyGame.id }), 'NEED_MORE_PLAYERS'), 'Find the Spy needs 3 players');
-    await third.rpc('join_party_by_code', { p_code: spyGame.code });
+    await joinParty(third, spyGame.code, host);
     await host.rpc('start_party', { p_game: spyGame.id });
     let states = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
     const roles = states.map((s) => s.me.role);
@@ -417,8 +426,8 @@ try {
 
     // Show
     const show = await host.rpc('create_party', { p_kind: 'show', p_rounds: 3 });
-    await friend.rpc('join_party_by_code', { p_code: show.code });
-    await third.rpc('join_party_by_code', { p_code: show.code });
+    await joinParty(friend, show.code, host);
+    await joinParty(third, show.code, host);
     await host.rpc('start_party', { p_game: show.id });
     states = await Promise.all(crew.map((p) => stateOf(p, show.id)));
     const cards = states.flatMap((s) => s.me.hand);
@@ -517,7 +526,7 @@ try {
     // Snakes & Ladders: 2 players, roll until someone reaches 100.
     const coinsBefore = { host: await coinsOf(host), friend: await coinsOf(friend) };
     const snl = await host.rpc('create_party', { p_kind: 'snakes', p_rounds: 1, p_entry: 50, p_options: { board: 12, theme: 7, icons: false } });
-    await friend.rpc('join_party_by_code', { p_code: snl.code });
+    await joinParty(friend, snl.code, host);
     await host.rpc('start_party', { p_game: snl.id });
     let snlState = await stateOf(host, snl.id);
     check(snlState.game.status === 'playing' && snlState.game.state.turn === snlState.me.userId, 'Snakes & Ladders starts with 2 players, host first');
@@ -541,8 +550,20 @@ try {
       const priv = await host.rpc('create_party', { p_kind: 'show', p_rounds: 3, p_options: { public: false } });
       const listed = await friend.rpc('get_public_parties', { p_kind: 'show' });
       check(listed.some((x) => x.id === pub.id) && !listed.some((x) => x.id === priv.id), 'a public party game is listed for others, a private one is not');
+      check((await friend.rpc('join_party', { p_code: pub.code })).status === 'member', 'a public party game lets a player in at once');
+      check((await friend.rpc('join_party', { p_code: priv.code })).status === 'pending', 'a private party game waits for the host');
+      check(await expectError(third.rpc('join_party_by_code', { p_code: priv.code }), 'JOIN_APPROVAL_NEEDED'), 'older apps cannot skip the host on a private game');
+      check((await host.rpc('get_party_state', { p_game: priv.id })).requests?.length === 1, 'the host sees the join request');
+      check((await friend.rpc('party_join_status', { p_game: priv.id })).status === 'pending', 'the player sees "waiting for the host"');
+      await host.rpc('respond_party_join', { p_game: priv.id, p_user: (await friend.rpc('get_me')).id, p_accept: true });
+      check((await friend.rpc('party_join_status', { p_game: priv.id })).status === 'member', 'host accepted → the player is in');
+      await friend.rpc('leave_party', { p_game: pub.id });
+      await friend.rpc('leave_party', { p_game: priv.id });
       await host.rpc('leave_party', { p_game: pub.id });
       await host.rpc('leave_party', { p_game: priv.id });
+      const named = await host.rpc('create_party', { p_kind: 'show', p_rounds: 3, p_options: { title: '  Friends   night ' } });
+      check((await host.rpc('get_party_state', { p_game: named.id })).game.title === 'Friends night', 'a party game keeps its room name (spaces tidied)');
+      await host.rpc('leave_party', { p_game: named.id });
     }
     {
       const ser = await host.rpc('create_party', { p_kind: 'chamma', p_rounds: 3, p_entry: 0, p_options: {} });
@@ -583,8 +604,8 @@ try {
 
     // Ashta Chamma: 2 players (opposite sides), seeds, entering on 4 / 8, cuts.
     const ach = await host.rpc('create_party', { p_kind: 'chamma', p_rounds: 1 });
-    await friend.rpc('join_party_by_code', { p_code: ach.code });
-    await third.rpc('join_party_by_code', { p_code: ach.code });
+    await joinParty(friend, ach.code, host);
+    await joinParty(third, ach.code, host);
     await host.rpc('start_party', { p_game: ach.id });
     let ac = await stateOf(host, ach.id);
     const sides = Object.values(ac.game.state.sides).sort();
@@ -638,12 +659,12 @@ try {
 
     // Ashta Chamma options: start on the board, straight-in safe squares, teams need 4.
     const ach2 = await host.rpc('create_party', { p_kind: 'chamma', p_rounds: 1, p_entry: 0, p_options: { start: 'board', safe: 'straight', teams: true, needCut: false } });
-    await friend.rpc('join_party_by_code', { p_code: ach2.code });
-    await third.rpc('join_party_by_code', { p_code: ach2.code });
+    await joinParty(friend, ach2.code, host);
+    await joinParty(third, ach2.code, host);
     check(await expectError(host.rpc('start_party', { p_game: ach2.id }), 'TEAMS_NEED_4'), 'teams need exactly 4 players');
     await host.rpc('end_party', { p_game: ach2.id });
     const ach3 = await host.rpc('create_party', { p_kind: 'chamma', p_rounds: 1, p_entry: 0, p_options: { start: 'board', safe: 'straight', needCut: false } });
-    await friend.rpc('join_party_by_code', { p_code: ach3.code });
+    await joinParty(friend, ach3.code, host);
     await host.rpc('start_party', { p_game: ach3.id });
     const a3 = await stateOf(host, ach3.id);
     check(Object.values(a3.game.state.pawns).every((p) => p.every((x) => x === 0)) && a3.game.state.safe === 'straight' && a3.game.state.needCut === false,

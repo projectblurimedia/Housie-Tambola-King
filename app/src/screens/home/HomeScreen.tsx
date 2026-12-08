@@ -212,12 +212,6 @@ function MyRoomRow({ room, onPress }: { room: MyRoomSummary; onPress: () => void
               </T>
             </LinearGradient>
             <View style={[styles.chip, { backgroundColor: colors.surfaceAlt }]}>
-              <Ionicons name="key" size={10} color={colors.textMuted} />
-              <T variant="tiny" muted>
-                {room.code}
-              </T>
-            </View>
-            <View style={[styles.chip, { backgroundColor: colors.surfaceAlt }]}>
               <Ionicons name="people" size={11} color={colors.textMuted} />
               <T variant="tiny" muted>
                 {room.memberCount}

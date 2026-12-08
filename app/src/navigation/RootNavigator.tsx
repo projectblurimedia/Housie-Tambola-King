@@ -17,6 +17,7 @@ import { CallerScreen } from '@/screens/caller/CallerScreen';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { EditProfileScreen } from '@/screens/profile/EditProfileScreen';
 import { HowToPlayScreen } from '@/screens/profile/HowToPlayScreen';
+import { GameHistoryScreen } from '@/screens/profile/GameHistoryScreen';
 import { PartyCreateScreen, PartyIntroScreen, PartyJoinScreen } from '@/screens/party/PartyIntroScreen';
 import { PartyScreen } from '@/screens/party/PartyScreen';
 
@@ -29,7 +30,7 @@ export function RootNavigator() {
 
   return (
     <Stack.Navigator
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'slide_from_right' }}
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'fade', animationDuration: 220 }}
     >
       {!hasSelectedLanguage ? (
         <Stack.Screen name="LanguageSelect" component={LanguageSelectScreen} />
@@ -49,6 +50,7 @@ export function RootNavigator() {
           <Stack.Screen name="Profile" component={ProfileScreen} />
           <Stack.Screen name="EditProfile" component={EditProfileScreen} />
           <Stack.Screen name="HowToPlay" component={HowToPlayScreen} />
+          <Stack.Screen name="GameHistory" component={GameHistoryScreen} />
           <Stack.Screen name="PartyIntro" component={PartyIntroScreen} />
           <Stack.Screen name="PartyCreate" component={PartyCreateScreen} />
           <Stack.Screen name="PartyJoin" component={PartyJoinScreen} />

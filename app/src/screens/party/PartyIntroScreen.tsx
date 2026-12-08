@@ -13,7 +13,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { CoinIcon } from '@/components/CoinIcon';
 import { RupeeNote } from '@/components/RupeeNote';
-import { Button, centeredInput, IconButton, Row, Screen, Stepper, T, Toggle } from '@/components/ui';
+import { Button, centeredInput, IconButton, Row, Screen, Stepper, T, TextField, Toggle } from '@/components/ui';
+import { RotatingPlaceholder } from '@/components/RotatingPlaceholder';
+import { typography } from '@/theme';
 import { GameArtView } from './parts/GameArtView';
 import { useMe } from '@/hooks/useMe';
 import { isBoardGame, PARTY_LIMITS, partyService, type PartyKind, type PartyOptions } from '@/services/partyService';
@@ -251,6 +253,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const [code, setCode] = useState('');
   // Public by default, like Housie rooms.
   const [isPublic, setIsPublic] = useState(true);
+  /** The room's name, like Housie's (optional). */
+  const [roomName, setRoomName] = useState('');
   const [busy, setBusy] = useState<'create' | 'join' | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const mine = useQuery({ queryKey: ['myParties'], queryFn: partyService.mine });
@@ -305,7 +309,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                 : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
       const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'spy' ? spyOpts.rounds : kind === 'biz' || board ? 1 : rounds;
-      const res = await partyService.create(kind, games, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor, public: isPublic });
+      const res = await partyService.create(kind, games, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor, public: isPublic, title: roomName.trim() || undefined });
       // Back from the game goes to the game's page, not to this form.
       navigation.replace('Party', { partyId: res.id, kind });
     } catch (err) {
@@ -318,10 +322,10 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const join = async (withCode: string = code) => {
     setBusy('join');
     try {
-      const id = await partyService.joinByCode(withCode);
-      // Know the game first, so its screen opens in its own colours (not Housie's).
-      const s = await partyService.state(id).catch(() => null);
-      navigation.navigate('Party', { partyId: id, kind: s?.game.kind });
+      const res = await partyService.join(withCode);
+      // A private game asks the host first: the game's screen shows the waiting card until let in.
+      if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
+      navigation.navigate('Party', { partyId: res.id, kind: res.kind });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
     } finally {
@@ -392,6 +396,20 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       ) : mode === 'create' ? (
         // The Create screen: Who can join first, then the game's options, then Create.
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, gap: spacing.md }]}>
+        {/* The room's name (optional), like Housie's. */}
+        <View>
+          <T variant="bodyMedium" style={{ marginBottom: 6 }}>
+            {t('create.roomName')}
+          </T>
+          <View>
+            <TextField value={roomName} onChangeText={setRoomName} maxLength={40} />
+            {roomName ? null : (
+              <View pointerEvents="none" style={styles.namePh}>
+                <RotatingPlaceholder lines={t('party.namePlaceholderList').split('|')} style={[typography.bodyMedium, { color: colors.textMuted }]} />
+              </View>
+            )}
+          </View>
+        </View>
         {/* Who can join — like Housie: public games are listed on the game's page. */}
         <View>
           <T variant="bodyMedium" style={{ marginBottom: 6 }}>
@@ -899,6 +917,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
 }
 
 const styles = StyleSheet.create({
+  namePh: { position: 'absolute', left: spacing.md + 1.5, right: spacing.md, top: 0, height: 52, justifyContent: 'center' },
   lookArt: { height: 74, borderRadius: 12, overflow: 'hidden' },
   lookToken: { position: 'absolute', alignSelf: 'center', top: '22%', width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
   pickCard: { width: '48.5%' },

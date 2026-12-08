@@ -16,6 +16,8 @@ export type RootStackParamList = {
   Profile: undefined;
   EditProfile: undefined;
   HowToPlay: undefined;
+  /** Profile → Games / Prizes: every game I played or prize I won, with filters. */
+  GameHistory: { mode: 'games' | 'prizes' } | undefined;
   /** A party game's details: create (rounds) or join with a code. */
   PartyIntro: { kind: import('@/services/partyService').PartyKind };
   /** A party game's Create screen (all options, public / private), like Housie's Create Room. */

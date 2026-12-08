@@ -48,9 +48,9 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
       // Not a Housie room? It may be a party game's code — same links.
       if (toAppError(err).code === 'ROOM_NOT_FOUND') {
         try {
-          const partyId = await partyService.joinByCode(code);
-          const s = await partyService.state(partyId).catch(() => null);
-          navigation.replace('Party', { partyId, kind: s?.game.kind });
+          const res = await partyService.join(code);
+          if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
+          navigation.replace('Party', { partyId: res.id, kind: res.kind });
           return;
         } catch (partyErr) {
           if (toAppError(partyErr).code !== 'PARTY_NOT_FOUND') {

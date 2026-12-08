@@ -225,6 +225,9 @@ export interface PartyState {
     status: PartyStatus;
     rounds: number;
     roundNo: number;
+    /** The room's name (optional, like Housie's) and the host's name for "Ravi's game". */
+    title?: string | null;
+    hostName?: string | null;
     phase: PartyPhase;
     turnNo: number;
     state: PartyRoundState;
@@ -236,8 +239,13 @@ export interface PartyState {
   };
   players: PartyPlayer[];
   me: { userId: string; role: string | null; hand: number[] | null; pick: number | null; coins: number; clue?: string | null; vote?: string | null };
+  /** Private game: players waiting for the host to let them in (only the host gets these). */
+  requests?: { userId: string; name: string; avatarKey: string }[];
   serverNow: string;
 }
+
+export type PartyJoinResult = { id: string; status: 'member' | 'pending'; kind?: PartyKind };
+export type PartyJoinStatus = { status: 'member' | 'pending' | 'rejected' | 'cancelled' | 'none'; kind?: PartyKind; title?: string | null; host?: string; started?: boolean };
 
 export interface PartyChatMessage {
   id: number;
@@ -255,6 +263,7 @@ export interface PublicParty {
   id: string;
   code: string;
   kind: PartyKind;
+  title?: string | null;
   host: string;
   hostAvatar: string;
   players: number;
@@ -281,6 +290,8 @@ export interface MyParty {
   code: string;
   kind: PartyKind;
   status: PartyStatus;
+  title?: string | null;
+  host?: string | null;
   isHost: boolean;
   players: number;
   historyId?: string;
@@ -295,8 +306,18 @@ export const partyService = {
   async create(kind: PartyKind, rounds: number, entry = 0, options: PartyOptions | null = null): Promise<{ id: string; code: string }> {
     return unwrap(await supabase.rpc('create_party', { p_kind: kind, p_rounds: rounds, p_entry: entry, p_options: options })) as { id: string; code: string };
   },
-  async joinByCode(code: string): Promise<string> {
-    return unwrap(await supabase.rpc('join_party_by_code', { p_code: code })) as string;
+  /** Join by code: a public game lets me in; a private one asks the host (status pending). */
+  async join(code: string): Promise<PartyJoinResult> {
+    return unwrap(await supabase.rpc('join_party', { p_code: code })) as PartyJoinResult;
+  },
+  async joinStatus(id: string): Promise<PartyJoinStatus> {
+    return unwrap(await supabase.rpc('party_join_status', { p_game: id })) as PartyJoinStatus;
+  },
+  async respondJoin(id: string, userId: string, accept: boolean): Promise<void> {
+    unwrap(await supabase.rpc('respond_party_join', { p_game: id, p_user: userId, p_accept: accept }));
+  },
+  async cancelJoin(id: string): Promise<void> {
+    unwrap(await supabase.rpc('cancel_party_join', { p_game: id }));
   },
   async state(id: string): Promise<PartyState> {
     return unwrap(await supabase.rpc('get_party_state', { p_game: id })) as PartyState;

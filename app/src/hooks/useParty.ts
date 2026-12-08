@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { usePartyTyping } from '@/state/partyTypingStore';
+import { toAppError } from '@/services/errors';
 import { partyService, type PartyChatMessage, type PartyState } from '@/services/partyService';
 
 export const partyKey = (id: string) => ['party', id] as const;
@@ -21,7 +22,8 @@ export type PartyEvent =
   | { type: 'roundWon'; winners: string[]; roundNo: number }
   | { type: 'guess'; userId: string; text: string }
   | { type: 'guessed'; userId: string; order: number; points: number }
-  | { type: 'nearly'; userId: string };
+  | { type: 'nearly'; userId: string }
+  | { type: 'joinRequest'; userId: string; name: string };
 
 /**
  * A party game's live state: one get_party_state fetch, refetched (coalesced) on every broadcast
@@ -46,6 +48,8 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
       return s;
     },
     refetchInterval: connected ? 15000 : 4000,
+    // Not a member yet (waiting for the host): show that at once, no retries.
+    retry: (n, err) => toAppError(err).code !== 'NOT_A_MEMBER' && n < 3,
   });
 
   useEffect(() => {
@@ -82,6 +86,8 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
     on('hint');
     on('guessed', (p) => ({ type: 'guessed', userId: String(p.userId), order: Number(p.order) || 0, points: Number(p.points) || 0 }));
     on('trade');
+    on('join_request', (p) => ({ type: 'joinRequest', userId: String(p.userId), name: String(p.name ?? '') }));
+    on('join_decided');
     on('close', (p) => ({ type: 'nearly', userId: String(p.userId) }));
     // Draw & Guess: drawing batches go straight to the canvas (no reload).
     channel.on('broadcast', { event: 'strokes' }, ({ payload }) => drawBus.emit(id, payload as DrawBatch));

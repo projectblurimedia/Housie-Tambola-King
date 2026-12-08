@@ -5,8 +5,8 @@ import { unwrap } from './errors';
 export type Language = 'en' | 'te';
 export type Stake = 'free' | 'coins' | 'amount';
 export interface GameHistory {
-  housie: { roomId: string; title: string; kind: 'normal' | 'series'; stake: Stake; games: number; tickets: number; spent: number; won: number; prizes: number; at: string }[];
-  party: { id: string; kind: string; code: string; at: string; rounds: number; won: boolean; stake: Stake; entry: number; amount: number; earned: number; players: number; place: number | null }[];
+  housie: { roomId: string; title: string; kind: 'normal' | 'series'; stake: Stake; games: number; tickets: number; players?: number; spent: number; won: number; prizes: number; at: string }[];
+  party: { id: string; kind: string; code: string; title?: string | null; host?: string | null; at: string; rounds: number; won: boolean; stake: Stake; entry: number; amount: number; earned: number; players: number; place: number | null }[];
   prizes: { roomId: string; title: string; stake: Stake; gameNo: number; prize: string; amount: number; at: string }[];
 }
 

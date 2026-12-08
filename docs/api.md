@@ -19,7 +19,7 @@ Testing phase only: no proof of owning the number. Replace with SMS OTP before l
 | `report_crash` | `p_message, p_stack?, p_fatal?, p_source (js/boundary/promise), p_screen?, p_app_version?, p_update_id?, p_platform?, p_os_version?` (anon + authenticated; 20/h per player) | – | – |
 | `admin_list_crashes` | `p_limit, p_offset` (admin) | `{total, last24h, rows[]}` | `NOT_ADMIN` |
 | `create_room` | `p_title, p_kind (normal/series), p_visibility (public/private), p_max_players, p_ticket_price, p_call_interval_seconds, p_series_length, p_prizes {prize: ₹}, p_claim_mode ('fastest' | 'fair' = Auto), p_auto_mark (= auto hint), p_check_claims (true = Normal rule, false = Fastest finger), p_chat_enabled (default true), p_check_seconds (5–60, default 10)` | `{roomId, code}` | `INVALID_PRIZES`, `INVALID_TICKET_PRICE`, `INVALID_MAX_PLAYERS`, `INVALID_SERIES_LENGTH`, `TOO_MANY_OPEN_ROOMS` |
-| `join_room_by_code` | `p_code` | `{roomId, status: member/pending}` (host must accept) | `ROOM_NOT_FOUND`, `ROOM_FULL`, `ROOM_ENDED` |
+| `join_room_by_code` | `p_code` | `{roomId, status: member/pending}` (public room = in at once; private = host must accept) | `ROOM_NOT_FOUND`, `ROOM_FULL`, `ROOM_ENDED` |
 | `join_public_room` | `p_room` | same | same |
 | `my_join_status` | `p_room` | `{status: member/pending/rejected/none, title, code, hostName}` | – |
 | `respond_join_request` | `p_room, p_user, p_accept` (host) | – | `NOT_HOST`, `REQUEST_NOT_FOUND`, `ROOM_FULL` |
@@ -69,7 +69,11 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 |---|---|---|---|
 | `create_party` | `p_kind, p_rounds (3–20; board games 1), p_entry (0–10,000 coins), p_options (Snakes & Ladders: {board 0–14: easy 0–4, medium 5–9, hard 10–14; theme 0–8 board design; icons true/false pictures in squares}; any game: {stake: 'amount', amount ₹} = ₹ Amount, score only (entry forced to 0); Ashta Chamma: {start enter·board, safe corners·straight, teams, needCut})` | `{id, code}` | `INVALID_PARTY_KIND`, `INVALID_ROUNDS`, `INVALID_ENTRY`, `NOT_ENOUGH_COINS`, `TOO_MANY_OPEN_PARTIES` (3) |
 | `chamma_move_group` | `p_game, p_pawn, p_count` (1 = one pawn; n = n pawns from that square together / bring n in on an 8) | — | `NOT_NOW`, `NOT_YOUR_TURN`, `INVALID_PAWN`, `INVALID_MOVE` |
-| `join_party_by_code` | `p_code` | party id (no approval; lobby only) | `PARTY_NOT_FOUND`, `PARTY_STARTED`, `PARTY_FULL` |
+| `join_party` | `p_code` | `{id, status: member/pending, kind}` — public game = in at once; private = a request the host answers (lobby only) | `PARTY_NOT_FOUND`, `PARTY_STARTED`, `PARTY_FULL`, `NOT_ENOUGH_COINS` |
+| `join_party_by_code` | `p_code` | party id — older apps; a private game raises `JOIN_APPROVAL_NEEDED` | as join_party + `JOIN_APPROVAL_NEEDED` |
+| `party_join_status` | `p_game` | `{status: member/pending/rejected/cancelled/none, kind, title, host, started}` — the waiting player polls it | – |
+| `respond_party_join` | `p_game, p_user, p_accept` | host lets the player in (lobby) or declines; get_party_state.requests lists pending ones (host only) | `NOT_HOST`, `REQUEST_NOT_FOUND`, `PARTY_STARTED`, `PARTY_FULL`, `NOT_ENOUGH_COINS` |
+| `cancel_party_join` | `p_game` | the player withdraws their request | – |
 | `get_party_state` | `p_game` | `{game{…, phase, turnNo, state, deadline}, players[{…, score, active, picked}], me{role, hand, pick}, serverNow}` | `NOT_A_MEMBER` |
 | `get_my_parties` | – | my party games: lobby / playing ones I'm in + my saved finished games (party_history: historyId, finishedAt, standings, winners; kept for the room clean-up days) | – |
 | `hide_party_history` | `p_id` | – (removes a finished game from my Your games only) | – |
@@ -85,7 +89,7 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `biz_roll` / `biz_buy(p_buy)` / `biz_end` / `biz_bail` | `p_game` | – (Business turn: roll two dice → buy or skip → act → end turn; doubles roll again, 3 doubles = jail) | `NOT_YOUR_TURN`, `NOT_ENOUGH_CASH` |
 | `biz_build` / `biz_mortgage` | `p_game, p_tile, p_up / p_on` | – (build / sell a house (½ back) on a whole country; mortgage ½ price, pay back 55 % — all amounts rounded by `_biz_nice` (5s under 100, else 10s); mortgaging needs options.mortgage on) | `NEED_WHOLE_COUNTRY`, `MAX_LEVEL`, `SELL_HOUSES_FIRST`, `NOT_YOURS` |
 | `biz_set_token` | `p_game, p_token` | – (lobby or game: colour c0–c9, each once; players without one get a free one at random at the start) | `TOKEN_TAKEN`, `INVALID_TOKEN` |
-| `get_my_game_history` | – | { housie: [room, games, spent, won, prizes], party: [kind, place, won, stake, earned], prizes: [Housie prizes] } — Profile → Games / Prizes | – |
+| `get_my_game_history` | – | { housie: [room, games, players, spent, won, prizes], party: [kind, title, host, players (everyone who played), place, won, stake, earned], prizes: [Housie prizes] } — Profile → Games / Prizes | – |
 | `draw_push` | `p_game, p_turn, p_ops` | seq (drawer only, phase draw: a batch of drawing steps, broadcast "strokes" {turn, seq, prev, ops}) | `NOT_NOW` |
 | `draw_ops_since` | `p_game, p_turn, p_after` | [{ seq, ops }] of this turn after p_after (members) | `NOT_A_MEMBER` |
 | `draw_sync` | `p_game, p_turn, p_after` | { turn, phase, status, drawer, ops: [{ seq, ops }] } — ops only when p_turn is the server's turn (members; watching phones call it every second, the drawer every 2 s with p_turn −1) | `NOT_A_MEMBER`, `NOT_NOW` |

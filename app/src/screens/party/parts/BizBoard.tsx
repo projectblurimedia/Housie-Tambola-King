@@ -1357,7 +1357,7 @@ function TradeSheet({
   );
   const empty = !give.length && !get.length && !giveCash && !getCash;
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       <Pressable style={styles.sheetBack} onPress={onClose}>
         <Pressable onPress={(e) => e.stopPropagation()}>

@@ -19,7 +19,7 @@ import { TicketStylePicker } from '@/components/TicketStylePicker';
 import { CrownArt, Rays, ShinyCrown } from '@/components/Wordmark';
 import { Card, Row, Screen, T, Toggle } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
-import { GameHistoryModal } from '@/components/GameHistoryModal';
+import { CoinsModal } from '@/components/CoinsModal';
 import { authService } from '@/services/authService';
 import { profileService } from '@/services/profileService';
 import { errorMessage } from '@/localization/errorMessages';
@@ -150,7 +150,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   };
 
   const p = me.data;
-  const [history, setHistory] = useState<'games' | 'prizes' | null>(null);
+  const [coinsOpen, setCoinsOpen] = useState(false);
   const phone = p?.phone ? `+${p.phone.slice(0, 2)} ${p.phone.slice(2, 7)} ${p.phone.slice(7)}` : '';
   const stats: { key: string; icon: IconName | 'coin'; value: string; label: string }[] = [
     { key: 'games', icon: 'game-controller', value: String(p?.gamesPlayed ?? 0), label: t('profile.gamesPlayed') },
@@ -160,7 +160,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
 
   return (
     <Screen scroll title={t('profile.title')}>
-      <GameHistoryModal mode={history} onClose={() => setHistory(null)} />
+      <CoinsModal visible={coinsOpen} coins={Number(p?.coins ?? 0)} onClose={() => setCoinsOpen(false)} />
       {/* Profile card: a gradient cover with soft rays, the gold-ringed photo overlapping it,
           name + phone, an Edit button, then three stat tiles (games, prizes, coins). */}
       <View style={[styles.profileCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -208,8 +208,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           {stats.map((s) => (
             <Pressable
               key={s.key}
-              disabled={s.key === 'coins'}
-              onPress={withTap(() => setHistory(s.key as 'games' | 'prizes'))}
+              onPress={withTap(() => (s.key === 'coins' ? setCoinsOpen(true) : navigation.navigate('GameHistory', { mode: s.key as 'games' | 'prizes' })))}
               style={({ pressed }) => [styles.stat, { backgroundColor: colors.surfaceAlt }, pressed && { transform: [{ scale: 0.96 }] }]}
             >
               {s.icon === 'coin' ? (
@@ -224,7 +223,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
               </T>
               <T variant="tiny" muted numberOfLines={1}>
                 {s.label}
-                {s.key === 'coins' ? '' : ' ›'}
+                {' ›'}
               </T>
             </Pressable>
           ))}

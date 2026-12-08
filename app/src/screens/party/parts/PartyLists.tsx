@@ -71,9 +71,16 @@ export function PartyPublicCard({ game, onJoin, wide = false }: { game: PublicPa
       <View style={{ padding: spacing.md, gap: 8 }}>
         <Row gap={8}>
           <Avatar avatarKey={game.hostAvatar} size={26} />
-          <T variant="h3" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {t('party.hostedBy', { name: game.host })}
-          </T>
+          <View style={{ flexShrink: 1 }}>
+            <T variant="h3" numberOfLines={1}>
+              {game.title || t('party.hostedBy', { name: game.host })}
+            </T>
+            {game.title ? (
+              <T variant="tiny" muted numberOfLines={1}>
+                {t('party.hostedBy', { name: game.host })}
+              </T>
+            ) : null}
+          </View>
         </Row>
         <View style={{ gap: 4 }}>
           <Row style={{ justifyContent: 'space-between' }}>
@@ -170,10 +177,10 @@ function PartyResult({ game, onClose }: { game: MyParty | null; onClose: () => v
             </View>
             <View style={{ flex: 1 }}>
               <T variant="h3" color="#fff" numberOfLines={1}>
-                {t(`party.${kind}.title`)}
+                {game?.title || (game?.host ? t('party.hostGame', { name: game.host }) : t(`party.${kind}.title`))}
               </T>
               <T variant="tiny" color="rgba(255,255,255,0.85)">
-                {t('party.resultTitle')} · {game?.code}
+                {t(`party.${kind}.title`)} · {t('party.resultTitle')}
                 {game?.finishedAt ? ` · ${when(game.finishedAt)}` : ''}
               </T>
             </View>
@@ -260,17 +267,18 @@ export function PartyGameRow({ game, onPress }: { game: MyParty; onPress: () => 
         <View style={{ flex: 1, gap: 5 }}>
           <Row gap={6}>
             <T variant="h3" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {t(`party.${game.kind}.title`)}
+              {game.title || (game.host ? t('party.hostGame', { name: game.host }) : t(`party.${game.kind}.title`))}
             </T>
             {game.isHost ? <T style={{ fontSize: 14, lineHeight: 18 }}>👑</T> : null}
           </Row>
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
-            <View style={[styles.chip, { backgroundColor: colors.surfaceAlt }]}>
-              <Ionicons name="key" size={10} color={colors.textMuted} />
-              <T variant="tiny" muted>
-                {game.code}
-              </T>
-            </View>
+            {game.title || game.host ? (
+              <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chip}>
+                <T variant="tiny" color="#fff" style={{ fontFamily: fonts.semibold }}>
+                  {t(`party.${game.kind}.title`)}
+                </T>
+              </LinearGradient>
+            ) : null}
             <View style={[styles.chip, { backgroundColor: colors.surfaceAlt }]}>
               <Ionicons name="people" size={11} color={colors.textMuted} />
               <T variant="tiny" muted>

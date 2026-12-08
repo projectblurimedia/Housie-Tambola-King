@@ -25,6 +25,8 @@ import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { RulesModal } from './parts/RulesModal';
 import { PartyWinner } from './parts/PartyWinner';
 import { PartyChat } from './parts/PartyChat';
+import { JoinRequests, PartyWaiting } from './parts/PartyJoinParts';
+import { toAppError } from '@/services/errors';
 import { PartyMenu } from './parts/PartyMenu';
 import { playGameSound, withTap } from '@/services/sounds';
 
@@ -78,6 +80,10 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
     if (e.type === 'round' || e.type === 'finished' || e.type === 'closed') qc.invalidateQueries({ queryKey: ['me'] });
     // A finished game is saved in Your games.
     if (e.type === 'finished') qc.invalidateQueries({ queryKey: ['myParties'] });
+    if (e.type === 'joinRequest' && qc.getQueryData<PartyState>(partyKey(partyId))?.game.hostId === qc.getQueryData<PartyState>(partyKey(partyId))?.me.userId) {
+      buzz('light');
+      showToast({ variant: 'info', title: t('party.wantsToJoin', { name: e.name }) });
+    }
     if (e.type === 'show') buzz(e.first ? 'heavy' : 'light');
     else if (e.type === 'reveal' || e.type === 'finished') buzz('success');
     else if (e.type === 'round') buzz('light');
@@ -207,7 +213,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
     if (finished) qc.invalidateQueries({ queryKey: ['myParties'] });
   }, [finished, qc]);
 
-  const title = state ? t(`party.${state.game.kind}.title`) : '';
+  // The room's name like Housie's (else the game's name).
+  const title = state ? state.game.title || t(`party.${state.game.kind}.title`) : '';
   // Every state of this screen (loading, closed, finished) keeps the game's own colours.
   const kind = state?.game.kind ?? qc.getQueryData<PartyState>(partyKey(partyId))?.game.kind ?? route.params.kind;
   const look = kind ? PARTY_LOOK[kind] : undefined;
@@ -217,6 +224,14 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
     return (
       <Screen title="" headerColors={look?.colors} backgroundColors={page}>
         <Loading />
+      </Screen>
+    );
+  }
+  // A private game I asked to join: wait for the host here.
+  if (!state && party.error && toAppError(party.error).code === 'NOT_A_MEMBER') {
+    return (
+      <Screen title={kind ? t(`party.${kind}.title`) : ''} headerColors={look?.colors} backgroundColors={page}>
+        <PartyWaiting partyId={partyId} kind={kind} onIn={() => party.refetch()} onBack={() => navigation.goBack()} />
       </Screen>
     );
   }
@@ -266,6 +281,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
           <PartyMenu kind={g.kind} onRules={() => setRulesOpen(true)} onLeave={g.status === 'finished' ? undefined : () => setConfirm('leave')} />
         </Row>
       }>
+      {g.status === 'lobby' ? <JoinRequests state={state} onChanged={() => party.refetch()} /> : null}
       {g.status === 'lobby' ? (
         <PartyLobby
           state={state}
