@@ -949,7 +949,8 @@
       "rightVotes_other": "{{count}} సరైన ఓట్లు",
       "wrongVotes_one": "{{count}} తప్పు",
       "wrongVotes_other": "{{count}} తప్పు",
-      "said": "{{name}} చెప్పారు"
+      "said": "{{name}} చెప్పారు",
+      "changeVote": "మార్చాలంటే మరొకరిని నొక్కండి"
     },
     "show": {
       "title": "షో",

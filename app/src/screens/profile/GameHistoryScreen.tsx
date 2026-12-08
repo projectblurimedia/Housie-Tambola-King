@@ -37,10 +37,6 @@ type Item = {
   amount: number;
   signed: boolean;
   prize?: string;
-  /** Prize cards: the room's name and which game in it, on their own labelled lines. */
-  room?: string;
-  gameNo?: number;
-  date?: string;
 };
 
 /** An amount the way the game was played: coins (crown coin), ₹ score, or Free. */
@@ -152,7 +148,7 @@ export function GameHistoryScreen({ route }: ScreenProps<'GameHistory'>) {
                 </T>
               ) : null}
               {items.length ? (
-                items.map((i) => (mode === 'prizes' ? <PrizeCard key={i.key} item={i} /> : <HistoryCard key={i.key} item={i} />))
+                items.map((i) => <HistoryCard key={i.key} item={i} />)
               ) : (
                 <EmptyCard icon={mode === 'prizes' ? 'trophy' : 'game-controller'} title={mode === 'prizes' ? t('history.noPrizes') : t('history.noGames')} hint={t('history.kept')} />
               )}
@@ -283,11 +279,11 @@ function buildItems(d: GameHistory, mode: Mode, t: TFunction): Item[] {
         at: w.at,
         game: 'housie',
         title: t(`prizes.${w.prize}`),
-        sub: '',
-        chips: [],
-        room: w.title,
-        gameNo: w.gameNo,
-        date: day(w.at),
+        sub: `🏠 ${w.title}`,
+        chips: [
+          { icon: 'albums', text: t('history.gameInRoom', { n: w.gameNo }) },
+          { icon: 'calendar', text: day(w.at) },
+        ],
         won: true,
         stake: w.stake,
         amount: w.amount,
@@ -303,10 +299,11 @@ function buildItems(d: GameHistory, mode: Mode, t: TFunction): Item[] {
           at: p.at,
           game: p.kind as PartyKind,
           title: t(`party.${p.kind}.title`),
-          sub: '',
-          chips: [{ icon: 'people', text: t('history.ofPlayers', { count: p.players }) }],
-          room: partyName(p),
-          date: day(p.at),
+          sub: `🏠 ${partyName(p)}`,
+          chips: [
+            { icon: 'people', text: t('history.ofPlayers', { count: p.players }) },
+            { icon: 'calendar', text: day(p.at) },
+          ],
           won: true,
           stake: p.stake,
           amount: p.earned,
@@ -382,82 +379,12 @@ function HistoryCard({ item }: { item: Item }) {
   );
 }
 
-/** A prize: the medal + prize name, then the room and which game in it on their own labelled lines. */
-function PrizeCard({ item }: { item: Item }) {
-  const { t } = useTranslation();
-  const { colors } = useThemeColors();
-  const full = item.prize === 'full_house';
-  const party = item.game !== 'housie';
-  return (
-    <View style={[styles.prizeCard, { backgroundColor: colors.surface, borderColor: full || party ? '#E9A400' : colors.border }]}>
-      <LinearGradient colors={['rgba(245,183,0,0.18)', 'rgba(245,183,0,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }} style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={['#FFE27A', '#E9A400', '#B45309']} style={styles.prizeBar} />
-      <Row gap={12} style={{ alignItems: 'flex-start' }}>
-        <View style={styles.medal}>
-          <GameIcon game={item.game} prize={item.prize ?? (party ? undefined : 'x')} />
-          {party ? (
-            <LinearGradient colors={GOLD} style={styles.medalBadge}>
-              <Ionicons name="trophy" size={10} color="#3B1D00" />
-            </LinearGradient>
-          ) : null}
-        </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-          <Row gap={8} style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T variant="tiny" style={{ color: '#B45309', fontFamily: fonts.bold, letterSpacing: 0.8 }} numberOfLines={1}>
-                {(party ? t('history.partyWinner') : full ? t('history.p_full') : t('history.won')).toUpperCase()}
-              </T>
-              <T variant="bodyMedium" style={{ fontFamily: fonts.bold }} numberOfLines={1}>
-                {item.title}
-              </T>
-            </View>
-            <View style={[styles.amountPill, { backgroundColor: colors.surfaceAlt }]}>
-              <Amount stake={item.stake} value={item.amount} />
-            </View>
-          </Row>
-          <View style={[styles.prizeInfo, { backgroundColor: colors.surfaceAlt }]}>
-            <InfoLine icon="home" label={t('history.room')} value={item.room ?? ''} />
-            {item.gameNo ? <InfoLine icon="albums" label={t('history.filterGame')} value={t('history.gameInRoom', { n: item.gameNo })} /> : null}
-            {item.chips.map((c, i) => (
-              <InfoLine key={i} icon={c.icon} label="" value={c.text} />
-            ))}
-            <InfoLine icon="calendar" label={t('history.date')} value={item.date ?? ''} />
-          </View>
-        </View>
-      </Row>
-    </View>
-  );
-}
-
-function InfoLine({ icon, label, value }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; value: string }) {
-  const { colors } = useThemeColors();
-  return (
-    <Row gap={6}>
-      <Ionicons name={icon} size={12} color={colors.textMuted} />
-      {label ? (
-        <T variant="tiny" muted style={{ width: 46 }} numberOfLines={1}>
-          {label}
-        </T>
-      ) : null}
-      <T variant="tiny" style={{ flex: 1, fontFamily: fonts.semibold }} numberOfLines={1}>
-        {value}
-      </T>
-    </Row>
-  );
-}
-
 const styles = StyleSheet.create({
   dropRow: { paddingVertical: spacing.sm + 2 },
   drop: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 8, paddingVertical: 8, borderRadius: 16, borderWidth: 1.5 },
   chevron: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dropList: { position: 'absolute', width: '49%', borderRadius: 16, borderWidth: 1, padding: 6, elevation: 12, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
   dropItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 11 },
-  prizeCard: { borderRadius: 18, borderWidth: 1.5, padding: 12, paddingLeft: 16, overflow: 'hidden' },
-  prizeBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },
-  medal: { width: 48, height: 48 },
-  medalBadge: { position: 'absolute', right: -4, bottom: -4, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
-  amountPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  prizeInfo: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, gap: 4 },
   loading: { alignItems: 'center', justifyContent: 'center', paddingTop: 80 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1 },
   icon: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },

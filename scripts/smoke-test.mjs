@@ -415,7 +415,7 @@ try {
     states = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
     const score = (s, i) => s.players.find((p) => p.userId === states[i].me.userId).score;
     const rs = states[0].game.state;
-    check(states[0].game.phase === 'reveal' && rs.result === 'caught' && rs.caught === true && rs.spyId === spyId && rs.right === 2 && rs.wrong === 0, 'both others on the spy → caught, revealed to all');
+    check(states[0].game.phase === 'reveal' && rs.result === 'caught' && rs.caught === true && rs.spyId === spyId && rs.right === 2 && rs.wrong === 1, 'both others on the spy → caught 2–1 (the spy counts against), revealed to all');
     check(score(states[0], (spyIdx + 1) % 3) === 100 && score(states[0], spyIdx) === 0 && rs.votes[spyId], 'right voters 100, the spy caught by everyone gets 0, who voted whom shown');
     // Next round: the first speaker moves one seat on, and the spy is someone else.
     await sleep(13500);
@@ -423,6 +423,15 @@ try {
     check(r2.game.roundNo === 2 && r2.game.state.order[0] === order[1], 'round 2: the next player speaks first');
     const r2roles = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
     check(r2roles.find((st) => st.me.role === 'spy')?.me.userId !== spyId, 'round 2: a different spy (dealt at random)');
+    // Round 2, 3 players: one right vote and one wrong is not a draw — the majority (with the spy) decides.
+    const spy2 = r2roles.find((st) => st.me.role === 'spy').me.userId;
+    for (const id of r2.game.state.order) await byId(id).rpc('spy_clue', { p_game: spyGame.id, p_text: 'two ' + id.slice(0, 4) });
+    const civs = r2.game.state.order.filter((id) => id !== spy2);
+    await byId(civs[0]).rpc('spy_vote', { p_game: spyGame.id, p_target: spy2 });
+    await byId(civs[1]).rpc('spy_vote', { p_game: spyGame.id, p_target: civs[0] });
+    await byId(spy2).rpc('spy_vote', { p_game: spyGame.id, p_target: civs[0] });
+    const r2s = (await stateOf(host, spyGame.id)).game.state;
+    check(r2s.result === 'escaped' && r2s.right === 1 && r2s.wrong === 2, `3 players, 1 right + 1 wrong → the spy escapes (no draw) (${r2s.result} ${r2s.right}/${r2s.wrong})`);
 
     // Show
     const show = await host.rpc('create_party', { p_kind: 'show', p_rounds: 3 });

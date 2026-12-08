@@ -949,7 +949,8 @@
       "rightVotes_other": "{{count}} right votes",
       "wrongVotes_one": "{{count}} wrong",
       "wrongVotes_other": "{{count}} wrong",
-      "said": "{{name}} said"
+      "said": "{{name}} said",
+      "changeVote": "Tap another player to change it"
     },
     "show": {
       "title": "Show",
