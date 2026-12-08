@@ -7,7 +7,9 @@ import { formatRupees } from '@/components/Money';
 import { Button, centeredInput, Row, T, Toggle } from '@/components/ui';
 import { balanceFullHouse, splitPotWhole, sumAmounts } from '@/game/engine/split';
 import { COLUMN_PRIZES, FAST_PRIZES, LINE_PRIZES, PrizeType } from '@/game/engine/ticket';
-import { fonts, radius, spacing, useThemeColors } from '@/theme';
+import { accentGradient, fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { withTap } from '@/services/sounds';
 import type { GamePrize } from '@/types/api';
 
 const DEFAULT_WEIGHT: Record<PrizeType, number> = {
@@ -239,53 +241,56 @@ export function PrizeSetupModal({
               {hint}
             </T>
           ) : null}
-          {/* Pot meter: prizes vs pot, with a bar and a plain-words status. */}
-          <View style={[styles.meter, { borderColor: meterColor, backgroundColor: colors.surfaceAlt }]}>
-            <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          {/* Pot card (owner, 2026-12-08: more attractive, minimal): dark theme gradient, big prizes
+              total of the pot, a slim gold / green bar, one status line and Auto split. */}
+          <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.potCard}>
+            <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ flexShrink: 1 }}>
-                <T variant="tiny" muted style={{ letterSpacing: 1 }}>
+                <T variant="tiny" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1.2, fontFamily: fonts.semibold }}>
                   {t('lobby.prizesLabel').toUpperCase()}
                 </T>
-                <T variant="h2" color={meterColor}>
-                  {formatRupees(total)}
-                  <T variant="h3" muted>
-                    {'  /  '}
-                    {formatRupees(pot)}
+                <Row gap={6} style={{ alignItems: 'baseline' }}>
+                  <T style={styles.potTotal} color={matches ? '#FDE68A' : over ? '#FCA5A5' : '#fff'}>
+                    {formatRupees(total)}
                   </T>
-                </T>
+                  <T variant="small" color="rgba(255,255,255,0.7)">
+                    / {formatRupees(pot)}
+                  </T>
+                </Row>
               </View>
-              <Button title={t('lobby.autoSplit')} small variant="secondary" icon="git-compare" onPress={() => autoSplit()} />
+              <Pressable onPress={withTap(() => autoSplit())} style={({ pressed }) => [styles.autoBtn, pressed && { opacity: 0.8 }]}>
+                <Ionicons name="git-compare" size={14} color="#3B1D00" />
+                <T variant="tiny" color="#3B1D00" style={{ fontFamily: fonts.bold }}>
+                  {t('lobby.autoSplit')}
+                </T>
+              </Pressable>
             </Row>
-            <View style={[styles.meterTrack, { backgroundColor: colors.border }]}>
-              <View
-                style={{
-                  height: '100%',
-                  borderRadius: 4,
-                  backgroundColor: meterColor,
-                  width: `${pot > 0 ? Math.min(100, (total / pot) * 100) : 0}%`,
-                }}
+            <View style={styles.potTrack}>
+              <LinearGradient
+                colors={matches ? ['#FDE68A', '#F5B700'] : over ? ['#FCA5A5', '#EF4444'] : ['#FDE68A', '#D97706']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={{ height: '100%', borderRadius: 3, width: `${pot > 0 ? Math.min(100, (total / pot) * 100) : 0}%` }}
               />
             </View>
             <Row gap={6}>
-              <Ionicons name={matches ? 'checkmark-circle' : over ? 'alert-circle' : 'information-circle'} size={16} color={meterColor} />
-              <T variant="smallBold" color={meterColor} style={{ flex: 1 }}>
-                {matches
-                  ? t('lobby.potMatched')
-                  : over
-                    ? t('lobby.potOver', { amount: formatRupees(diff) })
-                    : t('lobby.potUnder', { amount: formatRupees(diff) })}
+              <Ionicons name={matches ? 'checkmark-circle' : over ? 'alert-circle' : 'information-circle'} size={15} color={matches ? '#86EFAC' : over ? '#FCA5A5' : '#FDE68A'} />
+              <T variant="tiny" color="#fff" style={{ flex: 1, fontFamily: fonts.semibold }} numberOfLines={2}>
+                {matches ? t('lobby.potMatched') : over ? t('lobby.potOver', { amount: formatRupees(diff) }) : t('lobby.potUnder', { amount: formatRupees(diff) })}
+                <T variant="tiny" color="rgba(255,255,255,0.6)">
+                  {'  ·  '}
+                  {t('lobby.fullHouseBalanceNote')}
+                </T>
               </T>
             </Row>
-            <T variant="tiny" muted>
-              {t('lobby.fullHouseBalanceNote')}
-            </T>
-          </View>
+          </LinearGradient>
 
           <ScrollView
             ref={scrollRef}
             style={{ flexShrink: 1 }}
             contentContainerStyle={{ paddingBottom: spacing.sm }}
-            keyboardShouldPersistTaps="handled"
+            // "always": the Same-prize check and switches work with the keyboard open (first tap).
+            keyboardShouldPersistTaps="always"
             showsVerticalScrollIndicator={false}
           >
             {GROUPS.map((g) => {
@@ -334,12 +339,11 @@ export function PrizeSetupModal({
                   {groupOn ? (
                     <View style={{ padding: spacing.sm, paddingBottom: 2 }}>
                       {(g.key === 'lines' || g.key === 'columns') && g.prizes.filter((x) => enabled.has(x)).length > 1 ? (
-                        <Pressable onPress={() => toggleSame(g.key as 'lines' | 'columns')} style={[styles.sameRow, { borderColor: colors.border }]} accessibilityRole="checkbox" accessibilityState={{ checked: same[g.key as 'lines' | 'columns'] }}>
-                          <Ionicons name={same[g.key as 'lines' | 'columns'] ? 'checkbox' : 'square-outline'} size={22} color={colors.primary} />
-                          <T variant="smallBold" style={{ flex: 1 }}>
-                            {t(g.key === 'lines' ? 'prizeSetup.sameLines' : 'prizeSetup.sameColumns')}
-                          </T>
-                        </Pressable>
+                        <SameRow
+                          on={same[g.key as 'lines' | 'columns']}
+                          label={t(g.key === 'lines' ? 'prizeSetup.sameLines' : 'prizeSetup.sameColumns')}
+                          onPress={() => toggleSame(g.key as 'lines' | 'columns')}
+                        />
                       ) : null}
                       {g.prizes.map((p) => {
                         const on = enabled.has(p);
@@ -410,8 +414,38 @@ export function PrizeSetupModal({
   );
 }
 
+/** "Same prize for every line / column": the text left, a round check on the right. */
+function SameRow({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+  const { colors } = useThemeColors();
+  return (
+    <Pressable
+      onPress={withTap(onPress)}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      style={({ pressed }) => [styles.sameRow, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary + '14' : colors.surfaceAlt }, pressed && { opacity: 0.85 }]}
+    >
+      <Ionicons name="copy" size={15} color={on ? colors.primary : colors.textMuted} />
+      <T variant="smallBold" style={{ flex: 1 }} color={on ? colors.primary : colors.text}>
+        {label}
+      </T>
+      {on ? (
+        <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sameCheck}>
+          <Ionicons name="checkmark" size={15} color="#fff" />
+        </LinearGradient>
+      ) : (
+        <View style={[styles.sameCheck, { borderWidth: 2, borderColor: colors.border }]} />
+      )}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  sameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderRadius: radius.md, marginBottom: 6 },
+  potCard: { marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4, borderRadius: radius.lg, gap: 8, borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
+  potTotal: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 30 },
+  autoBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#FDE68A' },
+  potTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.15)' },
+  sameCheck: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  sameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 12, borderWidth: 1.5, borderRadius: radius.md, marginBottom: 6 },
   backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     borderTopLeftRadius: radius.xl,

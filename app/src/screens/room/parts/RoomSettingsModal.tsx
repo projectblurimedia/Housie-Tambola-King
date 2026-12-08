@@ -15,6 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import { claimRule, ClaimRule, HintMode, RoomState, RoomVisibility } from '@/types/api';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { withTap } from '@/services/sounds';
 
 /** A small − value + control. */
 function MiniStepper({
@@ -106,9 +107,21 @@ export function RuleOptions({
             icon="hourglass"
             color="#4338CA"
             title={t('create.checkTime')}
-            meaning={checkSeconds === 0 ? t('create.checkMeansReady') : t('create.checkMeansSeconds', { count: checkSeconds })}
+            meaning={t('create.checkMeansSeconds', { count: checkSeconds })}
           >
-            <MiniStepper value={checkSeconds} min={0} max={60} step={5} onChange={onCheckSeconds} display={checkSeconds === 0 ? t('create.untilReadyShort') : `${checkSeconds}s`} />
+            {/* Only 5 / 10 / 15 / 30 s (owner, 2026-12-08) — no "until everyone is ready". */}
+            <View style={[styles.checkChips, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              {CHECK_CHOICES.map((v) => {
+                const on = checkSeconds === v;
+                return (
+                  <Pressable key={v} onPress={withTap(() => onCheckSeconds(v))} accessibilityRole="radio" accessibilityState={{ selected: on }} style={[styles.checkChip, on && { backgroundColor: colors.primary }]}>
+                    <T variant="tiny" color={on ? '#fff' : colors.text} style={{ fontFamily: fonts.bold }} maxFontSizeMultiplier={1}>
+                      {v}s
+                    </T>
+                  </Pressable>
+                );
+              })}
+            </View>
           </OptionRow>
           <OptionRow
             icon="time"
@@ -154,6 +167,9 @@ export function RuleOptions({
   );
 }
 
+/** The check-time choices. */
+export const CHECK_CHOICES = [5, 10, 15, 30] as const;
+
 const RULE_ICONS: Record<ClaimRule, keyof typeof Ionicons.glyphMap> = {
   normal: 'shield-checkmark',
   fastest: 'flash',
@@ -175,7 +191,7 @@ export function RulePicker({
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
-  const time = checkSeconds === 0 ? t('create.untilReadyLower') : t('common.seconds', { count: checkSeconds });
+  const time = t('common.seconds', { count: checkSeconds || 5 });
   // All three rules one under another (nothing hidden off-screen); the chosen one glows.
   return (
     <View style={{ gap: spacing.sm }}>
@@ -354,7 +370,7 @@ export function RoomSettingsCard({ state, isHost }: { state: RoomState; isHost: 
           <SummaryItem
             icon="hourglass"
             label={t('create.checkTime')}
-            value={room.checkSeconds === 0 ? t('create.untilReady') : t('common.seconds', { count: room.checkSeconds })}
+            value={t('common.seconds', { count: room.checkSeconds || 5 })}
           />
         ) : null}
         {rule === 'normal' ? (
@@ -412,7 +428,7 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
   const [maxPlayers, setMaxPlayers] = useState(room.maxPlayers);
   const [price, setPrice] = useState(String(Number(room.ticketPrice)));
   const [rule, setRule] = useState<ClaimRule>(claimRule(room));
-  const [checkSeconds, setCheckSeconds] = useState(room.checkSeconds);
+  const [checkSeconds, setCheckSeconds] = useState(room.checkSeconds || 5);
   const [autoHint, setAutoHint] = useState(room.autoMark);
   const [hintMode, setHintMode] = useState<HintMode>(room.hintMode ?? 'next');
   const [chat, setChat] = useState(room.chatEnabled);
@@ -434,7 +450,7 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
     setMaxPlayers(room.maxPlayers);
     setPrice(String(Number(room.ticketPrice)));
     setRule(claimRule(room));
-    setCheckSeconds(room.checkSeconds);
+    setCheckSeconds(room.checkSeconds || 5);
     setAutoHint(room.autoMark);
     setHintMode(room.hintMode ?? 'next');
     setChat(room.chatEnabled);
@@ -625,6 +641,8 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
 }
 
 const styles = StyleSheet.create({
+  checkChips: { flexDirection: 'row', borderRadius: 999, borderWidth: 1, padding: 2, gap: 2 },
+  checkChip: { minWidth: 34, height: 28, paddingHorizontal: 6, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   optRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 10 },
   optDot: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   mini: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: 1, padding: 2 },

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { drawBus, type DrawBatch } from '@/state/drawBus';
+import { spyBus } from '@/state/spyBus';
 import { AppState } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
@@ -71,6 +72,11 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
         if (e) onEventRef.current?.(e);
       });
     on('players');
+    // Find the Spy: the word said comes with the broadcast — shown at once (spyBus).
+    channel.on('broadcast', { event: 'picked' }, ({ payload }) => {
+      const p = payload as Record<string, unknown>;
+      if (typeof p.text === 'string' && p.userId) spyBus.emit(id, { userId: String(p.userId), text: p.text });
+    });
     on('picked');
     on('move', () => ({ type: 'move' }));
     on('throw', () => ({ type: 'throw' }));

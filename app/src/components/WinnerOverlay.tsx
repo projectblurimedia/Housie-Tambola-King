@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Dimensions, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { useWinnerStore, PrizeWin } from '@/state/winnerStore';
@@ -62,7 +62,8 @@ function WinnersList({ items, meId }: { items: PrizeWin[]; meId?: string }) {
     });
   });
   return (
-    <View style={{ gap: spacing.sm, width: '100%' }}>
+    // Side padding so the shared badge on each row's right border is fully visible (not clipped).
+    <View style={{ gap: spacing.sm, width: '100%', paddingHorizontal: 14 }}>
       {[...people.values()].map(({ winner, prizes, total, shared }, i) => (
         <PopIn key={winner.userId} delay={150 + i * 120}>
           <View style={styles.winnerRow}>
@@ -89,7 +90,7 @@ function WinnersList({ items, meId }: { items: PrizeWin[]; meId?: string }) {
             {/* Shared: a small badge on the card's right edge (owner, 2026-12-07: no extra line). */}
             {shared ? (
               <View style={styles.sharedBadge} accessibilityLabel={t('winner.sharedNote')}>
-                <Ionicons name="people" size={12} color="#3B1D00" />
+                <MaterialCommunityIcons name="handshake" size={15} color="#3B1D00" />
               </View>
             ) : null}
           </View>
@@ -250,8 +251,13 @@ export function WinnerOverlay() {
                 <Text style={[styles.title, iWon && styles.titleCongrats]} numberOfLines={1} adjustsFontSizeToFit>
                   {iWon ? t('winner.congrats') : t('winner.title')}
                 </Text>
+                {/* Many winners on one number (lines + columns by different players): the list
+                    scrolls inside the card, no scroll bar, never past the screen. */}
                 <ScrollView
-                  style={{ width: '100%', maxHeight: 440 }}
+                  style={{ width: '100%', maxHeight: Math.min(440, Dimensions.get('window').height * 0.5) }}
+                  showsVerticalScrollIndicator={false}
+                  bounces={false}
+                  nestedScrollEnabled
                   contentContainerStyle={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.md }}
                 >
                   <WinnersList items={current.items} meId={me.data?.id} />
@@ -404,7 +410,7 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.semibold, fontSize: 11, color: '#FDE68A' },
   total: { fontFamily: fonts.display, fontSize: 18, color: '#3B1D00' },
   totalPill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
-  sharedBadge: { position: 'absolute', right: -11, top: '50%', marginTop: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: '#FDE68A', borderWidth: 1.5, borderColor: '#B45309', alignItems: 'center', justifyContent: 'center' },
+  sharedBadge: { position: 'absolute', right: -14, top: '50%', marginTop: -14, width: 28, height: 28, borderRadius: 14, elevation: 4, backgroundColor: '#FDE68A', borderWidth: 1.5, borderColor: '#B45309', alignItems: 'center', justifyContent: 'center' },
   numbersLabel: { fontFamily: fonts.semibold, fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: spacing.md, letterSpacing: 1 },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: spacing.sm },
   amountPill: { borderRadius: radius.pill, paddingHorizontal: 26, paddingVertical: 8, marginTop: spacing.lg },

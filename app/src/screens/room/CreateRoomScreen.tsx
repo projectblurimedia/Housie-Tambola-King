@@ -29,9 +29,7 @@ const DEFAULT_PRIZES: Partial<Record<PrizeType, number>> = {
   line_1: 10,
   line_2: 10,
   line_3: 10,
-  col_left: 10,
-  col_center: 10,
-  col_right: 10,
+  // Columns start switched off (owner, 2026-12-08); the host can switch them on in prize setup.
   full_house: 30,
 };
 const PRICE_PRESETS = [5, 10, 20, 50, 100];
@@ -170,7 +168,7 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
   const [autoHint, setAutoHint] = useState(true);
   const [hintMode, setHintMode] = useState<HintMode>('next');
   // Owner's defaults: check until everyone is ready (0); late claim 2 numbers.
-  const [checkSeconds, setCheckSeconds] = useState(0);
+  const [checkSeconds, setCheckSeconds] = useState(5);
   /** Normal rule "Late claim": 0 = off. */
   const [lateClaimCalls, setLateClaimCalls] = useState(2);
   const [chatEnabled, setChatEnabled] = useState(true);

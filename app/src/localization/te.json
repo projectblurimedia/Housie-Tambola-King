@@ -950,7 +950,8 @@
       "wrongVotes_one": "{{count}} తప్పు",
       "wrongVotes_other": "{{count}} తప్పు",
       "said": "{{name}} చెప్పారు",
-      "changeVote": "మార్చాలంటే మరొకరిని నొక్కండి"
+      "changeVote": "మార్చాలంటే మరొకరిని నొక్కండి",
+      "onMic": "మాట్లాడుతున్నది"
     },
     "show": {
       "title": "షో",

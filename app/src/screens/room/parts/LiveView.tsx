@@ -750,10 +750,6 @@ function ClaimHeader({ state, me, serverNow }: { state: RoomState; me: Me; serve
   /** What "I have it too" found (shown inside the header, not as a passing toast). */
   const [notice, setNotice] = useState<'strikeFirst' | 'late' | 'none' | null>(null);
   const showClaim = state.myTickets.length > 0 && !iChecked && room.claimMode !== 'fair';
-  // "Checked" for everyone with tickets (host too). The round ends by itself when all have checked or
-  // the check time runs out — no host button to skip it (owner, 2026-12-07: a fast host tap let
-  // nobody else check).
-  const showChecked = !iChecked && state.myTickets.length > 0;
   const claimMine = useMutation({
     mutationFn: async () => {
       let best: 'none' | 'shared' | 'late' | 'strikeFirst' = 'none';
@@ -787,7 +783,6 @@ function ClaimHeader({ state, me, serverNow }: { state: RoomState; me: Me; serve
     },
     onError,
   });
-  const done = useMutation({ mutationFn: () => roomService.checkDone(game.id), onSuccess: refresh, onError });
   const kick = useMutation({ mutationFn: (userId: string) => roomService.removeMember(room.id, userId), onSuccess: refresh, onError });
 
   return (
@@ -861,69 +856,23 @@ function ClaimHeader({ state, me, serverNow }: { state: RoomState; me: Me; serve
         </Row>
       ) : null}
 
-      {/* I have it too · Checked — side by side. The host's Checked also moves the game on. */}
-      {showClaim || showChecked ? (
-        <Row gap={spacing.sm} style={{ marginTop: spacing.sm }}>
-          {showClaim ? (
-            <Pressable
-              onPress={() => claimMine.mutate()}
-              disabled={claimMine.isPending}
-              style={({ pressed }) => [{ flex: 1, opacity: pressed || claimMine.isPending ? 0.8 : 1 }]}
-            >
-              <LinearGradient colors={['#FDE68A', '#F5B700']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.checkedBtn}>
-                <Ionicons name="hand-left" size={17} color="#3B1D00" />
-                <T variant="smallBold" color="#3B1D00" numberOfLines={1}>
-                  {final ? t('game.claimMine') : t('game.checkHaveIt')}
-                </T>
-              </LinearGradient>
-            </Pressable>
-          ) : null}
-          {showChecked ? (
-            <Pressable
-              onPress={() => done.mutate()}
-              disabled={done.isPending}
-              style={({ pressed }) => [{ flex: 1, opacity: pressed || done.isPending ? 0.8 : 1 }]}
-            >
-              <LinearGradient colors={['#34D399', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.checkedBtn}>
-                <Ionicons name="checkmark-done" size={18} color="#fff" />
-                <T variant="smallBold" color="#fff" numberOfLines={1}>
-                  {t('game.checkedButton')}
-                </T>
-              </LinearGradient>
-            </Pressable>
-          ) : null}
-        </Row>
-      ) : (
-        <View style={{ marginTop: spacing.sm, gap: spacing.sm }}>
-          {state.myTickets.length ? (
-            <Row gap={6} style={styles.checkedDone}>
-              <Ionicons name="checkmark-circle" size={18} color="#86EFAC" />
-              <T variant="smallBold" color="#fff" style={{ flex: 1 }}>
-                {pending.length ? t('game.waitingEveryone', { count: pending.length }) : t('game.checkedWaiting')}
-              </T>
-            </Row>
-          ) : null}
-        </View>
-      )}
-
-      {/* Who hasn't checked yet — names with their photos. */}
-      {pending.length ? (
-        <View style={{ marginTop: spacing.sm, gap: 6 }}>
-          <T variant="tiny" color="rgba(255,255,255,0.75)">
-            {t('game.notCheckedYetPlain')}
-          </T>
-          <Row gap={8} style={{ flexWrap: 'wrap' }}>
-            {pending.map((m) => (
-              <Row key={m.userId} gap={5} style={styles.waitChip}>
-                <Avatar avatarKey={m.avatarKey} size={20} />
-                <T variant="tiny" color="#fff">
-                  {m.userId === me.id ? t('common.you') : m.name.split(' ')[0]}
-                </T>
-              </Row>
-            ))}
-          </Row>
-        </View>
+      {/* Only "I have it too" (owner, 2026-12-08: no Checked button) — the round simply runs for the
+          check time; whoever has the prize too taps this in that time. */}
+      {showClaim ? (
+        <Pressable
+          onPress={() => claimMine.mutate()}
+          disabled={claimMine.isPending}
+          style={({ pressed }) => [{ marginTop: spacing.sm, opacity: pressed || claimMine.isPending ? 0.8 : 1 }]}
+        >
+          <LinearGradient colors={['#FDE68A', '#F5B700']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.checkedBtn}>
+            <Ionicons name="hand-left" size={17} color="#3B1D00" />
+            <T variant="smallBold" color="#3B1D00" numberOfLines={1}>
+              {final ? t('game.claimMine') : t('game.checkHaveIt')}
+            </T>
+          </LinearGradient>
+        </Pressable>
       ) : null}
+
     </Animated.View>
   );
 }

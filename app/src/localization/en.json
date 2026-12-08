@@ -950,7 +950,8 @@
       "wrongVotes_one": "{{count}} wrong",
       "wrongVotes_other": "{{count}} wrong",
       "said": "{{name}} said",
-      "changeVote": "Tap another player to change it"
+      "changeVote": "Tap another player to change it",
+      "onMic": "On the mic"
     },
     "show": {
       "title": "Show",
