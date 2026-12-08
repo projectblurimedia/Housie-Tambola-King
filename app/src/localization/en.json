@@ -952,7 +952,8 @@
       "said": "{{name}} said",
       "changeVote": "Tap another player to change it",
       "onMic": "On the mic",
-      "typingName": "{{name}} is typing…"
+      "typingName": "{{name}} is typing…",
+      "theSpyWas": "The spy was"
     },
     "show": {
       "title": "Show",

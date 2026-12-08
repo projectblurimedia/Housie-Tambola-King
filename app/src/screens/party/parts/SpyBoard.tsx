@@ -178,16 +178,7 @@ export function SpyBoard({
           <T style={styles.bannerTitle} center>
             {t(`party.spy.${result}`)}
           </T>
-          {spy ? (
-            <Row gap={8} style={{ marginTop: 4 }}>
-              <LinearGradient colors={GOLD_EDGE} style={styles.ring}>
-                <Avatar avatarKey={spy.avatarKey} size={30} />
-              </LinearGradient>
-              <T variant="bodyMedium" color="#fff">
-                {t('party.spy.wasSpy', { name: nameOf(spy.userId) })}
-              </T>
-            </Row>
-          ) : null}
+          {spy ? <SpyUnmasked player={spy} name={nameOf(spy.userId)} label={t('party.spy.theSpyWas')} /> : null}
           <View style={styles.wordPill}>
             <T variant="tiny" color="rgba(255,255,255,0.8)">
               {t('party.spy.theWord')}
@@ -433,6 +424,44 @@ function SpeakerStage({ state, turnId, seconds, title, typing }: { state: PartyS
   );
 }
 
+/** The reveal: the spy unmasked on a gold plate — pops in, glows, glint sweeping across. */
+function SpyUnmasked({ player, name, label }: { player: PartyPlayer; name: string; label: string }) {
+  const pop = useRef(new Animated.Value(0)).current;
+  const glow = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(pop, { toValue: 1, friction: 5, tension: 70, delay: 250, useNativeDriver: true }).start();
+    const loop = Animated.loop(Animated.sequence([Animated.timing(glow, { toValue: 1, duration: 800, useNativeDriver: true }), Animated.timing(glow, { toValue: 0, duration: 800, useNativeDriver: true })]));
+    loop.start();
+    return () => loop.stop();
+  }, [pop, glow]);
+  return (
+    <Animated.View style={{ alignSelf: 'stretch', marginTop: spacing.sm, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }}>
+      <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.unmasked}>
+        <ShineSweep every={1800} />
+        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+          <Animated.View style={[styles.unmaskGlow, { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.9] }), transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.12] }) }] }]} />
+          <LinearGradient colors={['#7F1D1D', '#E11D48']} style={[styles.ring, { padding: 3, borderRadius: 36 }]}>
+            <Avatar avatarKey={player.avatarKey} size={56} />
+          </LinearGradient>
+          <View style={styles.unmaskBadge}>
+            <T style={{ fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              🕵️
+            </T>
+          </View>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T variant="tiny" color="#7C2D12" style={{ letterSpacing: 2, fontFamily: fonts.bold }}>
+            {label.toUpperCase()}
+          </T>
+          <T style={styles.unmaskName} numberOfLines={1} adjustsFontSizeToFit>
+            {name}
+          </T>
+        </View>
+      </LinearGradient>
+    </Animated.View>
+  );
+}
+
 /** The gold "Ravi said — BANANA" plate. */
 function SaidAnnounce({ shown, pop, player, label, passed }: { shown: { userId: string; text: string }; pop: Animated.Value; player?: PartyPlayer; label: string; passed: string }) {
   return (
@@ -620,6 +649,10 @@ function VoteResultRow({
 }
 
 const styles = StyleSheet.create({
+  unmasked: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm + 4, paddingHorizontal: spacing.md, borderRadius: 20, borderWidth: 2, borderColor: '#FFF7CC', overflow: 'hidden', elevation: 8, shadowColor: '#F5B700', shadowOpacity: 0.7, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
+  unmaskGlow: { position: 'absolute', width: 78, height: 78, borderRadius: 39, backgroundColor: '#E11D48' },
+  unmaskBadge: { position: 'absolute', right: -4, bottom: -4, width: 26, height: 26, borderRadius: 13, backgroundColor: '#1C0410', borderWidth: 2, borderColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
+  unmaskName: { fontFamily: fonts.display, fontSize: 26, lineHeight: 34, color: '#3B0A22' },
   card: { padding: spacing.md, paddingVertical: spacing.md + 2, alignItems: 'center', gap: 4 },
   cardRays: { position: 'absolute', top: -140, left: '50%', marginLeft: -280 },
   innerBorder: { position: 'absolute', left: 7, right: 7, top: 7, bottom: 7, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
