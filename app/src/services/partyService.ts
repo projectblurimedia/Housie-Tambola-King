@@ -256,6 +256,8 @@ export interface PartyChatMessage {
   at: string;
   /** The message this one replies to. */
   replyTo?: import('@/types/api').ChatReplyTo | null;
+  /** Deleted for everyone by its sender. */
+  deleted?: boolean;
 }
 
 /** A public game waiting in the lobby (listed on the game's page). */
@@ -348,6 +350,10 @@ export const partyService = {
     unwrap(await supabase.rpc('end_party', { p_game: id }));
   },
   /** Find the Spy: my word about the secret word, then my vote. */
+  /** The speaker is typing their word (others see "X is typing…"). */
+  async spyTyping(id: string): Promise<void> {
+    unwrap(await supabase.rpc('spy_typing', { p_game: id }));
+  },
   async spyClue(id: string, text: string): Promise<void> {
     unwrap(await supabase.rpc('spy_clue', { p_game: id, p_text: text }));
   },
@@ -442,6 +448,17 @@ export const partyService = {
   },
   async chat(id: string): Promise<PartyChatMessage[]> {
     return ((unwrap(await supabase.rpc('get_party_chat', { p_game: id })) as PartyChatMessage[] | null) ?? []);
+  },
+  /** How far each player has read the chat (for ✓ / ✓✓ seen ticks). */
+  async chatReads(id: string): Promise<Record<string, number>> {
+    const rows = (unwrap(await supabase.rpc('get_party_chat_reads', { p_game: id })) as { userId: string; lastReadId: number }[] | null) ?? [];
+    return Object.fromEntries(rows.map((r) => [r.userId, Number(r.lastReadId)]));
+  },
+  async markChatRead(id: string, lastId: number): Promise<void> {
+    unwrap(await supabase.rpc('mark_party_chat_read', { p_game: id, p_last_id: lastId }));
+  },
+  async deleteChat(messageId: number): Promise<void> {
+    unwrap(await supabase.rpc('delete_party_chat_message', { p_id: messageId }));
   },
   async sendChat(id: string, body: string, replyTo?: number | null): Promise<PartyChatMessage> {
     return unwrap(await supabase.rpc('send_party_chat', { p_game: id, p_body: body, p_reply: replyTo ?? null })) as PartyChatMessage;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { drawBus, type DrawBatch } from '@/state/drawBus';
-import { spyBus } from '@/state/spyBus';
+import { spyBus, spyTypingBus } from '@/state/spyBus';
 import { AppState } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
@@ -10,6 +10,7 @@ import { partyService, type PartyChatMessage, type PartyState } from '@/services
 
 export const partyKey = (id: string) => ['party', id] as const;
 export const partyChatKey = (id: string) => ['partyChat', id] as const;
+export const partyReadsKey = (id: string) => ['partyChatReads', id] as const;
 
 export type PartyEvent =
   | { type: 'show'; userId: string; first: boolean }
@@ -78,6 +79,7 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
       if (typeof p.text === 'string' && p.userId) spyBus.emit(id, { userId: String(p.userId), text: p.text });
     });
     on('picked');
+    channel.on('broadcast', { event: 'spy_typing' }, ({ payload }) => spyTypingBus.emit(id, String((payload as { userId: string }).userId)));
     on('move', () => ({ type: 'move' }));
     on('throw', () => ({ type: 'throw' }));
     on('lobby');
@@ -107,6 +109,15 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
     channel.on('broadcast', { event: 'typing' }, ({ payload }) => {
       const p = payload as { userId: string; name: string; avatarKey: string };
       usePartyTyping.getState().set(id, p);
+    });
+    // Seen ticks and delete for everyone, live (same as the Housie room chat).
+    channel.on('broadcast', { event: 'chat_read' }, ({ payload }) => {
+      const p = payload as { userId: string; lastReadId: number };
+      qc.setQueryData<Record<string, number>>(partyReadsKey(id), (old) => ({ ...(old ?? {}), [p.userId]: Math.max(old?.[p.userId] ?? 0, Number(p.lastReadId) || 0) }));
+    });
+    channel.on('broadcast', { event: 'chat_deleted' }, ({ payload }) => {
+      const mid = Number((payload as { id: number }).id);
+      qc.setQueryData<PartyChatMessage[]>(partyChatKey(id), (old) => old?.map((m) => (m.id === mid ? { ...m, deleted: true, body: '' } : m)));
     });
     channel.on('broadcast', { event: 'chat' }, ({ payload }) => {
       const msg = payload as PartyChatMessage;

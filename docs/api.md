@@ -75,6 +75,10 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `respond_party_join` | `p_game, p_user, p_accept` | host lets the player in (lobby) or declines; get_party_state.requests lists pending ones (host only) | `NOT_HOST`, `REQUEST_NOT_FOUND`, `PARTY_STARTED`, `PARTY_FULL`, `NOT_ENOUGH_COINS` |
 | `cancel_party_join` | `p_game` | the player withdraws their request | – |
 | `get_party_state` | `p_game` | `{game{…, phase, turnNo, state, deadline}, players[{…, score, active, picked}], me{role, hand, pick}, serverNow}` | `NOT_A_MEMBER` |
+| `get_party_chat_reads` | `p_game` | `[{userId, lastReadId}]` | `NOT_A_MEMBER` |
+| `mark_party_chat_read` | `p_game, p_last_id` | – (broadcast chat_read) | – |
+| `delete_party_chat_message` | `p_id` | – (broadcast chat_deleted) | `NOT_YOUR_MESSAGE` |
+| `spy_typing` | `p_game` | – (speaker only; broadcast spy_typing) | – |
 | `get_my_parties` | – | my party games: lobby / playing ones I'm in + my saved finished games (party_history: historyId, finishedAt, standings, winners; kept for the room clean-up days) | – |
 | `hide_party_history` | `p_id` | – (removes a finished game from my Your games only) | – |
 | `get_public_parties` | kind | public party games waiting in the lobby with room (host, players / max, entry, stake), newest first, max 30; create_party p_options.public = true lists a game (default private) | – |
@@ -105,7 +109,7 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `send_party_chat` / `get_party_chat` | `p_game` (+ `p_body` 1–200, `p_reply?` a message of this game) — messages carry `replyTo` | message / last 80 since I joined (broadcast `chat` on party:<id>) | `INVALID_MESSAGE`, `CHAT_TOO_FAST`, `NOT_A_MEMBER` |
 | `party_nudge` | `p_game` | – (acts on a passed deadline; pg_cron `party-tick` does too) | – |
 
-Private channel `party:<id>` (members only): `players`, `picked {userId, text?}` (Find the Spy: the word said, '' = passed), `move {userId, …}`, `throw {userId, throw, seeds}`, `turn {userId}`, `round {roundNo}`, `turn {turn}`, `show {userId, first}`, `reveal`, `finished`, `lobby`, `closed`.
+Private channel `party:<id>` (members only): `players`, `picked {userId, text?}`, `spy_typing {userId}`, `chat_read {userId, lastReadId}`, `chat_deleted {id}` (Find the Spy: the word said, '' = passed), `move {userId, …}`, `throw {userId, throw, seeds}`, `turn {userId}`, `round {roundNo}`, `turn {turn}`, `show {userId, first}`, `reveal`, `finished`, `lobby`, `closed`.
 
 ## Realtime
 Private channel `room:<roomId>` (members only, receive-only). Events: `call {gameId, n, index, nextCallAt}`, `prize {gameId, prize, amount, callIndex, winners[{userId, name, avatarKey, ticketSerial, numbers}]}`, `prize_settled {gameId, prize, each, winners, amount, callIndex, winnerList[…, amount]}` (check rooms announce on this), `claim_check {gameId, prize, callIndex, winners, deadline, round, earlier}` (`earlier` = a late claim replaced the previous winners), `speed {seconds}`, `paused {gameId, paused}`, `phase {gameId, phase}`, `chat {id, userId, name, avatarKey, body, at}`, `ready {gameId, userIds}`, `check_ack {gameId, round, userIds}`, `final_check {gameId, deadline, round}`, `room_settings`, `lobby {gameId, ticketCount, playerCount, pot}`, `members {memberCount, joined?}`, `state {gameId, gameNo, status}`, `game {gameId, gameNo}` (next lobby opened), `room_ended {reason}`.

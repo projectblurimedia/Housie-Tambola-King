@@ -8,7 +8,9 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/Avatar';
 import { IconButton, Row, T } from '@/components/ui';
-import { partyChatKey } from '@/hooks/useParty';
+import { partyChatKey, partyKey, partyReadsKey } from '@/hooks/useParty';
+import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
+import { Modal } from 'react-native';
 import { TypingDots } from '@/screens/room/parts/RoomChat';
 import { partyService, type PartyChatMessage } from '@/services/partyService';
 import { errorMessage } from '@/localization/errorMessages';
@@ -99,6 +101,22 @@ export function PartyChat({
   }, [mounted]);
   const maxH = Math.max(200, areaH - kb - insets.top - 8);
 
+  // Seen ticks (✓ sent, ✓✓ seen by someone, blue ✓✓ seen by everyone) — same as the Housie chat.
+  const reads = useQuery({ queryKey: partyReadsKey(partyId), queryFn: () => partyService.chatReads(partyId), enabled: open, staleTime: 60_000 }).data ?? {};
+  const game = useQuery({ queryKey: partyKey(partyId), queryFn: () => partyService.state(partyId), enabled: false }).data;
+  const others = (game?.players ?? []).filter((p) => p.userId !== meId);
+  const seenBy = (mid: number) => others.filter((p) => (reads[p.userId] ?? 0) >= mid);
+  const [picked, setPicked] = useState<PartyChatMessage | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const remove = async (mid: number) => {
+    try {
+      await partyService.deleteChat(mid);
+      qc.setQueryData<PartyChatMessage[]>(partyChatKey(partyId), (old) => old?.map((m) => (m.id === mid ? { ...m, deleted: true, body: '' } : m)));
+    } catch (err) {
+      showToast({ variant: 'error', title: errorMessage(err) });
+    }
+  };
+
   const messages = chat.data ?? [];
   const newest = messages.length ? messages[messages.length - 1].id : 0;
   const unread = useMemo(() => messages.filter((m) => m.id > seenId && m.userId !== meId).length, [messages, seenId, meId]);
@@ -115,8 +133,10 @@ export function PartyChat({
   const othersTyping = Object.values(typingMap ?? {}).filter((p) => p.userId !== meId && now - p.at < TYPING_MS);
 
   useEffect(() => {
-    if (open) setSeenId(newest);
-  }, [open, newest]);
+    if (!open) return;
+    setSeenId(newest);
+    if (newest) partyService.markChatRead(partyId, newest).catch(() => undefined);
+  }, [open, newest, partyId]);
 
   const snap = (toFull: boolean) => {
     setFull(toFull);
@@ -258,25 +278,39 @@ export function PartyChat({
               }
               renderItem={({ item }) => {
                 const mine = item.userId === meId;
+                const seen = mine ? seenBy(item.id) : [];
+                const allSeen = mine && others.length > 0 && seen.length >= others.length;
                 return (
-                  <SwipeReply onReply={() => startReply(item)}>
-                  <Row gap={6} style={{ justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end' }}>
+                  <SwipeReply onReply={() => startReply(item)} disabled={item.deleted}>
+                  <Pressable onLongPress={() => !item.deleted && setPicked(item)} delayLongPress={300} style={{ flexDirection: 'row', gap: 6, justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end' }}>
                     {mine ? null : <Avatar avatarKey={item.avatarKey} size={28} />}
-                    <View style={[styles.bubble, item.replyTo ? styles.replyBubble : null, mine ? { backgroundColor: gradient[1] } : { backgroundColor: colors.surfaceAlt }]}>
+                    <View style={[styles.bubble, item.replyTo && !item.deleted ? styles.replyBubble : null, mine ? { backgroundColor: gradient[1] } : { backgroundColor: colors.surfaceAlt }]}>
                       {mine ? null : (
                         <T variant="tiny" color={colors.primary} style={{ fontFamily: fonts.semibold }}>
                           {item.name}
                         </T>
                       )}
-                      {item.replyTo ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
-                      <T variant="small" color={mine ? '#fff' : colors.text} style={item.replyTo ? { paddingHorizontal: 4 } : undefined}>
-                        {item.body}
-                      </T>
-                      <T variant="tiny" color={mine ? 'rgba(255,255,255,0.75)' : colors.textMuted} style={{ alignSelf: 'flex-end' }}>
-                        {new Date(item.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                      </T>
+                      {item.replyTo && !item.deleted ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
+                      {item.deleted ? (
+                        <Row gap={4}>
+                          <Ionicons name="ban" size={13} color={mine ? 'rgba(255,255,255,0.7)' : colors.textMuted} />
+                          <T variant="small" color={mine ? 'rgba(255,255,255,0.75)' : colors.textMuted} style={{ fontStyle: 'italic' }}>
+                            {t('chat.deleted')}
+                          </T>
+                        </Row>
+                      ) : (
+                        <T variant="small" color={mine ? '#fff' : colors.text} style={item.replyTo ? { paddingHorizontal: 4 } : undefined}>
+                          {item.body}
+                        </T>
+                      )}
+                      <Row gap={3} style={{ alignSelf: 'flex-end' }}>
+                        <T variant="tiny" color={mine ? 'rgba(255,255,255,0.75)' : colors.textMuted}>
+                          {timeOf(item.at)}
+                        </T>
+                        {mine && !item.deleted ? <Ionicons name={seen.length ? 'checkmark-done' : 'checkmark'} size={14} color={allSeen ? '#7DD3FC' : 'rgba(255,255,255,0.75)'} /> : null}
+                      </Row>
                     </View>
-                  </Row>
+                  </Pressable>
                   </SwipeReply>
                 );
               }}
@@ -315,9 +349,82 @@ export function PartyChat({
           </Animated.View>
         </View>
       ) : null}
+
+      {/* Long press: message info (time, seen by), reply, delete for everyone — as in the Housie chat. */}
+      <Modal transparent visible={picked !== null && !confirmDelete} animationType="fade" onRequestClose={() => setPicked(null)} statusBarTranslucent>
+        <Pressable style={[styles.infoBackdrop, { backgroundColor: colors.overlay }]} onPress={() => setPicked(null)}>
+          {picked ? (
+            <Pressable style={[styles.infoCard, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+              <View style={[styles.infoQuote, { backgroundColor: colors.surfaceAlt }]}>
+                <T variant="tiny" color={colors.primary}>
+                  {picked.userId === meId ? t('common.you') : picked.name}
+                </T>
+                <T numberOfLines={3}>{picked.body}</T>
+              </View>
+              <Row gap={8}>
+                <Ionicons name="time-outline" size={16} color={colors.textMuted} />
+                <T variant="small" muted>
+                  {t('chat.sentAt', { time: `${new Date(picked.at).toLocaleDateString()} ${timeOf(picked.at)}` })}
+                </T>
+              </Row>
+              <Pressable
+                onPress={() => {
+                  const m = picked;
+                  setPicked(null);
+                  startReply(m);
+                }}
+                style={[styles.infoAction, { borderTopColor: colors.border }]}
+              >
+                <Ionicons name="arrow-undo" size={18} color={colors.primary} />
+                <T variant="smallBold" color={colors.primary}>
+                  {t('chat.reply')}
+                </T>
+              </Pressable>
+              {picked.userId === meId ? (
+                <View style={{ gap: 6 }}>
+                  <Row gap={8}>
+                    <Ionicons name="checkmark-done" size={16} color="#38BDF8" />
+                    <T variant="smallBold">{t('chat.seenBy', { count: seenBy(picked.id).length })}</T>
+                  </Row>
+                  <Row gap={6} style={{ flexWrap: 'wrap' }}>
+                    {seenBy(picked.id).map((m) => (
+                      <Row key={m.userId} gap={4} style={[styles.seenChip, { backgroundColor: colors.surfaceAlt }]}>
+                        <Avatar avatarKey={m.avatarKey} size={20} />
+                        <T variant="tiny">{m.name.split(' ')[0]}</T>
+                      </Row>
+                    ))}
+                  </Row>
+                  <Pressable onPress={() => setConfirmDelete(true)} style={[styles.infoAction, { borderTopColor: colors.border }]}>
+                    <Ionicons name="trash-outline" size={18} color={colors.error} />
+                    <T variant="smallBold" color={colors.error}>
+                      {t('chat.deleteForEveryone')}
+                    </T>
+                  </Pressable>
+                </View>
+              ) : null}
+            </Pressable>
+          ) : null}
+        </Pressable>
+      </Modal>
+      <ConfirmModal
+        visible={confirmDelete}
+        icon="trash"
+        gradient={BRAND_GRADIENT}
+        title={t('chat.deleteForEveryone')}
+        message={t('chat.deleteConfirm')}
+        confirmLabel={t('room.delete')}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => {
+          if (picked) remove(picked.id);
+          setConfirmDelete(false);
+          setPicked(null);
+        }}
+      />
     </>
   );
 }
+
+const timeOf = (at: string) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 const styles = StyleSheet.create({
   fab: { position: 'absolute', right: spacing.lg, zIndex: 20 },
@@ -335,4 +442,9 @@ const styles = StyleSheet.create({
   inputRow: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   input: { flex: 1, height: 46, borderRadius: 23, borderWidth: 1, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 14 },
   send: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  infoBackdrop: { flex: 1, justifyContent: 'center', padding: spacing.lg },
+  infoCard: { borderRadius: radius.xl, padding: spacing.md, gap: spacing.sm },
+  infoQuote: { borderRadius: radius.md, padding: spacing.sm, gap: 2 },
+  seenChip: { borderRadius: 999, paddingLeft: 2, paddingRight: 8, paddingVertical: 2, alignItems: 'center' },
+  infoAction: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm, marginTop: 4 },
 });

@@ -11,7 +11,9 @@ import type { PartyPlayer, PartyState } from '@/services/partyService';
 import { playGameSound, withTap } from '@/services/sounds';
 import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
-import { spyBus } from '@/state/spyBus';
+import { spyBus, spyTypingBus } from '@/state/spyBus';
+import { partyService } from '@/services/partyService';
+import { TypingDots } from '@/screens/room/parts/RoomChat';
 import { RoundBar } from './PartyCommon';
 import { GOLD_EDGE, GOLD_FILL, GoldFrame, Medallion, ShineSweep } from './Premium';
 
@@ -122,6 +124,25 @@ export function SpyBoard({
     Animated.spring(flip, { toValue: 1, friction: 7, tension: 45, useNativeDriver: true }).start();
   }, [g.roundNo, flip]);
 
+  // The speaker typing → everyone sees "X is typing…" (signal at most every 1.5 s; lasts 3 s).
+  const [typingAt, setTypingAt] = useState(0);
+  const [, tick] = useState(0);
+  useEffect(() => spyTypingBus.on(g.id, (uid) => uid === turnId && setTypingAt(Date.now())), [g.id, turnId]);
+  useEffect(() => setTypingAt(0), [turnId]);
+  useEffect(() => {
+    if (!typingAt) return;
+    const id = setTimeout(() => tick((n) => n + 1), 3100);
+    return () => clearTimeout(id);
+  }, [typingAt]);
+  const speakerTyping = !!typingAt && Date.now() - typingAt < 3000;
+  const lastTypingSent = useRef(0);
+  const onTextChange = (v: string) => {
+    setText(v);
+    if (v && Date.now() - lastTypingSent.current > 1500) {
+      lastTypingSent.current = Date.now();
+      partyService.spyTyping(g.id).catch(() => undefined);
+    }
+  };
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   useEffect(() => setText(''), [g.roundNo]);
@@ -255,7 +276,7 @@ export function SpyBoard({
       <View>
         <RoundBar state={state} seconds={seconds} label={t('party.spy.turnOf', { n: Math.max(1, turnIdx + 1), total: order.length })} />
         {cardView}
-        <SpeakerStage state={state} turnId={turnId} seconds={seconds} title={myTurn ? t('party.spy.yourTurn') : turnId ? t('party.spy.thinking', { name: nameOf(turnId) }) : ''} />
+        <SpeakerStage state={state} turnId={turnId} seconds={seconds} title={myTurn ? t('party.spy.yourTurn') : turnId ? t(speakerTyping ? 'party.spy.typingName' : 'party.spy.thinking', { name: nameOf(turnId) }) : ''} typing={!myTurn && speakerTyping} />
         {myTurn ? (
           <View style={styles.myTurnBox}>
             <T variant="smallBold" color="#FDE68A">
@@ -264,7 +285,7 @@ export function SpyBoard({
             <Row gap={8} style={{ marginTop: 8 }}>
               <TextInput
                 value={text}
-                onChangeText={setText}
+                onChangeText={onTextChange}
                 placeholder={t('party.spy.writePlaceholder')}
                 placeholderTextColor="rgba(255,255,255,0.45)"
                 maxLength={30}
@@ -358,7 +379,7 @@ export function SpyBoard({
 }
 
 /** The speaker's spotlight: a big photo in a pulsing gold ring, turning rays, the seconds left. */
-function SpeakerStage({ state, turnId, seconds, title }: { state: PartyState; turnId?: string; seconds: number; title: string }) {
+function SpeakerStage({ state, turnId, seconds, title, typing }: { state: PartyState; turnId?: string; seconds: number; title: string; typing?: boolean }) {
   const { t } = useTranslation();
   const pulse = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
@@ -396,6 +417,7 @@ function SpeakerStage({ state, turnId, seconds, title }: { state: PartyState; tu
               <T style={styles.stageTitle} numberOfLines={2} adjustsFontSizeToFit>
                 {title}
               </T>
+              {typing ? <TypingDots color="#FDE68A" /> : null}
             </View>
             <View style={[styles.stageTimer, urgent && { backgroundColor: '#E11D48', borderColor: '#FECDD3' }]}>
               <T style={styles.stageTimerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>

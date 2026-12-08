@@ -951,7 +951,8 @@
       "wrongVotes_other": "{{count}} wrong",
       "said": "{{name}} said",
       "changeVote": "Tap another player to change it",
-      "onMic": "On the mic"
+      "onMic": "On the mic",
+      "typingName": "{{name}} is typing…"
     },
     "show": {
       "title": "Show",

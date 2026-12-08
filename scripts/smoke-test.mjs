@@ -600,6 +600,13 @@ try {
     check(pr.replyTo?.id === gl.id, 'party chat replies carry the quoted message');
     await friend.rpc('party_chat_typing', { p_game: snl.id });
     check(true, 'party chat typing signal accepted');
+    await friend.rpc('mark_party_chat_read', { p_game: snl.id, p_last_id: pr.id });
+    const reads = await host.rpc('get_party_chat_reads', { p_game: snl.id });
+    check(reads.some((r) => r.lastReadId >= pr.id), 'party chat: seen ticks (who has read up to a message)');
+    check(await expectError(friend.rpc('delete_party_chat_message', { p_id: pr.id }), 'NOT_YOUR_MESSAGE'), 'party chat: only the sender can delete');
+    await host.rpc('delete_party_chat_message', { p_id: pr.id });
+    const del = (await friend.rpc('get_party_chat', { p_game: snl.id })).find((m) => m.id === pr.id);
+    check(del?.deleted === true && del.body === '', 'party chat: delete for everyone');
     const winner = snlState.players.find((p) => p.userId === snlState.game.state.winnerId);
     check(snlState.game.status === 'finished' && winner?.score === 100, 'first to 100 wins');
     const hostWon = snlState.game.state.winnerId === snlState.me.userId;
