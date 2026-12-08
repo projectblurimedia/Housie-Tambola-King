@@ -122,7 +122,7 @@ export function GameHistoryScreen({ route }: ScreenProps<'GameHistory'>) {
     <Screen title={mode === 'prizes' ? t('history.prizesTitle') : t('history.gamesTitle')}>
       <View style={{ flex: 1 }}>
         {/* Filters: two dropdowns side by side (like the Create game dropdown) */}
-        <Row gap={10} style={styles.dropRow} onLayout={(e) => setBarH(e.nativeEvent.layout.height)}>
+        <Row gap={10} style={styles.dropRow} onLayout={(e) => setBarH(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
           <FilterDrop label={t('history.filterGame')} opt={gameOpts.find((o) => o.key === game) ?? gameOpts[0]} open={open === 'game'} onPress={() => setOpen(open === 'game' ? null : 'game')} />
           <FilterDrop
             label={mode === 'games' ? t('history.filterResult') : t('history.filterPrize')}
@@ -160,7 +160,7 @@ export function GameHistoryScreen({ route }: ScreenProps<'GameHistory'>) {
         {open ? (
           <>
             <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(null)} />
-            <View style={[styles.dropList, { top: barH - 4, backgroundColor: colors.surface, borderColor: colors.border }, open === 'game' ? { left: 0 } : { right: 0 }]}>
+            <View style={[styles.dropList, { top: barH - 6, backgroundColor: colors.surface, borderColor: colors.border }, open === 'game' ? { left: 0 } : { right: 0 }]}>
               <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
                 {list.map((o) => {
                   const on = o.key === (open === 'game' ? game : secondValue);
@@ -347,11 +347,12 @@ function HistoryCard({ item }: { item: Item }) {
         <T variant="tiny" muted numberOfLines={1}>
           {item.sub}
         </T>
-        <Row gap={5} style={{ flexWrap: 'wrap', marginTop: 2 }}>
+        {/* Two chips (prizes: players / game in the room + date) stay on ONE line — 3 lines a card. */}
+        <Row gap={6} style={{ flexWrap: item.chips.length > 2 ? 'wrap' : 'nowrap', marginTop: 2 }}>
           {item.chips.map((c, i) => (
-            <View key={i} style={[styles.info, { backgroundColor: colors.surfaceAlt }]}>
+            <View key={i} style={[styles.info, { backgroundColor: colors.surfaceAlt }, item.chips.length <= 2 && i === 0 && { flexShrink: 1 }]}>
               <Ionicons name={c.icon} size={10} color={colors.textMuted} />
-              <T variant="tiny" muted numberOfLines={1}>
+              <T variant="tiny" muted numberOfLines={1} style={{ flexShrink: 1 }}>
                 {c.text}
               </T>
             </View>
@@ -380,7 +381,9 @@ function HistoryCard({ item }: { item: Item }) {
 }
 
 const styles = StyleSheet.create({
-  dropRow: { paddingVertical: spacing.sm + 2 },
+  // The page already has its top padding: the filters sit close under the header, and the gap under
+  // them matches the gap between cards.
+  dropRow: { marginTop: -spacing.lg + 12, paddingBottom: 10 },
   drop: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 8, paddingVertical: 8, borderRadius: 16, borderWidth: 1.5 },
   chevron: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dropList: { position: 'absolute', width: '49%', borderRadius: 16, borderWidth: 1, padding: 6, elevation: 12, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
