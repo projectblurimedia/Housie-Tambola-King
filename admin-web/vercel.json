@@ -8,6 +8,10 @@
       "destination": "/join.html"
     },
     {
+      "source": "/play/:kind/:code",
+      "destination": "/play/:kind.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

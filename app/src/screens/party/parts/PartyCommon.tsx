@@ -11,7 +11,7 @@ import { GOLD_EDGE, PARTY_LOOK, PARTY_THEME, ShineSweep } from './Premium';
 import { Rays } from '@/components/Wordmark';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { Button, Card, Row, T } from '@/components/ui';
-import { JOIN_LINK_BASE } from '@/constants/config';
+import { PLAY_LINK_BASE } from '@/constants/config';
 import { isBoardGame, PARTY_LIMITS, type PartyPlayer, type PartyState } from '@/services/partyService';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
@@ -267,10 +267,13 @@ export function PartyLobby({
       Animated.timing(copyPop, { toValue: 1, duration: 320, useNativeDriver: true }).start();
       showToast({ variant: 'success', title: t('common.copied') });
     });
-  const share = () =>
-    Share.share({ message: t('party.shareMessage', { game: title, code: state.game.code, link: JOIN_LINK_BASE + state.game.code }) }).catch(
-      () => undefined,
-    );
+  // The game's own name in the message and the link (never "Housie"); the room name too when it has one.
+  const gameName = t(`party.${state.game.kind}.title`);
+  const link = `${PLAY_LINK_BASE}${state.game.kind}/${state.game.code}`;
+  const shareMessage = state.game.title
+    ? t('party.shareMessageRoom', { game: gameName, room: state.game.title, code: state.game.code, link })
+    : t('party.shareMessage', { game: gameName, code: state.game.code, link });
+  const share = () => Share.share({ message: shareMessage }).catch(() => undefined);
 
   return (
     <View>
@@ -279,7 +282,7 @@ export function PartyLobby({
         colors={look.colors}
         emoji={look.emoji}
         label={t('party.gameCode')}
-        shareMessage={t('party.shareMessage', { game: title, code: state.game.code, link: JOIN_LINK_BASE + state.game.code })}
+        shareMessage={shareMessage}
       />
 
       {/* Entry + pot, and the game's rules (Ashta Chamma) */}

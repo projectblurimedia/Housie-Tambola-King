@@ -1399,7 +1399,8 @@
     "waitingHostHint": "The game opens as soon as the host lets you in",
     "cancelRequest": "Cancel request",
     "hostGame": "{{name}}'s game",
-    "namePlaceholderList": "Friends game|Family game|Office game|Party night"
+    "namePlaceholderList": "Friends game|Family game|Office game|Party night",
+    "shareMessageRoom": "Play {{game}} with me in \"{{room}}\"! Code: {{code}}\n{{link}}"
   },
   "offline": {
     "title": "No internet connection",
@@ -1449,6 +1450,13 @@
     "p_party": "Party wins",
     "summaryGames": "{{count}} games · {{wins}} won",
     "summaryPrizes": "{{count}} prizes",
-    "rounds": "{{count}} rounds"
+    "rounds": "{{count}} rounds",
+    "filterGame": "Game",
+    "filterResult": "Result",
+    "filterPrize": "Prize",
+    "room": "Room",
+    "gameInRoom": "Game {{n}} in this room",
+    "partyWinner": "Winner",
+    "date": "Date"
   }
 }

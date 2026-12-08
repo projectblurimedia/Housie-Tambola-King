@@ -219,6 +219,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const { colors } = useThemeColors();
   const me = useMe();
   const look = PARTY_LOOK[kind];
+  // Every Create section title = icon + title + line (owner, 2026-12-08), in one accent per game.
+  const secAccent = kind === 'draw' || kind === 'biz' ? '#F0ABFC' : '#FDE68A';
   const [min, max] = PARTY_LIMITS[kind];
   const board = isBoardGame(kind);
   const [rounds, setRounds] = useState(5);
@@ -398,9 +400,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, gap: spacing.md }]}>
         {/* The room's name (optional), like Housie's. */}
         <View>
-          <T variant="bodyMedium" style={{ marginBottom: 6 }}>
-            {t('create.roomName')}
-          </T>
+          <OptionSection icon="create" title={t('create.roomName')} accent={secAccent} style={{ marginBottom: 8 }} />
           <View>
             <TextField value={roomName} onChangeText={setRoomName} maxLength={40} />
             {roomName ? null : (
@@ -412,9 +412,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         </View>
         {/* Who can join — like Housie: public games are listed on the game's page. */}
         <View>
-          <T variant="bodyMedium" style={{ marginBottom: 6 }}>
-            {t('create.visibility')}
-          </T>
+          <OptionSection icon="people" title={t('create.visibility')} accent={secAccent} style={{ marginBottom: 8 }} />
           <Row gap={spacing.sm} style={{ alignItems: 'stretch' }}>
             {([true, false] as const).map((pub) => (
               <ChoiceTile
@@ -433,7 +431,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         {/* Draw & Guess options: glass cards */}
         {kind === 'draw' ? (
           <View style={{ gap: 10 }}>
-            <OptionSection icon="color-palette" title={t('party.draw.optGame')} accent="#F0ABFC" />
+            <OptionSection icon="color-palette" title={t('party.draw.optGame')} accent={secAccent} />
             <OptionGrid>
               <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={drawOpts.maxPlayers} min={2} max={12} onChange={(v) => setDrawOpts({ ...drawOpts, maxPlayers: v })} />
               <StepCard icon="repeat" colors={['#A78BFA', '#7C3AED']} title={t('party.rounds')} value={drawOpts.rounds} min={1} max={10} onChange={(v) => setDrawOpts({ ...drawOpts, rounds: v })} />
@@ -447,7 +445,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         {/* Find the Spy options: glass cards like Draw & Guess */}
         {kind === 'spy' ? (
           <View style={{ gap: 10 }}>
-            <OptionSection icon="eye" title={t('party.spy.optGame')} accent="#FDE68A" />
+            <OptionSection icon="eye" title={t('party.spy.optGame')} accent={secAccent} />
             <OptionGrid>
               <StepCard icon="people" colors={['#FB7185', '#9F1239']} title={t('party.spy.optPlayers')} value={spyOpts.maxPlayers} min={3} max={12} onChange={(v) => setSpyOpts({ ...spyOpts, maxPlayers: v })} />
               <StepCard icon="repeat" colors={['#A78BFA', '#7C3AED']} title={t('party.rounds')} value={spyOpts.rounds} min={1} max={10} onChange={(v) => setSpyOpts({ ...spyOpts, rounds: v })} />
@@ -462,7 +460,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           <>
             <DropScope>
             {/* Map and board look (owner, 2026-12-04): clean cards — name + a Preview button, no flags / boxes */}
-            <OptionSection icon="earth" title={t('party.biz.optMap')} accent="#F0ABFC" />
+            <OptionSection icon="earth" title={t('party.biz.optMap')} accent={secAccent} />
             <View style={styles.mapGrid}>
               {BIZ_MAP_IDS.map((id) => {
                 const on = bizOpts.map === id;
@@ -485,7 +483,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                 );
               })}
             </View>
-            <OptionSection icon="grid" title={t('party.biz.optBoard')} accent="#F0ABFC" />
+            <OptionSection icon="grid" title={t('party.biz.optBoard')} accent={secAccent} />
             <View style={styles.mapGrid}>
               {(['grout', 'gold'] as const).map((id) => {
                 const on = bizOpts.board === id;
@@ -509,7 +507,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               })}
             </View>
 
-            <OptionSection icon="options" title={t('party.biz.optGame')} accent="#F0ABFC" />
+            <OptionSection icon="options" title={t('party.biz.optGame')} accent={secAccent} />
             <OptionGrid top>
               <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={bizOpts.maxPlayers} min={2} max={6} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} />
               <DropCard
@@ -523,7 +521,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               />
             </OptionGrid>
 
-            <OptionSection icon="sparkles" title={t('party.biz.optRules')} accent="#F0ABFC" />
+            <OptionSection icon="sparkles" title={t('party.biz.optRules')} accent={secAccent} />
             <OptionGrid>
               <RuleCard icon="shuffle" colors={['#A78BFA', '#7C3AED', '#4C1D95']} title={t('party.biz.optShuffle')} desc={t('party.biz.optShuffleInfo')} value={bizOpts.shuffle} onChange={(v) => setBizOpts({ ...bizOpts, shuffle: v })} />
               <RuleCard icon="business" colors={['#34D399', '#059669', '#065F46']} title={t('party.biz.optEven')} desc={t('party.biz.optEvenInfo')} value={bizOpts.evenBuild} onChange={(v) => setBizOpts({ ...bizOpts, evenBuild: v })} />
@@ -588,22 +586,20 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         ) : null}
 
         {board || kind === 'draw' || kind === 'biz' || kind === 'spy' ? null : (
-          <Row gap={spacing.md}>
-            <View style={{ flex: 1 }}>
-              <T variant="bodyMedium">{t('party.rounds')}</T>
-              <T variant="tiny" muted>
+          <View>
+            <OptionSection icon="repeat" title={t('party.rounds')} accent={secAccent} style={{ marginBottom: 8 }} />
+            <Row gap={spacing.md}>
+              <T variant="tiny" muted style={{ flex: 1 }}>
                 {t('party.roundsDesc')}
               </T>
-            </View>
-            <Stepper value={rounds} min={3} max={20} onChange={setRounds} width={36} />
-          </Row>
+              <Stepper value={rounds} min={3} max={20} onChange={setRounds} width={36} />
+            </Row>
+          </View>
         )}
 
         {/* Play for — like Housie: Free · Coins (entry, winner takes the pot) · ₹ Amount (score only). */}
         <View>
-          <T variant="bodyMedium" style={{ marginBottom: 6 }}>
-            {t('create.stakeTitle')}
-          </T>
+          <OptionSection icon="wallet" title={t('create.stakeTitle')} accent={secAccent} style={{ marginBottom: 8 }} />
           <Row gap={spacing.sm} style={{ alignItems: 'stretch' }}>
             {(['free', 'coins', 'amount'] as const).map((m) => (
               <ChoiceTile
@@ -706,9 +702,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             big preview of exactly what's chosen. Only that one board is drawn, so nothing lags. */}
         {kind === 'snakes' ? (
           <View>
-            <T variant="bodyMedium" style={{ marginBottom: 8 }}>
-              {t('party.snakes.level')}
-            </T>
+            <OptionSection icon="speedometer" title={t('party.snakes.level')} accent={secAccent} style={{ marginBottom: 8 }} />
             <View style={{ marginBottom: spacing.md }}>
               <LevelSwitch
                 value={SNL_LEVELS.indexOf(level)}
@@ -730,9 +724,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               <Toggle value={pictures} onValueChange={setPictures} tint="#F5B700" />
             </Row>
 
-            <T variant="bodyMedium" style={{ marginTop: spacing.sm }}>
-              {t('party.snakes.design')}
-            </T>
+            <OptionSection icon="color-palette" title={t('party.snakes.design')} accent={secAccent} style={{ marginTop: spacing.md }} />
             <T variant="tiny" muted>
               {t('party.snakes.designDesc')}
             </T>
@@ -742,9 +734,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               ))}
             </ScrollView>
 
-            <T variant="bodyMedium" style={{ marginTop: spacing.sm }}>
-              {t('party.snakes.chooseBoard')}
-            </T>
+            <OptionSection icon="git-network" title={t('party.snakes.chooseBoard')} accent={secAccent} style={{ marginTop: spacing.md }} />
             <T variant="tiny" muted>
               {t('party.snakes.chooseBoardDesc')}
             </T>
@@ -789,9 +779,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         {kind === 'chamma' ? (
           <>
             <View>
-              <T variant="bodyMedium" style={{ marginBottom: 6 }}>
-                {t('party.chamma.optGames')}
-              </T>
+              <OptionSection icon="trophy" title={t('party.chamma.optGames')} accent={secAccent} style={{ marginBottom: 8 }} />
               <Row gap={spacing.sm}>
                 <Choice active={!series} colors={look.colors} title={t('party.chamma.oneGame')} desc={t('party.chamma.oneGameDesc')} onPress={() => setSeries(false)} />
                 <Choice active={series} colors={look.colors} title={t('party.chamma.series')} desc={t('party.chamma.seriesDesc')} onPress={() => setSeries(true)} />
@@ -806,18 +794,14 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               ) : null}
             </View>
             <View>
-              <T variant="bodyMedium" style={{ marginBottom: 6 }}>
-                {t('party.chamma.optStart')}
-              </T>
+              <OptionSection icon="play" title={t('party.chamma.optStart')} accent={secAccent} style={{ marginBottom: 8 }} />
               <Row gap={spacing.sm}>
                 <Choice active={opts.start === 'enter'} colors={look.colors} title={t('party.chamma.startEnter')} desc={t('party.chamma.startEnterDesc')} onPress={() => setOpts({ ...opts, start: 'enter' })} />
                 <Choice active={opts.start === 'board'} colors={look.colors} title={t('party.chamma.startBoard')} desc={t('party.chamma.startBoardDesc')} onPress={() => setOpts({ ...opts, start: 'board' })} />
               </Row>
             </View>
             <View>
-              <T variant="bodyMedium" style={{ marginBottom: 6 }}>
-                {t('party.chamma.optSafe')}
-              </T>
+              <OptionSection icon="shield-checkmark" title={t('party.chamma.optSafe')} accent={secAccent} style={{ marginBottom: 8 }} />
               <Row gap={spacing.sm}>
                 {(['corners', 'straight'] as const).map((m) => (
                   <Choice
@@ -843,9 +827,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               <Toggle value={opts.teams} onValueChange={(teams) => setOpts({ ...opts, teams })} />
             </Row>
             <View>
-              <T variant="bodyMedium" style={{ marginBottom: 6 }}>
-                {t('party.chamma.optInside')}
-              </T>
+              <OptionSection icon="cut" title={t('party.chamma.optInside')} accent={secAccent} style={{ marginBottom: 8 }} />
               <Row gap={spacing.sm}>
                 <Choice active={opts.needCut} colors={look.colors} title={t('party.chamma.cutNeeded')} desc={t('party.chamma.cutNeededDesc')} onPress={() => setOpts({ ...opts, needCut: true })} />
                 <Choice active={!opts.needCut} colors={look.colors} title={t('party.chamma.cutNotNeeded')} desc={t('party.chamma.cutNotNeededDesc')} onPress={() => setOpts({ ...opts, needCut: false })} />

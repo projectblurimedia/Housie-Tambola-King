@@ -1399,7 +1399,8 @@
     "waitingHostHint": "హోస్ట్ అనుమతించగానే ఆట తెరుచుకుంటుంది",
     "cancelRequest": "అభ్యర్థన రద్దు చేయండి",
     "hostGame": "{{name}} గారి ఆట",
-    "namePlaceholderList": "స్నేహితుల ఆట|కుటుంబ ఆట|ఆఫీస్ ఆట|పార్టీ రాత్రి"
+    "namePlaceholderList": "స్నేహితుల ఆట|కుటుంబ ఆట|ఆఫీస్ ఆట|పార్టీ రాత్రి",
+    "shareMessageRoom": "\"{{room}}\" లో నాతో {{game}} ఆడండి! కోడ్: {{code}}\n{{link}}"
   },
   "offline": {
     "title": "ఇంటర్నెట్ కనెక్షన్ లేదు",
@@ -1449,6 +1450,13 @@
     "p_party": "పార్టీ గెలుపులు",
     "summaryGames": "{{count}} ఆటలు · {{wins}} గెలుపు",
     "summaryPrizes": "{{count}} బహుమతులు",
-    "rounds": "{{count}} రౌండ్లు"
+    "rounds": "{{count}} రౌండ్లు",
+    "filterGame": "ఆట",
+    "filterResult": "ఫలితం",
+    "filterPrize": "బహుమతి",
+    "room": "రూమ్",
+    "gameInRoom": "ఈ రూమ్‌లో {{n}}వ ఆట",
+    "partyWinner": "విజేత",
+    "date": "తేదీ"
   }
 }

@@ -7,7 +7,7 @@ import type { TFunction } from 'i18next';
 import { useQuery } from '@tanstack/react-query';
 import { CoinIcon } from '@/components/CoinIcon';
 import { EmptyCard } from '@/components/EmptyCard';
-import { Row, Screen, Segmented, T } from '@/components/ui';
+import { Row, Screen, T } from '@/components/ui';
 import { profileService, type GameHistory, type Stake } from '@/services/profileService';
 import type { PartyKind } from '@/services/partyService';
 import { withTap } from '@/services/sounds';
@@ -37,6 +37,10 @@ type Item = {
   amount: number;
   signed: boolean;
   prize?: string;
+  /** Prize cards: the room's name and which game in it, on their own labelled lines. */
+  room?: string;
+  gameNo?: number;
+  date?: string;
 };
 
 /** An amount the way the game was played: coins (crown coin), ₹ score, or Free. */
@@ -61,14 +65,17 @@ function Amount({ stake, value, signed }: { stake: Stake; value: number; signed?
 export function GameHistoryScreen({ route }: ScreenProps<'GameHistory'>) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
-  const [mode, setMode] = useState<Mode>(route.params?.mode ?? 'games');
+  // Games played shows only games, Prizes won only prizes (owner, 2026-12-08) — no switch.
+  const mode: Mode = route.params?.mode ?? 'games';
   const [game, setGame] = useState<GameFilter>('all');
   const [result, setResult] = useState<ResultFilter>('all');
   const [prize, setPrize] = useState<PrizeFilter>('all');
+  const [open, setOpen] = useState<'game' | 'second' | null>(null);
+  const [barH, setBarH] = useState(64);
   const q = useQuery({ queryKey: ['myGameHistory'], queryFn: profileService.gameHistory, staleTime: 15_000 });
 
   const all = useMemo(() => (q.data ? buildItems(q.data, mode, t) : []), [q.data, mode, t]);
-  // Games that appear in this list (for the game filter chips).
+  // Games that appear in this list (for the game filter).
   const kinds = useMemo(() => {
     const seen: ('housie' | PartyKind)[] = [];
     all.forEach((i) => !seen.includes(i.game) && seen.push(i.game));
@@ -90,75 +97,141 @@ export function GameHistoryScreen({ route }: ScreenProps<'GameHistory'>) {
 
   // The list fades in when it is ready (and again on every filter change).
   const fade = useRef(new Animated.Value(0)).current;
-  const sig = `${mode}|${game}|${result}|${prize}|${q.isLoading}`;
+  const sig = `${game}|${result}|${prize}|${q.isLoading}`;
   useEffect(() => {
     fade.setValue(0);
     Animated.timing(fade, { toValue: 1, duration: 260, useNativeDriver: true }).start();
   }, [sig, fade]);
 
-  const gameChip = (k: GameFilter) => {
-    const look = k !== 'all' && k !== 'housie' ? PARTY_LOOK[k] : null;
-    return {
-      key: k,
-      label: k === 'all' ? t('history.allGames') : k === 'housie' ? t('history.housieName') : t(`party.${k}.title`),
-      icon: k === 'housie' ? '🎱' : look?.emoji,
-    };
+  const gameOpts: DropOpt[] = (['all', ...kinds] as GameFilter[]).map((k) => ({
+    key: k,
+    label: k === 'all' ? t('history.allGames') : k === 'housie' ? t('history.housieName') : t(`party.${k}.title`),
+    emoji: k === 'housie' ? '🎱' : k === 'all' ? undefined : PARTY_LOOK[k].emoji,
+    icon: k === 'all' ? 'apps' : undefined,
+  }));
+  const secondOpts: DropOpt[] =
+    mode === 'games'
+      ? (['all', 'won', 'lost'] as ResultFilter[]).map((r) => ({ key: r, label: t(`history.f_${r}`), icon: r === 'won' ? 'trophy' : r === 'lost' ? 'close-circle' : 'apps' }))
+      : (['all', 'full', 'lines', 'columns', 'fast', 'party'] as PrizeFilter[]).map((p) => ({ key: p, label: t(`history.p_${p}`), icon: p === 'full' ? 'trophy' : p === 'party' ? 'sparkles' : p === 'all' ? 'apps' : 'ribbon' }));
+  const secondValue = mode === 'games' ? result : prize;
+  const list = open === 'game' ? gameOpts : open === 'second' ? secondOpts : [];
+  const pick = (k: string) => {
+    if (open === 'game') setGame(k as GameFilter);
+    else if (mode === 'games') setResult(k as ResultFilter);
+    else setPrize(k as PrizeFilter);
+    setOpen(null);
   };
 
   return (
-    <Screen title={t('history.title')}>
-      <View style={{ paddingTop: spacing.sm }}>
-        <Segmented
-          options={[
-            { value: 'games', label: t('history.gamesTitle') },
-            { value: 'prizes', label: t('history.prizesTitle') },
-          ]}
-          value={mode}
-          onChange={(v) => setMode(v as Mode)}
-        />
+    <Screen title={mode === 'prizes' ? t('history.prizesTitle') : t('history.gamesTitle')}>
+      <View style={{ flex: 1 }}>
+        {/* Filters: two dropdowns side by side (like the Create game dropdown) */}
+        <Row gap={10} style={styles.dropRow} onLayout={(e) => setBarH(e.nativeEvent.layout.height)}>
+          <FilterDrop label={t('history.filterGame')} opt={gameOpts.find((o) => o.key === game) ?? gameOpts[0]} open={open === 'game'} onPress={() => setOpen(open === 'game' ? null : 'game')} />
+          <FilterDrop
+            label={mode === 'games' ? t('history.filterResult') : t('history.filterPrize')}
+            opt={secondOpts.find((o) => o.key === secondValue) ?? secondOpts[0]}
+            open={open === 'second'}
+            onPress={() => setOpen(open === 'second' ? null : 'second')}
+          />
+        </Row>
+
+        {q.isLoading ? (
+          <View style={styles.loading}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <T variant="small" muted style={{ marginTop: 10 }}>
+              {t('common.loading')}
+            </T>
+          </View>
+        ) : (
+          <Animated.View style={{ flex: 1, opacity: fade }}>
+            <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl, gap: 10 }} showsVerticalScrollIndicator={false}>
+              {items.length ? (
+                <T variant="tiny" muted style={{ marginBottom: 2 }}>
+                  {mode === 'games' ? t('history.summaryGames', { count: items.length, wins }) : t('history.summaryPrizes', { count: items.length })} · {t('history.kept')}
+                </T>
+              ) : null}
+              {items.length ? (
+                items.map((i) => (mode === 'prizes' ? <PrizeCard key={i.key} item={i} /> : <HistoryCard key={i.key} item={i} />))
+              ) : (
+                <EmptyCard icon={mode === 'prizes' ? 'trophy' : 'game-controller'} title={mode === 'prizes' ? t('history.noPrizes') : t('history.noGames')} hint={t('history.kept')} />
+              )}
+            </ScrollView>
+          </Animated.View>
+        )}
+
+        {/* The open dropdown floats over the list; a tap anywhere else closes it. */}
+        {open ? (
+          <>
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(null)} />
+            <View style={[styles.dropList, { top: barH - 4, backgroundColor: colors.surface, borderColor: colors.border }, open === 'game' ? { left: 0 } : { right: 0 }]}>
+              <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
+                {list.map((o) => {
+                  const on = o.key === (open === 'game' ? game : secondValue);
+                  return (
+                    <Pressable key={o.key} onPress={withTap(() => pick(o.key))} style={({ pressed }) => [pressed && { opacity: 0.7 }]}>
+                      {on ? (
+                        <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.dropItem}>
+                          <OptIcon opt={o} color="#fff" />
+                          <T variant="small" color="#fff" style={{ flex: 1, fontFamily: fonts.semibold }} numberOfLines={1}>
+                            {o.label}
+                          </T>
+                          <Ionicons name="checkmark-circle" size={16} color="#fff" />
+                        </LinearGradient>
+                      ) : (
+                        <View style={styles.dropItem}>
+                          <OptIcon opt={o} color={colors.textMuted} />
+                          <T variant="small" style={{ flex: 1, fontFamily: fonts.semibold }} numberOfLines={1}>
+                            {o.label}
+                          </T>
+                        </View>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          </>
+        ) : null}
       </View>
-
-      {/* Filters: game, then won / lost or prize type */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={{ flexGrow: 0 }}>
-        {(['all', ...kinds] as GameFilter[]).map((k) => {
-          const c = gameChip(k);
-          return <FilterChip key={k} active={game === k} label={c.label} emoji={c.icon} onPress={() => setGame(k)} />;
-        })}
-      </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.chipRow, { paddingTop: 0 }]} style={{ flexGrow: 0 }}>
-        {mode === 'games'
-          ? (['all', 'won', 'lost'] as ResultFilter[]).map((r) => (
-              <FilterChip key={r} small active={result === r} label={t(`history.f_${r}`)} icon={r === 'won' ? 'trophy' : r === 'lost' ? 'close-circle' : 'apps'} onPress={() => setResult(r)} />
-            ))
-          : (['all', 'full', 'lines', 'columns', 'fast', 'party'] as PrizeFilter[]).map((p) => (
-              <FilterChip key={p} small active={prize === p} label={t(`history.p_${p}`)} icon={p === 'full' ? 'trophy' : p === 'party' ? 'sparkles' : p === 'all' ? 'apps' : 'ribbon'} onPress={() => setPrize(p)} />
-            ))}
-      </ScrollView>
-
-      {q.isLoading ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <T variant="small" muted style={{ marginTop: 10 }}>
-            {t('common.loading')}
-          </T>
-        </View>
-      ) : (
-        <Animated.View style={{ flex: 1, opacity: fade }}>
-          <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl, gap: 10 }} showsVerticalScrollIndicator={false}>
-            {items.length ? (
-              <T variant="tiny" muted style={{ marginBottom: 2 }}>
-                {mode === 'games' ? t('history.summaryGames', { count: items.length, wins }) : t('history.summaryPrizes', { count: items.length })} · {t('history.kept')}
-              </T>
-            ) : null}
-            {items.length ? (
-              items.map((i) => <HistoryCard key={i.key} item={i} mode={mode} />)
-            ) : (
-              <EmptyCard icon={mode === 'prizes' ? 'trophy' : 'game-controller'} title={mode === 'prizes' ? t('history.noPrizes') : t('history.noGames')} hint={t('history.kept')} />
-            )}
-          </ScrollView>
-        </Animated.View>
-      )}
     </Screen>
+  );
+}
+
+type DropOpt = { key: string; label: string; emoji?: string; icon?: React.ComponentProps<typeof Ionicons>['name'] };
+
+function OptIcon({ opt, color }: { opt: DropOpt; color: string }) {
+  if (opt.emoji)
+    return (
+      <T style={{ fontSize: 15, lineHeight: 19 }} maxFontSizeMultiplier={1}>
+        {opt.emoji}
+      </T>
+    );
+  return opt.icon ? <Ionicons name={opt.icon} size={15} color={color} /> : null;
+}
+
+/** One filter: a small caption and the chosen value in a pill with a chevron. */
+function FilterDrop({ label, opt, open, onPress }: { label: string; opt: DropOpt; open: boolean; onPress: () => void }) {
+  const { colors } = useThemeColors();
+  return (
+    <Pressable onPress={withTap(onPress)} style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+      <View style={[styles.drop, { backgroundColor: colors.surface, borderColor: open ? colors.primary : colors.border }]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T variant="tiny" muted style={{ fontFamily: fonts.semibold, letterSpacing: 0.6 }} numberOfLines={1}>
+            {label.toUpperCase()}
+          </T>
+          <Row gap={6}>
+            <OptIcon opt={opt} color={colors.primary} />
+            <T variant="small" style={{ flex: 1, fontFamily: fonts.bold }} numberOfLines={1}>
+              {opt.label}
+            </T>
+          </Row>
+        </View>
+        <LinearGradient colors={accentGradient} style={styles.chevron}>
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={15} color="#fff" />
+        </LinearGradient>
+      </View>
+    </Pressable>
   );
 }
 
@@ -210,8 +283,11 @@ function buildItems(d: GameHistory, mode: Mode, t: TFunction): Item[] {
         at: w.at,
         game: 'housie',
         title: t(`prizes.${w.prize}`),
-        sub: `${w.title} · ${day(w.at)}`,
-        chips: [{ icon: 'albums', text: t('history.gameNo', { n: w.gameNo }) }],
+        sub: '',
+        chips: [],
+        room: w.title,
+        gameNo: w.gameNo,
+        date: day(w.at),
         won: true,
         stake: w.stake,
         amount: w.amount,
@@ -226,9 +302,11 @@ function buildItems(d: GameHistory, mode: Mode, t: TFunction): Item[] {
           key: `pw${p.id}`,
           at: p.at,
           game: p.kind as PartyKind,
-          title: partyName(p),
-          sub: `${t(`party.${p.kind}.title`)} · ${day(p.at)}`,
-          chips: [{ icon: 'people', text: String(p.players) }],
+          title: t(`party.${p.kind}.title`),
+          sub: '',
+          chips: [{ icon: 'people', text: t('history.ofPlayers', { count: p.players }) }],
+          room: partyName(p),
+          date: day(p.at),
           won: true,
           stake: p.stake,
           amount: p.earned,
@@ -238,35 +316,6 @@ function buildItems(d: GameHistory, mode: Mode, t: TFunction): Item[] {
   }
   // Newest first, Housie and party together.
   return list.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
-}
-
-function FilterChip({ active, label, emoji, icon, small, onPress }: { active: boolean; label: string; emoji?: string; icon?: React.ComponentProps<typeof Ionicons>['name']; small?: boolean; onPress: () => void }) {
-  const { colors } = useThemeColors();
-  const body = (
-    <>
-      {emoji ? (
-        <T style={{ fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={1}>
-          {emoji}
-        </T>
-      ) : icon ? (
-        <Ionicons name={icon} size={13} color={active ? '#fff' : colors.textMuted} />
-      ) : null}
-      <T variant={small ? 'tiny' : 'small'} color={active ? '#fff' : colors.text} style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
-        {label}
-      </T>
-    </>
-  );
-  return (
-    <Pressable onPress={withTap(onPress)} style={({ pressed }) => [pressed && { transform: [{ scale: 0.96 }] }]}>
-      {active ? (
-        <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.chip, small && styles.chipSmall, { borderColor: 'transparent' }]}>
-          {body}
-        </LinearGradient>
-      ) : (
-        <View style={[styles.chip, small && styles.chipSmall, { backgroundColor: colors.surface, borderColor: colors.border }]}>{body}</View>
-      )}
-    </Pressable>
-  );
 }
 
 /** A game's own icon: Housie = a gold-rimmed ball tile; party games = their emoji in their colours. */
@@ -288,11 +337,11 @@ function GameIcon({ game, prize }: { game: Item['game']; prize?: string }) {
   );
 }
 
-function HistoryCard({ item, mode }: { item: Item; mode: Mode }) {
+function HistoryCard({ item }: { item: Item }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: item.won && mode === 'games' ? '#E9A400' : colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: item.won ? '#E9A400' : colors.border }]}>
       <GameIcon game={item.game} prize={item.prize} />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <T variant="bodyMedium" numberOfLines={1}>
@@ -313,8 +362,7 @@ function HistoryCard({ item, mode }: { item: Item; mode: Mode }) {
         </Row>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 5 }}>
-        {mode === 'games' ? (
-          item.won ? (
+        {item.won ? (
             <LinearGradient colors={GOLD} style={styles.result}>
               <Ionicons name="trophy" size={11} color="#3B1D00" />
               <T variant="tiny" color="#3B1D00" style={{ fontFamily: fonts.bold }}>
@@ -327,18 +375,89 @@ function HistoryCard({ item, mode }: { item: Item; mode: Mode }) {
                 {t('history.f_lost')}
               </T>
             </View>
-          )
-        ) : null}
+        )}
         <Amount stake={item.stake} value={item.amount} signed={item.signed} />
       </View>
     </View>
   );
 }
 
+/** A prize: the medal + prize name, then the room and which game in it on their own labelled lines. */
+function PrizeCard({ item }: { item: Item }) {
+  const { t } = useTranslation();
+  const { colors } = useThemeColors();
+  const full = item.prize === 'full_house';
+  const party = item.game !== 'housie';
+  return (
+    <View style={[styles.prizeCard, { backgroundColor: colors.surface, borderColor: full || party ? '#E9A400' : colors.border }]}>
+      <LinearGradient colors={['rgba(245,183,0,0.18)', 'rgba(245,183,0,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['#FFE27A', '#E9A400', '#B45309']} style={styles.prizeBar} />
+      <Row gap={12} style={{ alignItems: 'flex-start' }}>
+        <View style={styles.medal}>
+          <GameIcon game={item.game} prize={item.prize ?? (party ? undefined : 'x')} />
+          {party ? (
+            <LinearGradient colors={GOLD} style={styles.medalBadge}>
+              <Ionicons name="trophy" size={10} color="#3B1D00" />
+            </LinearGradient>
+          ) : null}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+          <Row gap={8} style={{ alignItems: 'flex-start' }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T variant="tiny" style={{ color: '#B45309', fontFamily: fonts.bold, letterSpacing: 0.8 }} numberOfLines={1}>
+                {(party ? t('history.partyWinner') : full ? t('history.p_full') : t('history.won')).toUpperCase()}
+              </T>
+              <T variant="bodyMedium" style={{ fontFamily: fonts.bold }} numberOfLines={1}>
+                {item.title}
+              </T>
+            </View>
+            <View style={[styles.amountPill, { backgroundColor: colors.surfaceAlt }]}>
+              <Amount stake={item.stake} value={item.amount} />
+            </View>
+          </Row>
+          <View style={[styles.prizeInfo, { backgroundColor: colors.surfaceAlt }]}>
+            <InfoLine icon="home" label={t('history.room')} value={item.room ?? ''} />
+            {item.gameNo ? <InfoLine icon="albums" label={t('history.filterGame')} value={t('history.gameInRoom', { n: item.gameNo })} /> : null}
+            {item.chips.map((c, i) => (
+              <InfoLine key={i} icon={c.icon} label="" value={c.text} />
+            ))}
+            <InfoLine icon="calendar" label={t('history.date')} value={item.date ?? ''} />
+          </View>
+        </View>
+      </Row>
+    </View>
+  );
+}
+
+function InfoLine({ icon, label, value }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; value: string }) {
+  const { colors } = useThemeColors();
+  return (
+    <Row gap={6}>
+      <Ionicons name={icon} size={12} color={colors.textMuted} />
+      {label ? (
+        <T variant="tiny" muted style={{ width: 46 }} numberOfLines={1}>
+          {label}
+        </T>
+      ) : null}
+      <T variant="tiny" style={{ flex: 1, fontFamily: fonts.semibold }} numberOfLines={1}>
+        {value}
+      </T>
+    </Row>
+  );
+}
+
 const styles = StyleSheet.create({
-  chipRow: { gap: 8, paddingVertical: spacing.sm + 2, paddingRight: spacing.md },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingHorizontal: 13, borderRadius: 18, borderWidth: 1 },
-  chipSmall: { height: 30, paddingHorizontal: 11, borderRadius: 15 },
+  dropRow: { paddingVertical: spacing.sm + 2 },
+  drop: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 8, paddingVertical: 8, borderRadius: 16, borderWidth: 1.5 },
+  chevron: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  dropList: { position: 'absolute', width: '49%', borderRadius: 16, borderWidth: 1, padding: 6, elevation: 12, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
+  dropItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 11 },
+  prizeCard: { borderRadius: 18, borderWidth: 1.5, padding: 12, paddingLeft: 16, overflow: 'hidden' },
+  prizeBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },
+  medal: { width: 48, height: 48 },
+  medalBadge: { position: 'absolute', right: -4, bottom: -4, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
+  amountPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  prizeInfo: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, gap: 4 },
   loading: { alignItems: 'center', justifyContent: 'center', paddingTop: 80 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1 },
   icon: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -18,9 +18,9 @@ export function OptionGrid({ children, top }: { children: React.ReactNode; /** C
   return <View style={[styles.grid, top && { alignItems: 'flex-start' }]}>{children}</View>;
 }
 
-export function OptionSection({ icon, title, accent }: { icon: Icon; title: string; accent: string }) {
+export function OptionSection({ icon, title, accent, style }: { icon: Icon; title: string; accent: string; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, style]}>
       <Ionicons name={icon} size={15} color={accent} />
       <T style={[styles.sectionText, { color: accent }]} maxFontSizeMultiplier={1}>
         {title.toUpperCase()}
