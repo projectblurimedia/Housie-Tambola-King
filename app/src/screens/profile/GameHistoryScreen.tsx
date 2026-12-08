@@ -234,6 +234,7 @@ function FilterDrop({ label, opt, open, onPress }: { label: string; opt: DropOpt
 function buildItems(d: GameHistory, mode: Mode, t: TFunction): Item[] {
   const partyName = (p: GameHistory['party'][number]) => p.title || (p.host ? t('party.hostGame', { name: p.host }) : t(`party.${p.kind}.title`));
   const list: Item[] = [];
+  const playersIn = (roomId: string) => d.housie.find((r) => r.roomId === roomId)?.players ?? 0;
   if (mode === 'games') {
     d.housie.forEach((r) =>
       list.push({
@@ -281,7 +282,8 @@ function buildItems(d: GameHistory, mode: Mode, t: TFunction): Item[] {
         title: t(`prizes.${w.prize}`),
         sub: `🏠 ${w.title}`,
         chips: [
-          { icon: 'albums', text: t('history.gameInRoom', { n: w.gameNo }) },
+          // Players in that room (like the party cards) — no game number (owner, 2026-12-08).
+          ...(playersIn(w.roomId) ? [{ icon: 'people' as const, text: t('history.ofPlayers', { count: playersIn(w.roomId) }) }] : []),
           { icon: 'calendar', text: day(w.at) },
         ],
         won: true,
