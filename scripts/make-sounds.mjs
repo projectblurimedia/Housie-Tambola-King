@@ -161,11 +161,6 @@ write('seeds', 0.8, (b) => {
   });
 });
 
-// Move (Ashta Chamma step): a soft wooden tap.
-write('move', 0.14, (b) => {
-  band(b, 0, 0.08, 900, { vol: 0.6, decay: 70, q: 5 });
-  tone(b, 0, 0.12, 67, { vol: 0.25, decay: 40, harmonics: [1, 0.3], attack: 0.003 });
-});
 
 // Cut: a pawn knocked home — a thump, a whoosh, a falling tone.
 write('cut', 0.9, (b) => {
@@ -186,21 +181,13 @@ write('home', 0.9, (b) => {
 write('deal', 0.7, (b) => {
   for (let i = 0; i < 9; i++) band(b, i * 0.055, 0.06, 2600 + (i % 3) * 500, { vol: 0.35, decay: 70, q: 2.5 });
 });
-// reveal: the roles are shown — a mystic rising shimmer that lands on a soft chord.
-write('reveal', 1.4, (b) => {
-  sweep(b, 0, 0.6, 420, 1260, { vol: 0.18, decay: 1.2, vibrato: 6 });
-  [72, 76, 79].forEach((m, i) => tone(b, 0.5 + i * 0.05, 0.9, m, { vol: 0.32, decay: 3, harmonics: [1, 0.35, 0.12] }));
-});
+// reveal + wrong (spy escaped): made by scripts/make-spy-sounds.cjs (re-made 2026-12-09).
+// Ashta Chamma pawn move plays step.wav (no move.wav since 2026-12-09).
 // right: Ram found Seeta — a short bright fanfare.
 write('right', 1.2, (b) => {
   [67, 72, 76].forEach((m, i) => tone(b, i * 0.1, 0.35, m, { vol: 0.45, decay: 7, harmonics: [1, 0.5, 0.2] }));
   tone(b, 0.32, 0.85, 79, { vol: 0.5, decay: 3, harmonics: [1, 0.5, 0.25, 0.1] });
   tone(b, 0.32, 0.85, 84, { vol: 0.25, decay: 3, harmonics: [1, 0.3] });
-});
-// wrong: Ram missed — a playful falling "wah-wah".
-write('wrong', 1.0, (b) => {
-  sweep(b, 0, 0.32, 392, 330, { vol: 0.42, decay: 2, vibrato: 7 });
-  sweep(b, 0.34, 0.6, 311, 233, { vol: 0.42, decay: 2.2, vibrato: 7 });
 });
 
 // ── Show ──
@@ -229,11 +216,6 @@ write('seeds', 0.6, (b) => {
     band(b, t + 0.004, 0.03, 2400 + i * 250, { vol: 0.2, decay: 120, q: 3 });
   });
   band(b, 0.3, 0.04, 1100, { vol: 0.25, decay: 90, q: 6 });
-});
-// move: a pawn set down on the board — a soft round wooden "tok".
-write('move', 0.22, (b) => {
-  tone(b, 0, 0.18, 74, { vol: 0.35, decay: 28, harmonics: [1, 0.25] });
-  band(b, 0, 0.04, 1600, { vol: 0.3, decay: 100, q: 4 });
 });
 // cut: a pawn knocked off — a punchy hit, a falling whoosh and a low thud.
 write('cut', 0.9, (b) => {

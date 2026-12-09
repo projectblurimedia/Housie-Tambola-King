@@ -98,7 +98,7 @@ export function SpyBoard({
     if (seenKeys.current!.has(key)) return;
     seenKeys.current!.add(key);
     setShown(c);
-    playGameSound(c.text ? 'pass' : 'wrong');
+    playGameSound('pass');
     pop.setValue(0);
     Animated.sequence([
       Animated.spring(pop, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),

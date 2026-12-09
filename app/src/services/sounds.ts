@@ -137,7 +137,8 @@ const GAME_SOURCES: Record<GameSound, number> = {
   bizTurn: require('../../assets/sounds/biz_turn.wav'),
   bizSet: require('../../assets/sounds/biz_set.wav'),
   seeds: require('../../assets/sounds/seeds.wav'),
-  move: require('../../assets/sounds/move.wav'),
+  // Ashta Chamma pawn move = the Snakes & Ladders step (owner, 2026-12-09).
+  move: require('../../assets/sounds/step.wav'),
   cut: require('../../assets/sounds/cut.wav'),
   home: require('../../assets/sounds/home.wav'),
   // Find the Spy (deal, reveal, right, wrong)
