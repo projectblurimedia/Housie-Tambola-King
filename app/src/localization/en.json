@@ -251,7 +251,12 @@
     "deleteConfirm": "Delete \"{{title}}\" from your rooms?",
     "autoDeleteIn_one": "This room deletes itself in {{count}} day",
     "autoDeleteIn_other": "This room deletes itself in {{count}} days",
-    "autoDeleteToday": "This room deletes itself today"
+    "autoDeleteToday": "This room deletes itself today",
+    "makeHost": "Make host",
+    "makeHostConfirm": "Make {{name}} the host? They will run the room and the games. You can then leave the room.",
+    "makeHostTip": "Tap a player to make them host — then you can leave without ending the room.",
+    "youAreHost": "You are the host now 👑",
+    "newHost": "{{name}} is the host now 👑"
   },
   "lobby": {
     "howManyTickets": "How many tickets this game?",
@@ -418,7 +423,13 @@
     "speedNote": "Applies to everyone in the room",
     "voiceTip": "Not hearing the caller? Turn up your phone's media volume. Phones without a Telugu voice hear the numbers in English.",
     "wantsToJoin": "{{name}} wants to join",
-    "playingNow": "Playing now:"
+    "playingNow": "Playing now:",
+    "strikeTitle": "Striking numbers",
+    "strikeManual": "Manual",
+    "strikeAuto": "Auto",
+    "strikeManualDesc": "You tap the called numbers on your tickets. A finished prize is claimed at once.",
+    "strikeAutoDesc": "The app strikes every called number on your tickets and claims a finished prize at once — shared wins still count.",
+    "autoStrikeOn": "Auto strike is on — numbers are struck for you."
   },
   "winner": {
     "title": "WINNER!",
@@ -812,7 +823,8 @@
     "seenBy_other": "Seen by {{count}}",
     "deleteForEveryone": "Delete for everyone",
     "deleteConfirm": "Delete this message for everyone in the room?",
-    "removedLine": "{{name}} was removed by the host"
+    "removedLine": "{{name}} was removed by the host",
+    "hostLine": "{{name}} is the host now"
   },
   "prizeSetup": {
     "fast": "Fast numbers",

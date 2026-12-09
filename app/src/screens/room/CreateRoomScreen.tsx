@@ -14,7 +14,7 @@ import { showToast } from '@/state/toastStore';
 import type { PrizeType } from '@/game/engine/ticket';
 import { accentGradient, fonts, goldGradient, heroGradient, radius, spacing, useThemeColors, typography } from '@/theme';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
-import type { ClaimRule, HintMode, RoomKind, RoomVisibility } from '@/types/api';
+import type { ClaimRule, RoomKind, RoomVisibility } from '@/types/api';
 import { RuleOptions, RulePicker } from './parts/RoomSettingsModal';
 import type { ScreenProps } from '@/navigation/types';
 import { RotatingPlaceholder } from '@/components/RotatingPlaceholder';
@@ -165,8 +165,6 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
   /** Most tickets one player may take per game. */
   const [maxTickets, setMaxTickets] = useState(4);
   const [rule, setRule] = useState<ClaimRule>('normal');
-  const [autoHint, setAutoHint] = useState(true);
-  const [hintMode, setHintMode] = useState<HintMode>('next');
   // Owner's defaults: check until everyone is ready (0); late claim 2 numbers.
   const [checkSeconds, setCheckSeconds] = useState(5);
   /** Normal rule "Late claim": 0 = off. */
@@ -194,8 +192,9 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
         seriesLength: kind === 'series' ? (limitGames ? seriesLength : 0) : 1,
         prizes: DEFAULT_PRIZES,
         rule,
-        autoMark: autoHint,
-        hintMode,
+        // Hint and strike mode are each player's own game settings now (owner, 2026-12-09).
+        autoMark: true,
+        hintMode: 'next',
         chatEnabled,
         checkSeconds,
         lateClaimCalls,
@@ -375,10 +374,6 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
               onCheckSeconds={setCheckSeconds}
               lateClaim={lateClaimCalls}
               onLateClaim={setLateClaimCalls}
-              autoHint={autoHint}
-              onAutoHint={setAutoHint}
-              hintMode={hintMode}
-              onHintMode={setHintMode}
             />
           }
         />

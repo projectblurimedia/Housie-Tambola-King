@@ -80,25 +80,17 @@ export function RuleOptions({
   onCheckSeconds,
   lateClaim,
   onLateClaim,
-  autoHint,
-  onAutoHint,
-  hintMode,
-  onHintMode,
 }: {
   rule: ClaimRule;
   checkSeconds: number;
   onCheckSeconds: (s: number) => void;
   lateClaim: number;
   onLateClaim: (n: number) => void;
-  autoHint: boolean;
-  onAutoHint: (v: boolean) => void;
-  hintMode: HintMode;
-  onHintMode: (m: HintMode) => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
-  if (rule === 'auto') return null;
-  const normal = rule === 'normal';
+  if (rule !== 'normal') return null;
+  const normal = true;
   return (
     <View style={[styles.attached, { backgroundColor: colors.surfaceAlt }]}>
       {normal ? (
@@ -133,36 +125,6 @@ export function RuleOptions({
           </OptionRow>
         </>
       ) : null}
-      <OptionRow
-        icon="bulb"
-        color="#DB2777"
-        title={t('create.autoHint')}
-        meaning={!autoHint ? t('create.autoHintDesc') : hintMode === 'next' ? t('create.hintNextShort') : t('create.hintStruckShort')}
-        last={!autoHint}
-      >
-        <Toggle value={autoHint} onValueChange={onAutoHint} />
-      </OptionRow>
-      {autoHint ? (
-        <View style={[styles.hintSeg, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          {(['next', 'struck'] as const).map((m) => {
-            const on = hintMode === m;
-            return (
-              <Pressable
-                key={m}
-                onPress={() => onHintMode(m)}
-                style={[styles.hintSegItem, on && { backgroundColor: colors.primary }]}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-              >
-                <Ionicons name={m === 'next' ? 'flash' : 'layers'} size={13} color={on ? '#fff' : colors.textMuted} />
-                <T variant="tiny" color={on ? '#fff' : colors.text} numberOfLines={1} style={{ fontFamily: fonts.semibold }}>
-                  {m === 'next' ? t('create.hintNext') : t('create.hintStruck')}
-                </T>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -195,9 +157,10 @@ export function RulePicker({
   // All three rules one under another (nothing hidden off-screen); the chosen one glows.
   return (
     <View style={{ gap: spacing.sm }}>
-      {(['normal', 'fastest', 'auto'] as ClaimRule[]).map((m) => {
+      {/* Auto rule removed (owner, 2026-12-09): each player picks Manual / Auto strike in the game settings. */}
+      {(['normal', 'fastest'] as ClaimRule[]).map((m) => {
         const active = value === m;
-        const hasSettings = m !== 'auto';
+        const hasSettings = m === 'normal';
         const joined = active && hasSettings && !!options;
         const body = (
           <Row gap={spacing.md}>
@@ -392,13 +355,6 @@ export function RoomSettingsCard({ state, isHost }: { state: RoomState; isHost: 
           label={t('create.visibility')}
           value={t(`visibility.${room.visibility}`)}
         />
-        {rule === 'auto' ? null : (
-          <SummaryItem
-            icon="bulb"
-            label={t('create.autoHint')}
-            value={!room.autoMark ? t('common.off') : room.hintMode === 'next' ? t('create.hintNext') : t('create.hintStruck')}
-          />
-        )}
         <SummaryItem icon="chatbubbles" label={t('create.chat')} value={room.chatEnabled ? t('common.on') : t('common.off')} />
         <SummaryItem icon="timer-outline" label={t('game.speedTitle')} value={t('common.seconds', { count: room.callIntervalSeconds })} />
         {room.kind === 'series' ? (
@@ -427,10 +383,9 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
   const [visibility, setVisibility] = useState<RoomVisibility>(room.visibility);
   const [maxPlayers, setMaxPlayers] = useState(room.maxPlayers);
   const [price, setPrice] = useState(String(Number(room.ticketPrice)));
-  const [rule, setRule] = useState<ClaimRule>(claimRule(room));
+  const roomRule = (): ClaimRule => (claimRule(room) === 'auto' ? 'normal' : claimRule(room));
+  const [rule, setRule] = useState<ClaimRule>(roomRule());
   const [checkSeconds, setCheckSeconds] = useState(room.checkSeconds || 5);
-  const [autoHint, setAutoHint] = useState(room.autoMark);
-  const [hintMode, setHintMode] = useState<HintMode>(room.hintMode ?? 'next');
   const [chat, setChat] = useState(room.chatEnabled);
   const [lateClaim, setLateClaim] = useState(room.lateClaimCalls ?? 0);
   const [speed, setSpeed] = useState(room.callIntervalSeconds);
@@ -449,10 +404,8 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
     setVisibility(room.visibility);
     setMaxPlayers(room.maxPlayers);
     setPrice(String(Number(room.ticketPrice)));
-    setRule(claimRule(room));
+    setRule(roomRule());
     setCheckSeconds(room.checkSeconds || 5);
-    setAutoHint(room.autoMark);
-    setHintMode(room.hintMode ?? 'next');
     setChat(room.chatEnabled);
     setLateClaim(room.lateClaimCalls ?? 0);
     setSpeed(room.callIntervalSeconds);
@@ -471,8 +424,8 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
         ticketPrice: stake === 'free' ? 0 : stake === 'coins' ? Math.round(Number(price) || 0) : Number(price) || 0,
         rule,
         checkSeconds,
-        autoMark: autoHint,
-        hintMode,
+        autoMark: room.autoMark,
+        hintMode: room.hintMode ?? 'next',
         chatEnabled: chat,
         lateClaimCalls: rule === 'normal' ? lateClaim : 0,
         callIntervalSeconds: speed,
@@ -520,10 +473,6 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
                   onCheckSeconds={setCheckSeconds}
                   lateClaim={lateClaim}
                   onLateClaim={setLateClaim}
-                  autoHint={autoHint}
-                  onAutoHint={setAutoHint}
-                  hintMode={hintMode}
-                  onHintMode={setHintMode}
                 />
               }
             />

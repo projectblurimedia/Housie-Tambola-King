@@ -1,6 +1,6 @@
 # Project Context (living memory)
 
-_Last updated: 2026-11-19_
+_Last updated: 2026-12-09_
 
 ## Product
 **Housie Tambola King** — online Housie/Tambola for India (English + Telugu). Package `com.housietambolaking.app`. (Note: "King" titles exist on Play Store — check the listing name is accepted before publishing.)
@@ -143,6 +143,7 @@ _Last updated: 2026-11-19_
 - 2026-12-08 (migrations 20270120000001_check_time_choices + 20270120000002_spy_said_now, applied): **Housie** — Time to check = chips **5 / 10 / 15 / 30 s** (default 5; "until everyone is ready" removed; _clamp_check snaps old / other values, open rooms updated); the check round shows only **I have it too** (no Checked button / waiting list — the round runs for the check time); winner card: the shared badge = 🤝 handshake on the row's right border, fully visible (list padded), and many winners scroll inside the card (max half the screen, no scroll bar); prize setup: pot card = dark theme gradient with the big prizes total / pot, slim gold bar, one status line, gold Auto split pill; "Same prize for every line / column" = row with a round check on the right; taps work with the keyboard open (keyboardShouldPersistTaps always); new rooms start with **columns off**. **Find the Spy redesign**: compact gold secret ticket (medallion 🔑 / 🕵️ + word), spotlight row (ringed photo, ON THE MIC, name, round seconds badge), the table = grid of gold seat cards with each word (3 a row; Words list removed), vote = 2-column gold vote cards (photo, name, word; chosen = gold fill + YOUR VOTE ribbon), votes-done chip; "X said — WORD" pops at once from the broadcast (state/spyBus; 'picked' now carries text) with a sound, the last word too (vote sound waits 1.4 s), each word once.
 - 2026-12-08 (migrations 20270121000001_party_chat_seen + 20270121000002_spy_typing, applied): **party chat = the Housie room chat** — ✓ sent / ✓✓ seen / blue ✓✓ seen by everyone (party_chat_reads, mark_party_chat_read, get_party_chat_reads, live chat_read broadcast), long-press info (time, seen by with photos, Reply, Delete for everyone: delete_party_chat_message, party_chat.deleted_at, "This message was deleted", live chat_deleted), replies as before. **Find the Spy**: while the speaker types, everyone sees "X is typing…" with bouncing dots (spy_typing → spy_typing broadcast, spyTypingBus; signal every 1.5 s, lasts 3 s), otherwise "X is thinking…".
 - 2026-12-09 (app only): Find the Spy reveal — the spy is unmasked on a gold plate (SpyUnmasked: pops in, glint, pulsing red glow behind a red-ringed photo, 🕵️ badge, "THE SPY WAS" + the name in big display letters) instead of a small line.
+- 2026-12-09 (migration 20270122000001_transfer_host, applied): **Make host** — in a Housie room's Players tab the host taps a player → "Make host" (ConfirmModal) → transfer_host(p_room, p_user) (host only, member only, not on an ended room) hands the room over, chat line kind 'host' ("X is the host now"), broadcast host → toast on every phone; the old host is then a player and can Leave mid-series instead of ending the room. **Strike mode + auto hint are each player's own** (game ⚙ settings: "Striking numbers" Manual (default) / Auto, Auto hint default ON with Until next number / Until marked; settingsStore strikeMode / autoHint / hintMode). Auto strike strikes every called number on my tickets as it is called (and at once when switched on) and claims through the same path as a tap, so same-number shared wins and late claims in a check still count; the ticket picture shared to chat shows the auto strikes. The Auto rule (claim_mode 'fair') and the auto-hint options are gone from Create Room / room settings (old 'fair' rooms still play; their settings open as Normal). Sound list for the owner: https://claude.ai/artifact/NvdHTTYap8Wnk7PaJ3Jt5M (all 45 sounds, play + Keep / Replace / More).
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts
@@ -152,7 +153,7 @@ Admin web: mobile + password (temporary), admin 7093054784.
 ## Status
 | Area | State |
 |---|---|
-| DB (81 migrations, latest 20270121000002_spy_typing) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
+| DB (82 migrations, latest 20270122000001_transfer_host) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
 | Edge Function send-sms-hook | Written; not deployed (phone OTP optional; guests use anonymous sign-in) |
 | App | typecheck clean, 24 unit tests; EAS project @projectblurimedia/housie-tambola-king; latest preview APK versionCode 5 (2026-11-19: PIN login, expo-audio, screen-orientation, blank native splash, new icon) via EAS (local keystore in app/credentials/, gitignored — back it up) |
 | Admin web | Live: https://housie-tambola-king-admin.vercel.app (Vercel account projectblurimedia@gmail.com) |

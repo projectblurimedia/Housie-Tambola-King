@@ -31,6 +31,7 @@ export type RoomEvent =
   | { type: 'join_request'; userId: string; name: string }
   | { type: 'chat'; message: ChatMessage }
   | { type: 'room_settings' }
+  | { type: 'host'; hostId: string; name: string }
   | { type: 'pause_request'; gameId: string; userId: string; name: string }
   | { type: 'player_issue'; userId: string; name: string; text: string };
 
@@ -250,6 +251,10 @@ export function useRoom(roomId: string, onEvent?: (event: RoomEvent) => void) {
       })
       .on('broadcast', { event: 'pause_request' }, ({ payload }) => {
         emit({ type: 'pause_request', ...(payload as { gameId: string; userId: string; name: string }) });
+      })
+      .on('broadcast', { event: 'host' }, ({ payload }) => {
+        refetch();
+        emit({ type: 'host', ...(payload as { hostId: string; name: string }) });
       })
       .on('broadcast', { event: 'room_settings' }, () => {
         refetch();

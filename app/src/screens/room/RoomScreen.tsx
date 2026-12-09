@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CoinAmount } from '@/components/CoinIcon';
 import { Avatar } from '@/components/Avatar';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
+import { withTap } from '@/services/sounds';
 import { formatRupees } from '@/components/Money';
 import { PrizeList } from '@/components/PrizeList';
 import { TicketView } from '@/components/TicketView';
@@ -657,9 +658,29 @@ function PlayersPanel({ state, me, onLeave, onEnd }: { state: RoomState; me: Me;
     onError: (err) => showToast({ variant: 'error', title: errorMessage(err) }),
   });
   const running = state.game?.status === 'running';
+  // Owner, 2026-12-09: the host taps a player to make them host (then the old host can leave).
+  const [newHost, setNewHost] = useState<{ userId: string; name: string } | null>(null);
+  const transfer = useMutation({
+    mutationFn: (userId: string) => roomService.transferHost(room.id, userId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: roomKey(room.id) }),
+    onError: (err) => showToast({ variant: 'error', title: errorMessage(err) }),
+  });
+  const canHandOver = isHost && room.status !== 'ended';
 
   return (
     <View style={{ gap: spacing.sm }}>
+      <ConfirmModal
+        visible={!!newHost}
+        icon="ribbon"
+        title={t('room.makeHost')}
+        message={t('room.makeHostConfirm', { name: newHost?.name ?? '' })}
+        confirmLabel={t('room.makeHost')}
+        onCancel={() => setNewHost(null)}
+        onConfirm={() => {
+          if (newHost) transfer.mutate(newHost.userId);
+          setNewHost(null);
+        }}
+      />
       {isHost && state.joinRequests.length ? (
         <>
           <T variant="h3">{t('join.requestsTitle', { count: state.joinRequests.length })}</T>
@@ -695,8 +716,20 @@ function PlayersPanel({ state, me, onLeave, onEnd }: { state: RoomState; me: Me;
       ) : null}
 
       <T variant="h3">{t('room.players', { count: room.memberCount, max: room.maxPlayers })}</T>
+      {canHandOver && state.members.length > 1 ? (
+        <Row gap={6}>
+          <Ionicons name="information-circle-outline" size={14} color={colors.textMuted} />
+          <T variant="tiny" muted style={{ flex: 1 }}>
+            {t('room.makeHostTip')}
+          </T>
+        </Row>
+      ) : null}
       {state.members.map((m) => (
         <Card key={m.userId} style={{ paddingVertical: spacing.sm }}>
+          <Pressable
+            disabled={!canHandOver || m.userId === me.id || transfer.isPending}
+            onPress={withTap(() => setNewHost({ userId: m.userId, name: m.name }))!}
+          >
           <Row>
             <Avatar avatarKey={m.avatarKey} size={40} ring={m.userId === room.hostId ? colors.gold : undefined} />
             <View style={{ flex: 1 }}>
@@ -719,11 +752,20 @@ function PlayersPanel({ state, me, onLeave, onEnd }: { state: RoomState; me: Me;
                 {t('room.watching')}
               </T>
             ) : null}
+            {canHandOver && m.userId !== me.id ? (
+              <View style={[styles.makeHost, { borderColor: colors.gold }]}>
+                <Ionicons name="ribbon" size={12} color={colors.goldDark} />
+                <T variant="tiny" color={colors.goldDark} style={{ fontFamily: fonts.semibold }}>
+                  {t('room.makeHost')}
+                </T>
+              </View>
+            ) : null}
           </Row>
+          </Pressable>
         </Card>
       ))}
       <Spacer />
-      {/* The host runs the room: they end / dismiss it from the Play tab instead of leaving. */}
+      {/* The host runs the room: they end / dismiss it from the Play tab, or make someone else host first. */}
       {isHost ? null : <Button title={t('room.leave')} variant="ghost" icon="exit-outline" onPress={onLeave} />}
     </View>
   );
@@ -943,6 +985,10 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
             showToast({ variant: 'error', title: t('room.removedYou') });
             navigation.goBack();
           } else if (e.joined) showToast({ variant: 'info', title: t('room.joined', { name: e.joined }) });
+          break;
+        case 'host':
+          qc.invalidateQueries({ queryKey: ['myRooms'] });
+          showToast({ variant: 'info', title: e.hostId === meRef.current ? t('room.youAreHost') : t('room.newHost', { name: e.name }) });
           break;
         case 'join_request':
           showToast({ variant: 'info', title: t('join.requestToast', { name: e.name }) });
@@ -1182,6 +1228,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
 }
 
 const styles = StyleSheet.create({
+  makeHost: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginLeft: 6 },
   potStrip: {
     flexDirection: 'row',
     alignItems: 'center',

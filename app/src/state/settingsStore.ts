@@ -46,6 +46,12 @@ interface SettingsState {
   ticketTheme: TicketThemeKey;
   strikeColor: StrikeColorKey;
   hintColor: HintColorKey;
+  /** Housie strike mode (each player's own): manual taps, or auto = the app strikes every called number. */
+  strikeMode: 'manual' | 'auto';
+  /** Housie auto hint (each player's own, default on): called numbers glow on my tickets. */
+  autoHint: boolean;
+  /** next = only the newest number until the next call; struck = every called number until struck. */
+  hintMode: 'next' | 'struck';
   /** Last loaded profile, shown at once (name, avatar) while a fresh one loads or the network lags. */
   lastMe: Me | null;
   setLastMe: (me: Me | null) => void;
@@ -54,7 +60,7 @@ interface SettingsState {
   isHydrated: boolean;
   setLanguage: (language: SupportedLanguage) => void;
   confirmLanguage: () => void;
-  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor'>>) => void;
+  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor' | 'strikeMode' | 'autoHint' | 'hintMode'>>) => void;
   setVoiceFor: (language: SupportedLanguage, voiceId: string | null) => void;
 }
 
@@ -79,6 +85,9 @@ export const useSettingsStore = create<SettingsState>()(
       strikeColor: 'purple',
       // Same purple as the ticket and strike colours by default.
       hintColor: 'purple',
+      strikeMode: 'manual',
+      autoHint: true,
+      hintMode: 'next',
       lastMe: null,
       setLastMe: (lastMe) => set({ lastMe }),
       callLanguage: 'app',

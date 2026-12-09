@@ -118,7 +118,7 @@ export interface ChatMessage {
   body: string;
   at: string;
   /** 'join' / 'leave' lines are written by the server when someone joins or leaves; 'tickets' = a picture of a player's tickets. */
-  kind?: 'user' | 'join' | 'leave' | 'removed' | 'tickets';
+  kind?: 'user' | 'join' | 'leave' | 'removed' | 'tickets' | 'host';
   /** Deleted for everyone (body is null then). */
   deleted?: boolean;
   /** kind 'tickets': the shared tickets (numbers from the server, struck numbers from the player). */

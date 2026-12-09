@@ -302,6 +302,19 @@ try {
   }
   for (const s of standings) console.log(`  ${s.name}: won ₹${s.won}, tickets ₹${s.spent}, net ₹${s.net}, ${s.wins} wins`);
 
+  // Make host: the host hands the room over (and back), only the host can.
+  check(await expectError(friend.rpc('transfer_host', { p_room: room.roomId, p_user: (await friend.rpc('get_me')).id }), 'NOT_HOST'), 'only the host can make someone host');
+  const toFriendId = (await friend.rpc('get_me')).id;
+  const toHostId = (await host.rpc('get_me')).id;
+  await host.rpc('transfer_host', { p_room: room.roomId, p_user: toFriendId });
+  state = await friend.rpc('get_room_state', { p_room: room.roomId });
+  check(state.room.hostId === toFriendId, 'host made the friend host');
+  check((await friend.rpc('get_chat', { p_room: room.roomId })).some((m) => m.kind === 'host'), 'chat line says who is host now');
+  check(await expectError(host.rpc('transfer_host', { p_room: room.roomId, p_user: toHostId }), 'NOT_HOST'), 'old host is no longer host');
+  await friend.rpc('transfer_host', { p_room: room.roomId, p_user: toHostId });
+  state = await host.rpc('get_room_state', { p_room: room.roomId });
+  check(state.room.hostId === toHostId, 'host handed back');
+
   await host.rpc('end_room', { p_room: room.roomId });
   state = await host.rpc('get_room_state', { p_room: room.roomId });
   check(state.room.status === 'ended', 'host can end the series');

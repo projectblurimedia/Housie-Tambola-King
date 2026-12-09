@@ -86,10 +86,13 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
   const last = called.length ? called[called.length - 1] : null;
   const previous = called.slice(-6, -1).reverse();
 
-  /** Auto hint: called numbers are highlighted on tickets; players still strike them. */
-  /** Auto rule: the app strikes every called number and the server awards prizes — no taps. */
+  /** Old rooms with the removed Auto rule: the server awards prizes, every called number shows struck. */
   const autoRule = room.claimMode === 'fair';
-  const autoHint = room.autoMark && !autoRule;
+  /** Each player's own (game settings, 2026-12-09): manual taps or auto strike; auto hint (default on). */
+  const strikeMode = useSettingsStore((s) => s.strikeMode);
+  const autoStrike = strikeMode === 'auto' && !autoRule;
+  const hintMode = useSettingsStore((s) => s.hintMode);
+  const autoHint = useSettingsStore((s) => s.autoHint) && !autoRule && !autoStrike;
   const isHost = room.hostId === me.id;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const struckSets = useMemo(
@@ -111,12 +114,12 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
         ? state.myTickets.map((tk, i) => new Set(tk.cells.filter((n) => n > 0 && calledSet.has(n) && !struckSets[i].has(n))))
         : !autoHint
         ? null
-        : room.hintMode === 'next'
+        : hintMode === 'next'
           ? // Only the newest number, until the next one is called.
             state.myTickets.map((tk, i) => new Set(last !== null && tk.cells.includes(last) && !struckSets[i].has(last) ? [last] : []))
           : // Every called number, until it's struck.
             state.myTickets.map((tk, i) => new Set(tk.cells.filter((n) => n > 0 && calledSet.has(n) && !struckSets[i].has(n)))),
-    [showMissed, autoHint, room.hintMode, last, state.myTickets, calledSet, struckSets],
+    [showMissed, autoHint, hintMode, last, state.myTickets, calledSet, struckSets],
   );
 
   const msToNext = game.nextCallAt ? new Date(game.nextCallAt).getTime() - serverNow() : 0;
@@ -189,6 +192,23 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
       }),
     [state.myTickets],
   );
+  // Auto strike: every called number on my tickets is struck the moment it is called (and at once
+  // when switched on), then claimed through the same path as a tap — so a win on the same number
+  // as someone else is still shared, and late claims in a check still count.
+  useEffect(() => {
+    if (!autoStrike) return;
+    const cur = latest.current;
+    let any = false;
+    state.myTickets.forEach((ticket, index) => {
+      const have = cur.struckSets[index] ?? new Set<number>();
+      const missing = ticket.cells.filter((n) => n > 0 && calledSet.has(n) && !have.has(n));
+      if (!missing.length) return;
+      any = true;
+      missing.forEach((n) => cur.strike(ticket.id, n));
+      cur.tryClaims(ticket, new Set([...have, ...missing]));
+    });
+    if (any && useSettingsStore.getState().strikeSound) playStrikeSound();
+  }, [autoStrike, called.length, state.myTickets, calledSet]);
   const canStrike = useCallback((n: number) => calledSet.has(n), [calledSet]);
 
   const prizeRows: PrizeRow[] = state.prizes.map((p) => ({
@@ -491,7 +511,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
           ) : (
             <>
               <T variant="small" muted center>
-                {autoRule ? '🤖 ' + t('game.autoRuleHint') : '👆 ' + t('game.tapToStrike')}
+                {autoRule ? '🤖 ' + t('game.autoRuleHint') : autoStrike ? '⚡ ' + t('game.autoStrikeOn') : '👆 ' + t('game.tapToStrike')}
                 {autoHint ? ' ' + t('game.autoHintOn') : ''}
               </T>
               {state.myTickets.map((tk, i) => (

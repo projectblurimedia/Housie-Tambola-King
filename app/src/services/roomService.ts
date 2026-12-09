@@ -246,6 +246,11 @@ export const roomService = {
     unwrap(await supabase.rpc('set_call_speed', { p_room: roomId, p_seconds: seconds }));
   },
 
+  /** Hand the room to another player (host only); the old host can then leave. */
+  async transferHost(roomId: string, userId: string): Promise<void> {
+    unwrap(await supabase.rpc('transfer_host', { p_room: roomId, p_user: userId }));
+  },
+
   async removeMember(roomId: string, userId: string): Promise<void> {
     unwrap(await supabase.rpc('remove_member', { p_room: roomId, p_user: userId }));
   },

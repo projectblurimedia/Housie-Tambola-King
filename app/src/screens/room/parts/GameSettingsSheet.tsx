@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { IconButton, Row, T, Toggle } from '@/components/ui';
+import { withTap } from '@/services/sounds';
 import { VoicePicker } from '@/components/VoicePicker';
 import { roomKey } from '@/hooks/useRoom';
 import { roomService } from '@/services/roomService';
@@ -106,6 +107,9 @@ export function GameSettingsSheet({
   const callLanguage = useSettingsStore((s) => s.callLanguage);
   const setCallLanguage = useSettingsStore((s) => s.setCallLanguage);
   const set = useSettingsStore((s) => s.set);
+  const strikeMode = useSettingsStore((s) => s.strikeMode);
+  const autoHint = useSettingsStore((s) => s.autoHint);
+  const hintMode = useSettingsStore((s) => s.hintMode);
   // In a game the caller speaks one language (English + Telugu together is Caller Mode only).
   const spoken: 'en' | 'te' = callLanguage === 'en' || callLanguage === 'te' ? callLanguage : appLanguage;
   const current = state.room.callIntervalSeconds;
@@ -132,6 +136,54 @@ export function GameSettingsSheet({
           </LinearGradient>
 
           <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: spacing.md, gap: spacing.md }} showsVerticalScrollIndicator={false}>
+            {/* Owner, 2026-12-09: every player picks how their own tickets are struck + the hint. */}
+            <Section icon="finger-print" tint={['#DB2777', '#9333EA']} title={t('game.strikeTitle')}>
+              <Row gap={spacing.sm}>
+                {(['manual', 'auto'] as const).map((m) => {
+                  const on = strikeMode === m;
+                  return (
+                    <Pressable
+                      key={m}
+                      onPress={withTap(() => set({ strikeMode: m }))!}
+                      style={[styles.mode, { backgroundColor: on ? colors.primary : colors.surface, borderColor: on ? '#FDE68A' : colors.border }]}
+                    >
+                      <Ionicons name={m === 'manual' ? 'hand-left' : 'flash'} size={20} color={on ? '#fff' : colors.primary} />
+                      <T variant="smallBold" color={on ? '#fff' : colors.text} style={{ fontFamily: fonts.semibold }}>
+                        {t(m === 'manual' ? 'game.strikeManual' : 'game.strikeAuto')}
+                      </T>
+                      {on ? <Ionicons name="checkmark-circle" size={16} color="#FDE68A" style={styles.modeTick} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </Row>
+              <T variant="tiny" muted style={{ marginTop: spacing.sm }}>
+                {t(strikeMode === 'manual' ? 'game.strikeManualDesc' : 'game.strikeAutoDesc')}
+              </T>
+              {strikeMode === 'manual' ? (
+                <>
+                  <SettingToggle icon="bulb" label={t('create.autoHint')} value={autoHint} onChange={(v) => set({ autoHint: v })} />
+                  {autoHint ? (
+                    <Row gap={spacing.sm} style={{ marginTop: 2 }}>
+                      {(['next', 'struck'] as const).map((m) => {
+                        const on = hintMode === m;
+                        return (
+                          <Pressable
+                            key={m}
+                            onPress={withTap(() => set({ hintMode: m }))!}
+                            style={[styles.lang, { backgroundColor: on ? colors.primary : colors.surface, borderColor: on ? colors.primary : colors.border }]}
+                          >
+                            <T variant="tiny" color={on ? '#fff' : colors.text} style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
+                              {t(m === 'next' ? 'create.hintNext' : 'create.hintStruck')}
+                            </T>
+                          </Pressable>
+                        );
+                      })}
+                    </Row>
+                  ) : null}
+                </>
+              ) : null}
+            </Section>
+
             {isHost ? (
               <Section icon="speedometer" tint={['#F59E0B', '#D97706']} title={t('game.speedTitle')} note={t('game.speedNote')}>
                 <View style={styles.grid}>
@@ -224,5 +276,7 @@ const styles = StyleSheet.create({
   speedWrap: { width: '18%' },
   speed: { aspectRatio: 0.9, borderRadius: radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   toggleRow: { paddingVertical: 6, gap: spacing.md },
+  mode: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radius.md, borderWidth: 1.5, paddingVertical: 12 },
+  modeTick: { position: 'absolute', top: 6, right: 6 },
   lang: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 999, borderWidth: 1.5, paddingVertical: 8 },
 });
