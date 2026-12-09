@@ -7,7 +7,7 @@ const path = require('path');
 const SR = 22050;
 const assets = path.join(__dirname, '..', 'app', 'assets', 'sounds');
 const optDir = process.argv[2];
-const CHOSEN = { reveal: 'R1', wrong: 'E1' };
+const CHOSEN = { reveal: 'R1', wrong: 'E2' };
 
 let seed = 7;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
