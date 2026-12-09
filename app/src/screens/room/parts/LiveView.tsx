@@ -35,11 +35,12 @@ import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import type { Me, RoomState, Ticket } from '@/types/api';
 import { StandingsList } from './StandingsList';
 import { GameSettingsSheet } from './GameSettingsSheet';
+import { PlayersPanel } from './PlayersPanel';
 import { usePauseRequestStore } from '@/state/pauseRequestStore';
 import { RoomChat, useChatUnread } from './RoomChat';
 import { gameLabel } from '@/utils/gameLabel';
 
-type Tab = 'tickets' | 'standings';
+type Tab = 'tickets' | 'players' | 'standings';
 const NO_STRIKES: number[] = [];
 
 function SectionTitle({ icon, title, note }: { icon: keyof typeof Ionicons.glyphMap; title: string; note?: string }) {
@@ -465,6 +466,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
           onChange={setTab}
           options={[
             { value: 'tickets', label: t('game.playTab') },
+            { value: 'players', label: `${t('room.tabPlayers')} (${room.memberCount})`, dot: isHost && state.joinRequests.length > 0 },
             { value: 'standings', label: t('room.tabStandings') },
           ]}
         />
@@ -550,6 +552,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
             ) : null}
           </View>
         ) : null}
+        {tab === 'players' ? <PlayersPanel state={state} me={me} onLeave={leave} /> : null}
         {tab === 'standings' ? <StandingsList roomId={room.id} meId={me.id} /> : null}
       </ScrollView>
       {/* Floating buttons (owner, 2026-12-06): room chat bottom-right as in every game; the host's pause / resume bottom-left. Ask to pause is the ✋ in the header. */}

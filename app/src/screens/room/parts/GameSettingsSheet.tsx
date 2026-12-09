@@ -159,7 +159,8 @@ export function GameSettingsSheet({
               <T variant="tiny" muted style={{ marginTop: spacing.sm }}>
                 {t(strikeMode === 'manual' ? 'game.strikeManualDesc' : 'game.strikeAutoDesc')}
               </T>
-              {strikeMode === 'manual' ? (
+              {/* Auto hint: always here (owner, 2026-12-09) — off = no glow, on = glow until the next number / until marked. */}
+              {(
                 <>
                   <SettingToggle icon="bulb" label={t('create.autoHint')} value={autoHint} onChange={(v) => set({ autoHint: v })} />
                   {autoHint ? (
@@ -180,8 +181,11 @@ export function GameSettingsSheet({
                       })}
                     </Row>
                   ) : null}
+                  <T variant="tiny" muted style={{ marginTop: 6 }}>
+                    {!autoHint ? t('game.hintOffDesc') : hintMode === 'next' ? t('create.hintNextShort') : t('create.hintStruckShort')}
+                  </T>
                 </>
-              ) : null}
+              )}
             </Section>
 
             {isHost ? (

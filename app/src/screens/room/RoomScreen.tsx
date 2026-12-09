@@ -43,6 +43,7 @@ import { ShineSweep } from '@/screens/party/parts/Premium';
 import type { Me, RoomState } from '@/types/api';
 import type { ScreenProps } from '@/navigation/types';
 import { LiveView } from './parts/LiveView';
+import { PlayersPanel } from './parts/PlayersPanel';
 import { PrizeSetupModal } from './parts/PrizeSetupModal';
 import { ResultsCard } from './parts/ResultsCard';
 import { StandingsList } from './parts/StandingsList';
@@ -620,7 +621,7 @@ function LobbyPanel({
         template={room.prizes}
         saving={savePrizes.isPending}
         saveLabel={prizeMode === 'set' ? t('lobby.setPrizesAskReady') : t('common.save')}
-        hint={t('lobby.setAmountsHint', { players: game.playerCount, tickets: game.ticketCount })}
+        hint={Number(game.pot) > 0 ? t('lobby.setAmountsHint', { players: game.playerCount, tickets: game.ticketCount }) : t('lobby.choosePrizesHint')}
         onSave={(amounts) => savePrizes.mutate(amounts)}
         onClose={() => setPrizeMode(null)}
       />
@@ -642,131 +643,6 @@ function LobbyPanel({
         onConfirm={() => removing && remove.mutate(removing.userId)}
         onCancel={() => setRemoving(null)}
       />
-    </View>
-  );
-}
-
-function PlayersPanel({ state, me, onLeave, onEnd }: { state: RoomState; me: Me; onLeave: () => void; onEnd: () => void }) {
-  const { t } = useTranslation();
-  const { colors } = useThemeColors();
-  const qc = useQueryClient();
-  const { room } = state;
-  const isHost = room.hostId === me.id;
-  const respond = useMutation({
-    mutationFn: ({ userId, accept }: { userId: string; accept: boolean }) => roomService.respondJoin(room.id, userId, accept),
-    onSuccess: () => qc.invalidateQueries({ queryKey: roomKey(room.id) }),
-    onError: (err) => showToast({ variant: 'error', title: errorMessage(err) }),
-  });
-  const running = state.game?.status === 'running';
-  // Owner, 2026-12-09: the host taps a player to make them host (then the old host can leave).
-  const [newHost, setNewHost] = useState<{ userId: string; name: string } | null>(null);
-  const transfer = useMutation({
-    mutationFn: (userId: string) => roomService.transferHost(room.id, userId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: roomKey(room.id) }),
-    onError: (err) => showToast({ variant: 'error', title: errorMessage(err) }),
-  });
-  const canHandOver = isHost && room.status !== 'ended';
-
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <ConfirmModal
-        visible={!!newHost}
-        icon="ribbon"
-        title={t('room.makeHost')}
-        message={t('room.makeHostConfirm', { name: newHost?.name ?? '' })}
-        confirmLabel={t('room.makeHost')}
-        onCancel={() => setNewHost(null)}
-        onConfirm={() => {
-          if (newHost) transfer.mutate(newHost.userId);
-          setNewHost(null);
-        }}
-      />
-      {isHost && state.joinRequests.length ? (
-        <>
-          <T variant="h3">{t('join.requestsTitle', { count: state.joinRequests.length })}</T>
-          {running ? (
-            <T variant="tiny" muted>
-              {t('join.acceptMidGame')}
-            </T>
-          ) : null}
-          {state.joinRequests.map((r) => (
-            <Card key={r.userId} style={{ paddingVertical: spacing.sm, borderColor: colors.pink }}>
-              <Row>
-                <Avatar avatarKey={r.avatarKey} size={40} />
-                <T variant="h3" numberOfLines={1} style={{ flex: 1 }}>
-                  {r.name}
-                </T>
-                <IconButton
-                  icon="close-circle"
-                  size={32}
-                  color={colors.error}
-                  onPress={() => respond.mutate({ userId: r.userId, accept: false })}
-                />
-                <IconButton
-                  icon="checkmark-circle"
-                  size={32}
-                  color={colors.success}
-                  onPress={() => respond.mutate({ userId: r.userId, accept: true })}
-                />
-              </Row>
-            </Card>
-          ))}
-          <Spacer h={spacing.sm} />
-        </>
-      ) : null}
-
-      <T variant="h3">{t('room.players', { count: room.memberCount, max: room.maxPlayers })}</T>
-      {canHandOver && state.members.length > 1 ? (
-        <Row gap={6}>
-          <Ionicons name="information-circle-outline" size={14} color={colors.textMuted} />
-          <T variant="tiny" muted style={{ flex: 1 }}>
-            {t('room.makeHostTip')}
-          </T>
-        </Row>
-      ) : null}
-      {state.members.map((m) => (
-        <Card key={m.userId} style={{ paddingVertical: spacing.sm }}>
-          <Pressable
-            disabled={!canHandOver || m.userId === me.id || transfer.isPending}
-            onPress={withTap(() => setNewHost({ userId: m.userId, name: m.name }))!}
-          >
-          <Row>
-            <Avatar avatarKey={m.avatarKey} size={40} ring={m.userId === room.hostId ? colors.gold : undefined} />
-            <View style={{ flex: 1 }}>
-              <T variant="h3" numberOfLines={1}>
-                {m.name}
-                {m.userId === me.id ? ` (${t('common.you')})` : ''}
-              </T>
-              {m.userId === room.hostId ? (
-                <T variant="tiny" color={colors.goldDark}>
-                  👑 {t('room.host')}
-                </T>
-              ) : null}
-            </View>
-            {state.game?.status === 'lobby' ? (
-              <T variant="smallBold" color={m.tickets ? colors.success : colors.textMuted}>
-                {m.tickets ? (state.game.phase === 'tickets' && m.userId !== me.id ? `✓ ${t('lobby.ticketsTaken')}` : `🎫 ${m.tickets}`) : t('lobby.noTicketsYet')}
-              </T>
-            ) : running && m.tickets === 0 ? (
-              <T variant="tiny" muted>
-                {t('room.watching')}
-              </T>
-            ) : null}
-            {canHandOver && m.userId !== me.id ? (
-              <View style={[styles.makeHost, { borderColor: colors.gold }]}>
-                <Ionicons name="ribbon" size={12} color={colors.goldDark} />
-                <T variant="tiny" color={colors.goldDark} style={{ fontFamily: fonts.semibold }}>
-                  {t('room.makeHost')}
-                </T>
-              </View>
-            ) : null}
-          </Row>
-          </Pressable>
-        </Card>
-      ))}
-      <Spacer />
-      {/* The host runs the room: they end / dismiss it from the Play tab, or make someone else host first. */}
-      {isHost ? null : <Button title={t('room.leave')} variant="ghost" icon="exit-outline" onPress={onLeave} />}
     </View>
   );
 }
@@ -1190,7 +1066,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
           )
         ) : null}
         {tab === 'players' ? (
-          <PlayersPanel state={state} me={me.data} onLeave={() => setConfirm('leave')} onEnd={() => setConfirm('end')} />
+          <PlayersPanel state={state} me={me.data} onLeave={() => setConfirm('leave')} />
         ) : null}
         {tab === 'standings' ? <StandingsList roomId={roomId} meId={me.data.id} /> : null}
       </ScrollView>
@@ -1228,7 +1104,6 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
 }
 
 const styles = StyleSheet.create({
-  makeHost: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginLeft: 6 },
   potStrip: {
     flexDirection: 'row',
     alignItems: 'center',

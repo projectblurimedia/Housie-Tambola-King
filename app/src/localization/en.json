@@ -345,7 +345,9 @@
     "confirmTicketsFree_other": "You get {{count}} tickets for this game. You can’t change it later.",
     "ticketsTaken": "Tickets taken",
     "chooseTicketsSub": "Pick 1 to {{count}} tickets for this game",
-    "readySub": "See the prizes and get ready"
+    "readySub": "See the prizes and get ready",
+    "mySettings": "Your game settings (only you)",
+    "choosePrizesHint": "Free room: choose which prizes this game has — no amounts."
   },
   "game": {
     "getReady": "Get ready…",
@@ -429,7 +431,8 @@
     "strikeAuto": "Auto",
     "strikeManualDesc": "You tap the called numbers on your tickets. A finished prize is claimed at once.",
     "strikeAutoDesc": "The app strikes every called number on your tickets and claims a finished prize at once — shared wins still count.",
-    "autoStrikeOn": "Auto strike is on — numbers are struck for you."
+    "autoStrikeOn": "Auto strike is on — numbers are struck for you.",
+    "hintOffDesc": "Off: no numbers glow on your tickets."
   },
   "winner": {
     "title": "WINNER!",

@@ -15,6 +15,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import { claimRule, ClaimRule, HintMode, RoomState, RoomVisibility } from '@/types/api';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { useSettingsStore } from '@/state/settingsStore';
+import { GameSettingsSheet } from './GameSettingsSheet';
 import { withTap } from '@/services/sounds';
 
 /** A small − value + control. */
@@ -101,19 +104,15 @@ export function RuleOptions({
             title={t('create.checkTime')}
             meaning={t('create.checkMeansSeconds', { count: checkSeconds })}
           >
-            {/* Only 5 / 10 / 15 / 30 s (owner, 2026-12-08) — no "until everyone is ready". */}
-            <View style={[styles.checkChips, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              {CHECK_CHOICES.map((v) => {
-                const on = checkSeconds === v;
-                return (
-                  <Pressable key={v} onPress={withTap(() => onCheckSeconds(v))} accessibilityRole="radio" accessibilityState={{ selected: on }} style={[styles.checkChip, on && { backgroundColor: colors.primary }]}>
-                    <T variant="tiny" color={on ? '#fff' : colors.text} style={{ fontFamily: fonts.bold }} maxFontSizeMultiplier={1}>
-                      {v}s
-                    </T>
-                  </Pressable>
-                );
-              })}
-            </View>
+            {/* 5 / 10 / 15 / 30 s as − 5s + (owner, 2026-12-09). */}
+            <MiniStepper
+              value={Math.max(0, CHECK_CHOICES.indexOf(checkSeconds as (typeof CHECK_CHOICES)[number]))}
+              min={0}
+              max={CHECK_CHOICES.length - 1}
+              step={1}
+              onChange={(i) => onCheckSeconds(CHECK_CHOICES[i])}
+              display={`${checkSeconds}s`}
+            />
           </OptionRow>
           <OptionRow
             icon="time"
@@ -292,11 +291,15 @@ export function HintModePicker({ value, onChange }: { value: HintMode; onChange:
   );
 }
 
-function SummaryItem({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string }) {
+/** One setting tile: a round icon in its own colour, the name, and the value in bold. */
+function SummaryItem({ icon, label, value, tint }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string; tint: [string, string] }) {
   const { colors } = useThemeColors();
   return (
-    <View style={[styles.item, { backgroundColor: colors.surfaceAlt }]}>
-      <Ionicons name={icon} size={16} color={colors.primary} />
+    <View style={[styles.item, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+      <LinearGradient colors={tint} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.itemIcon}>
+        <LinearGradient colors={['rgba(255,255,255,0.45)', 'rgba(255,255,255,0)']} style={styles.itemGloss} pointerEvents="none" />
+        <Ionicons name={icon} size={15} color="#fff" />
+      </LinearGradient>
       <View style={{ flex: 1 }}>
         <T variant="tiny" muted numberOfLines={1}>
           {label}
@@ -309,64 +312,102 @@ function SummaryItem({ icon, label, value }: { icon: keyof typeof Ionicons.glyph
   );
 }
 
-/** The room's current settings, shown to everyone in the lobby; the host can edit them. */
+/**
+ * The room's current settings, shown to everyone in the lobby (redesigned 2026-12-09): a dark
+ * header in the theme colours (stars + gold line) with the rule as its headline and Edit for the
+ * host, colour-coded tiles for every setting, and this player's own strike / hint settings.
+ */
 export function RoomSettingsCard({ state, isHost }: { state: RoomState; isHost: boolean }) {
   const { t } = useTranslation();
+  const { colors } = useThemeColors();
   const { room } = state;
   const [editing, setEditing] = useState(false);
+  const [mineOpen, setMineOpen] = useState(false);
   const rule = claimRule(room);
   const canEdit = isHost && state.game?.status === 'lobby' && room.status === 'open';
+  const strikeMode = useSettingsStore((s) => s.strikeMode);
+  const autoHint = useSettingsStore((s) => s.autoHint);
+  const hintMode = useSettingsStore((s) => s.hintMode);
+  const time = t('common.seconds', { count: room.checkSeconds || 5 });
   return (
-    <Card style={{ gap: spacing.sm }}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Row>
-          <Ionicons name="options" size={20} color={undefined} />
-          <T variant="h3">{t('lobby.roomSettings')}</T>
-        </Row>
+    <View style={[styles.roomCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.setHead}>
+        <HeaderStars few avoid={(w, h) => [{ x1: 0, y1: 0, x2: 60, y2: h }, { x1: w - 110, y1: 0, x2: w, y2: h }]} />
+        <GoldLine />
+        <View style={styles.setBadge}>
+          <Ionicons name={RULE_ICONS[rule]} size={22} color="#FDE68A" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <T variant="tiny" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1, fontFamily: fonts.semibold }}>
+            {t('lobby.roomSettings').toUpperCase()}
+          </T>
+          <T variant="h3" color="#fff" numberOfLines={1}>
+            {t(`create.rule_${rule}`)}
+          </T>
+          <T variant="tiny" color="rgba(255,255,255,0.8)" numberOfLines={2}>
+            {rule === 'normal' ? t('create.rule_normal_desc', { time }) : t(`create.rule_${rule}_desc`)}
+          </T>
+        </View>
         {canEdit ? (
-          <Button title={t('lobby.editSettings')} small variant="secondary" icon="create-outline" onPress={() => setEditing(true)} />
+          <Pressable onPress={withTap(() => setEditing(true))!} style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.85 }]}>
+            <Ionicons name="create" size={14} color="#3B1D00" />
+            <T variant="tiny" color="#3B1D00" style={{ fontFamily: fonts.bold }}>
+              {t('common.edit')}
+            </T>
+          </Pressable>
         ) : null}
-      </Row>
-      <View style={styles.grid}>
-        <SummaryItem icon={RULE_ICONS[rule]} label={t('create.claimRule')} value={t(`create.rule_${rule}`)} />
-        {rule === 'normal' ? (
-          <SummaryItem
-            icon="hourglass"
-            label={t('create.checkTime')}
-            value={t('common.seconds', { count: room.checkSeconds || 5 })}
-          />
-        ) : null}
+      </LinearGradient>
+      <View style={[styles.grid, { padding: spacing.md }]}>
+        {rule === 'normal' ? <SummaryItem icon="hourglass" tint={['#818CF8', '#4338CA']} label={t('create.checkTime')} value={time} /> : null}
         {rule === 'normal' ? (
           <SummaryItem
             icon="time"
+            tint={['#FBBF24', '#D97706']}
             label={t('create.lateClaim')}
             value={room.lateClaimCalls > 0 ? t('create.lateClaimValue', { count: room.lateClaimCalls }) : t('common.off')}
           />
         ) : null}
         <SummaryItem
           icon={room.stakeMode === 'coins' ? 'logo-bitcoin' : room.stakeMode === 'free' ? 'gift' : 'pricetag'}
+          tint={['#FDE68A', '#B87400']}
           label={t('create.stakeTitle')}
           value={room.stakeMode === 'free' ? t('create.stake_free') : `${t(`create.stake_${room.stakeMode}`)} · ${formatRupees(room.ticketPrice)}`}
         />
-        <SummaryItem icon="layers" label={t('create.maxTickets')} value={String(room.maxTickets ?? 3)} />
-        <SummaryItem icon="people" label={t('create.maxPlayers')} value={String(room.maxPlayers)} />
+        <SummaryItem icon="layers" tint={['#F472B6', '#DB2777']} label={t('create.maxTickets')} value={String(room.maxTickets ?? 3)} />
+        <SummaryItem icon="people" tint={['#60A5FA', '#2563EB']} label={t('create.maxPlayers')} value={String(room.maxPlayers)} />
         <SummaryItem
           icon={room.visibility === 'public' ? 'earth' : 'lock-closed'}
+          tint={['#2DD4BF', '#0D9488']}
           label={t('create.visibility')}
           value={t(`visibility.${room.visibility}`)}
         />
-        <SummaryItem icon="chatbubbles" label={t('create.chat')} value={room.chatEnabled ? t('common.on') : t('common.off')} />
-        <SummaryItem icon="timer-outline" label={t('game.speedTitle')} value={t('common.seconds', { count: room.callIntervalSeconds })} />
+        <SummaryItem icon="chatbubbles" tint={['#C084FC', '#9333EA']} label={t('create.chat')} value={room.chatEnabled ? t('common.on') : t('common.off')} />
+        <SummaryItem icon="timer-outline" tint={['#22D3EE', '#0891B2']} label={t('game.speedTitle')} value={t('common.seconds', { count: room.callIntervalSeconds })} />
         {room.kind === 'series' ? (
-          <SummaryItem
-            icon="layers"
-            label={t('create.seriesGames')}
-            value={room.seriesLength > 0 ? String(room.seriesLength) : t('create.noLimit')}
-          />
+          <SummaryItem icon="albums" tint={['#A78BFA', '#6D28D9']} label={t('create.seriesGames')} value={room.seriesLength > 0 ? String(room.seriesLength) : t('create.noLimit')} />
         ) : null}
       </View>
+      {/* This player's own settings (strike mode + auto hint), changed from the game settings. */}
+      <Pressable
+        onPress={withTap(() => setMineOpen(true))!}
+        style={({ pressed }) => [styles.mine, { borderColor: colors.border, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
+      >
+        <Ionicons name="finger-print" size={18} color={colors.primary} />
+        <View style={{ flex: 1 }}>
+          <T variant="tiny" muted>
+            {t('lobby.mySettings')}
+          </T>
+          <T variant="smallBold" numberOfLines={1}>
+            {t(strikeMode === 'auto' ? 'game.strikeAuto' : 'game.strikeManual')}
+            {' · '}
+            {t('create.autoHint')} {autoHint ? (hintMode === 'next' ? t('create.hintNext') : t('create.hintStruck')) : t('common.off')}
+          </T>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+      </Pressable>
       {canEdit ? <RoomSettingsModal visible={editing} state={state} onClose={() => setEditing(false)} /> : null}
-    </Card>
+      <GameSettingsSheet visible={mineOpen} state={state} isHost={isHost} onClose={() => setMineOpen(false)} />
+    </View>
   );
 }
 
@@ -590,8 +631,6 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
 }
 
 const styles = StyleSheet.create({
-  checkChips: { flexDirection: 'row', borderRadius: 999, borderWidth: 1, padding: 2, gap: 2 },
-  checkChip: { minWidth: 34, height: 28, paddingHorizontal: 6, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   optRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 10 },
   optDot: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   mini: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: 1, padding: 2 },
@@ -629,15 +668,14 @@ const styles = StyleSheet.create({
   optLine: { paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(124,58,237,0.25)' },
   // Two 48% tiles per row spread evenly (no fixed column gap), so they never drop to one column.
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.sm, justifyContent: 'space-between' },
-  item: {
-    width: '48%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: radius.md,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
+  item: { width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 8 },
+  itemIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  itemGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%' },
+  roomCard: { borderRadius: radius.xl, borderWidth: 1, overflow: 'hidden' },
+  setHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, paddingBottom: spacing.md + 2 },
+  setBadge: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.6)' },
+  editBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F5B700', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, alignSelf: 'flex-start' },
+  mine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderRadius: radius.md, borderStyle: 'dashed', padding: spacing.sm },
   backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, maxHeight: '92%' },
   label: { marginTop: spacing.lg, marginBottom: spacing.sm, textTransform: 'uppercase', letterSpacing: 0.6 },

@@ -219,6 +219,8 @@ export function PrizeSetupModal({
   const over = !matches && total > pot;
   const diff = Math.round(Math.abs(total - pot) * 100) / 100;
   const meterColor = matches ? colors.success : over ? colors.error : '#D97706';
+  // Free rooms (no pot): only which prizes are played — no amounts, no pot card (owner, 2026-12-09).
+  const free = pot <= 0;
 
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -243,6 +245,7 @@ export function PrizeSetupModal({
           ) : null}
           {/* Pot card (owner, 2026-12-08: more attractive, minimal): dark theme gradient, big prizes
               total of the pot, a slim gold / green bar, one status line and Auto split. */}
+          {free ? null : (
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.potCard}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ flexShrink: 1 }}>
@@ -284,6 +287,7 @@ export function PrizeSetupModal({
               </T>
             </Row>
           </LinearGradient>
+          )}
 
           <ScrollView
             ref={scrollRef}
@@ -338,7 +342,7 @@ export function PrizeSetupModal({
                   </Row>
                   {groupOn ? (
                     <View style={{ padding: spacing.sm, paddingBottom: 2 }}>
-                      {(g.key === 'lines' || g.key === 'columns') && g.prizes.filter((x) => enabled.has(x)).length > 1 ? (
+                      {!free && (g.key === 'lines' || g.key === 'columns') && g.prizes.filter((x) => enabled.has(x)).length > 1 ? (
                         <SameRow
                           on={same[g.key as 'lines' | 'columns']}
                           label={t(g.key === 'lines' ? 'prizeSetup.sameLines' : 'prizeSetup.sameColumns')}
@@ -370,7 +374,7 @@ export function PrizeSetupModal({
                                 {t(`prizes.desc.${p}`)}
                               </T>
                             </View>
-                            {on ? (
+                            {on && !free ? (
                               <View style={[styles.input, { borderColor: colors.gold }]}>
                                 <T variant="smallBold" color={colors.goldDark}>
                                   ₹
@@ -383,6 +387,7 @@ export function PrizeSetupModal({
                                 />
                               </View>
                             ) : null}
+                            {free && on && (locked || g.prizes.length === 1) ? <Ionicons name="checkmark-circle" size={22} color={colors.success} /> : null}
                             {locked || g.prizes.length === 1 ? null : <Toggle value={on} onValueChange={(v) => toggle(p, v)} />}
                           </Row>
                         );
