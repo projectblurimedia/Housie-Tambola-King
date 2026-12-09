@@ -174,6 +174,11 @@ Removed in the 2026-11-17 redesign (never shipped): coins/wallet, daily bonus, R
 - expo-audio background playback off + FOREGROUND_SERVICE_MEDIA_PLAYBACK blocked (APK versionCode 5 still has it; the first AAB does not).
 - Content rating: simulated gambling = Yes (bingo with pretend ₹), real-money gambling = No; target audience 18+.
 
+## Google sign-in (setup 2026-12-09, app code not written yet)
+- Google Cloud project (projectblurimedia@gmail.com) OAuth clients: Web 996792715721-2nug5e49dmeutdvjiorsltsihn13pgfr (secret only in Supabase), Android Play signing (SHA-1 9A:32:8E:…:AF:D0) 996792715721-lsi4ldvv8uvc133rp108qho86rgr6455, Android upload / APK (SHA-1 D5:A3:56:…:FA:80) 996792715721-3rnrjeq3oj0eivh7p7lfmf6ccpi7pf66.
+- Supabase Auth: Google provider ON with all three client IDs, skip nonce check ON (native sign-in). Anonymous sign-ins still OFF (turn on for guest mode).
+- Next: @react-native-google-signin/google-signin + signInWithIdToken, guest mode, link old mobile + PIN accounts — needs a new native build (owner OK).
+
 ## Before public launch
 - App logo = owner's artwork (app/assets/logo.png; icon/splash/adaptive made from it). New launcher icon + splash need the next APK build.
 - Forgot PIN → SMS OTP reset (pending, owner).
