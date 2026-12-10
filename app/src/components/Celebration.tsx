@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Ellipse, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, Line, LinearGradient as SvgLinear, Path, RadialGradient as SvgRadial, Rect, Stop } from 'react-native-svg';
 
 /**
  * Premium winner celebrations (owner's picks W01–W16, docs/premium/picks.txt): drawn particles
@@ -370,3 +370,102 @@ export function CelebrationIcon({ kind, size }: { kind: CelebrationKey; size: nu
   return <>{icon[kind]}</>;
 }
 
+
+/* ── Poster: a still, designed scene of each celebration (Store / picker tiles) ── */
+type Mk = (c: string, s: number) => React.ReactNode;
+type Scene = { bg: string[]; glow: string; hero: React.ReactNode | ((s: number) => React.ReactNode); ring?: { make: Mk; colors: string[]; n: number; r: number; size: number; arc?: [number, number] }; scatter: { make: Mk; colors: string[] } };
+const PINKS = ['#FB7185', '#F9A8D4', '#E11D48', '#FDA4AF'];
+const BALLOONS = ['#F43F5E', '#38BDF8', '#FACC15', '#A855F7', '#22C55E'];
+const GEMS = ['#38BDF8', '#F43F5E', '#22C55E', '#A855F7'];
+const HOLI = ['#EC4899', '#FDE047', '#22C55E', '#38BDF8', '#F97316'];
+const WINGS = ['#F472B6', '#A855F7', '#38BDF8', '#FACC15', '#FB923C'];
+const SCENES: Record<CelebrationKey, Scene> = {
+  fireworks: { bg: ['#0B1240', '#1E1B4B'], glow: '#F43F5E', hero: (s) => shape.sparkle('#FDE68A', s * 0.55), ring: { make: shape.dot, colors: FIRE, n: 12, r: 0.3, size: 0.09 }, scatter: { make: shape.sparkle, colors: FIRE } },
+  coinRain: { bg: ['#1A1408', '#3D2C06'], glow: '#F5B700', hero: (s) => shape.coin('', s), scatter: { make: shape.coin, colors: GOLD } },
+  rosePetals: { bg: ['#3B0A1E', '#701A3A'], glow: '#FB7185', hero: (s) => shape.dot('#BE123C', s * 0.5), ring: { make: shape.petal, colors: ['#E11D48', '#F43F5E'], n: 6, r: 0.13, size: 0.26 }, scatter: { make: shape.petal, colors: PINKS } },
+  diyaLights: { bg: ['#1A0A02', '#451A03'], glow: '#F97316', hero: (s) => shape.diya('', s), ring: { make: shape.diya, colors: ['#F97316'], n: 5, r: 0.42, size: 0.16, arc: [200, 340] }, scatter: { make: shape.sparkle, colors: GOLD } },
+  confettiCannon: { bg: ['#1E1B4B', '#312E81'], glow: '#22D3EE', hero: (s) => shape.streamer('#FACC15', s), ring: { make: shape.confetti, colors: FIRE, n: 10, r: 0.32, size: 0.18 }, scatter: { make: shape.confetti, colors: FIRE } },
+  lightning: { bg: ['#05050C', '#1E1B4B'], glow: '#FDE047', hero: (s) => shape.bolt('', s), scatter: { make: shape.sparkle, colors: ['#FDE047', '#FFFFFF', '#A5F3FC'] } },
+  crownDrop: { bg: ['#3D2C06', '#0B0906'], glow: '#F5B700', hero: (s) => shape.crown('', s), scatter: { make: shape.sparkle, colors: GOLD } },
+  peacockDance: { bg: ['#0E7490', '#022C22'], glow: '#22D3EE', hero: (s) => shape.feather('', s * 0.9), ring: { make: shape.feather, colors: ['#0E7490'], n: 6, r: 0.24, size: 0.3, arc: [190, 350] }, scatter: { make: shape.sparkle, colors: ['#A5F3FC', '#FDE68A', '#86EFAC'] } },
+  balloonParty: { bg: ['#1E1B4B', '#7E22CE'], glow: '#F472B6', hero: (s) => shape.balloon('#F43F5E', s), scatter: { make: shape.balloon, colors: BALLOONS } },
+  starShower: { bg: ['#020617', '#1E3A8A'], glow: '#FDE68A', hero: (s) => shape.shootingStar('#FDE68A', s), scatter: { make: shape.shootingStar, colors: ['#FDE68A', '#A5F3FC', '#FFFFFF'] } },
+  treasureChest: { bg: ['#78350F', '#1C0F02'], glow: '#FBBF24', hero: (s) => shape.chest('', s), ring: { make: shape.gem, colors: GEMS, n: 5, r: 0.34, size: 0.14, arc: [200, 340] }, scatter: { make: shape.coin, colors: GOLD } },
+  loveHearts: { bg: ['#4C0519', '#BE123C'], glow: '#FB7185', hero: (s) => shape.heart('#EC4899', s), scatter: { make: shape.heart, colors: PINKS } },
+  rocketLaunch: { bg: ['#020617', '#312E81'], glow: '#F97316', hero: (s) => shape.rocket('', s), scatter: { make: shape.sparkle, colors: FIRE } },
+  holiColours: { bg: ['#BE185D', '#7E22CE', '#2563EB'], glow: '#FDE047', hero: (s) => shape.cloud('#FDE047', s), ring: { make: shape.cloud, colors: HOLI, n: 5, r: 0.28, size: 0.34 }, scatter: { make: shape.dot, colors: HOLI } },
+  goldenRain: { bg: ['#1A1408', '#78350F'], glow: '#F5B700', hero: (s) => shape.sparkle('#F5B700', s), scatter: { make: shape.sparkle, colors: GOLD } },
+  butterflies: { bg: ['#064E3B', '#0F766E'], glow: '#A7F3D0', hero: (s) => shape.butterfly('#A855F7', s), scatter: { make: shape.butterfly, colors: WINGS } },
+};
+// Where the small pieces sit: [x, y] of the top-left as a part of the tile, size (× the short side), turn.
+const SLOTS: [number, number, number, number][] = [
+  [0.06, 0.08, 0.17, -20], [0.76, 0.06, 0.15, 25], [0.03, 0.5, 0.13, 15], [0.83, 0.46, 0.15, -30], [0.16, 0.8, 0.12, 40],
+  [0.7, 0.8, 0.14, -15], [0.44, 0.02, 0.1, 10], [0.27, 0.27, 0.08, -35], [0.66, 0.26, 0.09, 30], [0.47, 0.86, 0.09, 0],
+];
+
+export type PosterPiece = { x: number; y: number; size: number; rot: number; el: React.ReactNode };
+/** Where every piece of a poster goes (shared by the app's poster and the admin site's picture). */
+export function posterLayout(kind: CelebrationKey, width: number, height: number) {
+  const sc = SCENES[kind];
+  const m = Math.min(width, height);
+  const pieces: PosterPiece[] = SLOTS.map(([x, y, s, r], i) => ({ x: x * width, y: y * height, size: m * s, rot: r, el: sc.scatter.make(sc.scatter.colors[i % sc.scatter.colors.length], m * s) }));
+  const ring = sc.ring;
+  if (ring)
+    for (let i = 0; i < ring.n; i++) {
+      const [a0, a1] = ring.arc ?? [0, 360 - 360 / ring.n];
+      const deg = ring.n === 1 ? a0 : a0 + ((a1 - a0) * i) / (ring.n - 1);
+      const a = (deg * Math.PI) / 180;
+      const size = m * ring.size;
+      pieces.push({ x: width / 2 + Math.cos(a) * m * ring.r - size / 2, y: height / 2 + Math.sin(a) * m * ring.r - size / 2, size, rot: deg + 90, el: ring.make(ring.colors[i % ring.colors.length], size) });
+    }
+  const hero = m * 0.44;
+  pieces.push({ x: (width - hero) / 2, y: (height - hero) / 2, size: hero, rot: 0, el: typeof sc.hero === 'function' ? sc.hero(hero) : sc.hero });
+  const rays = Array.from({ length: 12 }, (_, i) => {
+    const a0 = (i / 12) * Math.PI * 2;
+    const b = a0 + 0.16;
+    const R = Math.max(width, height);
+    return `M${width / 2} ${height / 2}L${width / 2 + R * Math.cos(a0)} ${height / 2 + R * Math.sin(a0)}L${width / 2 + R * Math.cos(b)} ${height / 2 + R * Math.sin(b)}Z`;
+  }).join('');
+  return { bg: sc.bg, glow: sc.glow, rays, glowR: m * 0.5, pieces };
+}
+
+/** The poster's background (gradient, light rays, glow) as SVG. */
+export function PosterBack({ kind, width, height }: { kind: CelebrationKey; width: number; height: number }) {
+  const L = posterLayout(kind, width, height);
+  return (
+    <>
+      <Defs>
+        <SvgLinear id={`cp_${kind}`} x1="0" y1="0" x2="1" y2="1">
+          {L.bg.map((c, i) => (
+            <Stop key={i} offset={i / Math.max(1, L.bg.length - 1)} stopColor={c} />
+          ))}
+        </SvgLinear>
+        <SvgRadial id={`cg_${kind}`} cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={L.glow} stopOpacity={0.6} />
+          <Stop offset="0.5" stopColor={L.glow} stopOpacity={0.18} />
+          <Stop offset="1" stopColor={L.glow} stopOpacity={0} />
+        </SvgRadial>
+      </Defs>
+      <Rect x={0} y={0} width={width} height={height} fill={`url(#cp_${kind})`} />
+      <Path d={L.rays} fill={L.glow} opacity={0.1} />
+      <Circle cx={width / 2} cy={height / 2} r={L.glowR} fill={`url(#cg_${kind})`} />
+    </>
+  );
+}
+
+/** A still poster of a celebration: its colours, a glow with light rays, the main piece and its particles. */
+export const CelebrationPoster = memo(function CelebrationPoster({ kind, width, height }: { kind: CelebrationKey; width: number; height: number }) {
+  const L = useMemo(() => posterLayout(kind, width, height), [kind, width, height]);
+  return (
+    <View style={{ width, height, overflow: 'hidden' }} renderToHardwareTextureAndroid>
+      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+        <PosterBack kind={kind} width={width} height={height} />
+      </Svg>
+      {L.pieces.map((p, i) => (
+        <View key={i} style={{ position: 'absolute', left: p.x, top: p.y, width: p.size, height: p.size, transform: [{ rotate: `${p.rot}deg` }] }}>
+          {p.el}
+        </View>
+      ))}
+    </View>
+  );
+});

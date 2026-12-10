@@ -14,6 +14,9 @@ interface Look {
   theme?: { hero: string[]; page: string; pageBorder: string; createCard: string[]; joinCard: string[]; ray: string; primary: string };
   ticket?: { frame: string[]; paper: string; cell: string; cellBorder: string; ink: string; blankCell: string; strike: string };
   board?: { frame: string; edge: string; icon: string; tiles: string[] };
+  /** Snakes boards: their own die faces; board games: matching pawns (SVG). */
+  die?: string[];
+  pawns?: string[];
 }
 export interface StoreItem {
   code: string;
@@ -55,12 +58,12 @@ const KINDS: { kind: string; title: string; where: string }[] = [
   { kind: 'theme', title: 'App themes', where: 'Changes the whole app: headers, Create / Join cards, lists' },
   { kind: 'ticket', title: 'Ticket sets', where: 'Housie tickets, each with its own strike' },
   { kind: 'celebration', title: 'Winner celebrations', where: 'Plays over the winner card' },
-  { kind: 'snakes', title: 'Snakes & Ladders boards', where: 'Board + its own die, chosen on Create game' },
-  { kind: 'chamma', title: 'Ashta Chamma boards', where: 'Chosen on Create game' },
+  { kind: 'snakes', title: 'Snakes & Ladders boards', where: 'Board + its own die and pawns, chosen on Create game' },
+  { kind: 'chamma', title: 'Ashta Chamma boards', where: 'Board + matching pawns, chosen on Create game' },
   { kind: 'showBack', title: 'Show card backs', where: 'Cards passed round the Show table' },
   { kind: 'spyCard', title: 'Find the Spy cards', where: 'The secret word card' },
-  { kind: 'biz', title: 'Business boards', where: 'Not drawn in the app yet' },
-  { kind: 'draw', title: 'Draw & Guess brushes & paper', where: 'Not drawn in the app yet' },
+  { kind: 'biz', title: 'Business boards', where: 'Board, middle drawing and its own dice, chosen on Create game' },
+  { kind: 'draw', title: 'Draw & Guess paper & brushes', where: 'The canvas and how lines look, chosen on Create game' },
   { kind: 'frame', title: 'Photo frames', where: 'Not drawn in the app yet' },
   { kind: 'badge', title: 'Name badges', where: 'Not drawn in the app yet' },
   { kind: 'bundle', title: 'Packs', where: 'Bundles of looks' },
@@ -133,6 +136,21 @@ function Preview({ item }: { item: StoreItem }) {
       </div>
     );
   }
+  if (look?.svg && (look.die || look.pawns)) {
+    return (
+      <div className="pv pv-kitwrap">
+        <div className="pv-svg" dangerouslySetInnerHTML={svgHtml(look.svg)} />
+        <div className="pv-kit">
+          {(look.die ?? []).map((d, i) => (
+            <span key={`d${i}`} className="pv-die" dangerouslySetInnerHTML={svgHtml(d)} />
+          ))}
+          {(look.pawns ?? []).map((d, i) => (
+            <span key={`p${i}`} className="pv-pawn" dangerouslySetInnerHTML={svgHtml(d)} />
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (look?.board) {
     const b = look.board;
     return (
@@ -148,7 +166,7 @@ function Preview({ item }: { item: StoreItem }) {
   }
   if (look?.svg) {
     return (
-      <div className={`pv pv-center${item.kind === 'celebration' ? ' pv-dark' : ''}`}>
+      <div className={`pv pv-center${item.kind === 'celebration' || item.kind === 'biz' ? ' pv-flush' : ''}`}>
         <div className="pv-svg" dangerouslySetInnerHTML={svgHtml(look.svg)} />
       </div>
     );

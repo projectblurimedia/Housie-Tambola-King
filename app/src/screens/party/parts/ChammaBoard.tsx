@@ -10,7 +10,7 @@ import { spacing } from '@/theme';
 import { Token } from './BoardBits';
 import { GameDock, type DockPlayer } from './GameDock';
 import { SeedPad } from './ChammaSeeds';
-import { chammaLook, type ChammaLook } from './chammaLooks';
+import { chammaLook, sideColors, type ChammaLook } from './chammaLooks';
 
 /** Spots inside a square when pawns share it (a lone pawn sits in the middle). */
 const SPOTS: [number, number][] = [[-0.2, -0.2], [0.2, 0.2], [0.2, -0.2], [-0.2, 0.2], [0, 0], [0, -0.26], [0, 0.26], [-0.26, 0]];
@@ -115,8 +115,8 @@ const BoardArt = React.memo(function BoardArt({
         return (
           <G key={`in${side}`} transform={`translate(${ax} ${ay}) rotate(${angle})`} opacity={0.75}>
             {/* Just a small arrow showing the way into the inner ring. */}
-            <Path d={`M${len * 0.36} 0 L${len * 0.56} 0`} stroke={CHAMMA_COLORS[side].hex} strokeWidth={2.5} strokeLinecap="round" />
-            <Path d={`M${len * 0.54} ${-cell * 0.07} L${len * 0.66} 0 L${len * 0.54} ${cell * 0.07} Z`} fill={CHAMMA_COLORS[side].hex} />
+            <Path d={`M${len * 0.36} 0 L${len * 0.56} 0`} stroke={sideColors(look)[side].hex} strokeWidth={2.5} strokeLinecap="round" />
+            <Path d={`M${len * 0.54} ${-cell * 0.07} L${len * 0.66} 0 L${len * 0.54} ${cell * 0.07} Z`} fill={sideColors(look)[side].hex} />
           </G>
         );
       })}
@@ -197,7 +197,7 @@ export function ChammaBoard({
   const mySide = sides[me] ?? 0;
   const view = (4 - mySide) % 4;
   const isMyTurn = s.turn === me;
-  const colorOf = (uid?: string) => CHAMMA_COLORS[(sides[uid ?? ''] ?? 0) % 4];
+  const colorOf = (uid?: string) => sideColors(look)[(sides[uid ?? ''] ?? 0) % 4];
   const throwValue = s.throw ?? null;
   const canMove = isMyTurn && g.phase === 'move' && throwValue !== null;
   const myPawns = pawns[me] ?? [];

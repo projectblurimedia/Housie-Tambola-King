@@ -1,19 +1,29 @@
-import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Row, Screen, T } from '@/components/ui';
+import { Button, Row, Screen, T } from '@/components/ui';
 import { StrikeMark } from '@/components/StrikeMark';
-import { Celebration, CelebrationIcon, isCelebration, type CelebrationKey } from '@/components/Celebration';
+import { Celebration, CelebrationPoster, isCelebration, type CelebrationKey } from '@/components/Celebration';
 import { CardBack, SpyCard } from '@/components/PremiumCards';
 import { ChammaLookThumb } from '@/screens/party/parts/ChammaThumb';
-import { BOARD_DESIGNS, designTile } from '@/screens/party/parts/snakesThemes';
+import { CHAMMA_LOOKS, sideColors } from '@/screens/party/parts/chammaLooks';
+import { BOARD_DESIGNS } from '@/screens/party/parts/snakesThemes';
+import { MiniBoard, designPawns } from '@/screens/party/parts/SnakesBoard';
+import { StillDie } from '@/screens/party/parts/Die3D';
+import { Pawn, Token } from '@/screens/party/parts/BoardBits';
+import { BizMapPreview } from '@/screens/party/parts/BizBoard';
+import { BIZ_LOOK_KEYS } from '@/screens/party/parts/bizLooks';
+import { DRAW_LOOKS } from '@/screens/party/parts/drawLooks';
+import { DrawLookThumb } from '@/screens/party/parts/DrawThumb';
+import { SNL_BOARDS } from '@/game/engine/board';
 import { storeService, type StoreItem } from '@/services/storeService';
 import { STORE_KINDS, type StoreKind } from '@/data/storeCatalog';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useMe } from '@/hooks/useMe';
+import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { useSettingsStore } from '@/state/settingsStore';
 import { showToast } from '@/state/toastStore';
 import { withTap } from '@/services/sounds';
@@ -22,31 +32,55 @@ import { TICKET_SETS, isTicketSet } from '@/theme/premiumTickets';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import type { ScreenProps } from '@/navigation/types';
 
-const SECTION_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']> = {
+const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']> = {
   theme: 'color-palette',
   ticket: 'grid',
   celebration: 'sparkles',
   snakes: 'git-network',
   chamma: 'apps',
+  biz: 'business',
+  draw: 'brush',
   showBack: 'albums',
   spyCard: 'eye',
 };
+/** Big drawings get two tiles a row; the rest three. */
+const WIDE: StoreKind[] = ['celebration', 'snakes', 'chamma', 'biz', 'draw'];
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
+/** The sample layout every Snakes design is shown on (medium layout 1: snakes and ladders mixed). */
+const SAMPLE_BOARD = SNL_BOARDS[5];
+/** Looks you use from your Profile (the rest are picked when creating a game). */
+const PERSONAL: StoreKind[] = ['theme', 'ticket', 'celebration', 'showBack', 'spyCard'];
+
+/** Shows 0, 1, 2 … n items over time, so a tab of big drawings never freezes the screen. */
+function useReveal(n: number, ready: boolean, every: number): number {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (!ready) return;
+    setShown(Math.min(n, 2));
+    if (n <= 2) return;
+    const id = setInterval(() => setShown((v) => (v >= n ? v : v + 1)), every);
+    return () => clearInterval(id);
+  }, [n, ready, every]);
+  return Math.min(shown, n);
+}
 
 /**
  * Profile → Store: every premium look, drawn as it looks in the game, with the price the admin
- * set. Nothing is sold yet ("Coming soon"); admin accounts can use every item (preview).
+ * set — one kind at a time (tabs), the drawings appearing a few at a time. The eye opens a full
+ * preview (boards with their dice and pawns, celebrations playing over a winner card). Nothing is
+ * sold yet ("Coming soon"); admin accounts can use every item (preview).
  */
 export function StoreScreen(_: ScreenProps<'Store'>) {
   const { t, i18n } = useTranslation();
   const { colors } = useThemeColors();
   const admin = useIsAdmin();
   const me = useMe();
+  const opened = useAfterOpen();
   const { width } = useWindowDimensions();
-  const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm * 2) / 3);
   const store = useQuery({ queryKey: ['store'], queryFn: storeService.list, placeholderData: storeService.defaults() });
   const data = store.data ?? storeService.defaults();
-  const [preview, setPreview] = useState<{ kind: CelebrationKey; n: number } | null>(null);
+  const [kind, setKind] = useState<StoreKind>('theme');
+  const [preview, setPreview] = useState<StoreItem | null>(null);
   const settings = useSettingsStore();
 
   const byKind = useMemo(() => {
@@ -54,6 +88,12 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     for (const it of data.items) m.set(it.kind, [...(m.get(it.kind) ?? []), it]);
     return m;
   }, [data.items]);
+  const kinds = STORE_KINDS.filter((k) => (byKind.get(k) ?? []).length);
+  const list = byKind.get(kind) ?? [];
+  const wide = WIDE.includes(kind);
+  const cols = wide ? 2 : 3;
+  const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm * (cols - 1)) / cols);
+  const shown = useReveal(list.length, opened, kind === 'snakes' ? 140 : wide ? 70 : 25);
 
   const inUse = (it: StoreItem) =>
     (it.kind === 'theme' && settings.appTheme === it.key) ||
@@ -62,10 +102,9 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     (it.kind === 'showBack' && settings.showBack === it.key) ||
     (it.kind === 'spyCard' && settings.spyCard === it.key);
 
-  const onPress = (it: StoreItem) => {
-    if (it.kind === 'celebration' && isCelebration(it.key)) setPreview({ kind: it.key, n: Date.now() });
+  const use = (it: StoreItem) => {
     if (!admin) {
-      if (it.kind !== 'celebration') showToast({ variant: 'info', title: t('store.comingSoonToast') });
+      showToast({ variant: 'info', title: t('store.comingSoonToast') });
       return;
     }
     const on = inUse(it);
@@ -89,12 +128,14 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         showToast({ variant: 'info', title: t('store.pickWhenCreating') });
     }
   };
+  const nameOf = (it: StoreItem) => (i18n.language === 'te' ? it.nameTe : it.name) || itemName(t, it);
+  const priceOf = (it: StoreItem) => ((it.salePrice ?? it.price) === 0 ? t('store.free') : `₹${it.salePrice ?? it.price}`);
 
   return (
     <Screen scroll title={t('store.title')}>
       <LinearGradient colors={['#1A1033', '#3B1D6E', '#7A4A00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <View style={styles.heroIcon}>
-          <Ionicons name="diamond" size={24} color="#3B1D00" />
+          <Ionicons name="diamond" size={22} color="#3B1D00" />
         </View>
         <View style={{ flex: 1 }}>
           <T style={styles.heroTitle}>{t('store.heroTitle')}</T>
@@ -109,66 +150,76 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         </T>
       ) : null}
 
-      {STORE_KINDS.map((kind) => {
-        const list = byKind.get(kind) ?? [];
-        if (!list.length) return null;
-        return (
-          <View key={kind} style={{ marginTop: spacing.lg }}>
-            <Row gap={8} style={{ marginBottom: spacing.sm }}>
-              <LinearGradient colors={GOLD} style={styles.secIcon}>
-                <Ionicons name={SECTION_ICON[kind]} size={14} color="#3B1D00" />
+      {/* One kind at a time */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: spacing.md, marginHorizontal: -spacing.lg }} contentContainerStyle={{ gap: 8, paddingHorizontal: spacing.lg }}>
+        {kinds.map((k) => {
+          const on = k === kind;
+          return (
+            <Pressable key={k} onPress={withTap(() => setKind(k))} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+              <LinearGradient colors={on ? GOLD : [colors.surface, colors.surface]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tab, !on && { borderColor: colors.border }]}>
+                <Ionicons name={KIND_ICON[k]} size={15} color={on ? '#3B1D00' : colors.text} />
+                <T style={[styles.tabText, { color: on ? '#3B1D00' : colors.text }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {t(`store.kinds.${k}`)}
+                </T>
+                <View style={[styles.tabCount, { backgroundColor: on ? 'rgba(59,29,0,0.18)' : colors.border }]}>
+                  <T style={[styles.tabCountText, { color: on ? '#3B1D00' : colors.text }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {(byKind.get(k) ?? []).length}
+                  </T>
+                </View>
               </LinearGradient>
-              <T variant="h3" style={{ flex: 1 }}>
-                {t(`store.kinds.${kind}`)}
-              </T>
-              <T variant="tiny" muted>
-                {list.length}
-              </T>
-            </Row>
-            <View style={styles.grid}>
-              {list.map((it) => {
-                const on = admin && inUse(it);
-                return (
-                  <Pressable key={it.code} onPress={withTap(() => onPress(it))} style={({ pressed }) => [{ width: tileW }, pressed && { transform: [{ scale: 0.97 }] }]}>
-                    <LinearGradient colors={on ? GOLD : [colors.border, colors.border]} style={styles.ring}>
-                      <View style={[styles.art, { backgroundColor: colors.surface }]}>
-                        <ItemArt it={it} w={tileW - 8} />
-                      </View>
-                      {it.badge ? (
-                        <View style={[styles.badge, { backgroundColor: it.badge === 'sale' ? '#DC2626' : it.badge === 'hot' ? '#EA580C' : '#16A34A' }]}>
-                          <T style={styles.badgeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                            {t(`store.badge.${it.badge}`)}
-                          </T>
-                        </View>
-                      ) : null}
-                      {on ? (
-                        <View style={styles.tick}>
-                          <Ionicons name="checkmark" size={12} color="#fff" />
-                        </View>
-                      ) : null}
-                    </LinearGradient>
-                    <T variant="tiny" style={{ fontFamily: fonts.semibold, marginTop: 4 }} numberOfLines={1}>
-                      {(i18n.language === 'te' ? it.nameTe : it.name) || itemName(t, it)}
-                    </T>
-                    <Row gap={4}>
-                      {it.salePrice != null ? (
-                        <T variant="tiny" muted style={{ textDecorationLine: 'line-through' }}>
-                          ₹{it.price}
-                        </T>
-                      ) : null}
-                      <View style={styles.pricePill}>
-                        <T style={styles.priceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                          {(it.salePrice ?? it.price) === 0 ? t('store.free') : `₹${it.salePrice ?? it.price}`}
-                        </T>
-                      </View>
-                    </Row>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <View style={[styles.grid, { marginTop: spacing.md }]}>
+        {list.map((it, i) => {
+          const on = admin && inUse(it);
+          const ready = i < shown;
+          return (
+            <View key={it.code} style={{ width: tileW }}>
+              <Pressable onPress={withTap(() => (PERSONAL.includes(it.kind) ? use(it) : setPreview(it)))} style={({ pressed }) => [pressed && { transform: [{ scale: 0.97 }] }]}>
+                <LinearGradient colors={on ? GOLD : [colors.border, colors.border]} style={styles.ring}>
+                  <View style={[styles.art, { backgroundColor: colors.surface, minHeight: artHeight(it.kind, tileW) }]}>
+                    {ready ? <ItemArt it={it} w={tileW - 4} /> : <ActivityIndicator color="#F5B700" />}
+                  </View>
+                  {it.badge ? (
+                    <View style={[styles.badge, { backgroundColor: it.badge === 'sale' ? '#DC2626' : it.badge === 'hot' ? '#EA580C' : '#16A34A' }]}>
+                      <T style={styles.badgeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                        {t(`store.badge.${it.badge}`)}
+                      </T>
+                    </View>
+                  ) : null}
+                  {/* Preview (eye) — celebrations play */}
+                  <Pressable onPress={withTap(() => setPreview(it))} hitSlop={8} style={styles.eye} accessibilityLabel={t('store.preview')}>
+                    <Ionicons name={it.kind === 'celebration' ? 'play' : 'eye'} size={14} color="#3B1D00" />
                   </Pressable>
-                );
-              })}
+                  {on ? (
+                    <View style={styles.tick}>
+                      <Ionicons name="checkmark" size={12} color="#fff" />
+                    </View>
+                  ) : null}
+                </LinearGradient>
+              </Pressable>
+              <T variant="tiny" style={{ fontFamily: fonts.semibold, marginTop: 4 }} numberOfLines={1}>
+                {nameOf(it)}
+              </T>
+              <Row gap={4}>
+                {it.salePrice != null ? (
+                  <T variant="tiny" muted style={{ textDecorationLine: 'line-through' }}>
+                    ₹{it.price}
+                  </T>
+                ) : null}
+                <View style={styles.pricePill}>
+                  <T style={styles.priceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {priceOf(it)}
+                  </T>
+                </View>
+              </Row>
             </View>
-          </View>
-        );
-      })}
+          );
+        })}
+      </View>
 
       {Object.keys(data.comingSoon).length ? (
         <View style={{ marginTop: spacing.lg }}>
@@ -177,7 +228,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           </T>
           <View style={styles.grid}>
             {Object.entries(data.comingSoon).map(([k, n]) => (
-              <View key={k} style={[styles.later, { width: tileW, borderColor: colors.border }]}>
+              <View key={k} style={[styles.later, { width: Math.floor((width - spacing.lg * 2 - spacing.sm * 2) / 3), borderColor: colors.border }]}>
                 <T style={styles.laterN}>{n}</T>
                 <T variant="tiny" center numberOfLines={2}>
                   {t(`store.laterKinds.${k}`, { defaultValue: k })}
@@ -188,20 +239,23 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         </View>
       ) : null}
 
-      <Modal transparent visible={!!preview} animationType="fade" onRequestClose={() => setPreview(null)} statusBarTranslucent>
-        <Pressable style={styles.previewBack} onPress={() => setPreview(null)}>
-          {preview ? (
-            <>
-              <T style={styles.previewTitle}>{t('winner.congrats')}</T>
-              <T style={styles.previewName}>{t('premium.celebrations.' + preview.kind)}</T>
-              <Celebration kind={preview.kind} playKey={preview.n} />
-            </>
-          ) : null}
-        </Pressable>
-      </Modal>
+      <PreviewModal
+        it={preview}
+        name={preview ? nameOf(preview) : ''}
+        price={preview ? priceOf(preview) : ''}
+        inUse={!!preview && admin && inUse(preview)}
+        canUse={admin}
+        onUse={() => {
+          if (preview) use(preview);
+          if (preview && PERSONAL.includes(preview.kind)) setPreview(null);
+        }}
+        onClose={() => setPreview(null)}
+      />
     </Screen>
   );
 }
+
+const artHeight = (k: StoreKind, w: number) => (k === 'snakes' ? w + 34 : k === 'chamma' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? 120 : 96);
 
 function itemName(t: (k: string) => string, it: StoreItem): string {
   switch (it.kind) {
@@ -214,14 +268,44 @@ function itemName(t: (k: string) => string, it: StoreItem): string {
     case 'snakes':
       return t(`party.snakes.designs.${BOARD_DESIGNS[Number(it.key)]?.key}`);
     case 'chamma':
-      return t(`party.chamma.looks.${CHAMMA_KEYS[Number(it.key)]}`);
+      return t(`party.chamma.looks.${CHAMMA_LOOKS[Number(it.key)]?.key}`);
+    case 'biz':
+      return t(`party.biz.looks.${BIZ_LOOK_KEYS[Number(it.key)]}`);
+    case 'draw':
+      return t(`party.draw.looks.${DRAW_LOOKS[Number(it.key)]?.key}`);
     case 'showBack':
       return t(`premium.showBacks.${it.key}`);
     case 'spyCard':
       return t(`premium.spyCards.${it.key}`);
+    default:
+      return it.code;
   }
 }
-const CHAMMA_KEYS = ['walnut', 'whiteMarble', 'rosewood', 'slate', 'velvet', 'brass', 'jade', 'kolam', 'ivory', 'sandstone', 'neon'];
+
+/** A Snakes design's own die and pawns in a row (tiles and preview). */
+function SnakesKit({ design, die, pawn }: { design: number; die: number; pawn: number }) {
+  const pawns = designPawns(design).slice(0, 4);
+  return (
+    <Row gap={6} style={{ justifyContent: 'center' }}>
+      <StillDie top={6} size={die} design={design} />
+      <View style={{ width: 4 }} />
+      {pawns.map((p, i) => (
+        <Pawn key={i} color={p.hex} dark={p.dark} size={pawn} />
+      ))}
+    </Row>
+  );
+}
+
+/** An Ashta Chamma look's four matching pawns. */
+function ChammaKit({ look, size }: { look: number; size: number }) {
+  return (
+    <Row gap={5} style={{ justifyContent: 'center' }}>
+      {sideColors(CHAMMA_LOOKS[look] ?? CHAMMA_LOOKS[0]).map((p, i) => (
+        <Token key={i} color={p.hex} dark={p.dark} size={size} />
+      ))}
+    </Row>
+  );
+}
 
 /** The item drawn the way it looks in the app. */
 const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: number }) {
@@ -244,68 +328,35 @@ const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: numbe
         </View>
       );
     }
-    case 'ticket': {
-      const ts = isTicketSet(it.key) ? TICKET_SETS[it.key] : null;
-      if (!ts) return null;
-      return (
-        <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
-          <LinearGradient colors={ts.theme.frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 4, borderRadius: 10 }}>
-            <View style={{ backgroundColor: ts.theme.paper, borderRadius: 7, padding: 4, gap: 3 }}>
-              {[[7, 0, 31, 47], [0, 18, 0, 65], [9, 0, 52, 0]].map((row, r) => (
-                <Row key={r} gap={3}>
-                  {row.map((n, i) => (
-                    <View key={i} style={[styles.cell, n ? { backgroundColor: ts.theme.cell, borderColor: ts.theme.cellBorder } : { backgroundColor: ts.theme.blankCell, borderColor: 'transparent' }]}>
-                      {n ? (
-                        <T style={[styles.cellNum, { color: ts.theme.ink }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                          {n}
-                        </T>
-                      ) : null}
-                      {n === 31 || n === 65 ? (
-                        <View style={StyleSheet.absoluteFill}>
-                          <StrikeMark kind={ts.mark} colors={ts.markColors} />
-                        </View>
-                      ) : null}
-                    </View>
-                  ))}
-                </Row>
-              ))}
-            </View>
-          </LinearGradient>
-        </View>
-      );
-    }
+    case 'ticket':
+      return <TicketArt k={it.key} w={w} h={h} />;
     case 'celebration':
-      return (
-        <LinearGradient colors={['#1A1033', '#3B1D6E']} style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
-          {isCelebration(it.key) ? <CelebrationIcon kind={it.key} size={46} /> : null}
-          <Ionicons name="play-circle" size={16} color="#FDE68A" style={{ position: 'absolute', right: 6, bottom: 6 }} />
-        </LinearGradient>
-      );
+      return isCelebration(it.key) ? <CelebrationPoster kind={it.key} width={w} height={120} /> : null;
     case 'snakes': {
-      const d = BOARD_DESIGNS[Number(it.key)];
-      if (!d) return null;
-      const s = Math.min(w, h) - 10;
+      const d = Number(it.key);
+      const s = w - 10;
       return (
-        <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: s, height: s, padding: 3, borderRadius: 8, backgroundColor: d.frame, borderWidth: 2, borderColor: d.edge, flexDirection: 'row', flexWrap: 'wrap' }}>
-            {Array.from({ length: 25 }, (_, i) => (
-              <View key={i} style={{ width: (s - 10) / 5, height: (s - 10) / 5, backgroundColor: designTile(d, 76 + i) }} />
-            ))}
-            <View style={styles.boardIcon}>
-              <T style={{ fontSize: 18, lineHeight: 24 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {d.icons[0]}
-              </T>
-            </View>
-          </View>
+        <View style={{ alignItems: 'center', paddingVertical: 5, gap: 5 }}>
+          <MiniBoard design={d} board={SAMPLE_BOARD} size={s} />
+          <SnakesKit design={d} die={20} pawn={14} />
         </View>
       );
     }
     case 'chamma':
       return (
-        <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
-          <ChammaLookThumb index={Number(it.key)} size={84} />
+        <View style={{ alignItems: 'center', paddingVertical: 6, gap: 6 }}>
+          <ChammaLookThumb index={Number(it.key)} size={Math.round(w * 0.72)} />
+          <ChammaKit look={Number(it.key)} size={16} />
         </View>
       );
+    case 'biz':
+      return (
+        <View style={{ padding: 4 }}>
+          <BizMapPreview id="world" size={w - 8} lookNo={Number(it.key)} dice />
+        </View>
+      );
+    case 'draw':
+      return <DrawLookThumb index={Number(it.key)} size={w - 8} />;
     case 'showBack':
       return (
         <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
@@ -318,30 +369,219 @@ const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: numbe
           <SpyCard kind={it.key} width={70} word="MANGO" />
         </View>
       );
+    default:
+      return null;
   }
 });
 
+function TicketArt({ k, w, h, scale = 1 }: { k: string; w: number; h: number; scale?: number }) {
+  const ts = isTicketSet(k) ? TICKET_SETS[k] : null;
+  if (!ts) return null;
+  const c = 17 * scale;
+  return (
+    <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
+      <LinearGradient colors={ts.theme.frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 4 * scale, borderRadius: 10 * scale }}>
+        <View style={{ backgroundColor: ts.theme.paper, borderRadius: 7 * scale, padding: 4 * scale, gap: 3 * scale }}>
+          {[[7, 0, 31, 47], [0, 18, 0, 65], [9, 0, 52, 0]].map((row, r) => (
+            <Row key={r} gap={3 * scale}>
+              {row.map((n, i) => (
+                <View key={i} style={[styles.cell, { width: c, height: c, borderRadius: c / 2 }, n ? { backgroundColor: ts.theme.cell, borderColor: ts.theme.cellBorder } : { backgroundColor: ts.theme.blankCell, borderColor: 'transparent' }]}>
+                  {n ? (
+                    <T style={[styles.cellNum, { color: ts.theme.ink, fontSize: 8 * scale, lineHeight: 11 * scale }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {n}
+                    </T>
+                  ) : null}
+                  {n === 31 || n === 65 ? (
+                    <View style={StyleSheet.absoluteFill}>
+                      <StrikeMark kind={ts.mark} colors={ts.markColors} />
+                    </View>
+                  ) : null}
+                </View>
+              ))}
+            </Row>
+          ))}
+        </View>
+      </LinearGradient>
+    </View>
+  );
+}
+
+/** Full-size look at one item; celebrations play over a winner card (Replay plays again). */
+function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: StoreItem | null; name: string; price: string; inUse: boolean; canUse: boolean; onUse: () => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { width, height } = useWindowDimensions();
+  const [play, setPlay] = useState(0);
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    setPlay(Date.now());
+    setDrawn(false);
+    if (!it) return;
+    // Let the window fade in before drawing a big board.
+    const id = setTimeout(() => setDrawn(true), 120);
+    return () => clearTimeout(id);
+  }, [it]);
+  const big = Math.min(width - 56, 420);
+  const personal = !!it && PERSONAL.includes(it.kind);
+
+  const body = () => {
+    if (!it || !drawn) return <ActivityIndicator color="#F5B700" style={{ marginVertical: 60 }} />;
+    switch (it.kind) {
+      case 'celebration':
+        return isCelebration(it.key) ? <WinnerMock kind={it.key} w={big} /> : null;
+      case 'snakes': {
+        const d = Number(it.key);
+        return (
+          <View style={{ alignItems: 'center', gap: 12 }}>
+            <MiniBoard design={d} board={SAMPLE_BOARD} size={big} still={false} />
+            <KitRow label={t('store.dice')}>
+              <StillDie top={6} size={40} design={d} />
+              <StillDie top={3} size={40} design={d} />
+            </KitRow>
+            <KitRow label={t('store.pawns')}>
+              {designPawns(d)
+                .slice(0, 6)
+                .map((p, i) => (
+                  <Pawn key={i} color={p.hex} dark={p.dark} size={26} />
+                ))}
+            </KitRow>
+          </View>
+        );
+      }
+      case 'chamma':
+        return (
+          <View style={{ alignItems: 'center', gap: 12 }}>
+            <ChammaLookThumb index={Number(it.key)} size={Math.min(big, 320)} />
+            <KitRow label={t('store.pawns')}>
+              <ChammaKit look={Number(it.key)} size={28} />
+            </KitRow>
+          </View>
+        );
+      case 'biz':
+        return <BizMapPreview id="world" size={big} lookNo={Number(it.key)} dice />;
+      case 'draw':
+        return <DrawLookThumb index={Number(it.key)} size={Math.min(big, 320)} />;
+      case 'theme':
+        return (
+          <View style={{ transform: [{ scale: 1.9 }], marginVertical: 50 }}>
+            <ItemArt it={it} w={120} />
+          </View>
+        );
+      case 'ticket':
+        return <TicketArt k={it.key} w={big} h={150} scale={2} />;
+      case 'showBack':
+        return <CardBack kind={it.key} width={150} />;
+      case 'spyCard':
+        return <SpyCard kind={it.key} width={190} word="MANGO" />;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <Modal transparent visible={!!it} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable style={styles.previewBack} onPress={onClose}>
+        <Pressable onPress={(e) => e.stopPropagation()} style={{ maxHeight: height - 60 }}>
+          <LinearGradient colors={['#2A1550', '#120624']} style={styles.previewCard}>
+            <Row gap={8} style={{ marginBottom: 12 }}>
+              <T variant="h3" color="#FDE68A" style={{ flex: 1 }} numberOfLines={1}>
+                {name}
+              </T>
+              <View style={styles.pricePill}>
+                <T style={styles.priceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {price}
+                </T>
+              </View>
+              <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={t('common.close')}>
+                <Ionicons name="close" size={24} color="#fff" />
+              </Pressable>
+            </Row>
+            <ScrollView contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
+              {body()}
+            </ScrollView>
+            <Row gap={8} style={{ marginTop: 14 }}>
+              {it?.kind === 'celebration' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ flex: 1 }} /> : null}
+              {personal ? (
+                <Button title={inUse ? t('store.inUse') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" onPress={onUse} style={{ flex: 1 }} />
+              ) : (
+                <T variant="tiny" color="rgba(255,255,255,0.75)" center style={{ flex: 1 }}>
+                  {canUse ? t('store.pickWhenCreating') : t('store.comingSoonToast')}
+                </T>
+              )}
+            </Row>
+          </LinearGradient>
+        </Pressable>
+        {it?.kind === 'celebration' && isCelebration(it.key) && drawn ? <Celebration kind={it.key} playKey={play} /> : null}
+      </Pressable>
+    </Modal>
+  );
+}
+
+function KitRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.kit}>
+      <T style={styles.kitLabel} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+        {label.toUpperCase()}
+      </T>
+      <Row gap={8} style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+        {children}
+      </Row>
+    </View>
+  );
+}
+
+/** A small winner card (like the game's) the celebration plays over. */
+function WinnerMock({ kind, w }: { kind: CelebrationKey; w: number }) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ width: w, height: 260, borderRadius: 18, overflow: 'hidden' }}>
+      <CelebrationPoster kind={kind} width={w} height={260} />
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 16 }}>
+          <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mockPlate}>
+            <View style={styles.mockInner}>
+              <T style={styles.mockTitle} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {t('winner.congrats')}
+              </T>
+              <T style={styles.mockSub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {t('premium.celebrations.' + kind)}
+              </T>
+            </View>
+          </LinearGradient>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 18, borderWidth: 1.5, borderColor: '#F5C542' },
-  heroIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 24, color: '#FDE68A' },
-  secIcon: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  heroIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
+  heroTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#FDE68A' },
+  tab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: '#F5C542' },
+  tabText: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18 },
+  tabCount: { borderRadius: 999, paddingHorizontal: 6, minWidth: 20, alignItems: 'center' },
+  tabCountText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 16 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, rowGap: spacing.md },
   ring: { borderRadius: 14, padding: 2 },
-  art: { borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', height: 96 },
+  art: { borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', left: 6, top: 6, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   badgeText: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 13, color: '#fff', letterSpacing: 0.6 },
+  eye: { position: 'absolute', right: 6, bottom: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF', elevation: 3 },
   tick: { position: 'absolute', right: 4, top: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
   pricePill: { backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 },
   priceText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 16, color: '#3B1D00' },
   miniCard: { flex: 1, height: 26, borderRadius: 6 },
   miniBar: { marginHorizontal: 6, height: 12, borderRadius: 4 },
-  cell: { width: 17, height: 17, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  cellNum: { fontFamily: fonts.bold, fontSize: 8, lineHeight: 11 },
-  boardIcon: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  cell: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  cellNum: { fontFamily: fonts.bold },
   later: { borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 14, padding: spacing.sm, alignItems: 'center', gap: 2, minHeight: 74, justifyContent: 'center' },
   laterN: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, color: '#B87400' },
-  previewBack: { flex: 1, backgroundColor: 'rgba(10,4,24,0.82)', alignItems: 'center', justifyContent: 'center' },
-  previewTitle: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 34, color: '#FFD43B', letterSpacing: 2, textShadowColor: 'rgba(255,196,0,0.75)', textShadowRadius: 14 },
-  previewName: { fontFamily: fonts.semibold, fontSize: 15, color: '#FDE68A', marginTop: 6 },
+  previewBack: { flex: 1, backgroundColor: 'rgba(10,4,24,0.85)', alignItems: 'center', justifyContent: 'center', padding: 14 },
+  previewCard: { borderRadius: 20, padding: 14, borderWidth: 1.5, borderColor: '#F5C542' },
+  kit: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 14, alignSelf: 'stretch' },
+  kitLabel: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 14, letterSpacing: 1.2, color: '#FDE68A' },
+  mockPlate: { borderRadius: 16, padding: 2.5, minWidth: '70%' },
+  mockInner: { borderRadius: 14, backgroundColor: 'rgba(26,10,48,0.92)', paddingVertical: 10, paddingHorizontal: 16, alignItems: 'center' },
+  mockTitle: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 22, lineHeight: 28, color: '#FFD43B', letterSpacing: 1.5 },
+  mockSub: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: '#FDE68A' },
 });

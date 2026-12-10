@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, ClipPath, Defs, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { drawLook, glitterPath, paperDeco } from './drawLooks';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { partyService } from '@/services/partyService';
@@ -98,6 +99,10 @@ export function DrawBoard({
   const me = state.me.userId;
   const drawer = s.drawer;
   const iDraw = drawer === me;
+  // The host's canvas look (premium papers / brushes; 0 = plain white).
+  const look = drawLook((g.options as { look?: number }).look);
+  const paperBase = look.paper[look.paper.length - 1];
+  const palette = look.key === 'plain' ? COLORS : [look.ink, ...COLORS.filter((c) => c.toUpperCase() !== look.ink.toUpperCase())].slice(0, COLORS.length);
   const players = useMemo(() => state.players.filter((p) => p.active).sort((a, b) => a.seat - b.seat), [state.players]);
   const nameOf = (id?: string) => (id === me ? t('party.you') : players.find((p) => p.userId === id)?.name.split(' ')[0] ?? '');
   const role = state.me.role ?? '';
@@ -280,7 +285,7 @@ export function DrawBoard({
   }, [iDraw, g.phase, turnKey]);
 
   // ------------------------------------------------------------ drawing (drawer)
-  const [color, setColor] = useState(COLORS[0]);
+  const [color, setColor] = useState(palette[0]);
   const [size, setSize] = useState(SIZES[1]);
   const [eraser, setEraser] = useState(false);
   const [filling, setFilling] = useState(false);
@@ -412,6 +417,22 @@ export function DrawBoard({
     Animated.spring(pop, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }).start();
   }, [shownWord, pop]);
 
+  /** One line in the canvas look: eraser lines in the paper colour; glow / glitter / chalk / gradient ink. */
+  const line = (st: Stroke, c: string, key: string) => {
+    const d = pathOf(st, k);
+    const w = Math.max(1.5, st.w * k);
+    if (isWhite(c)) return <Path key={key} d={d} stroke={paperBase} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
+    const col = look.grad && c.toUpperCase() === look.ink.toUpperCase() ? 'url(#inkg)' : c;
+    if (!look.glow && !look.glitter && !look.chalk && !look.opacity) return <Path key={key} d={d} stroke={col} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
+    return (
+      <G key={key}>
+        {look.glow ? <Path d={d} stroke={col} strokeWidth={w * 2.6} strokeOpacity={0.28} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
+        <Path d={d} stroke={col} strokeWidth={w} strokeOpacity={look.opacity ?? 1} strokeDasharray={look.chalk ? [w * 1.7, w * 0.55] : undefined} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        {look.glitter ? <Path d={glitterPath(st.p, k, Math.max(0.9, w * 0.2))} fill={look.glitter} /> : null}
+      </G>
+    );
+  };
+
   // Sizes: the canvas takes what is left after the fixed parts — no empty gaps around it.
   const { width: screenW } = useWindowDimensions();
   const [hostH, setHostH] = useState(0);
@@ -501,7 +522,23 @@ export function DrawBoard({
       {/* The canvas */}
       <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }]} onLayout={measure} {...pan.panHandlers}>
         <Svg width={side} height={side} pointerEvents="none">
-          <Rect x={0} y={0} width={side} height={side} fill="#FFFFFF" />
+          <Defs>
+            {look.paper.length > 1 ? (
+              <RadialGradient id="paperg" cx="30%" cy="30%" r="85%">
+                <Stop offset="0" stopColor={look.paper[0]} />
+                <Stop offset="1" stopColor={look.paper[1]} />
+              </RadialGradient>
+            ) : null}
+            {look.grad ? (
+              <SvgLinear id="inkg" x1={0} y1={0} x2={side} y2={side} gradientUnits="userSpaceOnUse">
+                {look.grad.map((c, i) => (
+                  <Stop key={i} offset={i / (look.grad!.length - 1)} stopColor={c} />
+                ))}
+              </SvgLinear>
+            ) : null}
+          </Defs>
+          <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} />
+          {look.deco ? <Path d={paperDeco(look, side)} {...(look.deco === 'grid' ? { stroke: look.decoColor, strokeWidth: 0.6, strokeOpacity: 0.45, fill: 'none' } : { fill: look.decoColor, fillOpacity: look.deco === 'dust' ? 0.12 : 0.7 })} /> : null}
           {paintOrder(eraseLines(strokes.current)).map((it) => {
             if ('clip' in it) {
               const cid = `fc${it.clip.id}`;
@@ -513,18 +550,16 @@ export function DrawBoard({
                     </ClipPath>
                   </Defs>
                   <G clipPath={`url(#${cid})`}>
-                    {it.items.map(({ st, color }) => (
-                      <Path key={st.id} d={pathOf(st, k)} stroke={color} strokeWidth={Math.max(1.5, st.w * k)} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                    ))}
+                    {it.items.map(({ st, color }) => line(st, color, st.id))}
                   </G>
                 </G>
               );
             }
             const { st, key } = it;
             return st.f ? (
-              <Path key={key} d={runsPath(st.f, side / FILL_GRID)} fill={st.c} />
+              <Path key={key} d={runsPath(st.f, side / FILL_GRID)} fill={isWhite(st.c) ? paperBase : st.c} />
             ) : (
-              <Path key={key} d={pathOf(st, k)} stroke={st.c} strokeWidth={Math.max(1.5, st.w * k)} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              line(st, st.c, key)
             );
           })}
         </Svg>
@@ -544,7 +579,7 @@ export function DrawBoard({
       {drawing ? (
         <>
           <View style={styles.ballRow}>
-            {COLORS.map((c) => (
+            {palette.map((c) => (
               <Pressable
                 key={c}
                 onPress={() => {
@@ -555,8 +590,8 @@ export function DrawBoard({
               />
             ))}
             <Pressable onPress={() => setPickerOpen(true)}>
-              <LinearGradient colors={['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.ball, { width: ballW, height: ballW, borderRadius: ballW / 2, alignItems: 'center', justifyContent: 'center' }, !COLORS.includes(color) && !eraser && styles.ballOn]}>
-                <View style={{ width: ballW * 0.5, height: ballW * 0.5, borderRadius: ballW, backgroundColor: COLORS.includes(color) ? '#FFFFFF' : color, borderWidth: 1.5, borderColor: '#fff' }} />
+              <LinearGradient colors={['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.ball, { width: ballW, height: ballW, borderRadius: ballW / 2, alignItems: 'center', justifyContent: 'center' }, !palette.includes(color) && !eraser && styles.ballOn]}>
+                <View style={{ width: ballW * 0.5, height: ballW * 0.5, borderRadius: ballW, backgroundColor: palette.includes(color) ? '#FFFFFF' : color, borderWidth: 1.5, borderColor: '#fff' }} />
               </LinearGradient>
             </Pressable>
           </View>

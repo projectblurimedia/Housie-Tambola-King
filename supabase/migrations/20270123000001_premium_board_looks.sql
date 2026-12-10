@@ -1,5 +1,5 @@
 -- 2026-12-10: premium board looks (admin preview). Snakes & Ladders designs 9–19, Ashta Chamma
--- board looks 1–10 (0 = the walnut board) and Business board looks 1–12 (0 = today's look) are
+-- board looks 1–10 (0 = the walnut board) and Business board looks 1–12 (0 = today's look) and Draw & Guess papers 1–10 are
 -- accepted only from the admin for now; everyone else gets the free look. Purely visual.
 
 create or replace function public.create_party(p_kind text, p_rounds int, p_entry int default 0, p_options jsonb default null)
@@ -50,7 +50,8 @@ begin
       'maxPlayers', least(12, greatest(2, coalesce((p_options ->> 'maxPlayers')::int, 8))),
       'drawTime', least(180, greatest(30, coalesce((p_options ->> 'drawTime')::int, 80))),
       'hints', least(5, greatest(0, coalesce((p_options ->> 'hints')::int, 2))),
-      'choices', least(5, greatest(1, coalesce((p_options ->> 'choices')::int, 3))));
+      'choices', least(5, greatest(1, coalesce((p_options ->> 'choices')::int, 3))),
+      'look', case when v_admin then least(10, greatest(0, coalesce((p_options ->> 'look')::int, 0))) else 0 end);
   elsif p_kind = 'spy' then
     v_opts := jsonb_build_object(
       'maxPlayers', least(12, greatest(3, coalesce((p_options ->> 'maxPlayers')::int, 8))),

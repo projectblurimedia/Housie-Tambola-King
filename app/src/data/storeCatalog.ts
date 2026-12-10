@@ -1,11 +1,11 @@
 // Every premium look in the app with its store code and default price (₹). The live prices, sale
 // prices, badges and on/off come from the server (store_items, edited in the admin site); these
 // defaults are used until they load. Generated once from the premium modules — keep codes stable.
-export type StoreKind = 'theme' | 'ticket' | 'celebration' | 'snakes' | 'chamma' | 'showBack' | 'spyCard';
+export type StoreKind = 'theme' | 'ticket' | 'celebration' | 'snakes' | 'chamma' | 'showBack' | 'spyCard' | 'biz' | 'draw';
 export interface StoreDefault {
   code: string;
   kind: StoreKind;
-  /** The app's key for the look (snakes / chamma: the design index). */
+  /** The app's key for the look (snakes / chamma / biz / draw: the look index). */
   key: string;
   price: number;
 }
@@ -117,5 +117,27 @@ export const STORE_ITEMS: StoreDefault[] = [
   { code: 'P08', kind: 'spyCard', key: 'neonEye', price: 29 },
   { code: 'P09', kind: 'spyCard', key: 'steelVault', price: 29 },
   { code: 'P10', kind: 'spyCard', key: 'maharajaSeal', price: 29 },
+  { code: 'B06', kind: 'biz', key: '1', price: 49 },
+  { code: 'B07', kind: 'biz', key: '2', price: 49 },
+  { code: 'B08', kind: 'biz', key: '3', price: 49 },
+  { code: 'B09', kind: 'biz', key: '4', price: 49 },
+  { code: 'B10', kind: 'biz', key: '5', price: 49 },
+  { code: 'B11', kind: 'biz', key: '6', price: 49 },
+  { code: 'B12', kind: 'biz', key: '7', price: 49 },
+  { code: 'B13', kind: 'biz', key: '8', price: 49 },
+  { code: 'B14', kind: 'biz', key: '9', price: 49 },
+  { code: 'B15', kind: 'biz', key: '10', price: 49 },
+  { code: 'B16', kind: 'biz', key: '11', price: 49 },
+  { code: 'B17', kind: 'biz', key: '12', price: 49 },
+  { code: 'R01', kind: 'draw', key: '1', price: 29 },
+  { code: 'R02', kind: 'draw', key: '2', price: 29 },
+  { code: 'R05', kind: 'draw', key: '3', price: 29 },
+  { code: 'R07', kind: 'draw', key: '4', price: 29 },
+  { code: 'R08', kind: 'draw', key: '5', price: 29 },
+  { code: 'R09', kind: 'draw', key: '6', price: 29 },
+  { code: 'R10', kind: 'draw', key: '7', price: 29 },
+  { code: 'R11', kind: 'draw', key: '8', price: 29 },
+  { code: 'R12', kind: 'draw', key: '9', price: 29 },
+  { code: 'R14', kind: 'draw', key: '10', price: 29 },
 ];
-export const STORE_KINDS: StoreKind[] = ['theme', 'ticket', 'celebration', 'snakes', 'chamma', 'showBack', 'spyCard'];
+export const STORE_KINDS: StoreKind[] = ['theme', 'ticket', 'celebration', 'snakes', 'chamma', 'biz', 'draw', 'showBack', 'spyCard'];

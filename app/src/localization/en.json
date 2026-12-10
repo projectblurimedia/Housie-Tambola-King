@@ -1262,7 +1262,21 @@
       "fill": "Fill",
       "optGame": "Game settings",
       "othersGuess": "Everyone is guessing your drawing",
-      "chatHint": "Tap 💬 to chat with everyone"
+      "chatHint": "Tap 💬 to chat with everyone",
+      "optLook": "Paper & brush",
+      "looks": {
+        "plain": "Plain paper",
+        "glitter": "Glitter Brush",
+        "neon": "Neon Brush",
+        "chalkboard": "Chalkboard",
+        "fire": "Fire Brush",
+        "galaxy": "Galaxy Paper",
+        "goldInk": "Gold Ink",
+        "sparklePink": "Sparkle Pink",
+        "blueprint": "Blueprint",
+        "kraft": "Marker on Kraft",
+        "ice": "Ice Brush"
+      }
     },
     "biz": {
       "title": "Business",
@@ -1436,7 +1450,23 @@
       "optEven": "Even build",
       "optEvenInfo": "On: build a country evenly — a city goes up to the next level only when every other city of that country has the same level (step 2 needs step 1 on all of them), and houses come down the same way. Off: build any city of the country you own all the way to level 5 as you like. Level 5 is the top.",
       "optShuffleInfo": "On: a random player rolls first and the turn order is shuffled. Off: whoever joined first rolls first, then the second to join, and so on.",
-      "optMortgageInfo": "On: short of money? Mortgage a place for half its price — no rent while it is mortgaged; pay back to lift it. Off: no mortgages — sell a place back to the bank for half its price instead."
+      "optMortgageInfo": "On: short of money? Mortgage a place for half its price — no rent while it is mortgaged; pay back to lift it. Off: no mortgages — sell a place back to the bank for half its price instead.",
+      "optLook": "Premium board",
+      "looks": {
+        "neon": "Neon",
+        "royalMarble": "Royal Marble",
+        "mumbaiNeon": "Mumbai Neon",
+        "goldBullion": "Gold Bullion",
+        "sapphireGlass": "Sapphire Glass",
+        "emeraldClub": "Emerald Club",
+        "roseGold": "Rose Gold",
+        "desertBazaar": "Desert Bazaar",
+        "keralaBackwaters": "Kerala Backwaters",
+        "cyberGrid": "Cyber Grid",
+        "vintageMap": "Vintage Map",
+        "midnightSkyline": "Midnight Skyline",
+        "candyCity": "Candy City"
+      }
     },
     "optOn": "ON",
     "optOff": "OFF",
@@ -1630,7 +1660,9 @@
       "snakes": "Snakes & Ladders boards",
       "chamma": "Ashta Chamma boards",
       "showBack": "Show card backs",
-      "spyCard": "Find the Spy cards"
+      "spyCard": "Find the Spy cards",
+      "biz": "Business boards",
+      "draw": "Draw & Guess papers"
     },
     "badge": {
       "new": "NEW",
@@ -1643,6 +1675,14 @@
       "frame": "Photo frames",
       "badge": "Name badges",
       "bundle": "Packs"
-    }
+    },
+    "preview": "Preview",
+    "use": "Use",
+    "inUse": "In use",
+    "play": "Play",
+    "dice": "Dice",
+    "pawns": "Pawns",
+    "tapToPlay": "Tap ▶ to watch it play",
+    "loading": "Drawing…"
   }
 }

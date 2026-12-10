@@ -11,7 +11,7 @@ import { playGameSound } from '@/services/sounds';
 import type { PartyState } from '@/services/partyService';
 import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
-import { Pawn, TOKEN_COLORS } from './BoardBits';
+import { Pawn, TOKEN_COLORS, pawnSet } from './BoardBits';
 import { GameDock, type DockPlayer } from './GameDock';
 import { RollingDie } from './RollingDie';
 import { BOARD_DESIGNS, designIcons, designTile, LADDER_LOOKS, SNAKE_PAINTS, type LadderLook, type SnakePaint, type SnakeStyle } from './snakesThemes';
@@ -423,7 +423,8 @@ export function SnakesBoard({ state, seconds, busy, onRoll, onWinShown }: { stat
   const showIcons = opts.icons !== false;
   const theme = BOARD_DESIGNS[design];
   const opened = useAfterOpen();
-  const colorOf = (uid?: string) => TOKEN_COLORS[Math.max(0, order.indexOf(uid ?? '')) % TOKEN_COLORS.length];
+  const tokens = designPawns(design);
+  const colorOf = (uid?: string) => tokens[Math.max(0, order.indexOf(uid ?? '')) % tokens.length];
   const isMyTurn = s.turn === state.me.userId;
   const outOf = (uid: string) => !state.players.find((p) => p.userId === uid)?.active;
   const last = s.last;
@@ -782,6 +783,16 @@ export function MiniBoard({ design, board, size, label, icons = true, still = tr
       ) : null}
     </View>
   );
+}
+
+const PAWN_CACHE = new Map<number, readonly { hex: string; dark: string }[]>();
+/** Pawn colours for a design: premium boards bring their own (then the usual ones for 7+ players). */
+export function designPawns(design: number): readonly { hex: string; dark: string }[] {
+  const d = BOARD_DESIGNS[design];
+  if (!d?.pawns) return TOKEN_COLORS;
+  let c = PAWN_CACHE.get(design);
+  if (!c) PAWN_CACHE.set(design, (c = [...pawnSet(d.pawns), ...TOKEN_COLORS.slice(d.pawns.length)]));
+  return c;
 }
 
 /** Full-size look at a design (as in the game), with "Use this design". */

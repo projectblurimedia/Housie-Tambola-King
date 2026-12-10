@@ -13,6 +13,8 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { ShineSweep } from './Premium';
+import { SvgXml } from 'react-native-svg';
+import { bizLook, inkOn, type BizLook } from './bizLooks';
 
 const money = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 const F = FIXED_SHAPE_SCALE;
@@ -45,7 +47,7 @@ function useGeometry(width: number) {
 }
 
 /** A die, drawn as a white cube face with pips; it spins and bounces when rolled. */
-function Die({ n, size, spin, delay = 0 }: { n: number; size: number; spin: Animated.Value; delay?: number }) {
+function Die({ n, size, spin, delay = 0, look }: { n: number; size: number; spin: Animated.Value; delay?: number; look?: BizLook | null }) {
   const pips: Record<number, [number, number][]> = {
     1: [[0.5, 0.5]],
     2: [[0.28, 0.28], [0.72, 0.72]],
@@ -61,15 +63,24 @@ function Die({ n, size, spin, delay = 0 }: { n: number; size: number; spin: Anim
         transform: [{ translateY: spin.interpolate({ inputRange: [0, 0.4, 0.7, 1], outputRange: [0, -size * 0.6, 0, 0] }) }, { rotate: rot }, { scale: spin.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1.15, 1] }) }],
       }}
     >
-      <View style={[styles.die, { width: size, height: size, borderRadius: size * 0.22 }]}>
-        <LinearGradient colors={['#FFFFFF', '#F1E4FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={[styles.die, { width: size, height: size, borderRadius: size * 0.22 }, look && { borderColor: look.dieEdge }]}>
+        <LinearGradient colors={look ? [look.die, look.die] : ['#FFFFFF', '#F1E4FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {(pips[n] ?? []).map(([x, y], i) => (
-          <View key={i} style={{ position: 'absolute', left: x * size - size * 0.085 - 2, top: y * size - size * 0.085 - 2, width: size * 0.17, height: size * 0.17, borderRadius: size, backgroundColor: '#0F172A' }} />
+          <View key={i} style={{ position: 'absolute', left: x * size - size * 0.085 - 2, top: y * size - size * 0.085 - 2, width: size * 0.17, height: size * 0.17, borderRadius: size, backgroundColor: look?.pip ?? '#0F172A' }} />
         ))}
       </View>
     </Animated.View>
   );
 }
+
+/** A premium look's drawing in the middle of the board (stretched to fill it, behind the dice). */
+const CentreArt = React.memo(function CentreArt({ look }: { look: BizLook }) {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <SvgXml xml={`<svg viewBox="16 16 118 118" preserveAspectRatio="xMidYMid slice">${look.centreArt}</svg>`} width="100%" height="100%" />
+    </View>
+  );
+});
 
 /** The square I stand on: a pulsing ring + light in my colour (owner: "easily understand I am in that box"). */
 function MySquare({ r, color, radius }: { r: Rect; color: string; radius: number }) {
@@ -226,7 +237,9 @@ export function BizBoard({
   const gold = g.options.board === 'gold';
   const tileGap = gold ? 0 : GAP;
   const tileRad = gold ? 0 : G.u * 0.14;
-  const edge = gold ? styles.edgeGold : styles.edgeNeon;
+  // Premium board look (options.look 1–12): its own squares, frame, middle and dice.
+  const L = bizLook((g.options as { look?: number }).look);
+  const edge = L ? { borderWidth: gold ? 0.8 : 1, borderColor: L.line } : gold ? styles.edgeGold : styles.edgeNeon;
   const inset = (r0: Rect): Rect => ({ ...r0, x: r0.x + tileGap / 2, y: r0.y + tileGap / 2, w: r0.w - tileGap, h: r0.h - tileGap });
   const auctionOn = g.options.auction !== false;
   const mortgageOn = g.options.mortgage !== false;
@@ -533,7 +546,7 @@ export function BizBoard({
     return (
       <Pressable key={i} onPress={() => (tl.k === 'city' || tl.k === 'air' || tl.k === 'util' ? setTile(i) : undefined)} style={[styles.tile, { left: r.x, top: r.y, width: r.w, height: r.h }, mort[i] && { opacity: 0.45 }]}>
         <View style={[StyleSheet.absoluteFill, edge, { borderRadius: rad, overflow: 'hidden' }]}>
-        <LinearGradient colors={ownCol ? [ownCol + '30', '#120624'] : ['#120624', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={ownCol ? [ownCol + '30', L ? L.tile : '#120624'] : L ? (grp ? [L.tile, L.tile] : [L.special, L.special]) : ['#120624', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {ownCol ? (
           <LinearGradient colors={[lighten(ownCol), ownCol, shade(ownCol)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.band, bandStyle]}>
             {lv > 0
@@ -545,9 +558,9 @@ export function BizBoard({
               : null}
           </LinearGradient>
         ) : priceText ? (
-          <View style={[styles.band, styles.bandFree, bandStyle]}>
+          <View style={[styles.band, styles.bandFree, L && { backgroundColor: L.line + '30' }, bandStyle]}>
             {inBand(
-              <T style={[styles.price, { fontSize: band * 0.5, lineHeight: band * 0.64, maxWidth: across - 2 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
+              <T style={[styles.price, L && { color: L.ink }, { fontSize: band * 0.5, lineHeight: band * 0.64, maxWidth: across - 2 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
                 {priceText}
               </T>,
             )}
@@ -555,7 +568,7 @@ export function BizBoard({
         ) : null}
         <View style={{ position: 'absolute', left: r.side === 'left' ? bandIn : 0, top: r.side === 'top' ? bandIn : 0, width: vertical ? along : across, height: vertical ? across : along, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: along, height: across, flexDirection: rowDir, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2, transform: [{ rotate: turned ? '-90deg' : '0deg' }] }}>
-            <T style={[styles.tileName, { fontSize: G.u * 0.27, lineHeight: G.u * 0.34, flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
+            <T style={[styles.tileName, L && { color: L.ink }, { fontSize: G.u * 0.27, lineHeight: G.u * 0.34, flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
               {tileName(i)}
             </T>
             {icon ? (
@@ -609,22 +622,22 @@ export function BizBoard({
       </View>
 
       {/* The board */}
-      <View style={[styles.board, { width: G.size + BORDER * 2, height: G.size + BORDER * 2, borderRadius: gold ? 3 : tileRad + 2.5, borderColor: gold ? '#D4A017' : '#F0ABFC' }]}>
-        <LinearGradient colors={['#05010F', '#1A0533']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={[styles.board, { width: G.size + BORDER * 2, height: G.size + BORDER * 2, borderRadius: gold ? 3 : tileRad + 2.5, borderColor: L ? L.edge : gold ? '#D4A017' : '#F0ABFC' }, L && { shadowColor: L.edge }]}>
+        <LinearGradient colors={L ? [L.bg, L.bg] : ['#05010F', '#1A0533']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {Array.from({ length: BIZ_TILES }, (_, i) => renderTile(i))}
 
         {/* The middle: map, dice, the latest moves */}
-        <View style={[styles.centre, { left: G.c + 6, top: G.c + 6, width: G.size - 2 * G.c - 12, height: G.size - 2 * G.c - 12 }]}>
-          <View pointerEvents="none" style={styles.glow} />
-          <T style={styles.mapTitle} maxFontSizeMultiplier={F}>
+        <View style={[styles.centre, { left: G.c + 6, top: G.c + 6, width: G.size - 2 * G.c - 12, height: G.size - 2 * G.c - 12 }, L && { backgroundColor: L.centre, borderRadius: 8, overflow: 'hidden' }]}>
+          {L ? <CentreArt look={L} /> : <View pointerEvents="none" style={styles.glow} />}
+          <T style={[styles.mapTitle, L && { color: L.title, textShadowColor: L.titleEdge, textShadowRadius: 3 }]} maxFontSizeMultiplier={F}>
             {t('party.biz.title').toUpperCase()}
           </T>
-          <T style={styles.mapSub} maxFontSizeMultiplier={F}>
+          <T style={[styles.mapSub, L && { color: inkOn(L.centre) }]} maxFontSizeMultiplier={F}>
             {t(`party.biz.map_${g.options.map ?? 'world'}`)}
           </T>
           <View style={styles.diceRow}>
-            <Die n={dice[0] || 1} size={G.u * 1.25} spin={spin} />
-            <Die n={dice[1] || 1} size={G.u * 1.25} spin={spin} delay={1} />
+            <Die n={dice[0] || 1} size={G.u * 1.25} spin={spin} look={L} />
+            <Die n={dice[1] || 1} size={G.u * 1.25} spin={spin} delay={1} look={L} />
           </View>
           {g.status === 'playing' && s.turn ? (
             <View style={[styles.turnLine, { borderColor: colorOf(s.turn) }]}>
@@ -636,7 +649,7 @@ export function BizBoard({
           ) : null}
           <View style={styles.logBox}>
             {log.slice(0, 4).map((e, i) => (
-              <T key={i} style={[styles.logLine, { opacity: 1 - i * 0.18 }]} numberOfLines={1} maxFontSizeMultiplier={F}>
+              <T key={i} style={[styles.logLine, L && { color: inkOn(L.centre) }, { opacity: 1 - i * 0.18 }]} numberOfLines={1} maxFontSizeMultiplier={F}>
                 <T style={{ color: colorOf(e.u), fontFamily: fonts.bold }}>●</T> {logText(e as BizLogEntry)}
               </T>
             ))}
@@ -1751,8 +1764,10 @@ export function BizColorButton({ state, onPick }: { state: PartyState; onPick: (
 }
 
 /** A small picture of a map's board: every city in its country's colour with the flag, the rest dark. */
-export function BizMapPreview({ id, size, look }: { id: BizMapId; size: number; /** Board look to show (Create preview). */ look?: 'grout' | 'gold' }) {
+export function BizMapPreview({ id, size, look, lookNo, dice }: { id: BizMapId; size: number; /** Board look to show (Create preview). */ look?: 'grout' | 'gold'; /** Premium board look 1–12. */ lookNo?: number; /** Show two dice in the middle (Store preview). */ dice?: boolean }) {
   const { t } = useTranslation();
+  const L = bizLook(lookNo);
+  const still = useRef(new Animated.Value(0)).current;
   const map = BIZ_MAPS[id];
   // The squares fit inside the frame; the frame's corners follow the squares' corners.
   const inner = size - BORDER * 2;
@@ -1774,8 +1789,8 @@ export function BizMapPreview({ id, size, look }: { id: BizMapId; size: number; 
   };
   return (
     <View>
-      <View style={{ width: size, height: size, borderRadius: look === 'grout' ? u * 0.16 + 2.5 : look === 'gold' ? 3 : 12, overflow: 'hidden', borderWidth: BORDER, borderColor: look === 'gold' ? '#D4A017' : '#F0ABFC' }}>
-        <LinearGradient colors={['#05010F', '#1A0533']} style={StyleSheet.absoluteFill} />
+      <View style={{ width: size, height: size, borderRadius: look === 'grout' ? u * 0.16 + 2.5 : look === 'gold' ? 3 : 12, overflow: 'hidden', borderWidth: BORDER, borderColor: L ? L.edge : look === 'gold' ? '#D4A017' : '#F0ABFC' }}>
+        <LinearGradient colors={L ? [L.bg, L.bg] : ['#05010F', '#1A0533']} style={StyleSheet.absoluteFill} />
         {BIZ_BOARD.map((_, i) => {
           const r = rect(i);
           const gi = bizTileGroup(map, i);
@@ -1785,22 +1800,32 @@ export function BizMapPreview({ id, size, look }: { id: BizMapId; size: number; 
               key={i}
               style={[
                 { position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h, borderWidth: 0.5, borderColor: '#05010F', backgroundColor: grp ? grp.color : '#1A0B33', alignItems: 'center', justifyContent: 'center' },
-                look === 'grout' ? { left: r.x + 1, top: r.y + 1, width: r.w - 2, height: r.h - 2, borderRadius: u * 0.16, borderWidth: 1, borderColor: '#F0ABFC' } : look === 'gold' ? { borderWidth: 0.8, borderColor: '#D4A017' } : null,
+                look === 'grout' ? { left: r.x + 1, top: r.y + 1, width: r.w - 2, height: r.h - 2, borderRadius: u * 0.16, borderWidth: 1, borderColor: L ? L.line : '#F0ABFC' } : look === 'gold' ? { borderWidth: 0.8, borderColor: L ? L.line : '#D4A017' } : null,
+                L && { backgroundColor: grp ? L.tile : i % 10 === 0 ? L.corner : L.special, borderColor: L.line, overflow: 'hidden' },
               ]}
             >
+              {L && grp ? <View style={[{ position: 'absolute', backgroundColor: grp.color }, i < 10 ? { left: 0, right: 0, top: 0, height: u * 0.3 } : i < 20 ? { right: 0, top: 0, bottom: 0, width: u * 0.3 } : i < 30 ? { left: 0, right: 0, bottom: 0, height: u * 0.3 } : { left: 0, top: 0, bottom: 0, width: u * 0.3 }]} /> : null}
               <T style={{ fontSize: u * 0.5, lineHeight: u * 0.62 }} maxFontSizeMultiplier={F}>
                 {grp ? grp.flag : icon(i)}
               </T>
             </View>
           );
         })}
-        <View style={{ position: 'absolute', left: c, top: c, width: inner - 2 * c, height: inner - 2 * c, alignItems: 'center', justifyContent: 'center' }}>
-          <T style={[styles.mapTitle, { fontSize: size * 0.07, lineHeight: size * 0.09 }]} maxFontSizeMultiplier={F}>
+        <View style={[{ position: 'absolute', left: c, top: c, width: inner - 2 * c, height: inner - 2 * c, alignItems: 'center', justifyContent: 'center' }, L && { backgroundColor: L.centre, overflow: 'hidden' }]}>
+          {L ? <CentreArt look={L} /> : null}
+          <T style={[styles.mapTitle, L && { color: L.title, textShadowColor: L.titleEdge, textShadowRadius: 3 }, { fontSize: size * 0.07, lineHeight: size * 0.09 }]} maxFontSizeMultiplier={F}>
             {t('party.biz.title').toUpperCase()}
           </T>
-          <T style={[styles.mapSub, { marginTop: 0 }]} maxFontSizeMultiplier={F}>
-            {t(`party.biz.map_${id}`)}
-          </T>
+          {dice ? (
+            <View style={[styles.diceRow, { marginVertical: u * 0.3 }]}>
+              <Die n={5} size={u * 1.15} spin={still} look={L} />
+              <Die n={3} size={u * 1.15} spin={still} look={L} />
+            </View>
+          ) : (
+            <T style={[styles.mapSub, L && { color: inkOn(L.centre) }, { marginTop: 0 }]} maxFontSizeMultiplier={F}>
+              {t(`party.biz.map_${id}`)}
+            </T>
+          )}
         </View>
       </View>
     </View>

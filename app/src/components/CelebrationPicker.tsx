@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { T } from './ui';
 import { PremiumLabel } from './PremiumLabel';
-import { CELEBRATION_KEYS, CELEBRATION_MS, Celebration, CelebrationIcon, isCelebration, type CelebrationKey } from './Celebration';
+import { CELEBRATION_KEYS, CELEBRATION_MS, Celebration, CelebrationPoster, isCelebration, type CelebrationKey } from './Celebration';
 import { useSettingsStore } from '@/state/settingsStore';
 import { playUiSound } from '@/services/sounds';
 import { fonts, spacing, useThemeColors } from '@/theme';
@@ -17,6 +17,9 @@ import { fonts, spacing, useThemeColors } from '@/theme';
 export function CelebrationPicker() {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
+  const { width } = useWindowDimensions();
+  // Tile = 23 % of the page width, minus its 2 px gold ring.
+  const tw = Math.floor((width - spacing.lg * 2) * 0.23) - 4;
   const current = useSettingsStore((s) => s.celebration);
   const set = useSettingsStore((s) => s.set);
   const [preview, setPreview] = useState<{ kind: CelebrationKey; n: number } | null>(null);
@@ -52,14 +55,14 @@ export function CelebrationPicker() {
                 colors={on ? ['#FFF1A8', '#F5B700', '#B87400'] : [colors.border, colors.border]}
                 style={styles.ring}
               >
-                <LinearGradient colors={['#2A0F3D', '#12041F']} style={styles.tile}>
-                  <CelebrationIcon kind={k} size={40} />
+                <View style={[styles.tile, { overflow: 'hidden' }]}>
+                  <CelebrationPoster kind={k} width={tw} height={tw} />
                   {on ? (
                     <View style={styles.tick}>
                       <Ionicons name="checkmark" size={11} color="#3B1D00" />
                     </View>
                   ) : null}
-                </LinearGradient>
+                </View>
               </LinearGradient>
               <T style={[styles.name, on && { fontFamily: fonts.bold }]} numberOfLines={2}>
                 {t('premium.celebrations.' + k)}

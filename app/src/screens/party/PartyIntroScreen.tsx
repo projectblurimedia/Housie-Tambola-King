@@ -31,6 +31,9 @@ import { BOARD_DESIGNS, PREMIUM_DESIGN_FROM, designTile } from './parts/snakesTh
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { PremiumLabel } from '@/components/PremiumLabel';
 import { ChammaLookThumb, LookPicker, PREMIUM_CHAMMA_FROM } from './parts/LookPicker';
+import { BIZ_LOOK_KEYS, PREMIUM_BIZ_FROM } from './parts/bizLooks';
+import { DRAW_LOOKS, PREMIUM_DRAW_FROM } from './parts/drawLooks';
+import { DrawLookThumb } from './parts/DrawThumb';
 import { CHAMMA_LOOKS } from './parts/chammaLooks';
 import { CodeInput } from './parts/CodeInput';
 import { SNL_BOARDS, SNL_LEVELS, SNL_PER_LEVEL, snlLevelOf } from '@/game/engine/board';
@@ -264,6 +267,9 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   });
   /** Ashta Chamma board look (premium looks: admin preview). */
   const [chammaLookNo, setChammaLookNo] = useState(0);
+  /** Business board look and Draw & Guess paper (premium looks: admin preview). */
+  const [bizLookNo, setBizLookNo] = useState(0);
+  const [drawLookNo, setDrawLookNo] = useState(0);
   const [code, setCode] = useState('');
   // Public by default, like Housie rooms.
   const [isPublic, setIsPublic] = useState(true);
@@ -315,11 +321,11 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           : kind === 'snakes'
             ? { board: boardNo, theme: design, icons: pictures }
             : kind === 'draw'
-              ? { maxPlayers: drawOpts.maxPlayers, drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices }
+              ? { maxPlayers: drawOpts.maxPlayers, drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices, look: drawLookNo }
               : kind === 'spy'
                 ? { maxPlayers: spyOpts.maxPlayers, clueTime: spyOpts.clueTime, voteTime: spyOpts.voteTime }
               : kind === 'biz'
-                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: 0, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent, auction: bizOpts.auction, mortgage: bizOpts.mortgage, board: bizOpts.board, shuffle: bizOpts.shuffle, evenBuild: bizOpts.evenBuild }
+                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: 0, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent, auction: bizOpts.auction, mortgage: bizOpts.mortgage, board: bizOpts.board, shuffle: bizOpts.shuffle, evenBuild: bizOpts.evenBuild, look: bizLookNo }
                 : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
       const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'spy' ? spyOpts.rounds : kind === 'biz' || board ? 1 : rounds;
@@ -451,6 +457,20 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               <StepCard icon="bulb" colors={['#FDE68A', '#F59E0B']} title={t('party.draw.optHints')} value={drawOpts.hints} min={0} max={2} onChange={(v) => setDrawOpts({ ...drawOpts, hints: v })} />
               <StepCard icon="list" colors={['#67E8F9', '#0891B2']} title={t('party.draw.optWords')} value={drawOpts.choices} min={1} max={5} onChange={(v) => setDrawOpts({ ...drawOpts, choices: v })} />
             </OptionGrid>
+            {admin ? (
+              <>
+                <OptionSection icon="brush" title={t('party.draw.optLook')} accent={secAccent} />
+                <PremiumLabel />
+                <LookPicker
+                  count={DRAW_LOOKS.length}
+                  premiumFrom={PREMIUM_DRAW_FROM}
+                  value={drawLookNo}
+                  onChange={setDrawLookNo}
+                  name={(i) => t(`party.draw.looks.${DRAW_LOOKS[i].key}`)}
+                  renderPreview={(i) => <DrawLookThumb index={i} />}
+                />
+              </>
+            ) : null}
           </View>
         ) : null}
 
@@ -542,6 +562,20 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               <RuleCard icon="umbrella" colors={['#22D3EE', '#0E7490', '#164E63']} title={t('party.biz.optVacation')} desc={t('party.biz.optVacationDesc')} value={bizOpts.vacationCash} onChange={(v) => setBizOpts({ ...bizOpts, vacationCash: v })} />
               <RuleCard icon="lock-closed" colors={['#F472B6', '#BE185D', '#831843']} title={t('party.biz.optJailRent')} desc={t('party.biz.optJailRentDesc')} value={bizOpts.jailRent} onChange={(v) => setBizOpts({ ...bizOpts, jailRent: v })} />
             </OptionGrid>
+            {admin ? (
+              <>
+                <OptionSection icon="diamond" title={t('party.biz.optLook')} accent={secAccent} />
+                <PremiumLabel />
+                <LookPicker
+                  count={BIZ_LOOK_KEYS.length}
+                  premiumFrom={PREMIUM_BIZ_FROM}
+                  value={bizLookNo}
+                  onChange={setBizLookNo}
+                  name={(i) => t(`party.biz.looks.${BIZ_LOOK_KEYS[i]}`)}
+                  renderPreview={(i) => <BizMapPreview id={bizOpts.map} size={78} lookNo={i} look={bizOpts.board} />}
+                />
+              </>
+            ) : null}
             {/* Board look preview: the chosen map drawn in that look */}
             <Modal visible={lookPreview !== null} transparent animationType="fade" onRequestClose={() => setLookPreview(null)} statusBarTranslucent>
               <Pressable style={styles.previewBack} onPress={() => setLookPreview(null)}>

@@ -20,7 +20,7 @@ export interface StoreData {
   comingSoon: Record<string, number>;
 }
 
-const COMING_SOON_DEFAULT: Record<string, number> = { biz: 12, draw: 10, frame: 18, badge: 16, bundle: 4 };
+const COMING_SOON_DEFAULT: Record<string, number> = { frame: 18, badge: 16, bundle: 4 };
 
 /**
  * Profile → Store: every premium look with the price the admin set (store_items). Until the

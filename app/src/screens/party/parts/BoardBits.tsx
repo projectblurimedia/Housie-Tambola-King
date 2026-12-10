@@ -25,6 +25,15 @@ export const TOKEN_COLORS = [
   { hex: '#1F2937', dark: '#030712' },
 ] as const;
 
+/** A darker shade of a #RRGGBB colour (pawn sides / shadow). */
+export function darkOf(hex: string, k = 0.45): string {
+  const n = parseInt(hex.slice(1, 7), 16);
+  const f = (v: number) => Math.round(v * (1 - k)).toString(16).padStart(2, '0');
+  return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`;
+}
+/** A board design's own pawn colours as { hex, dark } (premium boards bring matching pawns). */
+export const pawnSet = (cols: readonly string[]) => cols.map((hex) => ({ hex, dark: darkOf(hex) }));
+
 let pawnSeq = 0;
 
 /**
