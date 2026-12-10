@@ -16,6 +16,7 @@ import { RoomHistoryScreen } from '@/screens/room/RoomHistoryScreen';
 import { CallerScreen } from '@/screens/caller/CallerScreen';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { EditProfileScreen } from '@/screens/profile/EditProfileScreen';
+import { StoreScreen } from '@/screens/profile/StoreScreen';
 import { HowToPlayScreen } from '@/screens/profile/HowToPlayScreen';
 import { GameHistoryScreen } from '@/screens/profile/GameHistoryScreen';
 import { PartyCreateScreen, PartyIntroScreen, PartyJoinScreen } from '@/screens/party/PartyIntroScreen';
@@ -49,6 +50,7 @@ export function RootNavigator() {
           <Stack.Screen name="Caller" component={CallerScreen} />
           <Stack.Screen name="Profile" component={ProfileScreen} />
           <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+          <Stack.Screen name="Store" component={StoreScreen} />
           <Stack.Screen name="HowToPlay" component={HowToPlayScreen} />
           <Stack.Screen name="GameHistory" component={GameHistoryScreen} />
           <Stack.Screen name="PartyIntro" component={PartyIntroScreen} />

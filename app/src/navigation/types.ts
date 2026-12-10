@@ -15,6 +15,7 @@ export type RootStackParamList = {
   Caller: undefined;
   Profile: undefined;
   EditProfile: undefined;
+  Store: undefined;
   HowToPlay: undefined;
   /** Profile → Games / Prizes: every game I played or prize I won, with filters. */
   GameHistory: { mode: 'games' | 'prizes' } | undefined;

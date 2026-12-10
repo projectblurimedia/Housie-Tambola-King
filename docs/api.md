@@ -122,3 +122,12 @@ Private channel `room:<roomId>` (members only, receive-only). Events: `call {gam
 | Function | Auth | Purpose |
 |---|---|---|
 | `send-sms-hook` | Standard-Webhooks signature | Supabase Auth OTP → Fast2SMS |
+
+## Store (2026-12-10, migration 20270125000001)
+| RPC / table | Args | Returns | Errors |
+|---|---|---|---|
+| `store_items` (select, players) | — | code, kind, item_key, name, name_te, price_inr, sale_price_inr, badge, active, built, sort | — |
+| `admin_get_store` | — | `{items, plans, ads}` | `FORBIDDEN` |
+| `admin_set_store_item` | `p_code, p_name, p_name_te, p_price, p_sale_price, p_badge (new·hot·sale), p_active, p_sort` | — | `FORBIDDEN`, `INVALID_STORE_ITEM`, `NOT_FOUND` |
+| `admin_set_store_plan` | `p_code, p_name, p_price, p_perks, p_active` | — | `FORBIDDEN`, `INVALID_STORE_ITEM`, `NOT_FOUND` |
+| `admin_set_ad_settings` | `p_settings jsonb` (planned AdMob set-up) | — | `FORBIDDEN`, `INVALID_AD_SETTINGS` |

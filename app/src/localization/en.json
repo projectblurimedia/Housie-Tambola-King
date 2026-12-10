@@ -1611,5 +1611,38 @@
       "steelVault": "Steel Vault",
       "maharajaSeal": "Maharaja Seal"
     }
+  },
+  "store": {
+    "title": "Store",
+    "subtitle": "Premium themes, tickets, boards and cards",
+    "heroTitle": "Premium looks",
+    "adminNote": "Admin preview: tap any item to use it. Players will be able to buy them soon.",
+    "comingSoonNote": "Buying opens soon. Everything free today stays free.",
+    "comingSoonToast": "Coming soon",
+    "pickWhenCreating": "Choose this board when you create the game",
+    "notAdmin": "Signed in as {{phone}} — premium items unlock for admin accounts only (preview).",
+    "free": "Free",
+    "later": "Coming next",
+    "kinds": {
+      "theme": "App themes",
+      "ticket": "Ticket sets",
+      "celebration": "Winner celebrations",
+      "snakes": "Snakes & Ladders boards",
+      "chamma": "Ashta Chamma boards",
+      "showBack": "Show card backs",
+      "spyCard": "Find the Spy cards"
+    },
+    "badge": {
+      "new": "NEW",
+      "hot": "HOT",
+      "sale": "SALE"
+    },
+    "laterKinds": {
+      "biz": "Business boards",
+      "draw": "Draw brushes & paper",
+      "frame": "Photo frames",
+      "badge": "Name badges",
+      "bundle": "Packs"
+    }
   }
 }

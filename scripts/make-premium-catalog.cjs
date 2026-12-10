@@ -1,53 +1,117 @@
 #!/usr/bin/env node
 /**
- * Builds admin-web/src/pages/premiumCatalog.json — every premium look in the app (names, codes,
- * colours, card drawings) for the admin site's Premium page. Run after adding premium looks:
- *   node scripts/make-premium-catalog.cjs
+ * Builds admin-web/src/pages/premiumCatalog.json — every premium look in the app drawn exactly as
+ * the app draws it (the app's own SVG components rendered to SVG text through a small
+ * react-native-svg → <svg> shim) plus the colours the admin site needs for themes, tickets and
+ * boards. Run after adding premium looks:  node scripts/make-premium-catalog.cjs
  */
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { buildSync } = require(require.resolve('esbuild', { paths: [path.join(__dirname, '..', 'app')] }));
 
 const root = path.join(__dirname, '..');
 const src = path.join(root, 'app', 'src');
-const tmp = path.join(os.tmpdir(), 'premium-catalog-' + process.pid + '.cjs');
+const admin = path.join(root, 'admin-web');
+const { build } = require(require.resolve('esbuild', { paths: [path.join(root, 'app')] }));
 const S = src.split(path.sep).join('/');
-const entry = `
-export { APP_THEMES } from '${S}/theme/colors';
-export { TICKET_SETS } from '${S}/theme/premiumTickets';
-export { BOARD_DESIGNS, PREMIUM_DESIGN_FROM } from '${S}/screens/party/parts/snakesThemes';
-export { CHAMMA_LOOKS, PREMIUM_CHAMMA_FROM } from '${S}/screens/party/parts/chammaLooks';
-export { CARD_BACKS, SPY_CARDS, cardBackXml, spyCardXml } from '${S}/theme/premiumCards';
-`;
-buildSync({ stdin: { contents: entry, resolveDir: root, loader: 'ts' }, bundle: true, format: 'cjs', platform: 'node', outfile: tmp, logLevel: 'error' });
-const m = require(tmp);
-fs.unlinkSync(tmp);
-const en = JSON.parse(fs.readFileSync(path.join(src, 'localization', 'en.json'), 'utf8'));
-const celebSrc = fs.readFileSync(path.join(src, 'components', 'Celebration.tsx'), 'utf8');
-const celeb = [...celebSrc.match(/export const CELEBRATIONS = \{([\s\S]*?)\}/)[1].matchAll(/(\w+): '(W\d+)'/g)].map((x) => ({ key: x[1], code: x[2] }));
+const A = admin.split(path.sep).join('/');
 
-const groups = [
-  {
-    id: 'themes', title: 'App themes', where: 'Profile → App theme (premium row)', items: Object.entries(m.APP_THEMES).filter(([, t]) => t.premium)
-      .map(([k, t]) => ({ code: t.code, name: en.appTheme[k], colors: [...t.hero, t.primaryLight] })),
-  },
-  {
-    id: 'tickets', title: 'Ticket sets', where: 'Profile → Ticket style → Ticket sets', items: Object.entries(m.TICKET_SETS)
-      .map(([k, t]) => ({ code: t.code, name: en.premium.tickets[k], colors: [...t.theme.frame, t.theme.paper, ...t.markColors], note: 'Strike: ' + t.mark })),
-  },
-  { id: 'celebrations', title: 'Winner celebrations', where: 'Profile → Winner celebration', items: celeb.map((c) => ({ code: c.code, name: en.premium.celebrations[c.key] })) },
-  {
-    id: 'snakes', title: 'Snakes & Ladders boards (own die)', where: 'Snakes & Ladders → Create game → Board design', items: m.BOARD_DESIGNS.slice(m.PREMIUM_DESIGN_FROM)
-      .map((d, i) => ({ code: 'N' + String(i + 1).padStart(2, '0'), name: en.party.snakes.designs[d.key], colors: [d.frame, d.edge, ...(d.tiles.pal || []).slice(0, 4)] })),
-  },
-  {
-    id: 'chamma', title: 'Ashta Chamma boards', where: 'Ashta Chamma → Create game → Board look', items: m.CHAMMA_LOOKS.slice(m.PREMIUM_CHAMMA_FROM)
-      .map((l, i) => ({ code: 'C' + String(i + 1).padStart(2, '0'), name: en.party.chamma.looks[l.key], colors: [l.bg, ...l.sq, ...l.safe, l.x, l.border] })),
-  },
-  { id: 'show', title: 'Show card backs', where: 'Profile → Show card backs', items: m.CARD_BACKS.map((c) => ({ code: c.code, name: en.premium.showBacks[c.key], svg: m.cardBackXml(c.key) })) },
-  { id: 'spy', title: 'Find the Spy cards', where: 'Profile → Find the Spy cards', items: m.SPY_CARDS.map((c) => ({ code: c.code, name: en.premium.spyCards[c.key], svg: m.spyCardXml(c.key) })) },
-];
-const out = path.join(root, 'admin-web', 'src', 'pages', 'premiumCatalog.json');
-fs.writeFileSync(out, JSON.stringify({ groups }, null, 1) + '\n');
-console.log('wrote', path.relative(root, out), groups.map((g) => g.id + ' ' + g.items.length).join(', '));
+const shimDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-'));
+// react-native-svg → plain SVG elements.
+fs.writeFileSync(path.join(shimDir, 'svg.js'), `
+const React = require('react');
+const tag = (t) => { const C = (p) => React.createElement(t, p); C.displayName = t; return C; };
+const Svg = (p) => React.createElement('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: p.viewBox || ('0 0 ' + p.width + ' ' + p.height), ...p });
+module.exports = { __esModule: true, default: Svg, Svg, Circle: tag('circle'), Ellipse: tag('ellipse'), G: tag('g'), Line: tag('line'), Path: tag('path'),
+  Rect: tag('rect'), Polygon: tag('polygon'), Polyline: tag('polyline'), Defs: tag('defs'), Stop: tag('stop'), ClipPath: tag('clipPath'),
+  LinearGradient: tag('linearGradient'), RadialGradient: tag('radialGradient'), Text: tag('text'), TSpan: tag('tspan') };
+`);
+// react-native: just enough for the drawing modules to load.
+fs.writeFileSync(path.join(shimDir, 'rn.js'), `
+const React = require('react');
+const V = (p) => React.createElement('div', null, p.children);
+class Value { constructor(v) { this.v = v; } setValue() {} interpolate() { return 0; } }
+const anim = { start() {}, stop() {} };
+module.exports = { View: V, Text: V, Pressable: V, Modal: V, ScrollView: V, StyleSheet: { create: (s) => s, absoluteFill: {}, absoluteFillObject: {}, hairlineWidth: 1 },
+  Dimensions: { get: () => ({ width: 400, height: 800 }) }, Platform: { OS: 'web', select: (o) => o.default },
+  Easing: { linear: 0, quad: 0, cubic: 0, sin: 0, out: () => 0, in: () => 0, inOut: () => 0, bezier: () => 0 },
+  Animated: { View: V, Value, timing: () => anim, loop: () => anim, sequence: () => anim, parallel: () => anim, delay: () => anim, spring: () => anim, createAnimatedComponent: (c) => c },
+  useWindowDimensions: () => ({ width: 400, height: 800 }) };
+`);
+const entry = `
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { StrikeMark } from '@/components/StrikeMark';
+import { CelebrationIcon } from '@/components/Celebration';
+import { ChammaLookThumb } from '@/screens/party/parts/ChammaThumb';
+export { APP_THEMES } from '@/theme/colors';
+export { TICKET_SETS } from '@/theme/premiumTickets';
+export { BOARD_DESIGNS, designTile } from '@/screens/party/parts/snakesThemes';
+export { CHAMMA_LOOKS } from '@/screens/party/parts/chammaLooks';
+export { cardBackXml, spyCardXml } from '@/theme/premiumCards';
+export { STORE_ITEMS } from '@/data/storeCatalog';
+const svg = (el) => renderToStaticMarkup(el);
+export const strikeSvg = (kind, colors) => svg(React.createElement(StrikeMark, { kind, colors, size: 50 }));
+export const celebSvg = (kind) => svg(React.createElement(CelebrationIcon, { kind, size: 64 }));
+export const chammaSvg = (index) => svg(React.createElement(ChammaLookThumb, { index, size: 110 }));
+`;
+const tmp = path.join(shimDir, 'out.cjs');
+(async () => {
+await build({
+  stdin: { contents: entry, resolveDir: root, loader: 'tsx' },
+  bundle: true,
+  format: 'cjs',
+  platform: 'node',
+  outfile: tmp,
+  logLevel: 'error',
+  jsx: 'automatic',
+  nodePaths: [path.join(admin, 'node_modules')],
+  plugins: [
+    {
+      name: 'shims',
+      setup(b) {
+        b.onResolve({ filter: /^react-native-svg$/ }, () => ({ path: path.join(shimDir, 'svg.js') }));
+        b.onResolve({ filter: /^react-native$/ }, () => ({ path: path.join(shimDir, 'rn.js') }));
+        b.onResolve({ filter: /^@\// }, (a) => {
+          const base = path.join(src, a.path.slice(2));
+          const file = ['.tsx', '.ts', '/index.ts', '/index.tsx'].map((e) => base + e).find((f) => fs.existsSync(f));
+          return { path: file ?? base };
+        });
+        b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, (a) => ({ path: require.resolve(a.path, { paths: [A] }) }));
+      },
+    },
+  ],
+  resolveExtensions: ['.tsx', '.ts', '.js'],
+});
+const m = require(tmp);
+fs.rmSync(shimDir, { recursive: true, force: true });
+
+const items = m.STORE_ITEMS.map((it) => {
+  const out = { code: it.code, kind: it.kind, key: it.key };
+  if (it.kind === 'theme') {
+    const t = m.APP_THEMES[it.key];
+    out.theme = { hero: t.hero, page: t.page, pageBorder: t.pageBorder, createCard: t.createCard, joinCard: t.joinCard, ray: t.ray, primary: t.primary };
+  } else if (it.kind === 'ticket') {
+    const t = m.TICKET_SETS[it.key];
+    out.ticket = { frame: t.theme.frame, paper: t.theme.paper, cell: t.theme.cell, cellBorder: t.theme.cellBorder, ink: t.theme.ink, blankCell: t.theme.blankCell, strike: m.strikeSvg(t.mark, t.markColors) };
+  } else if (it.kind === 'celebration') {
+    out.svg = m.celebSvg(it.key);
+  } else if (it.kind === 'snakes') {
+    const d = m.BOARD_DESIGNS[Number(it.key)];
+    out.board = { frame: d.frame, edge: d.edge, icon: d.icons[0], tiles: Array.from({ length: 25 }, (_, i) => m.designTile(d, 76 + i)) };
+  } else if (it.kind === 'chamma') {
+    out.svg = m.chammaSvg(Number(it.key));
+  } else if (it.kind === 'showBack') {
+    out.svg = m.cardBackXml(it.key);
+  } else if (it.kind === 'spyCard') {
+    out.svg = m.spyCardXml(it.key);
+  }
+  return out;
+});
+const outFile = path.join(admin, 'src', 'pages', 'premiumCatalog.json');
+fs.writeFileSync(outFile, JSON.stringify({ items }) + '\n');
+console.log('wrote', path.relative(root, outFile), items.length, 'items');
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -8,7 +8,9 @@ import {
   faChartPie,
   faClockRotateLeft,
   faDice,
+  faCrown,
   faGem,
+  faRectangleAd,
   faRightFromBracket,
   faSliders,
   faUsers,
@@ -34,7 +36,14 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: '/players', label: 'Players', sub: 'Search, ban and manage players', icon: faUsers, gradient: 'linear-gradient(135deg,#db2777,#f472b6)' },
       { to: '/rooms', label: 'Rooms', sub: 'Normal and series rooms', icon: faDice, gradient: 'linear-gradient(135deg,#ea580c,#f5b700)' },
-      { to: '/premium', label: 'Premium', sub: 'Every premium look in the app (admin preview)', icon: faGem, gradient: 'linear-gradient(135deg,#b45309,#facc15)' },
+    ],
+  },
+  {
+    title: 'Store',
+    items: [
+      { to: '/store', label: 'Store', sub: 'Every premium look with its price — edit anything', icon: faGem, gradient: 'linear-gradient(135deg,#b45309,#facc15)' },
+      { to: '/plans', label: 'Plans', sub: 'Remove ads and Premium (planned)', icon: faCrown, gradient: 'linear-gradient(135deg,#7c3aed,#f5b700)' },
+      { to: '/ads', label: 'Ads', sub: 'AdMob set-up (planned)', icon: faRectangleAd, gradient: 'linear-gradient(135deg,#0f766e,#22d3ee)' },
     ],
   },
   {

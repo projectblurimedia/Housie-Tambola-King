@@ -125,6 +125,9 @@ try {
   }
 
   const me = await friend.rpc('get_me');
+  const storeRows = await friend.client.from('store_items').select('code, price_inr, built').order('sort');
+  check(!storeRows.error && storeRows.data.length >= 100 && storeRows.data.every((r) => r.price_inr >= 0), `store prices readable by players (${storeRows.data?.length ?? storeRows.error?.message})`);
+  check(await expectError(friend.rpc('admin_set_store_item', { p_code: 'A01', p_name: 'x', p_name_te: '', p_price: 1, p_sale_price: null, p_badge: null, p_active: true, p_sort: 1 }), 'FORBIDDEN'), 'only admins change store prices');
   check(me.displayName === 'Manikanta Yerraguntla', `name from signup kept (${me.displayName})`);
 
   const prizes = { fast_5: 10, line_1: 10, line_2: 10, line_3: 10, col_left: 10, col_center: 10, col_right: 10, full_house: 30 };
