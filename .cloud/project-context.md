@@ -179,6 +179,10 @@ Removed in the 2026-11-17 redesign (never shipped): coins/wallet, daily bonus, R
 - Supabase Auth: Google provider ON with all three client IDs, skip nonce check ON (native sign-in). Anonymous sign-ins still OFF (turn on for guest mode).
 - Next: @react-native-google-signin/google-signin + signInWithIdToken, guest mode, link old mobile + PIN accounts — needs a new native build (owner OK).
 
+## Monetisation (planned 2026-12-10, NOT built — wait for the owner's "go" after the Play review)
+- Full plan + AdMob IDs: docs/monetization-plan.md (AdMob app ca-app-pub-6323984638407793~1277610886; units home_banner, lists_banner, between_games, coins_reward; list_native still to create).
+- Rewarded: 5 ads a day, 50 / 100 / 150 / 200 / 250 coins (750 a day), server-verified. Sponsored list cards + fully customisable Ads page in the admin site like NearbyU. Play Billing one-time looks-only items + Remove ads, Premium later; never sell anything that helps win.
+
 ## Before public launch
 - App logo = owner's artwork (app/assets/logo.png; icon/splash/adaptive made from it). New launcher icon + splash need the next APK build.
 - Forgot PIN → SMS OTP reset (pending, owner).
