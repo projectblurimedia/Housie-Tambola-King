@@ -403,6 +403,8 @@ const SCENES: Record<CelebrationKey, Scene> = {
   butterflies: { bg: ['#064E3B', '#0F766E'], glow: '#A7F3D0', motion: 'rise', parts: [[shape.butterfly, WINGS]] },
 };
 const frac = (v: number) => v - Math.floor(v);
+/** A steady pseudo-random 0–1 for piece i (seed picks the stream), the same on every phone. */
+const rnd01 = (i: number, seed: number) => frac(Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453);
 const pieceOf = (sc: Scene, i: number, size: number) => {
   const [make, cols] = sc.parts[i % sc.parts.length];
   return make(cols[Math.floor(i / sc.parts.length) % cols.length], size);
@@ -514,78 +516,101 @@ export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; wi
   const sc = SCENES[kind];
   const t = useRef(new Animated.Value(0)).current;
   const m = Math.min(width, height);
-  const n = sc.motion === 'burst' ? 22 : 18;
+  const burst = sc.motion === 'burst';
+  const n = burst ? 40 : 30;
   const pieces = useMemo(
     () =>
       Array.from({ length: n }, (_, i) => {
-        const size = m * (0.1 + frac(i * 0.37) * 0.09);
-        return { i, size, el: pieceOf(sc, i, size) };
+        // Depth: small pieces are further away (fainter, slower to the eye), big ones close.
+        const depth = rnd01(i, 1);
+        const size = m * (0.07 + depth * 0.11);
+        return { i, depth, size, el: pieceOf(sc, i, size) };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [kind, m, n],
   );
   useEffect(() => {
     t.setValue(0);
-    const a = Animated.loop(Animated.timing(t, { toValue: 1, duration: sc.motion === 'burst' ? 2600 : 4200, easing: Easing.linear, useNativeDriver: true }));
+    const a = Animated.loop(Animated.timing(t, { toValue: 1, duration: burst ? 2800 : 5200, easing: Easing.linear, useNativeDriver: true }));
     a.start();
     return () => a.stop();
-  }, [t, kind, sc.motion]);
+  }, [t, kind, burst]);
   const out = (u: number) => 1 - Math.pow(1 - u, 3);
+  const deg = (v: Animated.AnimatedInterpolation<number>) => v.interpolate({ inputRange: [-2000, 2000], outputRange: ['-2000deg', '2000deg'] });
   return (
     <View style={{ width, height, overflow: 'hidden' }}>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <PosterBack kind={kind} width={width} height={height} />
       </Svg>
-      {pieces.map(({ i, size, el }) => {
+      {burst ? <BurstFlash t={t} color={sc.glow} size={m * 0.9} x={width / 2} y={height / 2} /> : null}
+      {pieces.map(({ i, depth, size, el }) => {
         let x: Animated.AnimatedInterpolation<number>;
         let y: Animated.AnimatedInterpolation<number>;
         let op: Animated.AnimatedInterpolation<number>;
-        let sc2: Animated.AnimatedInterpolation<number> | number = 1;
-        const spin = (frac(i * 0.71) - 0.5) * 540;
+        let scale: Animated.AnimatedInterpolation<number> | number = 1;
         let rot: Animated.AnimatedInterpolation<number>;
-        if (sc.motion === 'burst') {
-          // Two bursts per loop (even / odd pieces), each piece on its own angle and speed.
-          const o = (i % 2) * 0.5 + frac(i * 0.13) * 0.06;
-          const a = i * 2.39996;
-          const R = (0.55 + frac(i * 0.47) * 0.4) * Math.max(width, height) * 0.62;
+        const spin = (frac(i * 0.7123) - 0.5) * 720;
+        if (burst) {
+          // ONE big burst: every piece leaves the middle together, each on its own angle and reach so
+          // together they fill the whole card, then slow down, sink a little and fade; short rest; again.
+          const a = (i / n) * Math.PI * 2 + (frac(i * 0.61803) - 0.5) * 0.5;
+          const reach = 0.35 + frac(i * 0.4142) * 0.75; // some stay near, some reach the edges
+          const rx = (width / 2) * reach * 1.05;
+          const ry = (height / 2) * reach * 1.05;
           const cx = width / 2 - size / 2;
           const cy = height / 2 - size / 2;
-          // Over one half of the cycle it flies out (fast then slow), drops a little and fades.
-          const life = (u: number) => Math.min(1, u * 2);
-          x = track(t, o, (u) => cx + Math.cos(a) * R * out(life(u)));
-          y = track(t, o, (u) => cy + Math.sin(a) * R * out(life(u)) + height * 0.18 * life(u) * life(u));
-          op = track(t, o, (u) => (u < 0.02 ? u / 0.02 : u < 0.36 ? 1 : u < 0.5 ? (0.5 - u) / 0.14 : 0));
-          sc2 = track(t, o, (u) => 0.3 + 0.9 * out(life(u)));
-          rot = track(t, o, (u) => spin * life(u));
+          const life = (u: number) => Math.min(1, u / 0.78); // 78 % flying, 22 % rest
+          x = t.interpolate({ inputRange: sample(), outputRange: sample().map((u) => cx + Math.cos(a) * rx * out(life(u))) });
+          y = t.interpolate({ inputRange: sample(), outputRange: sample().map((u) => cy + Math.sin(a) * ry * out(life(u)) + height * 0.16 * Math.pow(life(u), 2)) });
+          op = t.interpolate({ inputRange: [0, 0.03, 0.5, 0.78, 1], outputRange: [0, 1, 1, 0, 0] });
+          scale = t.interpolate({ inputRange: [0, 0.12, 0.78, 1], outputRange: [0.2, 1.15, 0.85, 0.2] });
+          rot = t.interpolate({ inputRange: [0, 0.78, 1], outputRange: [0, spin, spin] });
         } else {
-          const o = frac(i * 0.618);
-          const col = ((i * 7) % n) + 0.5;
-          const x0 = (col / n) * width - size / 2;
-          const sway = 10 + frac(i * 0.37) * 14;
-          const top = -size * 1.3;
-          const bottom = height + size * 0.3;
-          x = track(t, o, (u) => x0 + Math.sin(u * Math.PI * 4 + i) * sway, 24);
+          // A shower over the whole width: every piece has its own column, start time and sway —
+          // independent of each other, so they never line up.
+          const o = (i + rnd01(i, 2) * 0.8) / n; // spread evenly in time, jittered
+          const x0 = rnd01(i, 3) * (width + size) - size;
+          const sway = 6 + depth * 16;
+          const ph = frac(i * 0.5698) * Math.PI * 2;
+          const top = -size * 1.4;
+          const bottom = height + size * 0.4;
+          x = track(t, o, (u) => x0 + Math.sin(u * Math.PI * 3 + ph) * sway, 24);
           y = track(t, o, (u) => (sc.motion === 'rain' ? top + (bottom - top) * u : bottom - (bottom - top) * u));
-          op = track(t, o, (u) => (u < 0.06 ? u / 0.06 : u > 0.92 ? (1 - u) / 0.08 : 1));
-          rot = track(t, o, (u) => (sc.motion === 'rain' ? spin * u : Math.sin(u * Math.PI * 4 + i) * 14));
+          op = track(t, o, (u) => (0.55 + depth * 0.45) * (u < 0.05 ? u / 0.05 : u > 0.93 ? (1 - u) / 0.07 : 1));
+          rot = track(t, o, (u) => (sc.motion === 'rain' ? spin * 0.6 * u : Math.sin(u * Math.PI * 3 + ph) * 16));
         }
         return (
           <Animated.View
             key={i}
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              width: size,
-              height: size,
-              opacity: op,
-              transform: [{ translateX: x }, { translateY: y }, { rotate: rot.interpolate({ inputRange: [-1000, 1000], outputRange: ['-1000deg', '1000deg'] }) }, { scale: sc2 }],
-            }}
+            style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, opacity: op, transform: [{ translateX: x }, { translateY: y }, { rotate: deg(rot) }, { scale }] }}
           >
             {el}
           </Animated.View>
         );
       })}
     </View>
+  );
+}
+
+const SAMPLES = Array.from({ length: 17 }, (_, k) => k / 16);
+const sample = () => SAMPLES;
+
+/** The light flash at the start of a burst. */
+function BurstFlash({ t, color, size, x, y }: { t: Animated.Value; color: string; size: number; x: number; y: number }) {
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: x - size / 2,
+        top: y - size / 2,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: color,
+        opacity: t.interpolate({ inputRange: [0, 0.04, 0.25, 1], outputRange: [0, 0.45, 0, 0] }),
+        transform: [{ scale: t.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0.1, 1.2, 1.2] }) }],
+      }}
+    />
   );
 }

@@ -296,7 +296,8 @@ function BoardPicture({ design, size }: { design: number; size: number }) {
   const src = SNAKES_STORE_IMAGES[design];
   return (
     <View style={{ width: size, height: size, borderRadius: 10, padding: 4, backgroundColor: d.frame, borderWidth: 2, borderColor: d.edge }}>
-      {src ? <Image source={src} style={{ flex: 1, borderRadius: 5 }} fadeDuration={0} /> : null}
+      {/* Exact size: an Image without a width is drawn at the picture's own 640 px and overflows. */}
+      {src ? <Image source={src} style={{ width: size - 12, height: size - 12, borderRadius: 5 }} resizeMode="cover" fadeDuration={0} /> : null}
     </View>
   );
 }
