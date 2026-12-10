@@ -1,4 +1,4 @@
-Owner's final premium picks — 2026-12-10 (180 designs). The drawing code and colours for every id
+Owner's final premium picks — 2026-12-10 (170 designs). The drawing code and colours for every id
 are in docs/premium/gallery.html (open it in a browser). Rule: a Snakes & Ladders or Business board
 design brings its OWN matching die (no separate dice items).
 

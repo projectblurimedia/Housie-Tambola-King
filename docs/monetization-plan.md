@@ -56,7 +56,7 @@ Remove-ads buyers see no banners, interstitials or sponsored cards (rewarded sta
 - One-time items first (themes, ticket designs, strike styles, board designs, avatar frames,
   Remove ads); Premium subscription later (₹49 / month, ₹399 / year). The owner picks the designs
   from the premium design gallery: https://claude.ai/artifact/6X1kwDxdUNSrXAZd3ekPMo. Everything free today stays free.
-- **Owner's final picks (2026-12-10, 180 designs): docs/premium/picks.txt**; the drawing code + colours of every design: docs/premium/gallery.html. A Snakes & Ladders / Business board design brings its own matching die (no separate dice). The owner decides later which are free and which are premium.
+- **Owner's final picks (2026-12-10, 170 designs): docs/premium/picks.txt**; the drawing code + colours of every design: docs/premium/gallery.html. A Snakes & Ladders / Business board design brings its own matching die (no separate dice). The owner decides later which are free and which are premium.
 - Where: Profile → Store; 🔒 + price on premium items in every picker; small gold crown on Home;
   an occasional soft "new themes" card after a game (never a blocking pop-up).
 
