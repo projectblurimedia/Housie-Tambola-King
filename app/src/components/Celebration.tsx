@@ -1,5 +1,6 @@
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
+import TIMELINE from '@/data/celebrationTimeline.json';
 import { playCelebrationSound, stopCelebrationSound } from '@/services/sounds';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient as SvgLinear, Path, RadialGradient as SvgRadial, Rect, Stop } from 'react-native-svg';
 
@@ -29,7 +30,6 @@ export const CELEBRATIONS = {
 export type CelebrationKey = keyof typeof CELEBRATIONS;
 export const CELEBRATION_KEYS = Object.keys(CELEBRATIONS) as CelebrationKey[];
 export const isCelebration = (k: string | null | undefined): k is CelebrationKey => !!k && k in CELEBRATIONS;
-export const CELEBRATION_MS = 5200;
 
 /* ── drawn shapes (50 × 50) ── */
 const S = (size: number, children: React.ReactNode) => (
@@ -79,274 +79,50 @@ const shape = {
   flash: () => <View style={[StyleSheet.absoluteFill, { backgroundColor: '#FFFFFF' }]} />,
 };
 
-/* ── particles ── */
-interface Part {
-  left: number;
-  top: number;
-  size: number;
-  /** Start and length within the shared 0–1 clock. */
-  delay: number;
-  life: number;
-  x: number[];
-  y: number[];
-  rot?: number[];
-  scale?: number[];
-  op?: number[];
-  el: React.ReactNode;
-  full?: boolean;
-}
-const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const pick = <T,>(arr: readonly T[]) => arr[Math.floor(Math.random() * arr.length)];
 const FIRE = ['#F43F5E', '#FACC15', '#22D3EE', '#A855F7', '#22C55E', '#F97316', '#FFFFFF'];
 const GOLD = ['#FDE68A', '#F5B700', '#FFF3B0', '#FBBF24'];
 
-function burst(cx: number, cy: number, n: number, dist: number, delay: number, colors: readonly string[], make = shape.dot, size = 10, life = 0.42): Part[] {
-  return Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2 + rnd(-0.1, 0.1);
-    const d = dist * rnd(0.75, 1.1);
-    const dx = Math.cos(a) * d;
-    const dy = Math.sin(a) * d;
-    return {
-      left: cx - size / 2,
-      top: cy - size / 2,
-      size,
-      delay,
-      life,
-      x: [0, dx * 0.8, dx],
-      y: [0, dy * 0.8, dy + 40],
-      op: [0, 1, 1, 0],
-      scale: [0.4, 1, 0.6],
-      el: make(pick(colors), size),
-    };
-  });
-}
-
-function build(kind: CelebrationKey, W: number, H: number): Part[] {
-  const fall = (n: number, make: (c: string, s: number) => React.ReactNode, colors: readonly string[], sMin: number, sMax: number, life: [number, number], sway = 30, spin = 360): Part[] =>
-    Array.from({ length: n }, () => {
-      const size = rnd(sMin, sMax);
-      const sw = rnd(-sway, sway);
-      return {
-        left: rnd(0, W - size),
-        top: -size - 10,
-        size,
-        delay: rnd(0, 0.45),
-        life: rnd(life[0], life[1]),
-        x: [0, sw, -sw * 0.6, sw * 0.4],
-        y: [0, H * 0.35, H * 0.7, H + size + 20],
-        rot: [0, rnd(-spin, spin)],
-        op: [1, 1, 1, 0.9],
-        el: make(pick(colors), size),
-      };
-    });
-  const rise = (n: number, make: (c: string, s: number) => React.ReactNode, colors: readonly string[], sMin: number, sMax: number, sway = 24): Part[] =>
-    Array.from({ length: n }, () => {
-      const size = rnd(sMin, sMax);
-      const sw = rnd(-sway, sway);
-      return {
-        left: rnd(0, W - size),
-        top: H + 10,
-        size,
-        delay: rnd(0, 0.4),
-        life: rnd(0.5, 0.6),
-        x: [0, sw, -sw, sw * 0.5],
-        y: [0, -H * 0.4, -H * 0.8, -H - size - 30],
-        scale: [0.5, 1, 1, 1],
-        op: [0, 1, 1, 0.8],
-        el: make(pick(colors), size),
-      };
-    });
-
-  switch (kind) {
-    case 'fireworks':
-      return [0, 1, 2, 3, 4].flatMap((i) => burst(rnd(W * 0.15, W * 0.85), rnd(H * 0.12, H * 0.45), 16, rnd(70, 110), i * 0.11, [pick(FIRE), pick(FIRE)], shape.dot, 11));
-    case 'coinRain':
-      return fall(26, shape.coin, ['#F5B700'], 26, 40, [0.45, 0.55], 20, 540);
-    case 'rosePetals':
-      return fall(30, shape.petal, ['#E11D48', '#F43F5E', '#FB7185', '#BE123C', '#F9A8D4'], 16, 26, [0.5, 0.58], 60, 300);
-    case 'diyaLights': {
-      const row = Array.from({ length: 7 }, (_, i) => ({
-        left: (W / 7) * i + W / 14 - 22,
-        top: H - 96,
-        size: 44,
-        delay: i * 0.05,
-        life: 0.6,
-        x: [0],
-        y: [20, 0, 0, 0],
-        scale: [0.2, 1.1, 1, 1],
-        op: [0, 1, 1, 1],
-        el: shape.diya('', 44),
-      }));
-      const sparks = Array.from({ length: 30 }, () => {
-        const size = rnd(6, 11);
-        return { left: rnd(10, W - 20), top: -20, size, delay: rnd(0.05, 0.5), life: rnd(0.4, 0.5), x: [0, rnd(-20, 20)], y: [0, H * 0.5, H * 0.9], op: [0, 1, 1, 0], el: shape.sparkle(pick(GOLD), size) };
-      });
-      return [...row, ...sparks];
+/* ── extra drawings for the moving scenes ── */
+const fx = {
+  /** A glowing spark streak pointing right (rotated to its flight direction). */
+  streak: (c: string, s: number) =>
+    S(s, <><Defs><SvgLinear id="sk" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={c} stopOpacity={0} /><Stop offset="0.7" stopColor={c} stopOpacity={0.95} /><Stop offset="1" stopColor="#FFFFFF" /></SvgLinear></Defs><Rect x={0} y={22} width={50} height={6} rx={3} fill="url(#sk)" /></>),
+  /** Soft round light. */
+  glow: (c: string, s: number) =>
+    S(s, <><Defs><SvgRadial id="gl" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor={c} stopOpacity={0.95} /><Stop offset="0.3" stopColor={c} stopOpacity={0.5} /><Stop offset="1" stopColor={c} stopOpacity={0} /></SvgRadial></Defs><Circle cx={25} cy={25} r={25} fill="url(#gl)" /></>),
+  ring: (c: string, s: number) => S(s, <Circle cx={25} cy={25} r={22} stroke={c} strokeWidth={2.2} fill="none" />),
+  puff: (c: string, s: number) => S(s, <><Circle cx={25} cy={28} r={15} fill={c} opacity={0.55} /><Circle cx={16} cy={23} r={11} fill={c} opacity={0.5} /><Circle cx={34} cy={22} r={12} fill={c} opacity={0.5} /></>),
+  rays: (c: string, s: number) => {
+    let d = '';
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const b = a + 0.12;
+      d += `M25 25L${(25 + 25 * Math.cos(a)).toFixed(1)} ${(25 + 25 * Math.sin(a)).toFixed(1)}L${(25 + 25 * Math.cos(b)).toFixed(1)} ${(25 + 25 * Math.sin(b)).toFixed(1)}Z`;
     }
-    case 'confettiCannon':
-      return [0, 1].flatMap((side) =>
-        Array.from({ length: 30 }, () => {
-          const size = rnd(12, 20);
-          const dx = (side ? -1 : 1) * rnd(W * 0.25, W * 0.9);
-          const up = rnd(H * 0.45, H * 0.8);
-          return {
-            left: side ? W - 10 : -10,
-            top: H - 40,
-            size,
-            delay: rnd(0, 0.15),
-            life: rnd(0.55, 0.7),
-            x: [0, dx * 0.6, dx * 0.9, dx],
-            y: [0, -up, -up * 0.8, -up * 0.2],
-            rot: [0, rnd(-720, 720)],
-            op: [1, 1, 1, 0],
-            el: (Math.random() > 0.7 ? shape.streamer : shape.confetti)(pick(FIRE), size),
-          };
-        }),
-      );
-    case 'lightning': {
-      const flashes = [0, 0.18, 0.42].map((d) => ({ left: 0, top: 0, size: 0, delay: d, life: 0.12, x: [0], y: [0], op: [0, 0.75, 0, 0.5, 0], el: shape.flash(), full: true }));
-      const bolts = [0.2, 0.5, 0.8].map((fx, i) => ({ left: W * fx - 45, top: H * 0.08, size: 90, delay: i * 0.18 + 0.02, life: 0.3, x: [0], y: [0], scale: [0.6, 1.1, 1], op: [0, 1, 0.2, 1, 0], el: shape.bolt('', 90) }));
-      return [...flashes, ...bolts, ...[0, 1, 2].flatMap((i) => burst(W * (0.2 + i * 0.3), H * 0.08 + 90, 10, 70, i * 0.18 + 0.1, ['#FDE047', '#FFFFFF', '#38BDF8'], shape.sparkle, 12))];
-    }
-    case 'crownDrop':
-      return [
-        { left: W / 2 - 70, top: -160, size: 140, delay: 0, life: 0.5, x: [0], y: [0, H * 0.18 + 150, H * 0.14 + 150, H * 0.18 + 150, H * 0.17 + 150, H * 0.18 + 150], rot: [-20, 8, -4, 0], op: [1, 1, 1, 1, 1, 1], el: shape.crown('', 140) },
-        ...burst(W / 2, H * 0.18 + 70, 20, 130, 0.28, GOLD, shape.sparkle, 16, 0.5),
-        ...fall(14, shape.sparkle, GOLD, 10, 18, [0.4, 0.5], 20, 180),
-      ];
-    case 'peacockDance': {
-      const L = Math.min(W, H) * 0.42;
-      const fan = Array.from({ length: 15 }, (_, i) => {
-        const ang = -84 + (168 / 14) * i;
-        return {
-          left: W / 2 - L / 2,
-          top: H * 0.92 - L,
-          size: L,
-          delay: 0.04 + Math.abs(i - 7) * 0.02,
-          life: 0.75,
-          x: [0],
-          y: [0],
-          rot: [0, ang, ang - 4, ang + 4, ang],
-          scale: [0.3, 1, 1, 1, 1],
-          op: [0, 1, 1, 1, 0],
-          el: (
-            <View style={{ width: L, height: L, alignItems: 'center' }}>
-              {shape.feather('', L / 2)}
-            </View>
-          ),
-        };
-      });
-      return [...fan, ...burst(W / 2, H * 0.92 - L / 2, 14, L * 0.9, 0.3, ['#22D3EE', '#FACC15', '#22C55E'], shape.sparkle, 12, 0.45)];
-    }
-    case 'balloonParty':
-      return rise(24, shape.balloon, ['#F43F5E', '#FACC15', '#22C55E', '#3B82F6', '#A855F7', '#F97316', '#EC4899'], 40, 64);
-    case 'starShower':
-      return Array.from({ length: 22 }, () => {
-        const size = rnd(40, 70);
-        return { left: rnd(W * 0.1, W * 1.1), top: rnd(-H * 0.3, H * 0.3), size, delay: rnd(0, 0.6), life: rnd(0.22, 0.3), x: [0, -W * 0.7], y: [0, W * 0.7], op: [0, 1, 1, 0], el: shape.shootingStar(pick(['#FDE68A', '#FFFFFF', '#93C5FD', '#F0ABFC']), size), rot: [180, 180] };
-      });
-    case 'treasureChest':
-      return [
-        { left: W / 2 - 60, top: H - 170, size: 120, delay: 0, life: 0.85, x: [0], y: [30, 0, 0, 0], scale: [0.3, 1.1, 1, 1], op: [0, 1, 1, 0], el: shape.chest('', 120) },
-        ...Array.from({ length: 34 }, () => {
-          const size = rnd(18, 30);
-          const dx = rnd(-W * 0.45, W * 0.45);
-          const up = rnd(H * 0.35, H * 0.7);
-          return { left: W / 2 - size / 2, top: H - 150, size, delay: rnd(0.12, 0.4), life: rnd(0.45, 0.55), x: [0, dx * 0.6, dx], y: [0, -up, -up * 0.3 + 120], rot: [0, rnd(-360, 360)], op: [0, 1, 1, 0], el: (Math.random() > 0.35 ? shape.gem : shape.coin)(pick(['#E11D48', '#10B981', '#3B82F6', '#A855F7', '#F5B700']), size) };
-        }),
-      ];
-    case 'loveHearts':
-      return fall(30, shape.heart, ['#E11D48', '#F43F5E', '#EC4899', '#F472B6', '#BE123C'], 22, 46, [0.5, 0.6], 40, 60);
-    case 'rocketLaunch':
-      return [0.22, 0.5, 0.78].flatMap((fx, i) => {
-        const tx = W * fx;
-        const ty = H * rnd(0.16, 0.32);
-        return [
-          { left: tx - 25, top: H, size: 50, delay: i * 0.14, life: 0.22, x: [0, rnd(-10, 10)], y: [0, ty - H], op: [1, 1, 1, 0], el: shape.rocket('', 50) },
-          ...burst(tx, ty, 18, rnd(80, 110), i * 0.14 + 0.21, [pick(FIRE), pick(FIRE)], shape.dot, 12, 0.4),
-        ];
-      });
-    case 'holiColours':
-      return Array.from({ length: 16 }, () => {
-        const size = rnd(W * 0.35, W * 0.7);
-        return { left: rnd(-size * 0.3, W - size * 0.7), top: rnd(-size * 0.2, H - size * 0.6), size, delay: rnd(0, 0.5), life: rnd(0.4, 0.5), x: [0, rnd(-30, 30)], y: [0, rnd(-30, 30)], scale: [0.2, 1, 1.2], op: [0, 0.95, 0], el: shape.cloud(pick(['#EC4899', '#FACC15', '#22C55E', '#3B82F6', '#A855F7', '#F97316']), size) };
-      });
-    case 'goldenRain':
-      return fall(60, shape.sparkle, GOLD, 8, 18, [0.3, 0.42], 12, 90);
-    case 'butterflies':
-      return Array.from({ length: 16 }, () => {
-        const size = rnd(34, 52);
-        const ex = rnd(-W * 0.6, W * 0.6);
-        const ey = -rnd(H * 0.5, H * 0.9);
-        return {
-          left: W / 2 - size / 2,
-          top: H * 0.62,
-          size,
-          delay: rnd(0, 0.35),
-          life: rnd(0.55, 0.65),
-          x: [0, ex * 0.3 + 30, ex * 0.6 - 30, ex],
-          y: [0, ey * 0.3, ey * 0.65, ey],
-          // Wings flapping: the drawing squeezes and opens again and again.
-          scale: [0.3, 1, 0.5, 1, 0.5, 1, 0.5, 1],
-          op: [0, 1, 1, 1, 1, 1, 1, 0],
-          el: shape.butterfly(pick(['#F472B6', '#A855F7', '#38BDF8', '#FACC15', '#FB923C']), size),
-        };
-      });
-  }
-}
+    return S(s, <><Defs><SvgRadial id="ry" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor={c} stopOpacity={0.9} /><Stop offset="1" stopColor={c} stopOpacity={0} /></SvgRadial></Defs><Path d={d} fill="url(#ry)" /></>);
+  },
+  cannon: (s: number) =>
+    S(s, <><Rect x={17} y={5} width={16} height={32} rx={5} fill="#334155" stroke="#94A3B8" strokeWidth={1.2} /><Rect x={15} y={3} width={20} height={7} rx={3} fill="#F5B700" stroke="#7A4A00" strokeWidth={1} /><Rect x={20} y={12} width={3} height={22} rx={1.5} fill="#FFFFFF" opacity={0.25} /><Circle cx={25} cy={40} r={8} fill="#7C2D12" stroke="#F5B700" strokeWidth={2} /><Circle cx={25} cy={40} r={2.5} fill="#F5B700" /></>),
+  peacock: (s: number) =>
+    S(s, <><Ellipse cx={25} cy={45} rx={12} ry={6} fill="#0E7490" /><Path d="M21 46C19 36 18 28 22 19 24 14 28 14 29 19 30 27 28 37 30 46Z" fill="#1D4ED8" /><Path d="M23 40C22 33 22 27 24 21" stroke="#60A5FA" strokeWidth={1.4} fill="none" opacity={0.7} /><Circle cx={26} cy={14} r={5} fill="#1E40AF" /><Circle cx={27.6} cy={13} r={1.3} fill="#FFFFFF" /><Path d="M30.5 13.5l5 1.5-5 1.5z" fill="#F59E0B" /><Path d="M24 9l-2-6M26 9V2.5M28 9l2-6" stroke="#1E40AF" strokeWidth={0.9} /><Circle cx={22} cy={3} r={1.4} fill="#22D3EE" /><Circle cx={26} cy={2.5} r={1.4} fill="#22D3EE" /><Circle cx={30} cy={3} r={1.4} fill="#22D3EE" /></>),
+  /** A tall lightning bolt (stretched from the sky to the ground). */
+  boltTall: (w: number, h: number) => (
+    <Svg width={w} height={h} viewBox="0 0 40 100" preserveAspectRatio="none">
+      <Path d="M25 0L11 38 21 40 9 72 19 73 7 100 31 62 21 60 33 30 23 28 35 0Z" fill="none" stroke="#A5F3FC" strokeWidth={7} opacity={0.35} strokeLinejoin="round" />
+      <Path d="M25 0L11 38 21 40 9 72 19 73 7 100 31 62 21 60 33 30 23 28 35 0Z" fill="#FEF9C3" stroke="#FFFFFF" strokeWidth={1.4} strokeLinejoin="round" />
+    </Svg>
+  ),
+};
 
-const Particle = memo(function Particle({ p, t }: { p: Part; t: Animated.Value }) {
-  const at = (kf: number[]) => kf.map((_, i) => Math.min(1, p.delay + (p.life * i) / (kf.length - 1)));
-  const run = (kf: number[] | undefined, def: number) => {
-    const k = kf ?? [def];
-    if (k.length === 1) return k[0];
-    return t.interpolate({ inputRange: at(k), outputRange: k, extrapolate: 'clamp' });
-  };
-  const rot = p.rot && p.rot.length > 1 ? t.interpolate({ inputRange: at(p.rot), outputRange: p.rot.map((d) => `${d}deg`), extrapolate: 'clamp' }) : `${p.rot?.[0] ?? 0}deg`;
-  // Hidden until its own start time.
-  const op = t.interpolate({
-    inputRange: [0, Math.max(0.0001, p.delay - 0.0001), ...at(p.op ?? [1, 1])].map((v, i, a) => (i && v <= a[i - 1] ? a[i - 1] + 0.00001 * i : v)),
-    outputRange: [0, 0, ...(p.op ?? [1, 1])],
-    extrapolate: 'clamp',
-  });
-  if (p.full) return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: op }]}>{p.el}</Animated.View>;
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: p.left,
-        top: p.top,
-        width: p.size,
-        height: p.size,
-        opacity: op,
-        transform: [{ translateX: run(p.x, 0) }, { translateY: run(p.y, 0) }, { rotate: rot }, { scale: run(p.scale, 1) }],
-      }}
-    >
-      {p.el}
-    </Animated.View>
-  );
-});
-
-/** Plays one celebration over the whole screen (on top of the winner card), once per playKey. */
-export function Celebration({ kind, playKey, width: w, height: h }: { kind: CelebrationKey; playKey: string | number; /** Play inside a box (Store preview) instead of the whole screen. */ width?: number; height?: number }) {
-  const win = Dimensions.get('window');
-  const width = w ?? win.width;
-  const height = h ?? win.height;
-  const t = useRef(new Animated.Value(0)).current;
-  const parts = useMemo(() => build(kind, width, height), [kind, playKey, width, height]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    t.setValue(0);
-    const a = Animated.timing(t, { toValue: 1, duration: CELEBRATION_MS, easing: Easing.linear, useNativeDriver: true });
-    a.start();
-    playCelebrationSound(kind);
-    return () => a.stop();
-  }, [kind, playKey, t]);
+/**
+ * Plays one celebration over the whole screen (on top of the winner card), once per playKey —
+ * the very same animation and timed sound as the Store preview, without the background.
+ */
+export function Celebration({ kind, playKey }: { kind: CelebrationKey; playKey: string | number }) {
+  const { width, height } = Dimensions.get('window');
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {parts.map((p, i) => (
-        <Particle key={i} p={p} t={t} />
-      ))}
+      <MovingPoster key={String(playKey)} kind={kind} width={width} height={height} bare once />
     </View>
   );
 }
@@ -490,10 +266,14 @@ export const CelebrationPoster = memo(function CelebrationPoster({ kind, width, 
   );
 });
 
-/**
- * One looping value u (0–1) for a piece that starts its own cycle at offset o, sampled from fn(u):
- * the shared clock t runs 0→1 again and again, the piece is at u = (t + o) mod 1.
- */
+/* ── Moving scenes: every celebration its own animation, its events on a shared timeline ── */
+
+/** Event times (fractions of the loop) shared with the sound script (scripts/make-celebration-sounds.cjs). */
+const TL = TIMELINE;
+/** How long one play of a celebration lasts (its sound is exactly as long). */
+export const celebrationMs = (k: CelebrationKey) => TL[k].dur;
+
+/** A looping piece: at clock t it is at u = (t + o) mod 1, sampled from fn(u). */
 function track(t: Animated.Value, o: number, fn: (u: number) => number, n = 12) {
   const pts: [number, number][] = [];
   for (let k = 0; k <= n; k++) {
@@ -507,431 +287,743 @@ function track(t: Animated.Value, o: number, fn: (u: number) => number, n = 12) 
   pts.sort((a, b) => a[0] - b[0]);
   return t.interpolate({ inputRange: pts.map((p) => p[0]), outputRange: pts.map((p) => p[1]), extrapolate: 'clamp' });
 }
-
-/* ── Moving previews: each celebration has its own animation ── */
+/**
+ * A piece that lives only inside [s, s + len] of the clock (sampled densely there): fn(0) before and fn(1)
+ * after — or 0 outside when hide is set (opacity: the piece is not there before / after its moment).
+ */
+function windowTrack(t: Animated.Value, s: number, len: number, fn: (u: number) => number, n: number, hide = false) {
+  const st = Math.max(0, s);
+  const e = Math.min(0.995, st + len);
+  const inR: number[] = [0];
+  const outR: number[] = [hide ? 0 : fn(0)];
+  if (st > 0) {
+    inR.push(st);
+    outR.push(hide ? 0 : fn(0));
+  }
+  for (let k = hide ? 0 : 1; k <= n; k++) {
+    inR.push(st + ((e - st) * k) / n + (hide && k === 0 ? 1e-4 : 0));
+    outR.push(fn(k / n));
+  }
+  inR.push(Math.min(1, e + 1e-4));
+  outR.push(hide ? 0 : fn(1));
+  if (inR[inR.length - 1] < 1) {
+    inR.push(1);
+    outR.push(hide ? 0 : fn(1));
+  }
+  return t.interpolate({ inputRange: inR, outputRange: outR, extrapolate: 'clamp' });
+}
 
 type Fn = (u: number) => number;
-/** One moving piece: its drawing, size, phase offset (0 = on the shared clock) and where it is at u. */
-type Spec = { el: React.ReactNode; size: number; o: number; x: Fn; y: Fn; op: Fn; rot?: Fn; sc?: Fn; sx?: Fn; n?: number };
-/** A blast (flash, fireball, shockwave, sparks, smoke) at a point, from `at` for `dur` of the loop. */
+/** One moving piece. at = [start, length] of the clock (u = 0 → 1 inside it), else it loops with offset o. */
+type Spec = { el: React.ReactNode; size: number; hsz?: number; at?: [number, number]; o?: number; x: Fn; y: Fn; op: Fn; rot?: Fn; sc?: Fn; sx?: Fn; n?: number };
 type Blast = { at: number; dur: number; x: number; y: number; r: number; color: string };
-type Plan = { dur: number; specs: Spec[]; blasts: Blast[]; flashes: number[]; shake?: boolean };
+type Plan = { specs: Spec[]; blasts: Blast[]; flashes: number[]; shakes: number[] };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const easeOut = (u: number) => 1 - Math.pow(1 - u, 3);
+const easeIn = (u: number) => u * u;
 /** 0 → 1 → 1 → 0 with quick fades at both ends. */
-const fadeEnds = (u: number, a = 0.05, b = 0.08) => (u < a ? u / a : u > 1 - b ? (1 - u) / b : 1);
-/** Local time inside a window [s, s + len] (outside: −1). */
-const win = (u: number, s: number, len: number) => (u < s || u > s + len ? -1 : (u - s) / len);
+const fadeEnds = (u: number, a = 0.05, b = 0.08) => (u < a ? u / a : u > 1 - b ? Math.max(0, (1 - u) / b) : 1);
+/** A pop: 0 → over-shoot → 1. */
+const popIn = (u: number, end = 0.18) => (u >= end ? 1 : u < end * 0.6 ? (u / (end * 0.6)) * 1.25 : 1.25 - ((u - end * 0.6) / (end * 0.4)) * 0.25);
+/** Local time of a bump [s, s + len] in global time g (outside: −1). */
+const lt = (g: number, s: number, len: number) => (g < s || g > s + len ? -1 : (g - s) / len);
 
 function plan(kind: CelebrationKey, w: number, h: number): Plan {
   const m = Math.min(w, h);
   const specs: Spec[] = [];
   const blasts: Blast[] = [];
   const flashes: number[] = [];
+  const shakes: number[] = [];
   const R = rnd01;
+  const add = (s: Spec) => specs.push(s);
 
-  /** Things falling from the top to the bottom (never up). */
-  const rain = (n: number, make: (i: number, s: number) => React.ReactNode, sMin: number, sMax: number, extra: (i: number, base: Spec) => Partial<Spec> = () => ({})) => {
+  /** A soft light flaring at a point (synced with a sound hit). */
+  const flare = (cx: number, cy: number, at: number, len: number, c: string, d: number, peak = 0.85) =>
+    add({ el: fx.glow(c, d), size: d, at: [at, len], n: 10, x: () => cx - d / 2, y: () => cy - d / 2, op: (u) => (u < 0.12 ? (u / 0.12) * peak : peak * (1 - (u - 0.12) / 0.88)), sc: (u) => 0.6 + 0.5 * easeOut(u) });
+  /** A ring racing out of a point. */
+  const ringOut = (cx: number, cy: number, at: number, len: number, c: string, r: number) =>
+    add({ el: fx.ring(c, r * 2), size: r * 2, at: [at, len], n: 12, x: () => cx - r, y: () => cy - r, sc: (u) => 0.08 + 0.92 * easeOut(u), op: (u) => (u < 0.05 ? u / 0.05 : 1 - u) * 0.9 });
+  /** Glowing streaks flying out of a point (fireworks, impacts). */
+  const streaks = (cx: number, cy: number, at: number, len: number, n: number, cols: readonly string[], reach: number, seed: number, from = 0, to = Math.PI * 2, grav = 0.05) => {
+    for (let j = 0; j < n; j++) {
+      const a = from + ((j + 0.5) / n) * (to - from) + (R(seed + j, 1) - 0.5) * 0.25;
+      const L = m * (0.09 + R(seed + j, 2) * 0.05);
+      const rr = reach * (0.8 + R(seed + j, 3) * 0.35);
+      add({
+        el: fx.streak(cols[j % cols.length], L),
+        size: L,
+        at: [at, len],
+        n: 22,
+        x: (u) => cx - L / 2 + Math.cos(a) * rr * easeOut(u),
+        y: (u) => cy - L / 2 + Math.sin(a) * rr * easeOut(u) + h * grav * u * u,
+        rot: () => (a * 180) / Math.PI,
+        sx: (u) => 1.25 - u,
+        op: (u) => (u < 0.04 ? u / 0.04 : u < 0.6 ? 1 : (1 - u) / 0.4),
+      });
+    }
+  };
+  /** Pieces sprayed out of a point, then falling with gravity. */
+  const spray = (cx: number, cy: number, at: number, len: number, n: number, make: (i: number, s: number) => React.ReactNode, sMin: number, sMax: number, reach: number, seed: number, grav = 0.25, spin = 540) => {
+    for (let j = 0; j < n; j++) {
+      const a = ((j + R(seed + j, 4)) / n) * Math.PI * 2;
+      const size = m * (sMin + R(seed + j, 5) * (sMax - sMin));
+      const rr = reach * (0.45 + R(seed + j, 6) * 0.65);
+      add({
+        el: make(j, size),
+        size,
+        at: [at, len],
+        n: 22,
+        x: (u) => cx - size / 2 + Math.cos(a) * rr * easeOut(u),
+        y: (u) => cy - size / 2 + Math.sin(a) * rr * easeOut(u) + h * grav * u * u,
+        rot: (u) => (R(seed + j, 7) - 0.5) * spin * u,
+        sc: (u) => popIn(u, 0.12),
+        op: (u) => (u < 0.65 ? 1 : (1 - u) / 0.35),
+      });
+    }
+  };
+  /** A twinkle that pops up at a point. */
+  const twinkle = (cx: number, cy: number, at: number, len: number, c: string, d: number) => {
+    add({ el: shape.sparkle(c, d), size: d, at: [at, len], n: 16, x: () => cx - d / 2, y: () => cy - d / 2, sc: (u) => (u < 0.3 ? easeOut(u / 0.3) * 1.3 : 1.3 * (1 - (u - 0.3) / 0.7)), rot: (u) => u * 160, op: (u) => (u < 0.85 ? 1 : (1 - u) / 0.15) });
+  };
+  /** Things falling top to bottom the whole time (never upwards). */
+  const rain = (n: number, make: (i: number, s: number) => React.ReactNode, sMin: number, sMax: number, seed: number, extra: (i: number, base: Spec) => Partial<Spec> = () => ({})) => {
     for (let i = 0; i < n; i++) {
-      const size = m * (sMin + R(i, 1) * (sMax - sMin));
-      const o = (i + R(i, 2) * 0.8) / n;
-      const x0 = R(i, 3) * (w + size) - size;
-      const ph = R(i, 4) * Math.PI * 2;
+      const k = seed + i;
+      const size = m * (sMin + R(k, 1) * (sMax - sMin));
+      const o = (i + R(k, 2) * 0.8) / n;
+      const x0 = R(k, 3) * (w + size) - size;
+      const ph = R(k, 4) * Math.PI * 2;
       const top = -size * 1.4;
       const bottom = h + size * 0.4;
       const base: Spec = {
         el: make(i, size),
         size,
         o,
+        n: 36,
         x: (u) => x0 + Math.sin(u * Math.PI * 3 + ph) * m * 0.03,
         y: (u) => top + (bottom - top) * u,
-        op: (u) => fadeEnds(u) * (0.6 + R(i, 1) * 0.4),
-        rot: (u) => (R(i, 5) - 0.5) * 300 * u,
-        n: 40,
+        op: (u) => fadeEnds(u) * (0.55 + R(k, 1) * 0.45),
+        rot: (u) => (R(k, 5) - 0.5) * 300 * u,
       };
       specs.push({ ...base, ...extra(i, base) });
     }
   };
-  /** Firework / rocket bursts: groups of sparks flying out of points at set times (optional rocket up first). */
-  const bursts = (points: [number, number, number][], per: number, colors: readonly string[], rocket: boolean) => {
-    points.forEach(([gx, gy, s], g) => {
-      const len = 0.42;
-      if (rocket) {
-        const size = m * 0.16;
-        const x0 = gx - size / 2;
-        specs.push({
-          el: shape.rocket('', size),
-          size,
-          o: 0,
-          n: 40,
-          x: () => x0,
-          y: (u) => {
-            const lt = win(u, s - 0.2, 0.2);
-            return lt < 0 ? h + size : h + size - (h + size - gy + size / 2) * easeOut(lt);
-          },
-          op: (u) => (win(u, s - 0.2, 0.2) < 0 ? 0 : 1),
-        });
-      }
-      blasts.push({ at: s, dur: len, x: gx, y: gy, r: m * 0.55, color: colors[g % colors.length] });
-      for (let j = 0; j < per; j++) {
-        const i = g * 100 + j;
-        const size = m * (0.05 + R(i, 1) * 0.05);
-        const a = (j / per) * Math.PI * 2 + (R(i, 2) - 0.5) * 0.4;
-        const reach = m * (0.3 + R(i, 3) * 0.28);
-        const pos = (u: number) => easeOut(clamp01(win(u, s, len)));
-        specs.push({
-          el: (j % 2 ? shape.dot : shape.sparkle)(colors[(g + j) % colors.length], size),
-          size,
-          o: 0,
-          n: 72,
-          x: (u) => gx - size / 2 + Math.cos(a) * reach * pos(u),
-          y: (u) => gy - size / 2 + Math.sin(a) * reach * pos(u) + h * 0.12 * Math.pow(clamp01(win(u, s, len)), 2),
-          op: (u) => {
-            const lt = win(u, s, len);
-            return lt < 0 ? 0 : lt > 0.65 ? (1 - lt) / 0.35 : 1;
-          },
-        });
-      }
-    });
-  };
 
   switch (kind) {
-    case 'fireworks':
-      bursts([[w * 0.26, h * 0.26, 0.02], [w * 0.74, h * 0.22, 0.2], [w * 0.5, h * 0.5, 0.38], [w * 0.24, h * 0.7, 0.54], [w * 0.76, h * 0.66, 0.68]], 18, FIRE, false);
-      return { dur: 4400, specs, blasts, flashes };
-    case 'rocketLaunch':
-      bursts([[w * 0.25, h * 0.3, 0.22], [w * 0.75, h * 0.24, 0.42], [w * 0.5, h * 0.5, 0.62], [w * 0.3, h * 0.62, 0.78]], 16, FIRE, true);
-      return { dur: 4800, specs, blasts, flashes };
-    case 'coinRain':
-      // Coins spinning (they turn edge-on and back) as they fall.
-      rain(22, (_, s) => shape.coin('', s), 0.1, 0.17, (i) => ({ sx: (u) => Math.cos(u * Math.PI * 6 + R(i, 6) * 6), rot: () => 0, n: 36 }));
-      rain(10, (i, s) => shape.sparkle(GOLD[i % GOLD.length], s), 0.04, 0.07);
-      return { dur: 4200, specs, blasts, flashes };
-    case 'rosePetals':
-      // Petals flutter down slowly, swinging wide and turning.
-      rain(26, (i, s) => shape.petal(PINKS[i % PINKS.length], s), 0.08, 0.14, (i, b) => ({ x: (u) => b.x(0) + Math.sin(u * Math.PI * 2 + R(i, 4) * 6) * m * 0.13, rot: (u) => Math.sin(u * Math.PI * 2.5 + R(i, 4) * 6) * 70, n: 30 }));
-      return { dur: 6500, specs, blasts, flashes };
-    case 'goldenRain':
-      // A fine shower of twinkling gold.
-      rain(42, (i, s) => (i % 3 ? shape.sparkle : shape.dot)(GOLD[i % GOLD.length], s), 0.04, 0.09, (i) => ({ op: (u) => fadeEnds(u) * (0.35 + 0.65 * Math.abs(Math.sin(u * Math.PI * 8 + R(i, 6) * 6))), n: 36 }));
-      return { dur: 3800, specs, blasts, flashes };
-    case 'starShower':
-      // Shooting stars streak down from the top-left, twinkles stay in the sky.
-      for (let i = 0; i < 9; i++) {
-        const size = m * (0.16 + R(i, 1) * 0.1);
-        const x0 = (R(i, 2) * 1.2 - 0.4) * w;
-        specs.push({ el: shape.shootingStar(['#FDE68A', '#A5F3FC', '#FFFFFF'][i % 3], size), size, o: (i + R(i, 3) * 0.7) / 9, x: (u) => x0 + u * h * 0.85, y: (u) => -size + u * (h + size), op: (u) => fadeEnds(u, 0.06, 0.25) });
-      }
-      for (let i = 0; i < 14; i++) {
-        const size = m * (0.04 + R(i, 7) * 0.04);
-        const x = R(i, 8) * (w - size);
-        const y = R(i, 9) * (h - size);
-        specs.push({ el: shape.sparkle('#FFFFFF', size), size, o: R(i, 10), x: () => x, y: () => y, op: (u) => 0.2 + 0.8 * Math.abs(Math.sin(u * Math.PI * 3)), n: 24 });
-      }
-      return { dur: 2800, specs, blasts, flashes };
-    case 'crownDrop':
-      // Crowns drop and bounce on the floor with a sparkle puff; gold sparkles fall around them.
-      for (let i = 0; i < 7; i++) {
-        const size = m * (0.15 + R(i, 1) * 0.07);
-        const x0 = 0.04 * w + R(i, 2) * (w * 0.92 - size);
-        const floor = h - size - 4;
-        specs.push({
-          el: shape.crown('', size),
-          size,
-          o: (i + R(i, 3) * 0.6) / 7,
-          n: 48,
-          x: () => x0,
-          y: (u) => {
-            if (u < 0.4) return -size + (floor + size) * Math.pow(u / 0.4, 2);
-            const v = Math.min(1, (u - 0.4) / 0.35);
-            return floor - Math.abs(Math.sin(v * Math.PI * 2)) * h * 0.14 * (1 - v);
-          },
-          op: (u) => fadeEnds(u, 0.03, 0.12),
-          rot: (u) => (u < 0.4 ? (R(i, 4) - 0.5) * 40 : 0),
-        });
-      }
-      rain(16, (i, s) => shape.sparkle(GOLD[i % GOLD.length], s), 0.04, 0.08);
-      return { dur: 4400, specs, blasts, flashes };
-    case 'confettiCannon': {
-      // Two cannons in the bottom corners shoot confetti up in arcs; it tumbles down again.
-      blasts.push({ at: 0, dur: 0.35, x: 8, y: h - 8, r: m * 0.5, color: '#22D3EE' }, { at: 0, dur: 0.35, x: w - 8, y: h - 8, r: m * 0.5, color: '#F472B6' });
-      for (let i = 0; i < 64; i++) {
-        const left = i % 2 === 0;
-        const size = m * (0.06 + R(i, 1) * 0.06);
-        const d = R(i, 2) * 0.12;
-        // Across the card: each piece lands somewhere between the near edge and past the far one.
-        const reachX = (0.15 + R(i, 3) * 0.95) * w * (left ? 1 : -1);
-        // Up to near the top before falling out of the bottom.
-        const apex = (0.6 + R(i, 4) * 0.38) * h;
-        const p = 0.32 + R(i, 6) * 0.1;
-        const x0 = left ? 0 : w - size;
-        const lt = (u: number) => clamp01((u - d) / 0.86);
-        const up = (l: number) => (l < p ? 1 - Math.pow(1 - l / p, 2) : 1 - Math.pow((l - p) / (1 - p), 2) * 1.2);
-        specs.push({
-          el: (i % 3 ? shape.confetti : shape.streamer)(FIRE[i % FIRE.length], size),
-          size,
-          o: 0,
-          n: 72,
-          x: (u) => x0 + reachX * easeOut(lt(u)) + Math.sin(lt(u) * Math.PI * 4 + i) * m * 0.03 * lt(u),
-          y: (u) => h - size - apex * up(lt(u)),
-          op: (u) => (u < d ? 0 : lt(u) > 0.9 ? (1 - lt(u)) / 0.1 : 1),
-          rot: (u) => (R(i, 5) - 0.5) * 1080 * lt(u),
-          sx: (u) => 0.35 + 0.65 * Math.abs(Math.cos(lt(u) * Math.PI * 6 + i)),
-        });
-      }
-      return { dur: 4200, specs, blasts, flashes };
+    case 'fireworks': {
+      // Shells whistle up from the ground and burst: streaks, a second-colour core, a ring, a flash of light,
+      // then glitter drifting down (a willow). The last one is the big finale.
+      TL.fireworks.bursts.forEach((b, i) => {
+        const cx = b.x * w;
+        const cy = b.y * h;
+        const big = i === TL.fireworks.bursts.length - 1;
+        const c1 = FIRE[b.c % FIRE.length];
+        const c2 = FIRE[(b.c + 3) % FIRE.length];
+        const reach = m * (big ? 0.46 : 0.3);
+        const rise = 0.08;
+        const ss = m * 0.06;
+        for (let k = 0; k < 3; k++) {
+          const lag = k * 0.12;
+          const d = ss * (1 - k * 0.25);
+          add({ el: fx.glow(k ? c1 : '#FFF3B0', d), size: d, at: [b.t - rise, rise], n: 14, x: () => cx - d / 2, y: (u) => h + d - (h + d - cy) * easeOut(clamp01(u - lag)) - d / 2, op: (u) => (u >= 0.98 ? 0 : (1 - k * 0.3) * Math.min(1, u * 8)) });
+        }
+        flare(cx, cy, b.t, 0.14, c1, reach * 2.6, big ? 0.9 : 0.7);
+        streaks(cx, cy, b.t, big ? 0.3 : 0.24, big ? 22 : 14, [c1, c1, c2], reach, i * 100);
+        const core = big ? 10 : 6;
+        for (let j = 0; j < core; j++) {
+          const a = (j / core) * Math.PI * 2 + 0.3;
+          const d = m * 0.05;
+          add({ el: shape.dot(c2, d), size: d, at: [b.t, 0.2], n: 16, x: (u) => cx - d / 2 + Math.cos(a) * reach * 0.5 * easeOut(u), y: (u) => cy - d / 2 + Math.sin(a) * reach * 0.5 * easeOut(u), op: (u) => 1 - u });
+        }
+        ringOut(cx, cy, b.t, 0.12, c1, reach * 1.05);
+        for (let j = 0; j < core; j++) {
+          const a = R(i * 100 + j, 8) * Math.PI * 2;
+          const rr = reach * (0.6 + R(i * 100 + j, 9) * 0.4);
+          const d = m * 0.04;
+          add({ el: shape.sparkle(j % 2 ? '#FFF3B0' : c1, d), size: d, at: [b.t + 0.1, 0.24], n: 24, x: () => cx - d / 2 + Math.cos(a) * rr, y: (u) => cy - d / 2 + Math.sin(a) * rr + h * 0.14 * u, op: (u) => (1 - u) * (0.35 + 0.65 * Math.abs(Math.sin(u * Math.PI * 7 + j))) });
+        }
+        if (big) shakes.push(b.t);
+      });
+      break;
     }
-    case 'lightning': {
-      // Bolts strike here and there with a white flash; sparks spit where they hit.
-      const times = [0.04, 0.3, 0.52, 0.74];
-      times.forEach((s, i) => {
-        const size = m * (0.36 + R(i, 1) * 0.12);
-        const x = R(i, 2) * (w - size);
-        const y = R(i, 3) * (h * 0.45);
-        flashes.push(s);
-        specs.push({ el: shape.bolt('', size), size, o: 0, n: 60, x: () => x, y: () => y, op: (u) => { const lt = win(u, s, 0.14); return lt < 0 ? 0 : lt < 0.25 ? 1 : lt < 0.45 ? 0.3 : lt < 0.65 ? 1 : 1 - (lt - 0.65) / 0.35; }, sc: (u) => (win(u, s, 0.14) < 0 ? 1 : 1.08) });
-        for (let j = 0; j < 6; j++) {
-          const k = i * 10 + j;
-          const sz = m * (0.05 + R(k, 4) * 0.04);
-          const a = R(k, 5) * Math.PI * 2;
-          const cx = x + size / 2;
-          const cy = y + size;
-          specs.push({ el: shape.sparkle(ICE[j % ICE.length], sz), size: sz, o: 0, n: 60, x: (u) => cx - sz / 2 + Math.cos(a) * m * 0.12 * clamp01(win(u, s + 0.03, 0.2)), y: (u) => cy - sz / 2 + Math.sin(a) * m * 0.08 * clamp01(win(u, s + 0.03, 0.2)), op: (u) => { const lt = win(u, s + 0.03, 0.2); return lt < 0 ? 0 : 1 - lt; } });
+    case 'rocketLaunch': {
+      // Rockets lift off with a flame and a smoke trail, then explode into a perfect ring of stars with crackles.
+      const climb = TL.rocketLaunch.climb;
+      TL.rocketLaunch.rockets.forEach((r, i) => {
+        const cx = r.x * w;
+        const cy = r.y * h;
+        const bt = r.t + climb;
+        const rs = m * 0.15;
+        const path = (u: number) => h + rs - (h + rs - cy) * (u * u * (3 - 2 * u));
+        const c1 = FIRE[r.c % FIRE.length];
+        const c2 = FIRE[(r.c + 2) % FIRE.length];
+        for (let k = 0; k < 5; k++) {
+          const at = r.t + (climb * k) / 5;
+          const py = path(k / 5) + rs * 0.5;
+          const d = m * 0.1;
+          add({ el: fx.puff('#CBD5E1', d), size: d, at: [at, 0.3], n: 12, x: (u) => cx - d / 2 + (R(i * 10 + k, 1) - 0.5) * m * 0.08 * u, y: (u) => py - d / 2 + m * 0.03 * u, sc: (u) => 0.4 + 1.6 * easeOut(u), op: (u) => 0.55 * (1 - u) });
+        }
+        const fl = rs * 0.8;
+        add({ el: fx.glow('#F97316', fl), size: fl, at: [r.t, climb], n: 30, x: (u) => cx - fl / 2 + Math.sin(u * Math.PI * 3) * m * 0.01, y: (u) => path(u) + rs * 0.3 - fl / 2, op: (u) => (u > 0.97 ? 0 : 0.6 + 0.4 * Math.abs(Math.sin(u * Math.PI * 16))), sc: (u) => 0.8 + 0.3 * Math.abs(Math.sin(u * Math.PI * 12)) });
+        add({ el: shape.rocket('', rs), size: rs, at: [r.t, climb], n: 30, x: (u) => cx - rs / 2 + Math.sin(u * Math.PI * 3) * m * 0.01, y: (u) => path(u) - rs / 2, sc: (u) => 1 - 0.3 * u, op: (u) => (u > 0.97 ? 0 : 1) });
+        flare(cx, cy, bt, 0.14, c1, m * 0.9);
+        ringOut(cx, cy, bt, 0.14, c2, m * 0.36);
+        for (let j = 0; j < 16; j++) {
+          const a = (j / 16) * Math.PI * 2;
+          const d = m * 0.06;
+          add({ el: shape.sparkle(c1, d), size: d, at: [bt, 0.3], n: 22, x: (u) => cx - d / 2 + Math.cos(a) * m * 0.3 * easeOut(u), y: (u) => cy - d / 2 + Math.sin(a) * m * 0.3 * easeOut(u) + h * 0.06 * u * u, rot: (u) => u * 200, op: (u) => (u < 0.6 ? 1 : (1 - u) / 0.4) });
+        }
+        for (let j = 0; j < 8; j++) {
+          const a = (j / 8) * Math.PI * 2 + 0.4;
+          const d = m * 0.05;
+          add({ el: shape.dot(c2, d), size: d, at: [bt, 0.22], n: 16, x: (u) => cx - d / 2 + Math.cos(a) * m * 0.15 * easeOut(u), y: (u) => cy - d / 2 + Math.sin(a) * m * 0.15 * easeOut(u), op: (u) => 1 - u });
+        }
+        for (let j = 0; j < 8; j++) {
+          const a = R(i * 30 + j, 2) * Math.PI * 2;
+          const rr = m * (0.08 + R(i * 30 + j, 3) * 0.24);
+          twinkle(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, bt + 0.08 + R(i * 30 + j, 4) * 0.12, 0.07, '#FFFFFF', m * 0.05);
         }
       });
-      return { dur: 3400, specs, blasts, flashes };
+      break;
     }
-    case 'peacockDance': {
-      // Feathers fan open from the bottom like a dancing peacock, sway, close; sparkles fall.
-      const n = 13;
-      const size = Math.min(w, h) * 0.5;
-      const L = h * 0.52;
-      const px = w / 2;
-      const py = h + size * 0.05;
-      for (let i = 0; i < n; i++) {
-        const a = ((-78 + (156 * i) / (n - 1)) * Math.PI) / 180;
-        const open = (u: number) => (u < 0.3 ? easeOut(u / 0.3) : u < 0.82 ? 1 + Math.sin((u - 0.3) * Math.PI * 5) * 0.05 : Math.max(0, 1 - (u - 0.82) / 0.18));
-        const ang = (u: number) => a * open(u);
-        specs.push({ el: shape.feather('', size), size, o: 0, n: 40, x: (u) => px + Math.sin(ang(u)) * L - size / 2, y: (u) => py - Math.cos(ang(u)) * L - size / 2, rot: (u) => (ang(u) * 180) / Math.PI, op: (u) => fadeEnds(u, 0.04, 0.06) });
-      }
-      rain(14, (i, s) => shape.sparkle(['#A5F3FC', '#FDE68A', '#86EFAC'][i % 3], s), 0.04, 0.08);
-      return { dur: 4800, specs, blasts, flashes };
-    }
-    case 'balloonParty':
-      // Balloons are let go and float away (the one thing that goes up).
-      for (let i = 0; i < 16; i++) {
-        const size = m * (0.14 + R(i, 1) * 0.1);
-        const x0 = R(i, 2) * (w - size);
-        const ph = R(i, 3) * 6;
-        specs.push({ el: shape.balloon(BALLOONS[i % BALLOONS.length], size), size, o: (i + R(i, 4) * 0.8) / 16, n: 24, x: (u) => x0 + Math.sin(u * Math.PI * 2 + ph) * m * 0.05, y: (u) => h + size * 0.3 - (h + size * 1.6) * u, rot: (u) => Math.sin(u * Math.PI * 2 + ph) * 10, op: (u) => fadeEnds(u) });
-      }
-      return { dur: 5600, specs, blasts, flashes };
-    case 'loveHearts':
-      // Hearts pop up all over the card with a heartbeat, then melt away.
-      for (let i = 0; i < 22; i++) {
-        const size = m * (0.08 + R(i, 1) * 0.12);
-        const x = R(i, 2) * (w - size);
-        const y = R(i, 3) * (h - size);
-        specs.push({
-          el: shape.heart(PINKS[i % PINKS.length], size),
+    case 'coinRain': {
+      // Coins spin down, clink on the floor with a little bounce and a sparkle — every clink is in the sound.
+      const fall = TL.coinRain.fall;
+      TL.coinRain.coins.forEach((c, i) => {
+        const size = m * (0.11 + R(i, 1) * 0.06);
+        const x = c.x * (w - size);
+        const floor = h - size * (0.95 + R(i, 2) * 0.9);
+        const len = fall + 0.18;
+        const F = fall / len;
+        add({
+          el: shape.coin('', size),
           size,
-          o: (i + R(i, 4) * 0.8) / 22,
-          n: 30,
+          at: [c.t - fall, len],
+          n: 40,
           x: () => x,
-          y: (u) => y - u * h * 0.05,
-          sc: (u) => (u < 0.08 ? (u / 0.08) * 1.3 : u < 0.14 ? 1.3 - ((u - 0.08) / 0.06) * 0.3 : u < 0.2 ? 1 + Math.sin(((u - 0.14) / 0.06) * Math.PI) * 0.15 : u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3)),
-          op: (u) => (u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3)),
+          y: (u) => (u < F ? -size + (floor + size) * easeIn(u / F) : floor - Math.abs(Math.sin(clamp01((u - F) / (1 - F) / 0.6) * Math.PI * 2)) * size * 0.45 * (1 - clamp01((u - F) / (1 - F)))),
+          sx: (u) => (u < F ? Math.cos((u / F) * Math.PI * 5 + i) : 1),
+          op: (u) => (u < 0.04 ? u / 0.04 : u > 0.8 ? (1 - u) / 0.2 : 1),
         });
-      }
-      return { dur: 3600, specs, blasts, flashes };
-    case 'holiColours': {
-      // Colour powder thrown from four points: big clouds bloom and drift, specks spray out.
-      const pts: [number, number, number][] = [[0.3, 0.35, 0], [0.7, 0.3, 0.22], [0.4, 0.68, 0.44], [0.72, 0.65, 0.62]];
-      pts.forEach(([fx, fy, s], g) => {
-        const col = HOLI[g % HOLI.length];
-        const gx = fx * w;
-        const gy = fy * h;
-        for (let c = 0; c < 2; c++) {
-          const size = m * 0.4;
-          specs.push({ el: shape.cloud(col, size), size, o: 0, n: 40, x: () => gx - size / 2 + (c ? m * 0.06 : -m * 0.04), y: () => gy - size / 2, sc: (u) => { const lt = win(u, s + c * 0.04, 0.5); return lt < 0 ? 0.2 : 0.3 + 2.2 * easeOut(lt); }, op: (u) => { const lt = win(u, s + c * 0.04, 0.5); return lt < 0 ? 0 : lt < 0.1 ? lt / 0.1 : 1 - (lt - 0.1) / 0.9; } });
-        }
-        for (let j = 0; j < 9; j++) {
-          const i = g * 20 + j;
-          const size = m * (0.04 + R(i, 1) * 0.04);
-          const a = R(i, 2) * Math.PI * 2;
-          const reach = m * (0.2 + R(i, 3) * 0.25);
-          specs.push({ el: shape.dot(HOLI[(g + j) % HOLI.length], size), size, o: 0, n: 40, x: (u) => gx - size / 2 + Math.cos(a) * reach * easeOut(clamp01(win(u, s, 0.4))), y: (u) => gy - size / 2 + Math.sin(a) * reach * easeOut(clamp01(win(u, s, 0.4))), op: (u) => { const lt = win(u, s, 0.4); return lt < 0 ? 0 : 1 - lt; } });
+        flare(x + size / 2, floor + size * 0.6, c.t, 0.08, '#FDE68A', size * 1.6, 0.7);
+        for (let j = 0; j < 3; j++) {
+          const a = -Math.PI / 2 + (j - 1) * 0.8;
+          const d = m * 0.04;
+          add({ el: shape.sparkle('#FFF3B0', d), size: d, at: [c.t, 0.1], n: 10, x: (u) => x + size / 2 - d / 2 + Math.cos(a) * m * 0.08 * easeOut(u), y: (u) => floor + size * 0.5 - d / 2 + Math.sin(a) * m * 0.08 * easeOut(u), op: (u) => 1 - u });
         }
       });
-      return { dur: 4600, specs, blasts, flashes };
+      rain(12, (i, s) => shape.sparkle(GOLD[i % GOLD.length], s), 0.03, 0.06, 900);
+      break;
     }
-    case 'butterflies':
-      // Butterflies flutter across the card on wavy paths, wings flapping.
-      for (let i = 0; i < 12; i++) {
-        const size = m * (0.12 + R(i, 1) * 0.08);
-        const dir = i % 2 ? 1 : -1;
-        const y0 = (0.08 + R(i, 2) * 0.78) * h;
-        const ph = R(i, 3) * 6;
-        specs.push({
-          el: shape.butterfly(WINGS[i % WINGS.length], size),
+    case 'rosePetals': {
+      // Petals flutter down; two gusts of wind sweep them sideways in a swirl; chimes glint in the air.
+      const T = TL.rosePetals;
+      const gust = (g: number) =>
+        T.gusts.reduce((s, q) => {
+          const v = lt(g, q.t, T.gust);
+          return v < 0 ? s : s + q.dir * Math.sin(v * Math.PI);
+        }, 0);
+      for (let i = 0; i < 30; i++) {
+        const size = m * (0.08 + R(i, 1) * 0.07);
+        const o = (i + R(i, 2) * 0.8) / 30;
+        const x0 = R(i, 3) * (w + size) - size;
+        const ph = R(i, 4) * 6;
+        const gx = (u: number) => gust(frac(u - o));
+        add({
+          el: shape.petal(PINKS[i % PINKS.length], size),
           size,
-          o: (i + R(i, 4) * 0.8) / 12,
-          n: 72,
-          x: (u) => (dir > 0 ? -size + (w + size * 2) * u : w + size - (w + size * 2) * u),
-          y: (u) => y0 + Math.sin(u * Math.PI * 3 + ph) * h * 0.09,
-          sx: (u) => 0.3 + 0.7 * Math.abs(Math.cos(u * Math.PI * 22 + ph)),
-          rot: (u) => dir * 12 + Math.sin(u * Math.PI * 3 + ph) * 12,
-          op: (u) => fadeEnds(u),
+          o,
+          n: 48,
+          x: (u) => x0 + Math.sin(u * Math.PI * 2 + ph) * m * 0.12 + gx(u) * m * 0.42,
+          y: (u) => -size * 1.4 + (h + size * 1.8) * u,
+          rot: (u) => Math.sin(u * Math.PI * 2.5 + ph) * 70 + gx(u) * 160,
+          sx: (u) => 0.55 + 0.45 * Math.abs(Math.cos(u * Math.PI * 5 + ph)),
+          op: (u) => fadeEnds(u) * (0.7 + R(i, 1) * 0.3),
         });
       }
-      return { dur: 7000, specs, blasts, flashes };
+      T.gusts.forEach((q) => flare(w / 2, h / 2, q.t, T.gust, '#FDA4AF', Math.max(w, h) * 1.2, 0.3));
+      T.chimes.forEach((c, i) => {
+        flare(c.x * w, c.y * h, c.t, 0.12, '#FFE4E6', m * 0.3, 0.8);
+        twinkle(c.x * w, c.y * h, c.t, 0.14, i % 2 ? '#FFFFFF' : '#FBCFE8', m * 0.12);
+      });
+      break;
+    }
     case 'diyaLights': {
-      // A row of diyas lights up one by one along the bottom, flames flickering; gold sparkles fall.
-      const k = 7;
-      for (let i = 0; i < k; i++) {
+      // The bottom row of diyas lights up one by one (a chime each), then the hanging diyas — each with
+      // a warm flare, flickering flame glow and sparks; gold sparkles fall over everything.
+      const T = TL.diyaLights;
+      const k = T.row.length;
+      T.row.forEach((s, i) => {
         const size = Math.min(m * 0.2, (w / k) * 0.95);
         const x = ((i + 0.5) / k) * w - size / 2;
-        const s = 0.04 + i * 0.07;
-        specs.push({
-          el: shape.diya('', size),
-          size,
-          o: 0,
-          n: 60,
-          x: () => x,
-          y: () => h - size - 4,
-          sc: (u) => (u < s ? 0 : u < s + 0.05 ? ((u - s) / 0.05) * 1.2 : u < s + 0.1 ? 1.2 - ((u - s - 0.05) / 0.05) * 0.2 : 1 + Math.sin(u * Math.PI * 24 + i) * 0.04),
-          op: (u) => (u < s ? 0 : u > 0.9 ? (1 - u) / 0.1 : 1),
-        });
-      }
-      // Hanging diyas swing from the top on their strings, lit one by one too.
-      const hk = 5;
-      for (let i = 0; i < hk; i++) {
+        const y = h - size - 4;
+        const len = 0.97 - s;
+        const g = size * 1.5;
+        add({ el: fx.glow('#FDBA74', g), size: g, at: [s, len], n: 50, x: () => x + size / 2 - g / 2, y: () => y + size * 0.2 - g / 2, op: (u) => (u > 0.95 ? (1 - u) / 0.05 : 0.55 + 0.3 * Math.sin(u * len * Math.PI * 30 + i * 2)), sc: (u) => popIn(u, 0.06) });
+        add({ el: shape.diya('', size), size, at: [s, len], n: 50, x: () => x, y: () => y, sc: (u) => popIn(u, 0.08) * (1 + Math.sin(u * len * Math.PI * 22 + i) * 0.03), op: (u) => (u > 0.95 ? (1 - u) / 0.05 : 1) });
+        flare(x + size / 2, y + size * 0.2, s, 0.08, '#FEF3C7', size * 2.2);
+        spray(x + size / 2, y + size * 0.2, s, 0.16, 4, (j, d) => shape.sparkle(GOLD[j % GOLD.length], d), 0.03, 0.05, m * 0.12, 300 + i * 10, 0.05);
+      });
+      const hk = T.hang.length;
+      T.hang.forEach((s0, i) => {
         const dsz = Math.min(m * 0.15, (w / hk) * 0.8);
         const len = h * (0.22 + (i % 2) * 0.12);
         const box = len * 2;
         const cx = ((i + 0.5) / hk) * w;
-        const s0 = 0.08 + i * 0.08;
         const ph = R(i, 12) * 6;
-        specs.push({
+        const span = 0.97 - s0;
+        add({
           el: (
             <View style={{ width: box, height: box, alignItems: 'center' }}>
               <View style={{ position: 'absolute', top: len, width: 1.5, height: len - dsz * 0.55, backgroundColor: '#FCD34D', opacity: 0.8 }} />
+              <View style={{ position: 'absolute', top: box - dsz * 1.6, left: len - dsz * 0.8 }}>{fx.glow('#FDBA74', dsz * 1.6)}</View>
               <View style={{ position: 'absolute', top: box - dsz }}>{shape.diya('', dsz)}</View>
             </View>
           ),
           size: box,
-          o: 0,
-          n: 72,
+          at: [s0, span],
+          n: 50,
           x: () => cx - len,
           y: () => -len,
-          rot: (u) => Math.sin(u * Math.PI * 4 + ph) * 9,
-          op: (u) => (u < s0 ? 0 : u < s0 + 0.05 ? (u - s0) / 0.05 : u > 0.92 ? (1 - u) / 0.08 : 1),
+          rot: (u) => Math.sin(u * span * Math.PI * 8 + ph) * 9,
+          op: (u) => (u < 0.06 ? u / 0.06 : u > 0.95 ? (1 - u) / 0.05 : 1),
         });
-      }
-      rain(34, (i, s) => (i % 3 ? shape.sparkle : shape.dot)(GOLD[i % GOLD.length], s), 0.04, 0.09);
-      return { dur: 4400, specs, blasts, flashes };
+        flare(cx, len - dsz * 0.4, s0, 0.08, '#FEF3C7', dsz * 2.4);
+      });
+      rain(22, (i, s) => (i % 3 ? shape.sparkle : shape.dot)(GOLD[i % GOLD.length], s), 0.03, 0.07, 500);
+      break;
     }
-    case 'treasureChest':
-    default: {
-      // The chest blows open: one big blast, gems and coins fly out over the whole card.
-      blasts.push({ at: 0, dur: 1, x: w / 2, y: h / 2, r: Math.max(w, h), color: SCENES[kind].glow });
-      const n = 40;
-      for (let i = 0; i < n; i++) {
-        const size = m * (0.07 + R(i, 1) * 0.1);
-        const a = (i / n) * Math.PI * 2 + (R(i, 2) - 0.5) * 0.5;
-        const reach = 0.35 + R(i, 3) * 0.75;
-        const life = (u: number) => Math.min(1, u / 0.78);
-        const out4 = (u: number) => 1 - Math.pow(1 - u, 4);
-        specs.push({
-          el: pieceOf(SCENES[kind], i, size),
-          size,
-          o: 0,
-          n: 20,
-          x: (u) => w / 2 - size / 2 + Math.cos(a) * (w / 2) * reach * 1.05 * out4(life(u)),
-          y: (u) => h / 2 - size / 2 + Math.sin(a) * (h / 2) * reach * 1.05 * out4(life(u)) + h * 0.16 * Math.pow(life(u), 2),
-          op: (u) => (u < 0.03 ? u / 0.03 : u < 0.5 ? 1 : u < 0.78 ? 1 - (u - 0.5) / 0.28 : 0),
-          sc: (u) => (u < 0.12 ? 0.2 + (u / 0.12) * 0.95 : u < 0.78 ? 1.15 - ((u - 0.12) / 0.66) * 0.3 : 0.2),
-          rot: (u) => (R(i, 4) - 0.5) * 720 * life(u),
+    case 'confettiCannon': {
+      // Two cannons in the bottom corners fire two volleys (boom + muzzle flash + smoke); confetti flies up
+      // to the top in arcs across the whole card and flutters down.
+      const cs = m * 0.26;
+      const T = TL.confettiCannon;
+      const recoil = (g: number) =>
+        T.volleys.reduce((s, v) => {
+          const q = lt(g, v, 0.08);
+          return q < 0 ? s : s + Math.sin(q * Math.PI) * (1 - q);
+        }, 0);
+      [0, 1].forEach((side) => {
+        const left = side === 0;
+        const bx = left ? -cs * 0.1 : w - cs * 0.9;
+        add({ el: fx.cannon(cs), size: cs, o: 0, n: 80, x: (u) => bx + (left ? -1 : 1) * recoil(u) * cs * 0.12, y: (u) => h - cs * 0.95 + recoil(u) * cs * 0.12, rot: () => (left ? 35 : -35), op: () => 1 });
+        const mx = left ? cs * 0.55 : w - cs * 0.55;
+        const my = h - cs * 0.85;
+        T.volleys.forEach((v, vi) => {
+          flare(mx, my, v, 0.1, '#FDE68A', cs * 2.2);
+          for (let k = 0; k < 3; k++) {
+            const d = cs * 0.8;
+            add({ el: fx.puff('#E2E8F0', d), size: d, at: [v + k * 0.01, 0.32], n: 12, x: (u) => mx - d / 2 + (left ? 1 : -1) * m * 0.12 * u * (k + 1) * 0.5, y: (u) => my - d / 2 - m * 0.1 * u * (k + 1) * 0.5, sc: (u) => 0.4 + 1.4 * easeOut(u), op: (u) => 0.6 * (1 - u) });
+          }
+          for (let i = 0; i < 18; i++) {
+            const key = side * 1000 + vi * 100 + i;
+            const size = m * (0.05 + R(key, 1) * 0.06);
+            const d0 = R(key, 2) * 0.04;
+            const reachX = (0.12 + R(key, 3) * 1.0) * w * (left ? 1 : -1);
+            const apex = (0.55 + R(key, 4) * 0.4) * h;
+            const p = 0.3 + R(key, 6) * 0.1;
+            const up = (l: number) => (l < p ? 1 - Math.pow(1 - l / p, 2) : 1 - Math.pow((l - p) / (1 - p), 2) * 1.2);
+            add({
+              el: (i % 4 === 3 ? shape.streamer : i % 5 === 4 ? shape.sparkle : shape.confetti)(FIRE[(i + vi) % FIRE.length], size),
+              size,
+              at: [v + d0, 0.5],
+              n: 40,
+              x: (u) => mx - size / 2 + reachX * easeOut(u) + Math.sin(u * Math.PI * 4 + i) * m * 0.03 * u,
+              y: (u) => my - size / 2 - apex * up(u),
+              op: (u) => (u > 0.9 ? (1 - u) / 0.1 : 1),
+              rot: (u) => (R(key, 5) - 0.5) * 1080 * u,
+              sx: (u) => 0.3 + 0.7 * Math.abs(Math.cos(u * Math.PI * 7 + i)),
+            });
+          }
         });
+      });
+      break;
+    }
+    case 'lightning': {
+      // A storm: rain streaks fall; bolts strike the ground (flash, crack, glowing impact, sparks, ring).
+      for (let i = 0; i < 22; i++) {
+        const L = m * (0.08 + R(i, 1) * 0.06);
+        const o = (i + R(i, 2)) / 22;
+        const x0 = R(i, 3) * (w + h * 0.2);
+        add({ el: fx.streak('#93C5FD', L), size: L, o, n: 6, x: (u) => x0 - u * h * 0.18, y: (u) => -L + (h + L * 2) * u, rot: () => 100, op: () => 0.45 });
       }
-      return { dur: 2800, specs, blasts, flashes, shake: true };
+      TL.lightning.strikes.forEach((s, i) => {
+        const bw = m * 0.3;
+        const bh = h * 0.72;
+        const gx = s.x * w;
+        flashes.push(s.t);
+        shakes.push(s.t);
+        add({ el: fx.boltTall(bw, bh), size: bw, hsz: bh, at: [s.t, 0.12], n: 24, x: () => gx - bw / 2, y: () => 0, op: (u) => (u < 0.2 ? 1 : u < 0.35 ? 0.15 : u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4) });
+        flare(gx, bh, s.t, 0.18, '#E0F2FE', m * 0.7);
+        ringOut(gx, bh, s.t, 0.14, '#BAE6FD', m * 0.3);
+        streaks(gx, bh, s.t, 0.2, 8, ['#FDE047', '#FFFFFF', '#A5F3FC'], m * 0.2, 500 + i * 20, -Math.PI, 0, 0.08);
+      });
+      break;
+    }
+    case 'crownDrop': {
+      // Crowns fall and land with a clang (sparkles, ring, gold light), bouncing; then the king's crown drops
+      // to the centre with turning rays and a gold blast.
+      const T = TL.crownDrop;
+      T.crowns.forEach((c, i) => {
+        const size = m * 0.17;
+        const x = c.x * w - size / 2;
+        const floor = h - size - 6 - R(i, 1) * size * 0.4;
+        const s0 = c.t - T.fall;
+        const len = 0.95 - s0;
+        const F = T.fall / len;
+        const bl = 0.12 / len;
+        add({
+          el: shape.crown('', size),
+          size,
+          at: [s0, len],
+          n: 60,
+          x: () => x,
+          y: (u) => (u < F ? -size + (floor + size) * easeIn(u / F) : floor - Math.abs(Math.sin(clamp01((u - F) / bl) * Math.PI * 2)) * size * 0.5 * (1 - clamp01((u - F) / bl))),
+          rot: (u) => (u < F ? Math.sin((u / F) * Math.PI * 2) * 18 : 0),
+          op: (u) => (u < 0.02 ? u / 0.02 : u > 0.96 ? (1 - u) / 0.04 : 1),
+        });
+        flare(x + size / 2, floor + size * 0.7, c.t, 0.12, '#FDE68A', size * 2.4);
+        ringOut(x + size / 2, floor + size * 0.7, c.t, 0.12, '#FDE68A', size * 1.1);
+        spray(x + size / 2, floor + size * 0.6, c.t, 0.2, 7, (j, d) => shape.sparkle(GOLD[j % GOLD.length], d), 0.03, 0.05, m * 0.16, 200 + i * 10, 0.08);
+      });
+      const ks = m * 0.4;
+      const kx = w / 2 - ks / 2;
+      const ky = h * 0.42 - ks / 2;
+      const s0 = T.king - 0.1;
+      const span = 0.97 - s0;
+      const F = 0.1 / span;
+      const rs = m * 1.2;
+      add({ el: fx.rays('#FDE68A', rs), size: rs, at: [T.king, 0.96 - T.king], n: 20, x: () => w / 2 - rs / 2, y: () => h * 0.42 - rs / 2, rot: (u) => u * 90, op: (u) => (u < 0.1 ? u / 0.1 : u > 0.85 ? (1 - u) / 0.15 : 1) * 0.7 });
+      add({ el: shape.crown('', ks), size: ks, at: [s0, span], n: 50, x: () => kx, y: (u) => (u < F ? -ks + (ky + ks) * easeIn(u / F) : ky), sc: (u) => (u < F ? 1 : 1 + Math.sin(clamp01((u - F) / 0.1) * Math.PI) * 0.12), op: (u) => (u > 0.95 ? (1 - u) / 0.05 : 1) });
+      blasts.push({ at: T.king, dur: 0.24, x: w / 2, y: h * 0.42, r: m * 0.9, color: '#F5B700' });
+      shakes.push(T.king);
+      rain(14, (i, s) => shape.sparkle(GOLD[i % GOLD.length], s), 0.03, 0.06, 700);
+      break;
+    }
+    case 'peacockDance': {
+      // The peacock fans its tail open (whoosh), shakes it on every drum beat with the eyes glowing, then closes it.
+      const T = TL.peacockDance;
+      const n = 13;
+      const size = m * 0.5;
+      const L = Math.min(h * 0.5, m * 1.0);
+      const px = w / 2;
+      const py = h + size * 0.02;
+      const open = (u: number) => (u < T.open[0] ? 0 : u < T.open[0] + T.open[1] ? easeOut((u - T.open[0]) / T.open[1]) : u < T.close[0] ? 1 : Math.max(0, 1 - easeIn((u - T.close[0]) / T.close[1])));
+      const shake = (u: number) =>
+        T.beats.reduce((s, b) => {
+          const q = lt(u, b, 0.05);
+          return q < 0 ? s : s + Math.sin(q * Math.PI * 3) * (1 - q);
+        }, 0);
+      const glowOn = (u: number) =>
+        T.beats.reduce((s, b) => {
+          const q = lt(u, b, 0.06);
+          return q < 0 ? s : Math.max(s, 1 - q);
+        }, 0);
+      for (let i = 0; i < n; i++) {
+        const a = ((-80 + (160 * i) / (n - 1)) * Math.PI) / 180;
+        const ang = (u: number) => a * open(u) + shake(u) * 0.06 * (i % 2 ? 1 : -1);
+        add({ el: shape.feather('', size), size, o: 0, n: 90, x: (u) => px + Math.sin(ang(u)) * L - size / 2, y: (u) => py - Math.cos(ang(u)) * L - size / 2, rot: (u) => (ang(u) * 180) / Math.PI, op: (u) => fadeEnds(u, 0.02, 0.03) });
+        const g = size * 0.5;
+        const Lt = L + size * 0.2;
+        add({ el: fx.glow(i % 2 ? '#22D3EE' : '#FDE68A', g), size: g, o: 0, n: 90, x: (u) => px + Math.sin(ang(u)) * Lt - g / 2, y: (u) => py - Math.cos(ang(u)) * Lt - g / 2, op: (u) => open(u) * (0.15 + 0.85 * glowOn(u)) });
+      }
+      const bs = m * 0.36;
+      add({ el: fx.peacock(bs), size: bs, o: 0, n: 30, x: () => px - bs / 2, y: (u) => h - bs * 0.98 - shake(u) * bs * 0.02, op: (u) => fadeEnds(u, 0.02, 0.03) });
+      T.beats.forEach((b, i) => {
+        if (i % 2 === 0) flare(px, h - L * 0.6, b, 0.1, '#22D3EE', m * 1.2, 0.35);
+      });
+      rain(14, (i, s) => shape.sparkle(['#A5F3FC', '#FDE68A', '#86EFAC'][i % 3], s), 0.03, 0.06, 600);
+      break;
+    }
+    case 'balloonParty': {
+      // Balloons are let go and float away; five of them pop at the top in a burst of confetti.
+      for (let i = 0; i < 14; i++) {
+        const size = m * (0.13 + R(i, 1) * 0.1);
+        const x0 = R(i, 2) * (w - size);
+        const ph = R(i, 3) * 6;
+        add({ el: shape.balloon(BALLOONS[i % BALLOONS.length], size), size, o: (i + R(i, 4) * 0.8) / 14, n: 30, x: (u) => x0 + Math.sin(u * Math.PI * 2 + ph) * m * 0.05, y: (u) => h + size * 0.3 - (h + size * 1.6) * u, rot: (u) => Math.sin(u * Math.PI * 2 + ph) * 10, op: (u) => fadeEnds(u) });
+      }
+      const T = TL.balloonParty;
+      T.pops.forEach((p, i) => {
+        const size = m * 0.2;
+        const cx = p.x * w;
+        const cy = p.y * h;
+        const len = T.rise + 0.03;
+        const F = T.rise / len;
+        const col = BALLOONS[(i + 2) % BALLOONS.length];
+        add({ el: shape.balloon(col, size), size, at: [p.t - T.rise, len], n: 30, x: (u) => cx - size / 2 + Math.sin(u * Math.PI * 2) * m * 0.03, y: (u) => h + size - (h + size - cy) * easeOut(Math.min(1, u / F)) - size / 2, sc: (u) => (u < F ? 1 : 1 + ((u - F) / (1 - F)) * 0.5), op: (u) => (u < F ? 1 : 1 - (u - F) / (1 - F)) });
+        flare(cx, cy, p.t, 0.1, '#FFFFFF', m * 0.5);
+        ringOut(cx, cy, p.t, 0.1, col, m * 0.2);
+        spray(cx, cy, p.t, 0.4, 10, (j, d) => (j % 3 ? shape.confetti : shape.streamer)(FIRE[j % FIRE.length], d), 0.04, 0.06, m * 0.3, 300 + i * 20, 0.35, 900);
+      });
+      break;
+    }
+    case 'starShower': {
+      // A night sky: stars twinkle (each twinkle a chime), shooting stars streak down leaving star dust.
+      for (let i = 0; i < 16; i++) {
+        const d = m * (0.025 + R(i, 7) * 0.03);
+        const x = R(i, 8) * (w - d);
+        const y = R(i, 9) * (h - d);
+        add({ el: shape.sparkle('#FFFFFF', d), size: d, o: R(i, 10), n: 20, x: () => x, y: () => y, op: (u) => 0.15 + 0.6 * Math.abs(Math.sin(u * Math.PI * 3)) });
+      }
+      const T = TL.starShower;
+      T.meteors.forEach((me, i) => {
+        const size = m * (0.2 + R(i, 1) * 0.1);
+        const x0 = me.x * w;
+        const D = h * 0.85;
+        const px = (u: number) => x0 - size / 2 + u * D * 0.75;
+        const py = (u: number) => -size + u * (D + size);
+        add({ el: shape.shootingStar(['#FDE68A', '#A5F3FC', '#FFFFFF'][i % 3], size), size, at: [me.t, T.len], n: 12, x: px, y: py, op: (u) => (u < 0.08 ? u / 0.08 : u > 0.75 ? (1 - u) / 0.25 : 1) });
+        for (let k = 1; k <= 3; k++) {
+          const ax = px(k / 4);
+          const ay = py(k / 4);
+          const d = m * 0.035;
+          add({ el: shape.sparkle('#FDE68A', d), size: d, at: [me.t + (T.len * k) / 4, 0.12], n: 10, x: () => ax + size * 0.75 - d / 2, y: (u) => ay + size * 0.75 - d / 2 + m * 0.04 * u, op: (u) => 1 - u });
+        }
+      });
+      T.twinkles.forEach((tw, i) => {
+        flare(tw.x * w, tw.y * h, tw.t, 0.12, '#FEF9C3', m * 0.3);
+        twinkle(tw.x * w, tw.y * h, tw.t, 0.14, i % 2 ? '#FFFFFF' : '#FDE68A', m * 0.11);
+      });
+      break;
+    }
+    case 'treasureChest': {
+      // The chest rattles three times, then blows open: gold rays turn behind it, a blast, and a fountain
+      // of gems and coins flies out over the whole card.
+      const T = TL.treasureChest;
+      const cs = m * 0.42;
+      const cx = w / 2;
+      const cy = h * 0.6;
+      const rattle = (u: number) =>
+        T.rattles.reduce((s, r) => {
+          const q = lt(u, r, 0.035);
+          return q < 0 ? s : s + Math.sin(q * Math.PI);
+        }, 0);
+      const rs = m * 1.3;
+      add({ el: fx.rays('#FDE68A', rs), size: rs, at: [T.open, 0.8 - T.open], n: 24, x: () => cx - rs / 2, y: () => cy - cs * 0.2 - rs / 2, rot: (u) => u * 120, op: (u) => (u < 0.08 ? u / 0.08 : u > 0.8 ? (1 - u) / 0.2 : 1) * 0.75 });
+      add({
+        el: shape.chest('', cs),
+        size: cs,
+        o: 0,
+        n: 120,
+        x: (u) => cx - cs / 2 + Math.sin(u * Math.PI * 160) * rattle(u) * cs * 0.04,
+        y: (u) => cy - cs / 2 - rattle(u) * cs * 0.08,
+        rot: (u) => Math.sin(u * Math.PI * 120) * rattle(u) * 5,
+        sc: (u) => {
+          const q = lt(u, T.open, 0.06);
+          return q < 0 ? 1 : 1 + Math.sin(q * Math.PI) * 0.15;
+        },
+        op: (u) => fadeEnds(u, 0.02, 0.06),
+      });
+      blasts.push({ at: T.open, dur: 0.3, x: cx, y: cy - cs * 0.2, r: m * 0.9, color: SCENES.treasureChest.glow });
+      flare(cx, cy - cs * 0.2, T.open, 0.4, '#FDE68A', m * 1.4, 0.8);
+      shakes.push(T.open);
+      for (let i = 0; i < 34; i++) {
+        const size = m * (0.06 + R(i, 1) * 0.07);
+        const at = T.open + R(i, 2) * 0.12;
+        const vx = (R(i, 3) - 0.5) * w * 1.1;
+        const apex = h * (0.3 + R(i, 4) * 0.35);
+        const p = 0.35;
+        const up = (l: number) => (l < p ? 1 - Math.pow(1 - l / p, 2) : 1 - Math.pow((l - p) / (1 - p), 2) * 1.6);
+        add({ el: i % 3 ? shape.gem(GEMS[i % GEMS.length], size) : shape.coin('', size), size, at: [at, 0.55], n: 30, x: (u) => cx - size / 2 + vx * u, y: (u) => cy - cs * 0.3 - size / 2 - apex * up(u), rot: (u) => (R(i, 5) - 0.5) * 720 * u, sc: (u) => popIn(u, 0.1), op: (u) => (u > 0.9 ? (1 - u) / 0.1 : 1) });
+      }
+      rain(12, (i, s) => shape.sparkle(GOLD[i % GOLD.length], s), 0.03, 0.06, 800);
+      break;
+    }
+    case 'loveHearts': {
+      // A big heart beats (lub-dub, in the sound) and sends rings of little hearts out; hearts pop up all
+      // over the card with a soft note each.
+      const T = TL.loveHearts;
+      const hs = m * 0.42;
+      const cx = w / 2;
+      const cy = h * 0.48;
+      const beat = (u: number) =>
+        T.beats.reduce((s, b, i) => {
+          const q = lt(u, b, 0.07);
+          return q < 0 ? s : s + Math.sin(q * Math.PI) * (i % 2 ? 0.1 : 0.2);
+        }, 0);
+      const g = hs * 2;
+      add({ el: fx.glow('#FB7185', g), size: g, o: 0, n: 100, x: () => cx - g / 2, y: () => cy - g / 2, sc: (u) => 0.8 + beat(u) * 2, op: (u) => fadeEnds(u, 0.02, 0.05) * Math.min(1, 0.35 + beat(u) * 2.5) });
+      add({ el: shape.heart('#E11D48', hs), size: hs, o: 0, n: 100, x: () => cx - hs / 2, y: () => cy - hs / 2, sc: (u) => 1 + beat(u), op: (u) => fadeEnds(u, 0.02, 0.05) });
+      [T.beats[0], T.beats[2]].forEach((b, k) => {
+        ringOut(cx, cy, b, 0.16, '#FDA4AF', m * 0.5);
+        for (let j = 0; j < 10; j++) {
+          const a = (j / 10) * Math.PI * 2 + k * 0.3;
+          const d = m * 0.07;
+          add({ el: shape.heart(PINKS[j % PINKS.length], d), size: d, at: [b, 0.36], n: 16, x: (u) => cx - d / 2 + Math.cos(a) * m * 0.48 * easeOut(u), y: (u) => cy - d / 2 + Math.sin(a) * m * 0.48 * easeOut(u), sc: (u) => popIn(u, 0.15), op: (u) => (u < 0.6 ? 1 : (1 - u) / 0.4) });
+        }
+      });
+      T.pops.forEach((p, i) => {
+        const d = m * (0.07 + R(i, 1) * 0.06);
+        add({ el: shape.heart(PINKS[i % PINKS.length], d), size: d, at: [p.t, 0.26], n: 16, x: () => p.x * w - d / 2, y: (u) => p.y * h - d / 2 - u * m * 0.08, sc: (u) => popIn(u, 0.25), op: (u) => (u < 0.6 ? 1 : (1 - u) / 0.4) });
+      });
+      break;
+    }
+    case 'holiColours': {
+      // Colour powder thrown at five points (a whoosh + dhol each): clouds bloom, specks spray, the card
+      // tints with the colour; coloured dust keeps falling.
+      TL.holiColours.throws.forEach((th, i) => {
+        const col = HOLI[th.c % HOLI.length];
+        const gx = th.x * w;
+        const gy = th.y * h;
+        flare(gx, gy, th.t, 0.2, col, Math.max(w, h) * 1.3, 0.35);
+        for (let c = 0; c < 3; c++) {
+          const size = m * 0.42;
+          const dx = (R(i * 10 + c, 1) - 0.5) * m * 0.18;
+          const dy = (R(i * 10 + c, 2) - 0.5) * m * 0.12;
+          add({ el: shape.cloud(col, size), size, at: [th.t + c * 0.02, 0.45], n: 18, x: (u) => gx - size / 2 + dx * (1 + u), y: (u) => gy - size / 2 + dy * (1 + u) - m * 0.04 * u, sc: (u) => 0.25 + 2.2 * easeOut(u), op: (u) => (u < 0.08 ? u / 0.08 : 1 - (u - 0.08) / 0.92) });
+        }
+        spray(gx, gy, th.t, 0.36, 14, (j, d) => shape.dot(HOLI[(th.c + j) % HOLI.length], d), 0.03, 0.05, m * 0.4, 400 + i * 20, 0.2, 0);
+      });
+      rain(18, (i, s) => shape.dot(HOLI[i % HOLI.length], s), 0.025, 0.05, 950);
+      break;
+    }
+    case 'goldenRain': {
+      // A fine shower of twinkling gold; bright glints flash here and there with a chime each.
+      rain(44, (i, s) => (i % 3 ? shape.sparkle : shape.dot)(GOLD[i % GOLD.length], s), 0.035, 0.085, 100, (i) => ({ op: (u) => fadeEnds(u) * (0.35 + 0.65 * Math.abs(Math.sin(u * Math.PI * 8 + R(i, 6) * 6))) }));
+      TL.goldenRain.glints.forEach((gl, i) => {
+        flare(gl.x * w, gl.y * h, gl.t, 0.12, '#FEF3C7', m * 0.4);
+        twinkle(gl.x * w, gl.y * h, gl.t, 0.16, i % 2 ? '#FFFFFF' : '#FDE68A', m * 0.16);
+        ringOut(gl.x * w, gl.y * h, gl.t, 0.12, '#FDE68A', m * 0.12);
+      });
+      break;
+    }
+    case 'butterflies':
+    default: {
+      // Butterflies flutter across the card (a harp note as each one comes in), wings flapping, leaving a
+      // trail of sparkling dust.
+      const T = TL.butterflies;
+      T.flights.forEach((f, i) => {
+        const size = m * (0.13 + R(i, 1) * 0.07);
+        const ph = R(i, 3) * 6;
+        const px = (u: number) => (f.dir > 0 ? -size + (w + size * 2) * u - size / 2 : w + size - (w + size * 2) * u - size / 2);
+        const py = (u: number) => f.y * h + Math.sin(u * Math.PI * 3 + ph) * h * 0.08 - size / 2;
+        add({ el: shape.butterfly(WINGS[i % WINGS.length], size), size, at: [f.t, T.len], n: 90, x: px, y: py, sx: (u) => 0.25 + 0.75 * Math.abs(Math.cos(u * Math.PI * 40 + ph)), rot: (u) => f.dir * 14 + Math.sin(u * Math.PI * 3 + ph) * 12, op: (u) => fadeEnds(u, 0.03, 0.05) });
+        for (let k = 1; k <= 3; k++) {
+          const ax = px(k / 4);
+          const ay = py(k / 4);
+          const d = m * 0.035;
+          add({ el: shape.sparkle(WINGS[(i + k) % WINGS.length], d), size: d, at: [f.t + (T.len * k) / 4, 0.14], n: 10, x: () => ax + size / 2 - d / 2, y: (u) => ay + size / 2 - d / 2 + m * 0.05 * u, op: (u) => 1 - u });
+        }
+      });
+      break;
     }
   }
+  return { specs, blasts, flashes, shakes };
 }
 
-/**
- * The celebration brought to life for the Store preview — each one its own animation: fireworks
- * bursting in the sky, rockets launching and exploding, coins spinning down, petals fluttering, a
- * golden shower, shooting stars, crowns dropping and bouncing, confetti cannons, lightning strikes,
- * a peacock fanning its feathers, balloons let go, hearts popping, Holi powder clouds, butterflies
- * flying across, diyas lighting up one by one, a treasure blast. Showers only fall top to bottom.
- * Everything runs on one shared clock with the native driver (nothing on the JS thread).
- */
-export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; width: number; height: number }) {
-  const t = useRef(new Animated.Value(0)).current;
-  const p = useMemo(() => plan(kind, width, height), [kind, width, height]);
-  useEffect(() => {
-    t.setValue(0);
-    const a = Animated.loop(Animated.timing(t, { toValue: 1, duration: p.dur, easing: Easing.linear, useNativeDriver: true }));
-    a.start();
-    return () => a.stop();
-  }, [t, p]);
-  // Its own sound, once each time the preview opens / Play again is tapped.
-  useEffect(() => {
-    playCelebrationSound(kind);
-    return () => stopCelebrationSound();
-  }, [kind]);
-  const anim = useMemo(
-    () =>
-      p.specs.map((s) => ({
-        x: track(t, s.o, s.x, s.n),
-        y: track(t, s.o, s.y, s.n),
-        op: track(t, s.o, s.op, s.n),
-        rot: s.rot ? track(t, s.o, s.rot, s.n).interpolate({ inputRange: [-3000, 3000], outputRange: ['-3000deg', '3000deg'] }) : '0deg',
-        sc: s.sc ? track(t, s.o, s.sc, s.n) : 1,
-        sx: s.sx ? track(t, s.o, s.sx, s.n) : 1,
-      })),
-    [p, t],
-  );
-  const shake = p.shake
-    ? [
-        { translateX: t.interpolate({ inputRange: [0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 1], outputRange: [0, -7, 6, -5, 4, -2, 0, 0] }) },
-        { translateY: t.interpolate({ inputRange: [0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 1], outputRange: [0, 5, -6, 4, -3, 2, 0, 0] }) },
-      ]
-    : [];
+/** A few soft lights drifting behind every scene (depth). */
+function ambient(kind: CelebrationKey, w: number, h: number): Spec[] {
+  const c = SCENES[kind].glow;
+  const m = Math.min(w, h);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = m * (0.25 + rnd01(i, 21) * 0.3);
+    const x0 = rnd01(i, 22) * (w - d * 0.5) - d * 0.25;
+    const y0 = rnd01(i, 23) * (h - d * 0.5) - d * 0.25;
+    const ph = rnd01(i, 24) * 6;
+    return { el: fx.glow(c, d), size: d, o: rnd01(i, 25), n: 16, x: (u: number) => x0 + Math.sin(u * Math.PI * 2 + ph) * m * 0.06, y: (u: number) => y0 + Math.cos(u * Math.PI * 2 + ph) * m * 0.05, op: (u: number) => 0.12 + 0.18 * Math.abs(Math.sin(u * Math.PI + ph)) };
+  });
+}
+
+const Piece = memo(function Piece({ s, t }: { s: Spec; t: Animated.Value }) {
+  const a = useMemo(() => {
+    const tr = (fn: Fn, hide = false) => (s.at ? windowTrack(t, s.at[0], s.at[1], fn, s.n ?? 24, hide) : track(t, s.o ?? 0, fn, s.n ?? 24));
+    return {
+      x: tr(s.x),
+      y: tr(s.y),
+      op: tr(s.op, true),
+      rot: s.rot ? tr(s.rot).interpolate({ inputRange: [-3600, 3600], outputRange: ['-3600deg', '3600deg'] }) : '0deg',
+      sc: s.sc ? tr(s.sc) : 1,
+      sx: s.sx ? tr(s.sx) : 1,
+    };
+  }, [s, t]);
   return (
-    <View style={{ width, height, overflow: 'hidden' }}>
-      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-        <PosterBack kind={kind} width={width} height={height} />
-      </Svg>
+    <Animated.View
+      style={{ position: 'absolute', left: 0, top: 0, width: s.size, height: s.hsz ?? s.size, opacity: a.op, transform: [{ translateX: a.x }, { translateY: a.y }, { rotate: a.rot }, { scale: a.sc }, { scaleX: a.sx }] }}
+    >
+      {s.el}
+    </Animated.View>
+  );
+});
+
+/**
+ * A celebration brought to life — its own animation, with its own sound started at the same moment
+ * so every burst, landing, pop and strike is heard as it is seen (both come from celebrationTimeline.json).
+ * Loops in the Store preview (sound again each loop); once (then fades) over the winner card (bare =
+ * no background). Everything moves on one clock with the native driver.
+ */
+export function MovingPoster({ kind, width, height, bare, once }: { kind: CelebrationKey; width: number; height: number; bare?: boolean; once?: boolean }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const dur = celebrationMs(kind);
+  const p = useMemo(() => plan(kind, width, height), [kind, width, height]);
+  const amb = useMemo(() => (bare ? [] : ambient(kind, width, height)), [bare, kind, width, height]);
+  useEffect(() => {
+    let alive = true;
+    let a: Animated.CompositeAnimation | null = null;
+    const run = () => {
+      if (!alive) return;
+      t.setValue(0);
+      playCelebrationSound(kind);
+      a = Animated.timing(t, { toValue: 1, duration: dur, easing: Easing.linear, useNativeDriver: true });
+      a.start(({ finished }) => {
+        if (finished && !once) run();
+      });
+    };
+    run();
+    return () => {
+      alive = false;
+      a?.stop();
+      stopCelebrationSound();
+    };
+  }, [kind, t, dur, once]);
+  const shake = useMemo(() => {
+    if (!p.shakes.length) return [];
+    const ks = [0, -7, 6, -5, 3, -1, 0];
+    const xs: number[] = [0];
+    const vx: number[] = [0];
+    for (const s of [...p.shakes].sort((a, b) => a - b)) {
+      ks.forEach((v, i) => {
+        const at = Math.min(0.999, s + i * 0.008);
+        if (at > xs[xs.length - 1]) {
+          xs.push(at);
+          vx.push(v);
+        }
+      });
+    }
+    xs.push(1);
+    vx.push(0);
+    return [{ translateX: t.interpolate({ inputRange: xs, outputRange: vx }) }, { translateY: t.interpolate({ inputRange: xs, outputRange: vx.map((v) => -v * 0.7) }) }];
+  }, [p, t]);
+  const endFade = once ? t.interpolate({ inputRange: [0, 0.92, 1], outputRange: [1, 1, 0] }) : 1;
+  return (
+    <Animated.View pointerEvents="none" style={{ width, height, overflow: 'hidden', opacity: endFade }}>
+      {bare ? null : (
+        <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+          <PosterBack kind={kind} width={width} height={height} />
+        </Svg>
+      )}
+      {amb.map((s, i) => (
+        <Piece key={`a${i}`} s={s} t={t} />
+      ))}
       {p.blasts.map((b, i) => (
         <Explosion key={`b${i}`} t={t.interpolate({ inputRange: [0, b.at, Math.min(1, b.at + b.dur), 1], outputRange: [0, 0, 1, 1] })} color={b.color} cx={b.x} cy={b.y} R={b.r} />
       ))}
       <Animated.View style={[StyleSheet.absoluteFill, { transform: shake }]}>
-        {p.specs.map((s, i) => {
-          const a = anim[i];
-          return (
-            <Animated.View
-              key={i}
-              style={{ position: 'absolute', left: 0, top: 0, width: s.size, height: s.size, opacity: a.op, transform: [{ translateX: a.x }, { translateY: a.y }, { rotate: a.rot }, { scale: a.sc }, { scaleX: a.sx }] }}
-            >
-              {s.el}
-            </Animated.View>
-          );
-        })}
+        {p.specs.map((s, i) => (
+          <Piece key={i} s={s} t={t} />
+        ))}
       </Animated.View>
       {p.flashes.map((f, i) => (
         <Animated.View
           key={`f${i}`}
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: '#FFFFFF', opacity: t.interpolate({ inputRange: [0, f, f + 0.01, f + 0.04, f + 0.05, f + 0.09, 1], outputRange: [0, 0, 0.55, 0.05, 0.35, 0, 0], extrapolate: 'clamp' }) }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: '#FFFFFF', opacity: t.interpolate({ inputRange: [0, f, f + 0.01, f + 0.03, f + 0.04, f + 0.07, 1], outputRange: [0, 0, bare ? 0.35 : 0.6, 0.05, bare ? 0.2 : 0.4, 0, 0], extrapolate: 'clamp' }) }]}
         />
       ))}
-    </View>
+    </Animated.View>
   );
 }
-
 
 /**
  * A bomb-style blast: white-hot flash, a fireball in the scene's colour, shockwave rings racing out,

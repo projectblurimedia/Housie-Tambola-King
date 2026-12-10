@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { T } from './ui';
 import { PremiumLabel } from './PremiumLabel';
 import { SnapSvg } from './SnapSvg';
-import { CELEBRATION_KEYS, CELEBRATION_MS, Celebration, CelebrationPoster, isCelebration, type CelebrationKey } from './Celebration';
+import { CELEBRATION_KEYS, Celebration, celebrationMs, CelebrationPoster, isCelebration, type CelebrationKey } from './Celebration';
 import { useSettingsStore } from '@/state/settingsStore';
 import { playUiSound } from '@/services/sounds';
 import { fonts, spacing, useThemeColors } from '@/theme';
@@ -27,7 +27,7 @@ export function CelebrationPicker() {
 
   useEffect(() => {
     if (!preview) return;
-    const id = setTimeout(() => setPreview(null), CELEBRATION_MS + 300);
+    const id = setTimeout(() => setPreview(null), celebrationMs(preview.kind) + 300);
     return () => clearTimeout(id);
   }, [preview]);
 
