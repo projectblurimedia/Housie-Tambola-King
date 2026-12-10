@@ -535,14 +535,15 @@ export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; wi
     a.start();
     return () => a.stop();
   }, [t, kind, burst]);
-  const out = (u: number) => 1 - Math.pow(1 - u, 3);
+  const out = (u: number) => 1 - Math.pow(1 - u, burst ? 4 : 3);
   const deg = (v: Animated.AnimatedInterpolation<number>) => v.interpolate({ inputRange: [-2000, 2000], outputRange: ['-2000deg', '2000deg'] });
   return (
     <View style={{ width, height, overflow: 'hidden' }}>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <PosterBack kind={kind} width={width} height={height} />
       </Svg>
-      {burst ? <BurstFlash t={t} color={sc.glow} size={m * 0.9} x={width / 2} y={height / 2} /> : null}
+      {burst ? <Explosion t={t} color={sc.glow} w={width} h={height} /> : null}
+      <Animated.View style={[StyleSheet.absoluteFill, burst && { transform: [{ translateX: t.interpolate({ inputRange: [0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12], outputRange: [0, -7, 6, -5, 4, -2, 0], extrapolate: 'clamp' }) }, { translateY: t.interpolate({ inputRange: [0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12], outputRange: [0, 5, -6, 4, -3, 2, 0], extrapolate: 'clamp' }) }] }]}>
       {pieces.map(({ i, depth, size, el }) => {
         let x: Animated.AnimatedInterpolation<number>;
         let y: Animated.AnimatedInterpolation<number>;
@@ -574,7 +575,10 @@ export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; wi
           const ph = frac(i * 0.5698) * Math.PI * 2;
           const top = -size * 1.4;
           const bottom = height + size * 0.4;
-          x = track(t, o, (u) => x0 + Math.sin(u * Math.PI * 3 + ph) * sway, 24);
+          // Poured from the top-middle, fanning out to the whole width as it falls (rise: the other way).
+          const cxp = width / 2 - size / 2;
+          const fan = (u: number) => (sc.motion === 'rain' ? 0.35 + 0.65 * Math.sqrt(u) : 1 - 0.55 * u);
+          x = track(t, o, (u) => cxp + (x0 - cxp) * fan(u) + Math.sin(u * Math.PI * 3 + ph) * sway, 24);
           y = track(t, o, (u) => (sc.motion === 'rain' ? top + (bottom - top) * u : bottom - (bottom - top) * u));
           op = track(t, o, (u) => (0.55 + depth * 0.45) * (u < 0.05 ? u / 0.05 : u > 0.93 ? (1 - u) / 0.07 : 1));
           rot = track(t, o, (u) => (sc.motion === 'rain' ? spin * 0.6 * u : Math.sin(u * Math.PI * 3 + ph) * 16));
@@ -588,6 +592,7 @@ export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; wi
           </Animated.View>
         );
       })}
+      </Animated.View>
     </View>
   );
 }
@@ -595,22 +600,68 @@ export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; wi
 const SAMPLES = Array.from({ length: 17 }, (_, k) => k / 16);
 const sample = () => SAMPLES;
 
-/** The light flash at the start of a burst. */
-function BurstFlash({ t, color, size, x, y }: { t: Animated.Value; color: string; size: number; x: number; y: number }) {
+/**
+ * A bomb-style blast in the middle (burst celebrations): white-hot flash, a fireball in the scene's
+ * colour, a shockwave ring racing out, sparks streaking away and smoke puffs drifting and fading —
+ * all on the same clock as the flying pieces (native driver).
+ */
+function Explosion({ t, color, w, h }: { t: Animated.Value; color: string; w: number; h: number }) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const R = Math.max(w, h);
+  const disc = (size: number, extra: object) => ({ position: 'absolute' as const, left: cx - size / 2, top: cy - size / 2, width: size, height: size, borderRadius: size / 2, ...extra });
+  const sparks = useMemo(() => Array.from({ length: 18 }, (_, i) => ({ a: (i / 18) * 360 + rnd01(i, 7) * 14, len: 0.25 + rnd01(i, 8) * 0.3 })), []);
+  const smoke = useMemo(() => Array.from({ length: 9 }, (_, i) => ({ a: (i / 9) * Math.PI * 2 + rnd01(i, 9), d: 0.18 + rnd01(i, 10) * 0.16, s: 0.22 + rnd01(i, 11) * 0.14 })), []);
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: x - size / 2,
-        top: y - size / 2,
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: color,
-        opacity: t.interpolate({ inputRange: [0, 0.04, 0.25, 1], outputRange: [0, 0.45, 0, 0] }),
-        transform: [{ scale: t.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0.1, 1.2, 1.2] }) }],
-      }}
-    />
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {/* smoke puffs */}
+      {smoke.map((p, i) => {
+        const size = R * p.s;
+        return (
+          <Animated.View
+            key={`s${i}`}
+            style={[
+              disc(size, { backgroundColor: 'rgba(30,20,40,0.55)' }),
+              {
+                opacity: t.interpolate({ inputRange: [0, 0.05, 0.25, 0.7, 1], outputRange: [0, 0.75, 0.5, 0, 0] }),
+                transform: [
+                  { translateX: t.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, Math.cos(p.a) * R * p.d, Math.cos(p.a) * R * p.d] }) },
+                  { translateY: t.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, Math.sin(p.a) * R * p.d - R * 0.06, Math.sin(p.a) * R * p.d - R * 0.06] }) },
+                  { scale: t.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.2, 1.3, 1.3] }) },
+                ],
+              },
+            ]}
+          />
+        );
+      })}
+      {/* fireball */}
+      <Animated.View style={[disc(R * 0.5, { backgroundColor: color }), { opacity: t.interpolate({ inputRange: [0, 0.03, 0.2, 1], outputRange: [0, 0.85, 0, 0] }), transform: [{ scale: t.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0.15, 1.25, 1.25] }) }] }]} />
+      {/* shockwave ring */}
+      <Animated.View style={[disc(R * 0.5, { borderWidth: 5, borderColor: '#FFFFFF' }), { opacity: t.interpolate({ inputRange: [0, 0.02, 0.3, 1], outputRange: [0, 0.9, 0, 0] }), transform: [{ scale: t.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.1, 2.6, 2.6] }) }] }]} />
+      <Animated.View style={[disc(R * 0.5, { borderWidth: 3, borderColor: color }), { opacity: t.interpolate({ inputRange: [0, 0.06, 0.4, 1], outputRange: [0, 0.8, 0, 0] }), transform: [{ scale: t.interpolate({ inputRange: [0, 0.06, 0.4, 1], outputRange: [0.1, 0.3, 2.2, 2.2] }) }] }]} />
+      {/* sparks: thin bright streaks flying out */}
+      {sparks.map((p, i) => (
+        <Animated.View
+          key={`k${i}`}
+          style={{
+            position: 'absolute',
+            left: cx,
+            top: cy - 1.5,
+            width: R * 0.12,
+            height: 3,
+            borderRadius: 2,
+            backgroundColor: i % 3 ? '#FFF7CC' : color,
+            opacity: t.interpolate({ inputRange: [0, 0.02, 0.22, 0.32, 1], outputRange: [0, 1, 1, 0, 0] }),
+            transform: [
+              { rotate: `${p.a}deg` },
+              { translateX: t.interpolate({ inputRange: [0, 0.32, 1], outputRange: [0, R * p.len, R * p.len], easing: Easing.out(Easing.quad) }) },
+              { scaleX: t.interpolate({ inputRange: [0, 0.08, 0.32, 1], outputRange: [0.3, 1.4, 0.4, 0.4] }) },
+            ],
+          }}
+        />
+      ))}
+      {/* white-hot core flash */}
+      <Animated.View style={[disc(R * 0.32, { backgroundColor: '#FFFFFF' }), { opacity: t.interpolate({ inputRange: [0, 0.015, 0.1, 1], outputRange: [0, 1, 0, 0] }), transform: [{ scale: t.interpolate({ inputRange: [0, 0.1, 1], outputRange: [0.3, 1.4, 1.4] }) }] }]} />
+    </View>
   );
 }
