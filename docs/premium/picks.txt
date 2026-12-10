@@ -1,0 +1,40 @@
+Owner's final premium picks — 2026-12-10 (180 designs). The drawing code and colours for every id
+are in docs/premium/gallery.html (open it in a browser). Rule: a Snakes & Ladders or Business board
+design brings its OWN matching die (no separate dice items).
+
+App themes (19): A01 Royal Gold, A02 Diwali Night, A04 Rose Gold, A05 Emerald Palace, A06 Sunset Mehndi,
+  A07 Ocean Pearl, A10 Sandalwood, A12 Sakura, A13 Midnight Sapphire, A14 Ruby Night, A15 Lavender Dream,
+  A17 Golden Hour, A20 Cyber Purple, A21 Chocolate Truffle, A23 Monsoon, A25 Indigo Silk, A26 Black Diamond,
+  A27 Cherry Cola, A29 Galaxy Swirl
+Ticket sets, ticket + its strike (22): T01 Gold Foil, T11 Ice Crystal, T12 Galaxy, T13 Valentine,
+  T17 Sunflower, T24 Ruby Royal, T31 Diamond Dust, T32 Black Gold, T33 Rose Quartz, T34 Sapphire Crystal,
+  T35 Emerald Jewel, T36 Amethyst, T38 Butterfly Garden, T39 Golden Diya, T41 Cherry Blossom, T46 Peacock Eye,
+  T49 Lava, T50 Ocean Pearl, T51 Mint Ice, T54 Pink Diamond, T59 Silver Moon, T60 Nebula
+Photo frames (18): F01 Gold Crown, F03 Flame, F04 Diamond, F11 Star Halo, F13 Ice Crown, F14 Galaxy,
+  F16 Rose Gold Heart, F19 Sun Rays, F21 Royal Wings, F22 Golden Laurel, F23 Lotus Bloom, F25 Ruby Crown,
+  F26 Emerald Crown, F27 Thunder, F28 Moon & Stars, F29 Butterfly, F31 Phoenix, F32 Rainbow Halo
+Name badges (16): G01 Housie King, G02 Tambola Queen, G03 Lucky Star, G06 Legend, G07 Full House Boss,
+  G08 Diamond Player, G09 Fast Fingers, G10 Lucky Charm, G11 Champion, G12 Party Star, G13 Number Ninja,
+  G14 Golden Touch, G15 Royal, G16 Rockstar, G17 Cool Player, G18 Superstar
+Winner celebrations (16): W01 Fireworks, W02 Gold Coin Rain, W03 Rose Petals, W04 Diya Lights,
+  W05 Confetti Cannon, W06 Lightning, W07 Crown Drop, W08 Peacock Dance, W09 Balloon Party, W10 Star Shower,
+  W11 Treasure Chest, W12 Love Hearts, W13 Rocket Launch, W14 Holi Colours, W15 Golden Rain, W16 Butterflies
+Business boards (12, each with its own die): B06 Royal Marble, B07 Mumbai Neon, B08 Gold Bullion,
+  B09 Sapphire Glass, B10 Emerald Club, B11 Rose Gold, B12 Desert Bazaar, B13 Kerala Backwaters,
+  B14 Cyber Grid, B15 Vintage Map, B16 Midnight Skyline, B17 Candy City
+Snakes & Ladders boards (11, each with its own die): N01 Royal Palace, N02 Jungle Safari, N03 Space Galaxy,
+  N04 Candy Land, N06 Deep Ocean, N07 Neon Night, N08 Cherry Blossom, N09 Desert Oasis, N10 Ice Kingdom,
+  N11 Lava World, N12 Rainbow Kingdom
+Ashta Chamma boards (10): C01 White Marble, C02 Rosewood & Gold, C03 Chalk on Slate, C04 Royal Velvet,
+  C05 Brass Plate, C06 Jade Temple, C07 Kolam Floor, C08 Ivory Inlay, C09 Sandstone, C10 Neon Arcade
+Show card backs (20): K01 Royal Red, K03 Gold Foil, K04 Neon, K05 Peacock, K06 Black Gold, K07 Ruby Mandala,
+  K08 Galaxy, K09 Diamond, K11 Sapphire, K12 Rose Gold, K13 Tiger, K14 Sunburst, K15 Emerald Lattice,
+  K16 Royal Purple, K17 Midnight Moon, K18 Phoenix Fire, K19 Pearl White, K20 Kolam, K21 Ice Crystal,
+  K22 Jade Dragon
+Find the Spy cards (9): P01 Top Secret File, P02 Gold Envelope, P03 Agent ID, P04 Noir Agent,
+  P06 Fingerprint, P07 Royal Scroll, P08 Neon Eye, P09 Steel Vault, P10 Maharaja Seal
+Draw & Guess brushes and paper (10): R01 Glitter Brush, R02 Neon Brush, R05 Chalkboard, R07 Fire Brush,
+  R08 Galaxy Paper, R09 Gold Ink, R10 Sparkle Pink, R11 Blueprint, R12 Marker on Kraft, R14 Ice Brush
+Bundles (7): X01 Remove ads forever, X02 All themes pack, X03 All ticket sets pack, X04 Party boards pack,
+  X05 Premium monthly, X06 Premium yearly, X07 Style pack
+Not wanted: caller balls, chat bubbles, separate dice.

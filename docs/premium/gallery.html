@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Premium designs to pick</title>
+<meta name="claude:search" content="A gallery of proposed premium designs for the Housie Tambola King app: app themes, Housie tickets, strike marks, caller balls, avatar frames, badges, winner celebrations, party game boards, dice, cards, chat bubbles and bundles. Each design has a drawn preview, an id and a suggested price; tap Pick to choose and copy the list. Looks like a dark velvet shop window with gold accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a premium shop window — rich, festive, but easy to scan 100 designs and tick the keepers.
+   IDEA: the app's own velvet night + gold; every design is a little drawn sample of the real thing.
+   PICTURE: each card is the design itself (ticket, board, ball, frame…) at real-ish size.
+   COLOUR and TYPE: velvet #12061f, plum bands, gold #F5B700 for picks; Luckiest Guy headings (the logo font) + Poppins.
+   LAYOUT: header with pick counter + copy, sticky section links, one band per kind, grid of cards, list at the end. */
+:root{color-scheme:dark;--bg:#12061f;--bg2:#1c0a30;--card:#241040;--line:#3b1d5e;--ink:#f6efff;--mute:#bba8d6;--gold:#F5B700;--gold2:#FFE27A}
+:root[data-theme=light]{color-scheme:light;--bg:#fbf6ff;--bg2:#f1e6fb;--card:#fff;--line:#e2d3f2;--ink:#1c0b2e;--mute:#6b5a80;--gold:#B87400;--gold2:#E0A100}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Luckiest Guy",Poppins,sans-serif;font-weight:400;letter-spacing:.5px;line-height:1.05;margin:0}
+.band{padding:clamp(22px,4vw,44px) max(5vw,16px)}
+.hero{background:radial-gradient(110% 140% at 85% 0%,#5a1a86 0%,transparent 55%),linear-gradient(160deg,#1a0730,#0b0314);color:#fff;border-bottom:2px solid #F5B700}
+.hero h1{font-size:clamp(32px,6vw,52px);color:#FFE27A;text-shadow:0 3px 0 #7a4a00}
+.hero p{max-width:66ch;color:#e6d9f7;margin:10px 0 16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:7px 13px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);font-size:14px;white-space:nowrap;color:#fff}
+.btn{font:600 15px Poppins,sans-serif;border:0;border-radius:999px;padding:11px 18px;min-height:44px;cursor:pointer;background:linear-gradient(180deg,#FFE27A,#F5B700);color:#2a1600;box-shadow:0 3px 0 #7a4a00}
+.btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:none}
+.btn:focus-visible,.pick:focus-visible,.nav a:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.nav{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);min-height:40px;display:inline-flex;align-items:center;gap:6px}
+.nav a b{color:var(--gold);font-weight:600}
+section{scroll-margin-top:70px}
+.gh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.gh h2{font-size:clamp(26px,4vw,34px);color:var(--gold)}
+.gh small{color:var(--mute);font-size:14px}
+.note{color:var(--mute);margin:4px 0 16px;max-width:72ch;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s,box-shadow .2s}
+.card.on{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent),0 10px 26px -12px var(--gold)}
+.pv{height:184px;display:grid;place-items:center;background:#0d0418;position:relative;overflow:hidden}
+:root[data-theme=light] .pv{background:#efe6f8}
+.info{padding:10px 12px 12px;display:grid;gap:6px}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.id{font:400 13px "Luckiest Guy",sans-serif;color:var(--gold);letter-spacing:.5px}
+.price{font-size:13px;color:var(--mute);white-space:nowrap}
+.name{font-weight:600;line-height:1.25}
+.desc{font-size:13px;color:var(--mute);line-height:1.4}
+.pick{font:600 14px Poppins,sans-serif;min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.card.on .pick{background:linear-gradient(180deg,#FFE27A,#F5B700);color:#2a1600;border-color:#F5B700}
+.out{background:var(--bg2);border-top:2px solid var(--gold)}
+.out pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;font:14px/1.5 ui-monospace,Consolas,monospace;min-height:80px;margin:12px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#F5B700;color:#2a1600;font-weight:600;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+/* previews */
+.phone{width:118px;height:156px;border-radius:16px;overflow:hidden;border:2px solid rgba(255,255,255,.15);display:flex;flex-direction:column;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.ph-h{height:46px;display:grid;place-items:center;font:400 13px "Luckiest Guy";letter-spacing:.5px;border-bottom:2px solid}
+.ph-b{flex:1;padding:8px;display:grid;gap:6px;align-content:start}
+.ph-btn{height:24px;border-radius:7px}
+.ph-row{height:14px;border-radius:5px;opacity:.85}
+.tk{width:214px;border-radius:9px;padding:5px;display:grid;grid-template-columns:repeat(9,1fr);gap:2px;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.tk i{height:21px;border-radius:4px;display:grid;place-items:center;font:600 10px Poppins;font-style:normal}
+.cells{display:flex;gap:10px}
+.cell{width:50px;height:50px;border-radius:10px;background:#fff;display:grid;place-items:center;font:700 18px Poppins;color:#1c0b2e;position:relative}
+.cell svg{position:absolute;inset:0;width:100%;height:100%}
+.ball{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;font:400 40px "Luckiest Guy";box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.ball span{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1c0b2e;font-size:30px}
+.fr{width:96px;height:96px;border-radius:50%;padding:6px;position:relative}
+.fr .face{width:100%;height:100%;border-radius:50%;background:linear-gradient(160deg,#fde68a,#f59e0b);display:grid;place-items:center;font:600 30px Poppins;color:#5b2a00;border:3px solid #12061f}
+.fr .orn{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:26px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 14px;font:600 15px Poppins;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.win{width:190px;height:130px;border-radius:14px;display:grid;place-items:center;position:relative;overflow:hidden;border:2px solid #F5B700}
+.win b{font:400 17px "Luckiest Guy";color:#FFE27A;text-shadow:0 2px 0 #7a4a00;position:relative;z-index:2}
+.win em{position:absolute;font-style:normal}
+.snb{width:150px;height:150px;display:grid;grid-template-columns:repeat(10,1fr);border-radius:8px;overflow:hidden;position:relative;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.snb svg{position:absolute;inset:0;width:100%;height:100%}
+.die{width:84px;height:84px;border-radius:18px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:12px;box-shadow:0 10px 22px rgba(0,0,0,.5)}
+.die i{width:14px;height:14px;border-radius:50%;place-self:center}
+.chb{width:150px;height:150px;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:4px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.chb i{position:relative;border-radius:2px}
+.chb i.x::before,.chb i.x::after{content:"";position:absolute;left:15%;right:15%;top:50%;height:2px;background:currentColor;transform:rotate(45deg)}
+.chb i.x::after{transform:rotate(-45deg)}
+.bzb{width:150px;height:150px;display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);gap:1.5px;padding:4px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.bzb i{border-radius:2px}
+.cb{width:78px;height:112px;border-radius:10px;border:3px solid;box-shadow:0 8px 18px rgba(0,0,0,.5);display:grid;place-items:center;font-size:26px}
+.cbs{display:flex;gap:-10px}.cbs .cb:nth-child(2){transform:rotate(8deg) translate(-20px,6px)}
+.canvas{width:180px;height:120px;border-radius:12px;box-shadow:0 8px 18px rgba(0,0,0,.4)}
+.bub{display:grid;gap:8px;width:190px}
+.bub div{padding:8px 12px;border-radius:14px;font-size:13px;max-width:85%}
+.bub div:last-child{justify-self:end}
+.bundle{width:150px;height:120px;border-radius:16px;display:grid;place-items:center;text-align:center;font:600 14px Poppins;color:#fff;padding:10px;box-shadow:0 8px 18px rgba(0,0,0,.45)}
+.bundle b{display:block;font:400 30px "Luckiest Guy";color:#FFE27A}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+.sub{display:flex;align-items:center;gap:10px;margin:22px 0 12px;font:600 15px Poppins;color:var(--ink)}
+.sub:first-of-type{margin-top:6px}
+.sub::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+.sub span{font-size:13px;color:var(--mute);font-weight:500}
+.card.free{opacity:.92}
+.card.free .pick{cursor:default;border-style:dashed;color:var(--mute)}
+.tag{font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
+.tag.new{background:rgba(34,211,238,.15);color:#67e8f9}
+:root[data-theme=light] .tag.new{color:#0e7490}
+.tk2{width:220px;border-radius:12px;padding:6px 6px 7px;box-shadow:0 8px 20px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.35)}
+.tkh{font:400 11px "Luckiest Guy";letter-spacing:1.5px;text-align:center;margin:0 0 4px;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.tkg{display:grid;grid-template-columns:repeat(9,1fr);gap:2px}
+.tkg i{height:22px;border-radius:5px;display:grid;place-items:center;font:700 10.5px Poppins;font-style:normal;position:relative}
+.tkg i.n{box-shadow:inset 0 -2px 0 rgba(0,0,0,.14),inset 0 1.5px 0 rgba(255,255,255,.55)}
+.fr2{width:100px;height:100px;border-radius:50%;padding:7px;position:relative}
+.fr2 .face{width:100%;height:100%;border-radius:50%;background:linear-gradient(160deg,#fde68a,#f59e0b);display:grid;place-items:center;font:600 30px Poppins;color:#5b2a00;border:3px solid #12061f}
+.fr2 .o1{position:absolute;left:50%;top:-18px;transform:translateX(-50%);font-size:28px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.fr2 .o2{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);font-size:18px}
+.badge2{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:9px 16px;font:600 15px Poppins;box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.45);position:relative;overflow:hidden}
+.badge2::after{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(180deg,rgba(255,255,255,.28),transparent)}
+.win2{width:196px;height:136px;border-radius:16px;display:grid;place-items:center;position:relative;overflow:hidden;border:2px solid #F5B700}
+.win2 b{font:400 18px "Luckiest Guy";color:#FFE27A;text-shadow:0 2px 0 #7a4a00;position:relative;z-index:2}
+.win2 em{position:absolute;font-style:normal}
+.win2 .glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(255,226,122,.35),transparent 60%)}
+.cb2{width:80px;height:114px;border-radius:11px;border:3px solid;box-shadow:0 8px 18px rgba(0,0,0,.5);display:grid;place-items:center;position:relative;overflow:hidden}
+.cb2 .in{position:absolute;inset:6px;border-radius:7px;border:1.5px solid}
+.cb2 span{font-size:28px;position:relative}
+.cbs2{display:flex}.cbs2 .cb2:nth-child(2){transform:rotate(9deg) translate(-22px,6px)}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <h1>Pick your premium designs</h1>
+  <p>Round 4. Your picks so far are ticked at the top of each section, with new designs under them. Photo frames and Show card backs are now drawn artwork, and Snakes &amp; Ladders, dice, Ashta Chamma and Find the Spy are back with premium designs. The 5 themes already in the app are shown free. Untick anything you no longer want, then copy the list and send it back.</p>
+  <div class="bar">
+    <span class="pill">✨ <b id="cAll">0</b> designs</span>
+    <span class="pill">✅ Picked <b id="cPick">0</b></span>
+    <button class="btn" id="copy1" type="button">Copy my picks</button>
+    <button class="btn ghost" id="reset" type="button">Back to my earlier picks</button>
+  </div>
+</header>
+<nav class="nav" id="nav" aria-label="Kinds"></nav>
+<main id="main"></main>
+<section class="band out" id="picks">
+  <div class="gh"><h2>Your picks</h2><small>send this back in the chat</small></div>
+  <pre id="sum">Nothing picked yet.</pre>
+  <button class="btn" id="copy2" type="button">Copy my picks</button>
+</section>
+<div class="toast" id="toast" role="status">Copied</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const g=(a,b,d=160)=>`linear-gradient(${d}deg,${a},${b})`;
+let UID=0;
+
+/* ── preview drawers ── */
+const theme=p=>{const stars=[[12,9],[28,24],[44,6],[68,10],[84,26],[56,30],[94,14]].map(([x,y],i)=>`<i style="position:absolute;left:${x}%;top:${y}px;width:${i%3?2:3}px;height:${i%3?2:3}px;border-radius:50%;background:#fff;opacity:.85"></i>`).join('');
+ return `<div class="phone" style="background:${p.bg}"><div class="ph-h" style="background:radial-gradient(70% 90% at 50% 100%,${p.gold}33,transparent 70%),linear-gradient(135deg,${p.h[0]},${p.h[1]},${p.h[2]});color:${p.gold};border-color:${p.gold};position:relative">${stars}<span style="position:relative;text-shadow:0 2px 0 rgba(0,0,0,.5)">HOUSIE</span></div><div class="ph-b"><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><div class="ph-btn" style="height:36px;background:linear-gradient(140deg,${p.c[0]},${p.c[1]});box-shadow:inset 0 8px 8px -6px rgba(255,255,255,.55),0 3px 6px rgba(0,0,0,.35)"></div><div class="ph-btn" style="height:36px;background:linear-gradient(140deg,${p.j[0]},${p.j[1]});box-shadow:inset 0 8px 8px -6px rgba(255,255,255,.55),0 3px 6px rgba(0,0,0,.35)"></div></div><div class="ph-row" style="height:18px;background:${p.card};border-left:3px solid ${p.gold}"></div><div class="ph-row" style="height:18px;background:${p.card};border-left:3px solid ${p.c[1]}"></div><div class="ph-row" style="height:18px;background:${p.card};border-left:3px solid ${p.j[1]}"></div></div></div>`};
+
+const NUMS=[[4,0,21,0,45,0,63,0,82],[0,15,0,33,47,0,0,76,88],[9,0,27,0,0,58,69,0,90]];
+const STRUCK=[21,33,47,69,88];
+const ticket=p=>`<div class="tk2" style="background:${p.frame};border:${p.border||'none'}"><div class="tkh" style="color:${p.hd||'#fff'}">${p.ht||'✦ TICKET 1 ✦'}</div><div class="tkg">${NUMS.flat().map(n=>n?`<i class="n" style="background:${p.cell};color:${p.num};${p.cellx||''}">${n}${STRUCK.includes(n)?`<svg viewBox="0 0 50 50" style="position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);overflow:visible">${MARKS[p.m](p.mc)}</svg>`:''}</i>`:`<i style="background:${p.empty}"></i>`).join('')}</div></div>`;
+const MARKS={
+ coin:c=>`<circle cx="25" cy="25" r="19" fill="${c[0]}" opacity=".92"/><circle cx="25" cy="25" r="15" fill="none" stroke="${c[1]}" stroke-width="2"/><text x="25" y="31" text-anchor="middle" font-size="15" fill="${c[1]}">♛</text>`,
+ star:c=>`<path d="M25 4l5.6 13.2 14.4 1.2-11 9.4 3.4 14L25 34.4 12.6 41.8l3.4-14-11-9.4 14.4-1.2z" fill="${c[0]}" opacity=".9" stroke="${c[1]}" stroke-width="1.5"/>`,
+ heart:c=>`<path d="M25 42S7 30 7 18a9 9 0 0 1 18-2 9 9 0 0 1 18 2c0 12-18 24-18 24z" fill="${c[0]}" opacity=".88"/><ellipse cx="16" cy="17" rx="3" ry="4.5" fill="#fff" opacity=".5"/>`,
+ crown:c=>`<path d="M9 34l3-18 8 8 5-12 5 12 8-8 3 18z" fill="${c[0]}" opacity=".92" stroke="${c[1]}" stroke-width="1.5"/><circle cx="25" cy="29" r="2.6" fill="${c[1]}"/>`,
+ flame:c=>`<path d="M25 6c4 8 12 12 12 22a12 12 0 0 1-24 0c0-6 4-9 5-14 2 4 3 6 5 7 1-5 0-10 2-15z" fill="${c[0]}" opacity=".88"/><path d="M25 26c2 3 5 5 5 9a5 5 0 0 1-10 0c0-3 3-5 5-9z" fill="${c[1]}"/>`,
+ tick:c=>`<path d="M10 26l10 10 20-22" fill="none" stroke="${c[0]}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
+ ring:c=>`<circle cx="25" cy="25" r="18" fill="none" stroke="${c[0]}" stroke-width="4"/><circle cx="25" cy="25" r="21.5" fill="none" stroke="${c[1]}" stroke-width="1.5" opacity=".75"/>`,
+ splash:c=>`<path d="M25 7c3 6 9 2 10 8s7 6 3 11 1 10-5 11-6 7-9 2-9 1-9-5-7-7-3-12 1-6 4-10 6-7 5-10z" fill="${c[0]}" opacity=".84"/>`,
+ lotus:c=>`<path d="M25 38c-8 0-15-5-17-11 6 0 11 3 13 6-2-7 0-14 4-19 4 5 6 12 4 19 2-3 7-6 13-6-2 6-9 11-17 11z" fill="${c[0]}" opacity=".9" stroke="${c[1]||'none'}" stroke-width="1.2"/>`,
+ burst:c=>`<g stroke="${c[0]}" stroke-width="3" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>`<line x1="25" y1="25" x2="${25+18*Math.cos(a*Math.PI/180)}" y2="${25+18*Math.sin(a*Math.PI/180)}"/>`).join('')}</g><circle cx="25" cy="25" r="5" fill="${c[1]}"/>`,
+ petal:c=>`<g fill="${c[0]}" opacity=".9">${[0,60,120,180,240,300].map(a=>`<ellipse cx="25" cy="13" rx="5" ry="10" transform="rotate(${a} 25 25)"/>`).join('')}</g><circle cx="25" cy="25" r="5" fill="${c[1]||'#fff'}"/>`,
+ snow:c=>`<g stroke="${c[0]}" stroke-width="3" stroke-linecap="round">${[0,60,120].map(a=>`<line x1="25" y1="7" x2="25" y2="43" transform="rotate(${a} 25 25)"/>`).join('')}${[0,60,120,180,240,300].map(a=>`<path d="M21 12l4 4 4-4" fill="none" stroke-width="2" transform="rotate(${a} 25 25)"/>`).join('')}</g>`,
+ moon:c=>`<path d="M31 8a17 17 0 1 0 11 27A14 14 0 0 1 31 8z" fill="${c[0]}" opacity=".94" stroke="${c[1]}" stroke-width="1.5"/>`,
+ leaf:c=>`<path d="M10 40C10 18 24 9 42 8c0 20-10 32-32 32z" fill="${c[0]}" opacity=".9"/><path d="M12 38L38 12" stroke="${c[1]}" stroke-width="1.6"/>`,
+ dot:c=>`<circle cx="25" cy="25" r="15" fill="${c[0]}" opacity=".9"/><circle cx="20" cy="20" r="4" fill="${c[1]}" opacity=".85"/>`,
+ gem:c=>`<path d="M12 18l6-8h14l6 8-13 22z" fill="${c[0]}" opacity=".9" stroke="${c[1]}" stroke-width="1.5"/><path d="M12 18h26M18 10l7 30 7-30" stroke="${c[1]}" stroke-width="1" fill="none"/><path d="M19 12l-3 5h6z" fill="#fff" opacity=".6"/>`,
+ sparkle:c=>`<path d="M25 4C27 18 32 23 46 25 32 27 27 32 25 46 23 32 18 27 4 25 18 23 23 18 25 4z" fill="${c[0]}" opacity=".95" stroke="${c[1]}" stroke-width="1"/><circle cx="38" cy="11" r="2.5" fill="${c[0]}"/><circle cx="12" cy="39" r="2" fill="${c[0]}"/>`,
+ butterfly:c=>`<path d="M25 25C18 8 5 8 7 20s14 8 18 5zM25 25C32 8 45 8 43 20s-14 8-18 5zM25 26c-6 2-15 6-12 13s10-4 12-11zM25 26c6 2 15 6 12 13s-10-4-12-11z" fill="${c[0]}" opacity=".9" stroke="${c[1]}" stroke-width="1"/><rect x="23.5" y="14" width="3" height="22" rx="1.5" fill="${c[1]}"/>`,
+ rose:c=>`<circle cx="25" cy="24" r="15" fill="${c[0]}" opacity=".92"/><path d="M25 24c0-4 5-4 5 0s-6 7-10 3-1-11 6-11 11 6 9 11" fill="none" stroke="${c[1]}" stroke-width="2" stroke-linecap="round"/><path d="M14 38c4-2 6-4 7-7M36 38c-4-2-6-4-7-7" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>`,
+ diya:c=>`<path d="M8 30c4 9 30 9 34 0z" fill="${c[1]}" opacity=".95"/><path d="M25 6c4 7 7 10 7 15a7 7 0 0 1-14 0c0-5 3-8 7-15z" fill="${c[0]}"/><path d="M25 14c2 3 3 5 3 7a3 3 0 0 1-6 0c0-2 1-4 3-7z" fill="#fff8db"/>`,
+ kite:c=>`<path d="M25 4L42 22 25 40 8 22z" fill="${c[0]}" opacity=".92" stroke="${c[1]}" stroke-width="1.5"/><path d="M25 4v36M8 22h34" stroke="${c[1]}" stroke-width="1"/><path d="M25 40c-3 3 3 5 0 8" stroke="${c[1]}" stroke-width="1.5" fill="none"/>`,
+ eye:c=>`<ellipse cx="25" cy="25" rx="13" ry="18" fill="#16a34a" opacity=".9"/><ellipse cx="25" cy="26" rx="9" ry="12" fill="${c[1]}"/><ellipse cx="25" cy="27" rx="5.5" ry="7" fill="${c[0]}"/><ellipse cx="25" cy="28" rx="2.5" ry="3.5" fill="#0b1020"/>`,
+ trophy:c=>`<path d="M15 8h20v8a10 10 0 0 1-20 0z" fill="${c[0]}"/><path d="M15 11H9c0 6 3 9 7 9M35 11h6c0 6-3 9-7 9" stroke="${c[0]}" stroke-width="2.5" fill="none"/><rect x="22" y="25" width="6" height="8" fill="${c[0]}"/><rect x="15" y="33" width="20" height="6" rx="2" fill="${c[1]}"/><path d="M19 10v6" stroke="#fff" stroke-width="2" opacity=".55" stroke-linecap="round"/>`,
+ pearl:c=>`<circle cx="25" cy="25" r="16" fill="${c[0]}"/><circle cx="25" cy="25" r="16" fill="none" stroke="${c[1]}" stroke-width="1.5"/><ellipse cx="19" cy="18" rx="5" ry="3.5" fill="#fff" opacity=".85"/>`,
+ sun:c=>`<g stroke="${c[0]}" stroke-width="3" stroke-linecap="round">${[0,30,60,90,120,150,180,210,240,270,300,330].map(a=>`<line x1="${25+14*Math.cos(a*Math.PI/180)}" y1="${25+14*Math.sin(a*Math.PI/180)}" x2="${25+21*Math.cos(a*Math.PI/180)}" y2="${25+21*Math.sin(a*Math.PI/180)}"/>`).join('')}</g><circle cx="25" cy="25" r="10" fill="${c[0]}"/><circle cx="25" cy="25" r="6" fill="${c[1]}"/>`,
+ planet:c=>`<circle cx="25" cy="25" r="12" fill="${c[0]}"/><ellipse cx="25" cy="25" rx="21" ry="6" fill="none" stroke="${c[1]}" stroke-width="2.5" transform="rotate(-20 25 25)"/><circle cx="20" cy="20" r="3" fill="#fff" opacity=".5"/>`,
+ halo:c=>`<circle cx="25" cy="25" r="20" fill="${c[0]}" opacity=".25"/><circle cx="25" cy="25" r="14" fill="${c[0]}" opacity=".55"/><circle cx="25" cy="25" r="14" fill="none" stroke="${c[1]}" stroke-width="2"/>`
+};
+const badge=p=>`<span class="badge2" style="background:${p.bg};color:${p.fg};border:${p.bd||'none'}">${p.t}</span>`;
+const win=p=>{let s='';for(let i=0;i<16;i++){const x=(i*37)%100,y=(i*53)%100;s+=`<em style="left:${x}%;top:${y}%;font-size:${12+(i%3)*6}px;opacity:${.55+(i%4)*.12};transform:rotate(${(i*47)%60-30}deg)">${p.fx[i%p.fx.length]}</em>`}return `<div class="win2" style="background:${p.bg}"><div class="glow"></div>${s}<b>YOU WON!</b></div>`};
+const canvas=p=>{const id='gr'+(++UID);const stroke=p.grad?`url(#${id})`:p.st;
+ return `<svg class="canvas" viewBox="0 0 180 120" style="background:${p.bg}">${p.grad?`<defs><linearGradient id="${id}" x1="0" x2="1">${p.grad.map((c,i)=>`<stop offset="${i/(p.grad.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient></defs>`:''}${p.lines?[...Array(6)].map((_,i)=>`<line x1="0" x2="180" y1="${18+i*18}" y2="${18+i*18}" stroke="${p.lines}" stroke-width=".6"/>`).join('')+[...Array(9)].map((_,i)=>`<line y1="0" y2="120" x1="${20+i*20}" x2="${20+i*20}" stroke="${p.lines}" stroke-width=".6"/>`).join(''):''}${p.stars?[...Array(18)].map((_,i)=>`<circle cx="${(i*41)%180}" cy="${(i*67)%120}" r="${i%3?0.8:1.4}" fill="#fff" opacity=".8"/>`).join(''):''}${p.glow?`<path d="M20 80C40 30 60 30 75 70S120 100 160 30" fill="none" stroke="${stroke}" stroke-width="${p.w*3}" opacity=".28" stroke-linecap="round"/>`:''}<path d="M20 80C40 30 60 30 75 70S120 100 160 30" fill="none" stroke="${stroke}" stroke-width="${p.w}" stroke-linecap="round" ${p.dash?`stroke-dasharray="${p.dash}"`:''} opacity="${p.op||1}"/>${p.dots?[...Array(16)].map((_,i)=>`<circle cx="${20+i*9}" cy="${40+((i*29)%50)}" r="1.7" fill="${p.dots}"/>`).join(''):''}</svg>`};
+/* Business board: 9 places a side between 4 corners, colour strips on the outer edge, centre title + dice + tokens */
+const bzb=p=>{const N=11,u=150/N;let s='';const side=(r,c)=>r===N-1?0:c===0?1:r===0?2:3;
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){const edge=r===0||c===0||r===N-1||c===N-1;if(!edge)continue;const corner=(r===0||r===N-1)&&(c===0||c===N-1);const x=c*u+.8,y=r*u+.8,w=u-1.6,rad=p.round??1.6;
+  if(corner){s+=`<rect x="${x}" y="${y}" width="${w}" height="${w}" rx="${rad}" fill="${p.corner}" stroke="${p.line}" stroke-width=".6"/>`;continue}
+  const sd=side(r,c),k=sd===0?c:sd===1?N-1-r:sd===2?N-1-c:r;const col=p.strip[(sd*3+Math.floor((k-1)/3))%p.strip.length];const special=k===5;
+  s+=`<rect x="${x}" y="${y}" width="${w}" height="${w}" rx="${rad}" fill="${special?p.special:p.tile}" stroke="${p.line}" stroke-width=".6"/>`;
+  if(!special){const t=w*.3;const R=sd===0?[x,y+w-t,w,t]:sd===1?[x,y,t,w]:sd===2?[x,y,w,t]:[x+w-t,y,t,w];s+=`<rect x="${R[0]}" y="${R[1]}" width="${R[2]}" height="${R[3]}" rx="${Math.min(rad,1)}" fill="${col}"/>`}
+  else s+=`<text x="${x+w/2}" y="${y+w/2+2.6}" font-size="7" text-anchor="middle">${p.sp||'✈️'}</text>`}
+ const ic=['🏁','🔒','🏝️','🚔'];[[N-1,N-1],[N-1,0],[0,0],[0,N-1]].forEach(([r,c],i)=>{s+=`<text x="${c*u+u/2}" y="${r*u+u/2+3.2}" font-size="9" text-anchor="middle">${ic[i]}</text>`});
+ const dice=[[62,82],[78,84]].map(([x,y],i)=>`<g transform="rotate(${i?14:-10} ${x+6} ${y+6})"><rect x="${x}" y="${y}" width="12" height="12" rx="3" fill="${p.die}" stroke="${p.dieEdge}" stroke-width=".8"/>${(i?[[3,3],[9,9],[6,6]]:[[3.5,3.5],[8.5,8.5],[3.5,8.5],[8.5,3.5]]).map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="1.2" fill="${p.pip}"/>`).join('')}</g>`).join('');
+ const tokens=[[2,4,'#f43f5e'],[N-1,3,'#3b82f6'],[6,N-1,'#22c55e'],[0,7,'#facc15']].map(([r,c,col])=>`<circle cx="${c*u+u/2}" cy="${r*u+u/2}" r="3.4" fill="${col}" stroke="#fff" stroke-width="1"/>`).join('');
+ return `<svg viewBox="-3 -3 156 156" width="158" height="158" style="filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))"><rect x="-2" y="-2" width="154" height="154" rx="${(p.round??1.6)+3}" fill="${p.bg}" stroke="${p.edge}" stroke-width="2"/><rect x="${u+2}" y="${u+2}" width="${150-2*u-4}" height="${150-2*u-4}" rx="6" fill="${p.centre}"/>${p.centreArt||''}${s}<text x="75" y="66" text-anchor="middle" font-family="Luckiest Guy" font-size="13" fill="${p.title}" style="paint-order:stroke" stroke="${p.titleEdge||'rgba(0,0,0,.4)'}" stroke-width="1.2">BUSINESS</text>${dice}${tokens}</svg>`};
+const bundle=p=>`<div class="bundle" style="background:${p.bg}"><div><b>${p.big}</b>${p.t}</div></div>`;
+
+/* ── drawn art (SVG, no emoji) ── */
+const stp=cs=>cs.map((c,i)=>`<stop offset="${(i/(cs.length-1)).toFixed(3)}" stop-color="${c}"/>`).join('');
+const LG=(id,cs,x2=1,y2=1)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stp(cs)}</linearGradient>`;
+const RG=(id,cs,cx=.35,cy=.3,r=.75)=>`<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stp(cs)}</radialGradient>`;
+const f1=n=>n.toFixed(1);
+const s4=(x,y,r,f,o=1)=>`<path d="M${x} ${y-r}Q${x+r*.16} ${y-r*.16} ${x+r} ${y}Q${x+r*.16} ${y+r*.16} ${x} ${y+r}Q${x-r*.16} ${y+r*.16} ${x-r} ${y}Q${x-r*.16} ${y-r*.16} ${x} ${y-r}z" fill="${f}" opacity="${o}"/>`;
+const s5=(x,y,r,f,s='none',w=.8)=>{let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;d+=(i?'L':'M')+f1(x+rr*Math.cos(a))+' '+f1(y+rr*Math.sin(a))}return `<path d="${d}z" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>`};
+const pol=(a,r,cx=70,cy=76)=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];
+const heartP=(x,y,s)=>`M${x} ${y+s*.9}C${x-s*1.1} ${y+s*.15} ${x-s*.95} ${y-s*.75} ${x-s*.45} ${y-s*.7}C${x-s*.2} ${y-s*.68} ${x} ${y-s*.45} ${x} ${y-s*.3}C${x} ${y-s*.45} ${x+s*.2} ${y-s*.68} ${x+s*.45} ${y-s*.7}C${x+s*.95} ${y-s*.75} ${x+s*1.1} ${y+s*.15} ${x} ${y+s*.9}z`;
+
+/* photo frames: metal ring + drawn ornament. o = ornament colours [light, main, dark] */
+const crownSvg=(id,o,jw)=>`<path d="M47 41L42 15L57 27L70 8L83 27L98 15L93 41Z" fill="url(#${id}o)" stroke="${o[2]}" stroke-width="1.2" stroke-linejoin="round"/><path d="M50 37L46.5 20L56 28" fill="none" stroke="#fff" stroke-width=".9" opacity=".55"/><rect x="46" y="35" width="48" height="8" rx="2.5" fill="url(#${id}o)" stroke="${o[2]}" stroke-width="1"/>${[57,70,83].map((x,i)=>`<circle cx="${x}" cy="39" r="2.7" fill="${jw[i%jw.length]}" stroke="${o[2]}" stroke-width=".6"/><circle cx="${x-.8}" cy="38.2" r=".8" fill="#fff" opacity=".8"/>`).join('')}${[[42,14],[70,7],[98,14]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="${o[0]}" stroke="${o[2]}" stroke-width=".7"/>`).join('')}`;
+const flameAt=(a,r,s,id)=>{const [x,y]=pol(a,r);return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${a+90}) scale(${s})"><path d="M0 3C-8-2-7-12-1-24C0-16 6-14 7-7C8-1 4 3 0 3Z" fill="url(#${id}f)"/><path d="M0 2C-4 0-3-6 0-12C1-7 4-5 3-1C2 1 1 2 0 2Z" fill="#fff3b0"/></g>`};
+const ORN={
+ crown:(o,id,p)=>({front:crownSvg(id,o,p.jewels||['#e11d48','#2563eb','#10b981'])+s4(30,40,4,'#fff',.9)+s4(112,52,3,'#fff',.8)}),
+ flame:(o,id)=>({back:[...Array(18)].map((_,i)=>flameAt(i*20-90,41,i%2?.85:1.15,id)).join('')}),
+ diamond:(o,id)=>({front:`<path d="M55 23L62 12H78L85 23L70 42Z" fill="url(#${id}o)" stroke="${o[2]}" stroke-width="1"/><path d="M55 23H85M62 12L66 23L70 42L74 23L78 12M66 23L70 12L74 23" fill="none" stroke="${o[2]}" stroke-width=".7"/><path d="M60 21L64 14H68Z" fill="#fff" opacity=".85"/>`+[[-40,52],[200,50],[150,52],[20,52],[95,50]].map(([a,r],i)=>{const [x,y]=pol(a,r);return s4(x,y,i%2?3.4:5,'#fff',.95)}).join('')}),
+ stars:(o,id)=>({front:s5(70,25,14,`url(#${id}o)`,o[2],1)+[...Array(10)].map((_,i)=>{const [x,y]=pol(-60+i*36+18*(i>4),50);return i===0||i===9?'':s5(x,y,i%2?3.6:5,o[1],o[2],.5)}).join('')+s4(40,30,3.5,'#fff')+s4(102,32,3,'#fff')}),
+ icecrown:(o,id)=>({front:[-3,-2,-1,0,1,2,3].map(i=>{const x=70+i*7.5,h=26-Math.abs(i)*5;return `<path d="M${x-4.2} 40L${x} ${40-h}L${x+4.2} 40Z" fill="url(#${id}o)" stroke="#fff" stroke-width=".7" stroke-linejoin="round"/>`}).join('')+`<rect x="45" y="37" width="50" height="6" rx="3" fill="${o[1]}" stroke="#fff" stroke-width=".7"/>`+[[24,60],[116,60]].map(([x,y])=>`<g stroke="#fff" stroke-width="1.4" stroke-linecap="round">${[0,60,120].map(a=>`<line x1="${x}" y1="${y-7}" x2="${x}" y2="${y+7}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>`).join('')}),
+ galaxy:(o,id)=>({back:`<circle cx="70" cy="76" r="55" fill="none" stroke="${o[0]}" stroke-width=".6" stroke-dasharray="2 3" opacity=".8"/>`,front:`<circle cx="104" cy="36" r="12" fill="url(#${id}o)"/><ellipse cx="104" cy="36" rx="21" ry="6" fill="none" stroke="${o[0]}" stroke-width="2.2" transform="rotate(-22 104 36)"/><circle cx="99" cy="31" r="3" fill="#fff" opacity=".45"/>`+[[30,34,4],[24,96,3],[116,104,3.5],[50,18,2.5],[70,134,3]].map(([x,y,r])=>s4(x,y,r,'#fff')).join('')+`<circle cx="36" cy="120" r="5" fill="${o[1]}"/>`}),
+ heart:(o,id)=>({front:`<path d="${heartP(70,26,15)}" fill="url(#${id}o)" stroke="${o[2]}" stroke-width="1.1"/><ellipse cx="63" cy="20" rx="3.5" ry="2.2" fill="#fff" opacity=".6" transform="rotate(-30 63 20)"/>`+[[28,56,5],[112,56,5],[34,112,4],[106,112,4]].map(([x,y,s])=>`<path d="${heartP(x,y,s)}" fill="${o[1]}" opacity=".9"/>`).join('')}),
+ sun:(o,id)=>({back:[...Array(24)].map((_,i)=>{const a=i*15,a1=pol(a-4.5,43),a2=pol(a,i%2?55:63),a3=pol(a+4.5,43);return `<path d="M${f1(a1[0])} ${f1(a1[1])}L${f1(a2[0])} ${f1(a2[1])}L${f1(a3[0])} ${f1(a3[1])}Z" fill="url(#${id}o)" stroke="${o[2]}" stroke-width=".4"/>`}).join('')}),
+ wings:(o,id)=>{const w=[0,1,2,3,4].map(k=>`<path d="M0 0C-8 -5 -20 -5 ${-30+k*2} 0C-20 4 -8 4 0 0Z" fill="url(#${id}o)" stroke="${o[2]}" stroke-width=".6" transform="translate(34 78) rotate(${10+k*17})"/>`).join('');return {back:`<g>${w}</g><g transform="translate(140 0) scale(-1 1)">${w}</g>`}},
+ laurel:(o,id)=>{const side=[...Array(8)].map((_,i)=>{const a=105+i*15,[x,y]=pol(a,46);return `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="7" ry="2.8" fill="url(#${id}o)" stroke="${o[2]}" stroke-width=".5" transform="rotate(${a+60} ${f1(x)} ${f1(y)})"/>`}).join('');return {front:`<g>${side}</g><g transform="translate(140 0) scale(-1 1)">${side}</g><path d="M62 124L70 118L78 124L74 132L70 128L66 132Z" fill="${o[1]}" stroke="${o[2]}" stroke-width=".7"/>`}},
+ lotus:(o,id)=>({front:[-60,-35,-12,12,35,60].map(d=>{const [x,y]=pol(90+d,42);return `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="5.5" ry="13" fill="url(#${id}o)" stroke="${o[2]}" stroke-width=".7" transform="rotate(${d} ${f1(x)} ${f1(y)})"/>`}).join('')+`<path d="M52 24C58 14 64 14 70 6C76 14 82 14 88 24C80 22 74 26 70 32C66 26 60 22 52 24Z" fill="url(#${id}o)" stroke="${o[2]}" stroke-width=".8"/>`}),
+ peacock:(o,id)=>({back:[...Array(11)].map((_,i)=>{const a=-170+i*16,[x1,y1]=pol(a,38),[x2,y2]=pol(a,58);return `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${o[2]}" stroke-width="1"/><ellipse cx="${f1(x2)}" cy="${f1(y2)}" rx="6" ry="8.5" fill="#16a34a" transform="rotate(${a+90} ${f1(x2)} ${f1(y2)})"/><ellipse cx="${f1(x2)}" cy="${f1(y2)}" rx="4" ry="5.8" fill="#facc15" transform="rotate(${a+90} ${f1(x2)} ${f1(y2)})"/><ellipse cx="${f1(x2)}" cy="${f1(y2)}" rx="2.6" ry="3.6" fill="#1d4ed8" transform="rotate(${a+90} ${f1(x2)} ${f1(y2)})"/>`}).join('')}),
+ thunder:(o,id)=>{const b=(x,y,s,r)=>`<path d="M0 -16L-7 2H-1L-5 17L9 -4H2L6 -16Z" fill="url(#${id}o)" stroke="${o[2]}" stroke-width=".8" stroke-linejoin="round" transform="translate(${x} ${y}) rotate(${r}) scale(${s})"/>`;return {front:b(22,62,1.2,-15)+b(118,62,1.2,15)+b(70,22,1,0)+s4(36,30,3,'#fff')+s4(106,118,3,'#fff')}},
+ moon:(o,id)=>({front:`<path d="M44 12A22 22 0 1 0 62 50A18 18 0 0 1 44 12Z" fill="url(#${id}o)" stroke="${o[2]}" stroke-width="1" transform="translate(-14 -4)"/>`+[[96,22,6],[112,40,4],[118,90,3.6],[28,110,3.2],[84,10,3]].map(([x,y,r],i)=>s5(x,y,r,o[0],o[2],.4)).join('')}),
+ butterfly:(o,id)=>{const bf=(x,y,s,r)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0C-7-17-20-17-18-5S-4 3 0 0ZM0 0C7-17 20-17 18-5S4 3 0 0ZM0 1C-6 3-15 7-12 14S-2 10 0 2ZM0 1C6 3 15 7 12 14S2 10 0 2Z" fill="url(#${id}o)" stroke="${o[2]}" stroke-width=".7"/><circle cx="-10" cy="-7" r="2.5" fill="#fff" opacity=".7"/><circle cx="10" cy="-7" r="2.5" fill="#fff" opacity=".7"/><rect x="-1.2" y="-10" width="2.4" height="22" rx="1.2" fill="${o[2]}"/></g>`;return {front:bf(70,24,1,0)+bf(26,108,.6,-25)+bf(116,100,.55,20)}},
+ rainbow:(o,id)=>({front:[[-40,52],[200,50],[150,52],[20,52],[95,52],[260,52]].map(([a,r],i)=>{const [x,y]=pol(a,r);return s4(x,y,i%2?3.4:5.5,'#fff')}).join('')}),
+ phoenix:(o,id)=>{const w=[0,1,2,3,4].map(k=>`<path d="M0 0C-8 -5 -20 -6 ${-32+k*2} ${-2-k}C-20 4 -8 4 0 0Z" fill="url(#${id}o)" stroke="${o[2]}" stroke-width=".6" transform="translate(36 74) rotate(${5+k*16})"/>`).join('');return {back:`<g>${w}</g><g transform="translate(140 0) scale(-1 1)">${w}</g>`+[...Array(7)].map((_,i)=>flameAt(-150+i*20,41,.9,id)).join('')}}
+};
+const frame=p=>{const id='fr'+(++UID);const o=p.o;const orn=ORN[p.orn](o,id,p);
+ return `<svg viewBox="0 0 140 140" width="140" height="140"><defs>${LG(id+'r',p.ring)}${LG(id+'o',[o[0],o[1],o[2]],.3,1)}${LG(id+'f',['#dc2626','#f97316','#facc15'],0,1)}${RG(id+'g',[p.glow,'rgba(0,0,0,0)'],.5,.5,.5)}${RG(id+'a',['#fde68a','#f59e0b','#b45309'])}</defs>
+ <circle cx="70" cy="76" r="66" fill="url(#${id}g)" opacity=".75"/>${orn.back||''}
+ <circle cx="70" cy="76" r="38" fill="none" stroke="url(#${id}r)" stroke-width="11"/><circle cx="70" cy="76" r="43.6" fill="none" stroke="${p.ring[0]}" stroke-width="1" opacity=".9"/><circle cx="70" cy="76" r="32.4" fill="none" stroke="${p.ring[p.ring.length-2]}" stroke-width="1.3"/>
+ ${p.beads?[...Array(24)].map((_,i)=>{const [x,y]=pol(i*15,38);return `<circle cx="${f1(x)}" cy="${f1(y)}" r="1.3" fill="${p.beads}"/>`}).join(''):''}
+ <circle cx="70" cy="76" r="31.5" fill="url(#${id}a)"/><text x="70" y="86" text-anchor="middle" font-family="Poppins" font-weight="600" font-size="28" fill="#5b2a00">R</text>${orn.front||''}</svg>`};
+
+/* Show card backs: patterned card, double border, corner flourishes, centre medallion with a drawn emblem */
+const EMB={
+ crown:(c,a)=>`<path d="M-11 6L-12-6L-5 0L0-9L5 0L12-6L11 6Z" fill="${a}" stroke="${c}" stroke-width=".7" stroke-linejoin="round"/><rect x="-11" y="5" width="22" height="3.5" rx="1" fill="${a}"/>`,
+ star:(c,a)=>s5(0,0,11,a,c,.7),
+ diamond:(c,a)=>`<path d="M-11-3L-6-9H6L11-3L0 11Z" fill="${a}" stroke="${c}" stroke-width=".7"/><path d="M-11-3H11M-6-9L-2-3L0 11L2-3L6-9M-2-3L0-9L2-3" fill="none" stroke="${c}" stroke-width=".5"/>`,
+ feather:(c,a)=>`<ellipse rx="8" ry="11" fill="#16a34a"/><ellipse rx="5.6" ry="8" fill="${a}"/><ellipse rx="3.6" ry="5" fill="#1d4ed8"/><ellipse rx="1.6" ry="2.4" fill="#0b1020"/>`,
+ mandala:(c,a)=>`${[...Array(8)].map((_,i)=>`<ellipse cy="-7" rx="2.8" ry="6" fill="${a}" transform="rotate(${i*45})"/>`).join('')}<circle r="3.6" fill="${c}" stroke="${a}" stroke-width="1"/>`,
+ planet:(c,a)=>`<circle r="7.5" fill="${a}"/><ellipse rx="13" ry="3.8" fill="none" stroke="${a}" stroke-width="1.6" transform="rotate(-20)"/><circle cx="-2.6" cy="-2.6" r="2" fill="#fff" opacity=".5"/>`,
+ heart:(c,a)=>`<path d="${heartP(0,-1,10)}" fill="${a}"/><ellipse cx="-4.5" cy="-5" rx="2.4" ry="1.5" fill="#fff" opacity=".55" transform="rotate(-30 -4.5 -5)"/>`,
+ sun:(c,a)=>`${[...Array(12)].map((_,i)=>`<path d="M-1.6-7L0-13L1.6-7Z" fill="${a}" transform="rotate(${i*30})"/>`).join('')}<circle r="6.5" fill="${a}"/><circle r="3.6" fill="${c}"/>`,
+ claw:(c,a)=>[-6,0,6].map(x=>`<path d="M${x-2}-10C${x+3}-4 ${x+3} 3 ${x-2} 10" fill="none" stroke="${a}" stroke-width="2.6" stroke-linecap="round"/>`).join(''),
+ lotus:(c,a)=>[-50,-25,0,25,50].map(d=>`<ellipse cy="-4" rx="3.2" ry="8" fill="${a}" transform="rotate(${d} 0 4)"/>`).join(''),
+ moon:(c,a)=>`<path d="M3-10A10 10 0 1 0 9 6A8 8 0 0 1 3-10Z" fill="${a}"/>`+s5(6,-6,2.6,a),
+ flame:(c,a)=>`<path d="M0 11C-9 7-9-2-1-12C0-5 6-4 7 2C8 7 4 11 0 11Z" fill="${a}"/><path d="M0 9C-4 7-4 2 0-3C1 1 3 2 3 5C3 7 2 9 0 9Z" fill="${c}"/>`,
+ snow:(c,a)=>`<g stroke="${a}" stroke-width="2" stroke-linecap="round">${[0,60,120].map(r=>`<line y1="-11" y2="11" transform="rotate(${r})"/>`).join('')}</g>`,
+ kolam:(c,a)=>`<g fill="none" stroke="${a}" stroke-width="1.3">${[0,90,180,270].map(r=>`<path d="M0 0C4-4 8-4 8 0S4 4 0 0" transform="rotate(${r})"/>`).join('')}<circle r="10" stroke-dasharray="1.5 2.2"/></g>`
+};
+const PAT={
+ lattice:(a)=>[...Array(22)].map((_,i)=>`<line x1="${i*10-110}" y1="0" x2="${i*10}" y2="112" stroke="${a}" stroke-width=".6"/><line x1="${i*10}" y1="0" x2="${i*10-110}" y2="112" stroke="${a}" stroke-width=".6"/>`).join(''),
+ dots:(a)=>[...Array(10)].map((_,r)=>[...Array(7)].map((_,c)=>`<circle cx="${6+c*11+(r%2)*5.5}" cy="${6+r*11}" r="1.3" fill="${a}"/>`).join('')).join(''),
+ rays:(a)=>[...Array(24)].map((_,i)=>i%2?'':`<path d="M39 56L${f1(39+90*Math.cos(i*Math.PI/12))} ${f1(56+90*Math.sin(i*Math.PI/12))}L${f1(39+90*Math.cos((i+1)*Math.PI/12))} ${f1(56+90*Math.sin((i+1)*Math.PI/12))}Z" fill="${a}"/>`).join(''),
+ stripes:(a)=>[...Array(9)].map((_,i)=>`<path d="M-5 ${i*14}C15 ${i*14-6} 25 ${i*14+8} 40 ${i*14}S65 ${i*14-6} 85 ${i*14+4}L85 ${i*14+8}C65 ${i*14+2} 55 ${i*14+12} 40 ${i*14+5}S15 ${i*14+3} -5 ${i*14+5}Z" fill="${a}"/>`).join(''),
+ damask:(a)=>[...Array(6)].map((_,r)=>[...Array(4)].map((_,c)=>{const x=10+c*20+(r%2)*10,y=10+r*20;return [0,90,180,270].map(t=>`<ellipse cx="${x}" cy="${y-3}" rx="1.6" ry="3.2" fill="${a}" transform="rotate(${t} ${x} ${y})"/>`).join('')}).join('')).join(''),
+ stars:(a)=>[...Array(22)].map((_,i)=>s4((i*29)%78,(i*47)%112,i%3?1.4:2.6,a)).join(''),
+ scales:(a)=>[...Array(12)].map((_,r)=>[...Array(6)].map((_,c)=>`<path d="M${c*14+(r%2)*7-7} ${r*10}a7 7 0 0 0 14 0" fill="none" stroke="${a}" stroke-width=".8"/>`).join('')).join(''),
+ waves:(a)=>[...Array(12)].map((_,i)=>`<path d="M0 ${i*10}q6.5-5 13 0t13 0 13 0 13 0 13 0 13 0" fill="none" stroke="${a}" stroke-width=".8"/>`).join('')
+};
+const cardBack=(p,id,tf)=>`<g transform="${tf}"><rect x="1" y="3" width="78" height="112" rx="8" fill="#000" opacity=".35"/><rect width="78" height="112" rx="8" fill="url(#${id}b)" stroke="${p.acc}" stroke-width="1.4"/><g clip-path="url(#${id}c)" opacity="${p.po||.28}">${PAT[p.pat](p.pc||p.acc)}</g><rect x="5" y="5" width="68" height="102" rx="5.5" fill="none" stroke="${p.acc}" stroke-width="1.5"/><rect x="8" y="8" width="62" height="96" rx="4" fill="none" stroke="${p.acc}" stroke-width=".6"/>${[[8,8],[70,8],[8,104],[70,104]].map(([x,y])=>`<path d="M${x} ${y-4}L${x+4} ${y}L${x} ${y+4}L${x-4} ${y}Z" fill="${p.acc}"/>`).join('')}<circle cx="39" cy="56" r="18" fill="${p.med}" stroke="${p.acc}" stroke-width="1.6"/><circle cx="39" cy="56" r="14.5" fill="none" stroke="${p.acc}" stroke-width=".6"/><g transform="translate(39 56)">${EMB[p.em](p.med,p.ec||p.acc)}</g><path d="M2 8Q4 2 12 2H40Q20 20 2 40Z" fill="#fff" opacity=".1"/></g>`;
+const cards=p=>{const id='cb'+(++UID);return `<svg viewBox="0 0 170 140" width="170" height="140"><defs>${LG(id+'b',p.bg)}<clipPath id="${id}c"><rect width="78" height="112" rx="8"/></clipPath></defs>${cardBack(p,id,'translate(20 18) rotate(-9 39 56)')}${cardBack(p,id,'translate(72 12) rotate(8 39 56)')}</svg>`};
+
+/* Snakes & Ladders boards */
+const snb=p=>{const id='sn'+(++UID),c=14.8,o=6;let t='';
+ for(let r=0;r<10;r++)for(let k=0;k<10;k++){const n=(9-r)*10+((9-r)%2?10-k:k+1);const col=p.mix?p.tiles[(r*3+k*7)%p.tiles.length]:p.tiles[(r+k)%2];
+  t+=`<rect x="${f1(o+k*c)}" y="${f1(o+r*c)}" width="${f1(c)}" height="${f1(c)}" fill="${col}"/><text x="${f1(o+k*c+1.4)}" y="${f1(o+r*c+4.6)}" font-size="3.6" font-family="Poppins" font-weight="700" fill="${p.num}" opacity=".7">${n}</text>`}
+ const deco=p.deco==='stars'?[...Array(26)].map((_,i)=>s4(o+(i*37)%148,o+(i*61)%148,i%3?1:1.8,'#fff',.85)).join(''):p.deco==='bubbles'?[...Array(16)].map((_,i)=>`<circle cx="${o+(i*41)%148}" cy="${o+(i*67)%148}" r="${1.2+i%3}" fill="none" stroke="#fff" stroke-width=".6" opacity=".6"/>`).join(''):p.deco==='flowers'?[...Array(12)].map((_,i)=>{const x=o+7+(i*43)%140,y=o+7+(i*71)%140;return [0,72,144,216,288].map(a=>`<ellipse cx="${x}" cy="${y-2}" rx="1.1" ry="2" fill="${p.dc}" transform="rotate(${a} ${x} ${y})"/>`).join('')+`<circle cx="${x}" cy="${y}" r=".9" fill="#fde047"/>`}).join(''):p.deco==='sparks'?[...Array(18)].map((_,i)=>`<circle cx="${o+(i*41)%148}" cy="${o+(i*67)%148}" r="${.8+i%3*.6}" fill="${p.dc}" opacity=".8"/>`).join(''):'';
+ const lad=(x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L*3.6,ny=dx/L*3.6;let rungs='';for(let i=1;i<L/7;i++){const f=i*7/L;rungs+=`<line x1="${f1(x1+dx*f+nx)}" y1="${f1(y1+dy*f+ny)}" x2="${f1(x1+dx*f-nx)}" y2="${f1(y1+dy*f-ny)}"/>`}
+  const rail=(s)=>`<line x1="${f1(x1+nx*s)}" y1="${f1(y1+ny*s)}" x2="${f1(x2+nx*s)}" y2="${f1(y2+ny*s)}"/>`;
+  return `<g transform="translate(1.6 1.6)" stroke="#000" opacity=".3" stroke-width="2.6" stroke-linecap="round">${rail(1)}${rail(-1)}${rungs}</g><g stroke="${p.ladder[1]}" stroke-width="1.8" stroke-linecap="round">${rungs}</g><g stroke="${p.ladder[0]}" stroke-width="2.6" stroke-linecap="round">${rail(1)}${rail(-1)}</g><g stroke="#fff" stroke-width=".6" opacity=".45">${rail(1.15)}${rail(-.85)}</g>`};
+ const snake=(d,hx,hy,ang,s)=>`<path d="${d}" transform="translate(1.8 2)" fill="none" stroke="#000" opacity=".3" stroke-width="8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${s[2]}" stroke-width="7.6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="url(#${id}s${s===p.snake2?2:1})" stroke-width="6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${s[1]}" stroke-width="2.4" stroke-dasharray="2.6 3.4" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width=".8" opacity=".35" transform="translate(-1 -1)"/><g transform="translate(${hx} ${hy}) rotate(${ang})"><path d="M0 7.5L1.6 10.5M0 7.5L-1.6 10.5" stroke="#e11d48" stroke-width=".8" fill="none"/><ellipse rx="5" ry="6.2" fill="${s[0]}" stroke="${s[2]}" stroke-width="1"/><ellipse cx="0" cy="-1.5" rx="3.2" ry="2.4" fill="#fff" opacity=".18"/><circle cx="-2.2" cy="1.8" r="1.5" fill="#fff"/><circle cx="2.2" cy="1.8" r="1.5" fill="#fff"/><circle cx="-2.2" cy="2.1" r=".8" fill="#111"/><circle cx="2.2" cy="2.1" r=".8" fill="#111"/></g>`;
+ return `<svg viewBox="0 0 160 160" width="164" height="164" style="filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))"><defs>${LG(id+'f',p.frame)}${LG(id+'s1',[p.snake[0],p.snake[1]],1,0)}${LG(id+'s2',[p.snake2[0],p.snake2[1]],1,0)}</defs><rect width="160" height="160" rx="9" fill="url(#${id}f)"/><rect x="4" y="4" width="152" height="152" rx="6" fill="none" stroke="${p.frame[0]}" stroke-width="1" opacity=".8"/><g>${t}</g><rect x="${o}" y="${o}" width="148" height="148" fill="none" stroke="${p.frame[1]}" stroke-width="1"/>${deco}${s5(o+c/2+.5,o+c/2+1.6,5.2,'#facc15','#7a4a00',.6)}
+ ${lad(30,128,62,50)}${lad(108,140,126,88)}${lad(88,74,100,24)}
+ ${snake('M122 18C100 30 134 52 110 66S90 92 70 104',122,18,140,p.snake)}${snake('M36 26C58 40 20 58 40 76S50 98 28 120',36,26,-125,p.snake2)}</svg>`};
+
+/* Dice: a 3D cube drawn from three faces (top 1, left 5, right 3) */
+const die=p=>{const id='dc'+(++UID);const F=[{o:[14,31],a:[36,-19],b:[36,19]},{o:[14,31],a:[36,19],b:[0,42]},{o:[50,50],a:[36,-19],b:[0,42]}];
+ const mp=(f,u,v)=>[f.o[0]+u*f.a[0]+v*f.b[0],f.o[1]+u*f.a[1]+v*f.b[1]];
+ const poly=(f,pts)=>pts.map(([u,v])=>mp(f,u,v).map(f1).join(',')).join(' ');
+ const quad=[[0,0],[1,0],[1,1],[0,1]];
+ const pip=(f,u,v,r,col)=>{const pts=[];for(let i=0;i<18;i++){const a=i/18*2*Math.PI;pts.push([u+r*Math.cos(a),v+r*Math.sin(a)])}return `<polygon points="${poly(f,pts)}" fill="${col}"/>`};
+ const PP={1:[[.5,.5]],3:[[.24,.24],[.5,.5],[.76,.76]],5:[[.24,.24],[.76,.24],[.5,.5],[.24,.76],[.76,.76]]};
+ const vals=[1,5,3],shade=[0,.14,.3];
+ const pat=(f,fi)=>p.pat==='marble'?[[.1,.3,.5,.2,.9,.6],[.2,.8,.6,.6,.95,.9]].map(l=>`<polyline points="${poly(f,[[l[0],l[1]],[l[2],l[3]],[l[4],l[5]]])}" fill="none" stroke="${p.vein}" stroke-width=".8" opacity=".7"/>`).join(''):p.pat==='wood'?[.15,.32,.5,.68,.85].map(v=>`<polyline points="${poly(f,[[0,v],[.3,v+.04],[.6,v-.03],[1,v+.02]])}" fill="none" stroke="${p.vein}" stroke-width=".7" opacity=".6"/>`).join(''):p.pat==='stars'?[[.2,.3],[.7,.2],[.4,.75],[.85,.65],[.15,.85]].map(([u,v])=>{const [x,y]=mp(f,u,v);return s4(x,y,1.2,'#fff',.9)}).join(''):'';
+ let s=`<ellipse cx="50" cy="94" rx="34" ry="6" fill="#000" opacity=".35"/>`;
+ F.forEach((f,i)=>{s+=`<polygon points="${poly(f,quad)}" fill="url(#${id}b)" stroke="url(#${id}b)" stroke-width="5" stroke-linejoin="round"/>${pat(f,i)}${PP[vals[i]].map(([u,v])=>pip(f,u,v,vals[i]===1?.15:.095,i===0&&p.one?p.one:p.pip)).join('')}<polygon points="${poly(f,quad)}" fill="#000" opacity="${shade[i]}" stroke="#000" stroke-opacity="${shade[i]}" stroke-width="5" stroke-linejoin="round"/>`});
+ s+=`<polyline points="16,31 50,49 84,31" fill="none" stroke="${p.edge}" stroke-width="1.2" opacity=".9"/><line x1="50" y1="49" x2="50" y2="91" stroke="${p.edge}" stroke-width="1.2" opacity=".7"/><polygon points="${poly(F[0],[[.05,.05],[.45,.05],[.05,.35]])}" fill="#fff" opacity="${p.gloss??.35}"/>`;
+ return `<svg viewBox="0 0 100 100" width="120" height="120"><defs>${LG(id+'b',p.bg)}</defs>${s}</svg>`};
+
+/* Ashta Chamma boards */
+const chb=p=>{const id='ch'+(++UID),o=13,g=2.2,c=(124-4*g)/5;const SAFE=['0,2','2,0','2,4','4,2','1,1','1,3','3,1','3,3'];let s='';
+ for(let r=0;r<5;r++)for(let k=0;k<5;k++){const x=o+k*(c+g),y=o+r*(c+g),key=r+','+k,home=r===2&&k===2,safe=SAFE.includes(key);
+  s+=`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(c)}" height="${f1(c)}" rx="${p.rx??2}" fill="${home?`url(#${id}h)`:safe?`url(#${id}q2)`:`url(#${id}q)`}" stroke="${p.line}" stroke-width=".7"/>`;
+  if(safe||home)s+=`<g stroke="${p.x}" stroke-width="${p.xw||1.3}" stroke-linecap="round" opacity=".95"><line x1="${f1(x+3)}" y1="${f1(y+3)}" x2="${f1(x+c-3)}" y2="${f1(y+c-3)}"/><line x1="${f1(x+c-3)}" y1="${f1(y+3)}" x2="${f1(x+3)}" y2="${f1(y+c-3)}"/></g>`;
+  if(home)s+=s5(x+c/2,y+c/2,6,p.x,'none')}
+ const pawn=(r,k,col)=>{const x=o+k*(c+g)+c/2,y=o+r*(c+g)+c/2;return `<ellipse cx="${f1(x+1)}" cy="${f1(y+5.5)}" rx="5" ry="2" fill="#000" opacity=".35"/><path d="M${f1(x-4.5)} ${f1(y+5)}Q${f1(x)} ${f1(y-6)} ${f1(x+4.5)} ${f1(y+5)}Z" fill="${col}" stroke="#000" stroke-opacity=".35" stroke-width=".6"/><circle cx="${f1(x)}" cy="${f1(y-3.5)}" r="3.4" fill="${col}" stroke="#000" stroke-opacity=".35" stroke-width=".6"/><circle cx="${f1(x-1)}" cy="${f1(y-4.5)}" r="1.1" fill="#fff" opacity=".7"/>`};
+ const deco=p.deco==='dots'?[...Array(28)].map((_,i)=>{const t=i/28*4,side=Math.floor(t),f=t-side,P=[[5+f*140,5],[145,5+f*140],[145-f*140,145],[5,145-f*140]][side];return `<circle cx="${f1(P[0])}" cy="${f1(P[1])}" r="1.4" fill="${p.dc}"/>`}).join(''):p.deco==='inlay'?`<rect x="5.5" y="5.5" width="139" height="139" rx="7" fill="none" stroke="${p.dc}" stroke-width="1.2"/><rect x="8.5" y="8.5" width="133" height="133" rx="5" fill="none" stroke="${p.dc}" stroke-width=".5"/>`:p.deco==='kolam'?[...Array(16)].map((_,i)=>{const t=i/16*4,side=Math.floor(t),f=t-side+.03,P=[[6+f*138,6.5],[143.5,6+f*138],[144-f*138,143.5],[6.5,144-f*138]][side];return `<circle cx="${f1(P[0])}" cy="${f1(P[1])}" r="2.3" fill="none" stroke="${p.dc}" stroke-width=".7"/>`}).join(''):'';
+ return `<svg viewBox="0 0 150 150" width="160" height="160" style="filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))"><defs>${LG(id+'f',p.frame)}${LG(id+'q',p.sq)}${LG(id+'q2',p.safe)}${RG(id+'h',p.home,.5,.5,.6)}</defs><rect width="150" height="150" rx="11" fill="url(#${id}f)"/><path d="M4 30Q4 4 30 4H120" fill="none" stroke="#fff" stroke-width="1.2" opacity=".25"/>${deco}${s}${pawn(4,2,p.pawns[0])}${pawn(2,0,p.pawns[1])}${pawn(0,2,p.pawns[2])}${pawn(2,4,p.pawns[3])}</svg>`};
+
+/* Find the Spy secret-word cards */
+const spy=p=>{const id='sp'+(++UID);const W=`<text x="60" y="${p.wy||92}" text-anchor="middle" font-family="${p.font||'Luckiest Guy'}" font-size="${p.fs||17}" letter-spacing="1.5" fill="${p.wc}" ${p.wglow?`style="paint-order:stroke" stroke="${p.wglow}" stroke-width="2.2"`:''}>MANGO</text>`;let art='';
+ const base=`<rect x="10" y="14" width="100" height="128" rx="10" fill="url(#${id}b)" stroke="${p.bd}" stroke-width="2"/>`;
+ switch(p.t){
+  case 'file':art=`<path d="M8 22H44L50 14H112V140H8Z" fill="${p.bg[1]}" stroke="#78350f" stroke-width="1"/><rect x="14" y="10" width="92" height="118" rx="2" fill="#fffdf5" transform="rotate(-3 60 70)"/><path d="M6 30H114V144H6Z" fill="url(#${id}b)" stroke="#78350f" stroke-width="1"/><g transform="rotate(-12 60 58)"><rect x="24" y="44" width="72" height="22" rx="3" fill="none" stroke="#dc2626" stroke-width="2.4"/><text x="60" y="60" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="11" fill="#dc2626" letter-spacing="1">TOP SECRET</text></g><path d="M92 22v22a5 5 0 0 0 10 0V18a3.5 3.5 0 0 0-7 0v24" fill="none" stroke="#94a3b8" stroke-width="1.8"/><line x1="22" y1="108" x2="98" y2="108" stroke="#78350f" stroke-width=".6" opacity=".5"/><line x1="22" y1="116" x2="80" y2="116" stroke="#78350f" stroke-width=".6" opacity=".5"/>`;break;
+  case 'envelope':art=`${base}<path d="M10 24L60 70L110 24" fill="none" stroke="${p.bd}" stroke-width="1.6"/><path d="M10 142L50 96M110 142L70 96" stroke="${p.bd}" stroke-width="1" opacity=".6"/><circle cx="60" cy="70" r="13" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.5"/><circle cx="60" cy="70" r="9" fill="none" stroke="#fca5a5" stroke-width=".6" opacity=".6"/><g transform="translate(60 70) scale(.6)">${EMB.crown('#7f1d1d','#fecaca')}</g>`;break;
+  case 'id':art=`${base}<rect x="10" y="14" width="100" height="22" rx="10" fill="#fff" opacity=".25"/><text x="60" y="29" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="8" fill="#4c1d95" letter-spacing="2">AGENT ID</text><rect x="20" y="42" width="30" height="34" rx="4" fill="#fff" opacity=".7"/><circle cx="35" cy="54" r="6.5" fill="#4c1d95" opacity=".7"/><path d="M23 76c2-10 22-10 24 0Z" fill="#4c1d95" opacity=".7"/>${[0,1,2].map(i=>`<rect x="56" y="${46+i*9}" width="${44-i*10}" height="4" rx="2" fill="#fff" opacity=".6"/>`).join('')}<g fill="#1e1b4b" opacity=".7">${[...Array(22)].map((_,i)=>`<rect x="${22+i*3.5}" y="118" width="${i%3?1.2:2.2}" height="14"/>`).join('')}</g>`;break;
+  case 'noir':art=`${base}<rect x="15" y="19" width="90" height="118" rx="7" fill="none" stroke="${p.bd}" stroke-width=".7"/><g fill="${p.bd}"><path d="M42 48Q60 40 78 48L74 50Q60 46 46 50Z"/><path d="M48 49Q50 34 60 34Q70 34 72 49Z"/><path d="M46 56h11v5H46zM63 56h11v5H63z"/><path d="M57 58h6" stroke="${p.bd}" stroke-width="1.5"/><path d="M40 78Q42 66 60 66Q78 66 80 78L82 74Q60 60 38 74Z" opacity=".9"/></g>`;break;
+  case 'telegram':art=`${base}<text x="60" y="34" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="11" fill="#7c2d12" letter-spacing="2">TELEGRAM</text><line x1="20" y1="40" x2="100" y2="40" stroke="#7c2d12" stroke-width=".8"/><rect x="80" y="46" width="20" height="24" fill="#fff" stroke="#b91c1c" stroke-width="1" stroke-dasharray="2 1.4"/>${s5(90,58,6,'#b91c1c')}${[52,60,68,110,118].map((y,i)=>`<line x1="20" y1="${y}" x2="${i<3?72:100}" y2="${y}" stroke="#7c2d12" stroke-width=".5" opacity=".5"/>`).join('')}<circle cx="34" cy="124" r="10" fill="none" stroke="#1e3a8a" stroke-width="1.2" opacity=".6"/>`;break;
+  case 'finger':art=`${base}<g fill="none" stroke="${p.bd}" stroke-width="1.3" opacity=".9" stroke-linecap="round">${[6,10,14,18,22].map(r=>`<path d="M${60-r} 58a${r} ${r+4} 0 0 1 ${r*2} 0v${6+r/3}"/>`).join('')}</g><rect x="22" y="36" width="76" height="2" fill="${p.bd}" opacity=".9"><animate attributeName="y" values="34;76;34" dur="2.4s" repeatCount="indefinite"/></rect><text x="60" y="132" text-anchor="middle" font-family="Poppins" font-weight="600" font-size="7" fill="${p.bd}" letter-spacing="2">ACCESS GRANTED</text>`;break;
+  case 'scroll':art=`<rect x="16" y="22" width="88" height="114" fill="url(#${id}b)"/><rect x="10" y="14" width="100" height="12" rx="6" fill="${p.bd}"/><rect x="10" y="132" width="100" height="12" rx="6" fill="${p.bd}"/><rect x="10" y="16" width="100" height="3" rx="1.5" fill="#fff" opacity=".35"/><rect x="10" y="134" width="100" height="3" rx="1.5" fill="#fff" opacity=".35"/><g transform="translate(60 56)">${EMB.mandala('#7c2d12',p.bd)}</g><path d="M88 116l4 12 2.5-4.5 4.5 1.5-4.5-11" fill="#b91c1c"/><circle cx="91" cy="117" r="6" fill="#b91c1c" stroke="#7f1d1d"/>`;break;
+  case 'neon':art=`${base}<rect x="16" y="20" width="88" height="116" rx="8" fill="none" stroke="${p.bd}" stroke-width="1.2" opacity=".6"/><g fill="none" stroke="${p.wc}" stroke-width="2" style="filter:drop-shadow(0 0 3px ${p.wc})"><path d="M34 58Q60 36 86 58Q60 80 34 58Z"/><circle cx="60" cy="58" r="8"/></g><circle cx="60" cy="58" r="3.4" fill="${p.wc}"/>`;break;
+  case 'vault':art=`${base}${[...Array(4)].map((_,i)=>`<circle cx="${[18,102,18,102][i]}" cy="${[22,22,134,134][i]}" r="2.2" fill="#64748b"/>`).join('')}<circle cx="60" cy="58" r="22" fill="#cbd5e1" stroke="#475569" stroke-width="2"/><circle cx="60" cy="58" r="15" fill="#94a3b8" stroke="#475569"/>${[...Array(12)].map((_,i)=>`<line x1="60" y1="38" x2="60" y2="41" stroke="#334155" stroke-width="1.2" transform="rotate(${i*30} 60 58)"/>`).join('')}<path d="M60 47V58L68 62" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;break;
+  case 'royal':art=`${base}<rect x="16" y="20" width="88" height="116" rx="7" fill="none" stroke="${p.bd}" stroke-width=".8"/>${[[22,26],[98,26],[22,130],[98,130]].map(([x,y])=>`<g transform="translate(${x} ${y})">${EMB.kolam('#000',p.bd).replace('r="10"','r="5"')}</g>`).join('')}<g transform="translate(60 54) scale(1.3)">${EMB.crown('#78350f',p.bd)}</g>`;break}
+ return `<svg viewBox="0 0 120 156" width="128" height="160" style="filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))"><defs>${LG(id+'b',p.bg)}</defs><g transform="rotate(${p.rot||-4} 60 78)">${art}${W}<text x="60" y="${(p.wy||92)+13}" text-anchor="middle" font-family="Poppins" font-weight="600" font-size="6" fill="${p.wc}" opacity=".75" letter-spacing="2">YOUR SECRET WORD</text></g></svg>`};
+
+/* item: [id, name, description, params, kind]  kind: 'free' = already in the app, 'pick' = picked before, '' = new */
+const S=[
+ {id:'themes',code:'A',name:'App themes',draw:theme,price:'₹49 each',note:'Changes the whole app: headers, Create / Join cards, buttons and lists. The 5 themes already in the app stay free.',items:[
+  ['33','Velvet night','In the app now · default',{bg:'#0F0518',h:['#0F0518','#3B0764','#701A75'],c:['#701A75','#A21CAF'],j:['#6D28D9','#86198F'],card:'#2a0f3a',gold:'#F5B700'},'free'],
+  ['40','Mystic','In the app now',{bg:'#120d2e',h:['#1E1B4B','#581C87','#9D174D'],c:['#9D174D','#DB2777'],j:['#3730A3','#7E22CE'],card:'#2a1a4a',gold:'#FDE68A'},'free'],
+  ['50','Dark amethyst','In the app now',{bg:'#0F0518',h:['#0F0518','#2E1065','#6D28D9'],c:['#6D28D9','#C026D3'],j:['#312E81','#7C3AED'],card:'#22124a',gold:'#FDE68A'},'free'],
+  ['56','Cosmic rose','In the app now',{bg:'#14050f',h:['#0F0518','#4A044E','#9D174D'],c:['#9D174D','#E11D48'],j:['#6D28D9','#BE185D'],card:'#33102a',gold:'#FBCFE8'},'free'],
+  ['62','Black amethyst','In the app now',{bg:'#000',h:['#000000','#0F0518','#3B0764'],c:['#4C1D95','#7C3AED'],j:['#B45309','#F5B700'],card:'#160a26',gold:'#FDE68A'},'free'],
+  ['A01','Royal Gold','Black velvet with real gold everywhere',{bg:'#0b0906',h:['#000000','#1a1408','#3d2c06'],c:['#8a6508','#f5c542'],j:['#3d2c06','#b8860b'],card:'#1f1a0c',gold:'#f5c542'},'pick'],
+  ['A02','Diwali Night','Night blue with diya-orange light',{bg:'#050818',h:['#03061a','#0b1240','#1f2a80'],c:['#c2410c','#fbbf24'],j:['#7c2d12','#f97316'],card:'#121a44',gold:'#fbbf24'},'pick'],
+  ['A04','Rose Gold','Blush and rose-gold metal',{bg:'#1c0d10',h:['#2a0f14','#4c1d24','#9f5f5f'],c:['#b76e79','#f6cbb7'],j:['#7f3b45','#e8a598'],card:'#36191f',gold:'#f6cbb7'},'pick'],
+  ['A05','Emerald Palace','Palace green with gold arches',{bg:'#03130b',h:['#011c10','#064e3b','#065f46'],c:['#15803d','#4ade80'],j:['#14532d','#ca8a04'],card:'#0b2b1c',gold:'#facc15'},'pick'],
+  ['A06','Sunset Mehndi','Maroon to orange like a wedding sky',{bg:'#1a0607',h:['#450a0a','#7f1d1d','#c2410c'],c:['#ea580c','#facc15'],j:['#9f1239','#ea580c'],card:'#3b1010',gold:'#fde68a'},'pick'],
+  ['A07','Ocean Pearl','Navy sea with pearl white',{bg:'#06101f',h:['#031226','#0c2a4d','#1e4e79'],c:['#0284c7','#7dd3fc'],j:['#1e3a8a','#38bdf8'],card:'#122a45',gold:'#e0f2fe'},'pick'],
+  ['A10','Sandalwood','Warm brown and cream, calm',{bg:'#160e07',h:['#1f1309','#3f2a14','#7c5a32'],c:['#a16207','#eab308'],j:['#78350f','#b45309'],card:'#2e2112',gold:'#fde68a'},'pick'],
+  ['A12','Sakura','Cherry blossom pink on plum',{bg:'#1a0a14',h:['#3b0a24','#831843','#db2777'],c:['#ec4899','#fbcfe8'],j:['#9d174d','#f472b6'],card:'#3a1530',gold:'#fbcfe8'},'pick'],
+  ['A13','Midnight Sapphire','Deep blue jewel with silver',{bg:'#030817',h:['#020617','#172554','#1d4ed8'],c:['#1d4ed8','#60a5fa'],j:['#1e3a8a','#3b82f6'],card:'#0f1b3d',gold:'#e2e8f0'},'pick'],
+  ['A14','Ruby Night','Ruby red on black with gold',{bg:'#120305',h:['#0c0102','#4c0519','#9f1239'],c:['#be123c','#fb7185'],j:['#881337','#e11d48'],card:'#2a0a12',gold:'#fcd34d'},'pick'],
+  ['A15','Lavender Dream','Soft lavender and lilac',{bg:'#120e1f',h:['#1e1538','#4c3a8c','#8b7bd8'],c:['#8b5cf6','#c4b5fd'],j:['#6d28d9','#a78bfa'],card:'#251d40',gold:'#ede9fe'},'pick'],
+  ['A17','Golden Hour','Sunset gold and amber glow',{bg:'#170c03',h:['#2a1503','#92400e','#f59e0b'],c:['#d97706','#fde68a'],j:['#b45309','#f59e0b'],card:'#2f1b07',gold:'#fef3c7'},'pick'],
+  ['A20','Cyber Purple','Electric purple and magenta',{bg:'#0b0414',h:['#12002b','#4c1d95','#c026d3'],c:['#a21caf','#f0abfc'],j:['#7e22ce','#c084fc'],card:'#1f0f33',gold:'#f0abfc'},'pick'],
+  ['A21','Chocolate Truffle','Rich cocoa with caramel',{bg:'#120a06',h:['#1c0f08','#3f2314','#7c4a2a'],c:['#92400e','#d6a26b'],j:['#5c2f17','#a0522d'],card:'#2a1a10',gold:'#f5d0a9'},'pick'],
+  ['A23','Monsoon','Rain-grey sky with teal',{bg:'#0a0f14',h:['#0f172a','#334155','#0f766e'],c:['#0f766e','#5eead4'],j:['#475569','#94a3b8'],card:'#1a2330',gold:'#e2e8f0'},'pick'],
+  ['A25','Indigo Silk','Indigo silk with a gold thread',{bg:'#07071a',h:['#0b0b2e','#312e81','#4f46e5'],c:['#4338ca','#a5b4fc'],j:['#3730a3','#ca8a04'],card:'#17174a',gold:'#fcd34d'},'pick'],
+  ['A26','Black Diamond','Pure black with diamond sparkle',{bg:'#000',h:['#000','#111','#262626'],c:['#404040','#e5e5e5'],j:['#171717','#737373'],card:'#171717',gold:'#e0f2fe'},'pick'],
+  ['A27','Cherry Cola','Dark cherry red and fizz',{bg:'#150307',h:['#2b050c','#7f1d1d','#be123c'],c:['#e11d48','#fda4af'],j:['#7f1d1d','#dc2626'],card:'#2d0c13',gold:'#fecdd3'},'pick'],
+  ['A29','Galaxy Swirl','Purple-blue galaxy with stars',{bg:'#070417',h:['#0b0326','#3b0764','#1d4ed8'],c:['#7c3aed','#60a5fa'],j:['#4c1d95','#db2777'],card:'#1a1238',gold:'#fde68a'},'pick'],
+  ['A31','Maharaja','Crimson court with heavy gold',{bg:'#140306',h:['#1a0205','#6b0f1a','#b91c1c'],c:['#b45309','#fcd34d'],j:['#7f1d1d','#dc2626'],card:'#2d0a10',gold:'#fcd34d'}],
+  ['A32','Peacock Royale','Peacock blue-green with gold eyes',{bg:'#021417',h:['#02161c','#065a6e','#1d4ed8'],c:['#0891b2','#2dd4bf'],j:['#1e40af','#15803d'],card:'#0a2a33',gold:'#fde047'}],
+  ['A33','Champagne Night','Black with champagne gold bubbles',{bg:'#0d0b08',h:['#0a0806','#2b2416','#6b5a36'],c:['#a88a4f','#f3e0b5'],j:['#4a3d24','#c8a96a'],card:'#221d14',gold:'#f3e0b5'}],
+  ['A34','Moonlit Lotus','Night blue with lotus pink',{bg:'#080a1c',h:['#070a1f','#1e2a5c','#9d4e8c'],c:['#db2777','#f9a8d4'],j:['#3b4a9a','#818cf8'],card:'#161c44',gold:'#fbcfe8'}],
+  ['A35','Royal Burgundy','Wine red velvet with rose gold',{bg:'#13040a',h:['#14030a','#4a0a24','#7a1a3a'],c:['#9f1d47','#f4b6a6'],j:['#5b1230','#c2577a'],card:'#2c0c1c',gold:'#f4c7b8'}],
+  ['A36','Sapphire & Gold','Royal blue with bright gold',{bg:'#040a1f',h:['#030a24','#14307a','#1e40af'],c:['#b45309','#fcd34d'],j:['#1e3a8a','#3b82f6'],card:'#0f1d46',gold:'#fcd34d'}],
+  ['A37','Amber Night','Dark honey with amber light',{bg:'#120a02',h:['#140b02','#4a2a05','#b45309'],c:['#d97706','#fcd34d'],j:['#78350f','#ea580c'],card:'#2a1906',gold:'#fde68a'}],
+  ['A38','Pearl Noir','Black with pearl and silver',{bg:'#08080a',h:['#050506','#1c1c22','#3d3d48'],c:['#a1a1aa','#fafafa'],j:['#27272a','#71717a'],card:'#1a1a1f',gold:'#f5f5f4'}],
+  ['A39','Opal','Milky opal with rainbow shine',{bg:'#0c0f1a',h:['#1e1b4b','#5b6bb5','#5eead4'],c:['#a78bfa','#f0abfc'],j:['#2dd4bf','#93c5fd'],card:'#1c2140',gold:'#f5f3ff'}],
+  ['A40','Plum Gold','Deep plum with gold edges',{bg:'#12041a',h:['#13031c','#4a0b5e','#7e1f86'],c:['#a16207','#facc15'],j:['#6b1a7a','#a855f7'],card:'#2a0e36',gold:'#facc15'}],
+  ['A41','Jade Temple','Jade green with temple gold',{bg:'#03140f',h:['#03140f','#0b4a3a','#0f7a5c'],c:['#059669','#6ee7b7'],j:['#a16207','#eab308'],card:'#0b2c22',gold:'#fde68a'}],
+  ['A42','Velvet Teal','Rich teal velvet with copper',{bg:'#031314',h:['#021617','#0c4a4e','#0f766e'],c:['#b45309','#f59e0b'],j:['#115e59','#14b8a6'],card:'#0b2a2c',gold:'#fdba74'}],
+  ['A43','Copper Glow','Burnt copper and warm light',{bg:'#140904',h:['#160803','#5a2410','#b4501e'],c:['#c2551d','#fdba74'],j:['#7c2d12','#ea580c'],card:'#2c150a',gold:'#fed7aa'}],
+  ['A44','Midnight Orchid','Navy with orchid purple',{bg:'#070818',h:['#060818','#2a1f5c','#8e3fa8'],c:['#a855f7','#e9d5ff'],j:['#4338ca','#c026d3'],card:'#1a1840',gold:'#f5d0fe'}],
+  ['A45','Starlit Navy','Navy sky full of stars',{bg:'#030716',h:['#020617','#0f1e46','#1e3a8a'],c:['#2563eb','#93c5fd'],j:['#1e3a8a','#facc15'],card:'#0e1a3a',gold:'#fef08a'}],
+  ['A46','Crimson Silk','Red silk with a soft shine',{bg:'#160306',h:['#1c0307','#7a0b1a','#dc2626'],c:['#dc2626','#fca5a5'],j:['#991b1b','#f97316'],card:'#300a10',gold:'#fecaca'}],
+  ['A47','Blue Lagoon','Lagoon turquoise and deep blue',{bg:'#03101a',h:['#031426','#075985','#06b6d4'],c:['#06b6d4','#a5f3fc'],j:['#0369a1','#38bdf8'],card:'#0b2638',gold:'#cffafe'}],
+  ['A48','Rosewood','Dark rosewood and blush',{bg:'#150807',h:['#170807','#4a1c18','#8a3b36'],c:['#b4534b','#fbb8a8'],j:['#6b2620','#c2410c'],card:'#2d1412',gold:'#fecdd3'}],
+  ['A49','Mystic Teal','Teal and violet magic',{bg:'#06101a',h:['#061226','#134e4a','#6d28d9'],c:['#0d9488','#5eead4'],j:['#6d28d9','#c084fc'],card:'#11233a',gold:'#ccfbf1'}],
+  ['A50','Blush Night','Night with soft blush pink',{bg:'#120a12',h:['#120912','#3b1a3b','#b45f87'],c:['#db7093','#fbcfe8'],j:['#7e3a6e','#e879f9'],card:'#2a172a',gold:'#fce7f3'}],
+  ['A51','Nebula Pink','Pink and blue space cloud',{bg:'#0a0418',h:['#0b0326','#6b1a7a','#ec4899'],c:['#ec4899','#f9a8d4'],j:['#4f46e5','#22d3ee'],card:'#21123a',gold:'#fbcfe8'}],
+  ['A52','Saffron Gold','Saffron fire with gold',{bg:'#160902',h:['#1a0a02','#7c2d12','#f97316'],c:['#f97316','#fed7aa'],j:['#b45309','#fbbf24'],card:'#2e1606',gold:'#fef3c7'}],
+  ['A53','Emerald Night','Black emerald with silver',{bg:'#020d08',h:['#010a06','#053b26','#047857'],c:['#059669','#a7f3d0'],j:['#065f46','#94a3b8'],card:'#0a2018',gold:'#ecfdf5'}],
+  ['A54','Lilac Gold','Lilac mist with gold',{bg:'#110c1c',h:['#140c24','#4c3575','#9b7fd1'],c:['#a16207','#fcd34d'],j:['#7c5cc4','#c4b5fd'],card:'#241a3a',gold:'#fde68a'}],
+  ['A55','Aurora Gold','Green-violet sky lights with gold',{bg:'#040b14',h:['#022c22','#0f766e','#7c3aed'],c:['#b45309','#facc15'],j:['#7c3aed','#2dd4bf'],card:'#0d1f2a',gold:'#fde68a'}]]},
+ {id:'tickets',code:'T',name:'Ticket sets (ticket + its strike)',draw:ticket,price:'₹49 each',note:'Each ticket comes with its own matching strike, shown on the struck numbers. Today\'s colours and number shapes stay free.',items:[
+  ['T01','Gold Foil','Gold frame, ivory cells, gold coin strikes',{frame:g('#fde68a','#b45309'),hd:'#5a2e00',cell:'#fffbeb',num:'#7c2d12',empty:'rgba(124,45,18,.22)',m:'coin',mc:['#f5b700','#7a4a00']},'pick'],
+  ['T11','Ice Crystal','Frosty glass, snowflake strikes',{frame:g('#bae6fd','#0ea5e9'),hd:'#075985',cell:'rgba(255,255,255,.9)',num:'#075985',empty:'rgba(255,255,255,.35)',m:'snow',mc:['#0284c7']},'pick'],
+  ['T12','Galaxy','Stars in empty cells, star strikes',{frame:g('#1e1b4b','#581c87'),hd:'#fde68a',cell:'#ede9fe',num:'#4c1d95',empty:'radial-gradient(circle at 30% 30%,#fff 6%,transparent 8%),radial-gradient(circle at 70% 65%,#fde68a 5%,transparent 7%),#2e1065',m:'star',mc:['#facc15','#7c3aed']},'pick'],
+  ['T13','Valentine','Pink and red, heart strikes',{frame:g('#f43f5e','#be123c'),hd:'#fff1f2',cell:'#fff1f2',num:'#9f1239',empty:'radial-gradient(circle,#fecdd3 30%,transparent 32%),#fb7185',m:'heart',mc:['#e11d48','#9f1239']},'pick'],
+  ['T17','Sunflower','Bright yellow, petal strikes',{frame:g('#facc15','#ca8a04'),hd:'#713f12',cell:'#fefce8',num:'#713f12',empty:'radial-gradient(circle,#713f12 25%,#facc15 28%)',m:'petal',mc:['#eab308','#713f12']},'pick'],
+  ['T24','Ruby Royal','Ruby red, ruby gem strikes',{frame:g('#9f1239','#4c0519'),hd:'#fecdd3',cell:'#fff1f2',num:'#881337',empty:'rgba(255,255,255,.12)',m:'gem',mc:['#e11d48','#fda4af']},'pick'],
+  ['T31','Diamond Dust','Silver glitter, diamond sparkle strikes',{frame:'radial-gradient(circle at 20% 20%,#fff 2%,transparent 3%) 0 0/14px 14px,linear-gradient(160deg,#e5e7eb,#94a3b8)',hd:'#334155',cell:'#f8fafc',num:'#1e293b',empty:'radial-gradient(circle at 40% 40%,#fff 8%,transparent 10%),#cbd5e1',m:'sparkle',mc:['#38bdf8','#0c4a6e']}],
+  ['T32','Black Gold','Black lacquer, gold crown strikes',{frame:g('#1c1917','#000'),border:'2px solid #d4af37',hd:'#f5c542',cell:'#1c1917',num:'#f5c542',empty:'repeating-linear-gradient(45deg,#0c0a09 0 4px,#1c1917 4px 8px)',cellx:'box-shadow:inset 0 0 0 1px #d4af3788',m:'crown',mc:['#f5c542','#7a4a00']}],
+  ['T33','Rose Quartz','Pink crystal, rose strikes',{frame:g('#fbcfe8','#f472b6'),hd:'#831843',cell:'#fff5f9',num:'#9d174d',empty:'linear-gradient(135deg,#fce7f3 40%,#f9a8d4 50%,#fce7f3 60%)',m:'rose',mc:['#e11d48','#fecdd3']}],
+  ['T34','Sapphire Crystal','Deep blue facets, blue gem strikes',{frame:'conic-gradient(from 45deg,#1e3a8a,#3b82f6,#1e40af,#60a5fa,#1e3a8a)',hd:'#dbeafe',cell:'#eff6ff',num:'#1e3a8a',empty:'linear-gradient(135deg,#1e40af 45%,#3b82f6 50%,#1e40af 55%)',m:'gem',mc:['#2563eb','#bfdbfe']},'pick'],
+  ['T35','Emerald Jewel','Emerald with gold rim, green gem strikes',{frame:g('#065f46','#022c22'),border:'2px solid #facc15',hd:'#fde68a',cell:'#ecfdf5',num:'#064e3b',empty:'linear-gradient(135deg,#047857 45%,#10b981 50%,#047857 55%)',m:'gem',mc:['#10b981','#064e3b']}],
+  ['T36','Amethyst','Purple crystal, violet sparkle strikes',{frame:g('#a855f7','#581c87'),hd:'#f3e8ff',cell:'#faf5ff',num:'#581c87',empty:'linear-gradient(135deg,#7e22ce 45%,#c084fc 50%,#7e22ce 55%)',m:'sparkle',mc:['#a855f7','#3b0764']},'pick'],
+  ['T37','Northern Lights','Aurora sky, glowing halo strikes',{frame:'linear-gradient(120deg,#022c22,#0f766e,#6d28d9,#db2777)',hd:'#a7f3d0',cell:'#f0fdfa',num:'#134e4a',empty:'rgba(255,255,255,.14)',m:'halo',mc:['#2dd4bf','#7c3aed']}],
+  ['T38','Butterfly Garden','Spring garden, butterfly strikes',{frame:g('#86efac','#16a34a'),hd:'#14532d',cell:'#f7fee7',num:'#166534',empty:'radial-gradient(circle,#fde047 18%,transparent 20%),#4ade80',m:'butterfly',mc:['#f472b6','#701a75']},'pick'],
+  ['T39','Golden Diya','Night gold, glowing diya strikes',{frame:g('#3b1d00','#0b0603'),border:'2px solid #f59e0b',hd:'#fbbf24',cell:'#fff7ed',num:'#9a3412',empty:'radial-gradient(circle at 50% 70%,#f59e0b 14%,#fde68a 20%,transparent 26%),#1c0f02',m:'diya',mc:['#f97316','#b45309']}],
+  ['T40','Sankranti Kites','Sky blue with kites, kite strikes',{frame:g('#7dd3fc','#0284c7'),hd:'#082f49',cell:'#f0f9ff',num:'#075985',empty:'linear-gradient(45deg,transparent 40%,#f97316 40%,#f97316 60%,transparent 60%),#bae6fd',m:'kite',mc:['#f43f5e','#7f1d1d']}],
+  ['T41','Cherry Blossom','Soft pink petals, petal strikes',{frame:g('#fce7f3','#f9a8d4'),hd:'#9d174d',cell:'#fff',num:'#be185d',empty:'radial-gradient(circle at 30% 40%,#f472b6 12%,transparent 14%),radial-gradient(circle at 70% 60%,#fbcfe8 12%,transparent 14%),#fdf2f8',m:'petal',mc:['#f472b6','#fef08a']},'pick'],
+  ['T42','Mango Summer','Mango orange, leaf strikes',{frame:g('#fbbf24','#ea580c'),hd:'#431407',cell:'#fffbeb',num:'#9a3412',empty:'radial-gradient(ellipse at 50% 50%,#facc15 30%,#f97316 34%,transparent 40%),#fed7aa',m:'leaf',mc:['#16a34a','#14532d']}],
+  ['T43','Starry Night','Painted blue night, moon strikes',{frame:'radial-gradient(circle at 20% 30%,#fde68a 3%,transparent 5%),radial-gradient(circle at 70% 20%,#fde68a 2%,transparent 4%),linear-gradient(160deg,#1e3a8a,#0f172a)',hd:'#fde68a',cell:'#eff6ff',num:'#1e3a8a',empty:'repeating-radial-gradient(circle at 30% 40%,#1e40af 0 3px,#2563eb 3px 5px)',m:'moon',mc:['#fde047','#ca8a04']}],
+  ['T44','Rainbow Pop','Rainbow frame, colour dot strikes',{frame:'linear-gradient(90deg,#ef4444,#f97316,#facc15,#22c55e,#3b82f6,#a855f7)',hd:'#fff',cell:'#fff',num:'#4c1d95',empty:'rgba(255,255,255,.35)',m:'dot',mc:['#a855f7','#fde047']}],
+  ['T45','Champagne','Champagne gold bubbles, pearl strikes',{frame:g('#f3e0b5','#b08d57'),hd:'#5c4419',cell:'#fffdf5',num:'#6b4f1d',empty:'radial-gradient(circle at 30% 70%,#fff 10%,transparent 12%),radial-gradient(circle at 70% 30%,#fff 7%,transparent 9%),#e7cf9c',m:'pearl',mc:['#fdf6e3','#b08d57']}],
+  ['T46','Peacock Eye','Royal blue-green, feather eye strikes',{frame:g('#0e7490','#1e3a8a'),border:'2px solid #facc15',hd:'#fde68a',cell:'#ecfeff',num:'#155e75',empty:'radial-gradient(ellipse,#1d4ed8 22%,#22c55e 28%,#0e7490 42%)',m:'eye',mc:['#1d4ed8','#fde047']}],
+  ['T47','Champion Trophy','Gold and navy, trophy strikes',{frame:g('#1e3a8a','#0f172a'),border:'2px solid #fbbf24',hd:'#fbbf24',cell:'#fffbeb',num:'#1e3a8a',empty:'rgba(251,191,36,.18)',m:'trophy',mc:['#f59e0b','#1e3a8a']}],
+  ['T48','Cotton Candy','Pink and blue clouds, heart strikes',{frame:'linear-gradient(120deg,#fbcfe8,#bfdbfe,#fbcfe8)',hd:'#9d174d',cell:'#fff',num:'#be185d',empty:'radial-gradient(circle at 40% 50%,#fff 30%,transparent 34%),#e0e7ff',m:'heart',mc:['#f472b6','#be185d']}],
+  ['T49','Lava','Black rock with lava, fire strikes',{frame:'linear-gradient(160deg,#1c1917,#0c0a09)',border:'2px solid #ea580c',hd:'#fb923c',cell:'#292524',num:'#fdba74',empty:'linear-gradient(135deg,#0c0a09 40%,#ea580c 46%,#0c0a09 52%)',cellx:'box-shadow:inset 0 0 0 1px #ea580c88',m:'flame',mc:['#f97316','#fde047']},'pick'],
+  ['T50','Ocean Pearl','Sea blue with pearls, pearl strikes',{frame:g('#0369a1','#0c4a6e'),hd:'#e0f2fe',cell:'#f0f9ff',num:'#0c4a6e',empty:'radial-gradient(circle at 50% 50%,#f8fafc 22%,#cbd5e1 26%,transparent 30%),#075985',m:'pearl',mc:['#f8fafc','#7dd3fc']}],
+  ['T51','Mint Ice','Cool mint, snowflake strikes',{frame:g('#99f6e4','#14b8a6'),hd:'#134e4a',cell:'#f0fdfa',num:'#115e59',empty:'rgba(255,255,255,.45)',m:'snow',mc:['#0d9488']}],
+  ['T52','Coral Sunset','Coral to purple sky, sun strikes',{frame:'linear-gradient(160deg,#fb7185,#f97316,#7c3aed)',hd:'#fff7ed',cell:'#fff7ed',num:'#9a3412',empty:'rgba(255,255,255,.22)',m:'sun',mc:['#f59e0b','#fde68a']}],
+  ['T53','Royal Navy','Navy with gold piping, gold crown strikes',{frame:g('#1e3a8a','#172554'),border:'2px solid #d4af37',hd:'#fcd34d',cell:'#f8fafc',num:'#172554',empty:'repeating-linear-gradient(90deg,#1e3a8a 0 3px,#1e40af 3px 6px)',m:'crown',mc:['#fbbf24','#78350f']}],
+  ['T54','Pink Diamond','Hot pink shine, pink diamond strikes',{frame:g('#ec4899','#9d174d'),hd:'#fdf2f8',cell:'#fff',num:'#9d174d',empty:'linear-gradient(135deg,#be185d 45%,#f9a8d4 50%,#be185d 55%)',m:'gem',mc:['#f472b6','#fdf2f8']},'pick'],
+  ['T55','Golden Lotus','Gold and lotus pink, lotus strikes',{frame:g('#fcd34d','#b45309'),hd:'#5a2e00',cell:'#fff7ed',num:'#9a3412',empty:'radial-gradient(circle,#f9a8d4 25%,transparent 28%),#fde68a',m:'lotus',mc:['#ec4899','#9d174d']}],
+  ['T56','Neon Cyber','Black glass, neon tick strikes',{frame:'#05050c',border:'1.5px solid #a3e635',hd:'#a3e635',cell:'#0b0b1a',num:'#e2e8f0',empty:'#111127',cellx:'box-shadow:inset 0 0 0 1px #22d3ee88',m:'tick',mc:['#a3e635']}],
+  ['T57','Firefly Night','Dark forest, glowing firefly strikes',{frame:g('#14532d','#022c22'),hd:'#d9f99d',cell:'#f7fee7',num:'#14532d',empty:'radial-gradient(circle at 30% 40%,#facc15 6%,transparent 10%),radial-gradient(circle at 70% 70%,#d9f99d 5%,transparent 9%),#052e16',m:'halo',mc:['#facc15','#a16207']}],
+  ['T58','Marigold','Marigold orange, flower strikes',{frame:g('#f59e0b','#c2410c'),hd:'#431407',cell:'#fff7ed',num:'#9a3412',empty:'radial-gradient(circle,#f97316 25%,#fbbf24 30%,transparent 46%),#fdba74',m:'petal',mc:['#f97316','#b91c1c']}],
+  ['T59','Silver Moon','Silver night, crescent strikes',{frame:g('#cbd5e1','#64748b'),hd:'#0f172a',cell:'#f8fafc',num:'#1e293b',empty:'radial-gradient(circle at 60% 40%,#fff 14%,transparent 16%),#94a3b8',m:'moon',mc:['#e2e8f0','#475569']}],
+  ['T60','Nebula','Purple-pink space, planet strikes',{frame:'radial-gradient(circle at 30% 30%,#ec4899,transparent 55%),radial-gradient(circle at 70% 70%,#3b82f6,transparent 55%),#2e1065',hd:'#fbcfe8',cell:'#fdf4ff',num:'#581c87',empty:'radial-gradient(circle at 40% 40%,#fff 5%,transparent 7%),#3b0764',m:'planet',mc:['#a855f7','#f472b6']},'pick']]},
+ {id:'frames',code:'F',name:'Photo frames',draw:frame,price:'₹29 each',note:'A drawn metal ring with its own ornament around your photo, seen in rooms, chats and winner cards. All redrawn as real artwork (no emojis).',items:[
+  ['F01','Gold Crown','Polished gold ring, jewelled gold crown',{ring:['#fff7cf','#f5b700','#8a5a00','#ffe27a','#b45309'],o:['#fff7cf','#f5b700','#7a4a00'],orn:'crown',glow:'rgba(245,183,0,.55)',beads:'#fff7cf'},'pick'],
+  ['F03','Flame','Molten ring wrapped in flames',{ring:['#fde68a','#f97316','#991b1b','#f59e0b','#7f1d1d'],o:['#fde68a','#f97316','#7f1d1d'],orn:'flame',glow:'rgba(249,115,22,.6)'},'pick'],
+  ['F04','Diamond','Platinum ring with a cut diamond and sparkles',{ring:['#ffffff','#cbd5e1','#64748b','#f1f5f9','#94a3b8'],o:['#ffffff','#a5f3fc','#0e7490'],orn:'diamond',glow:'rgba(165,243,252,.6)',beads:'#e0f2fe'},'pick'],
+  ['F11','Star Halo','Gold ring with a big star and a halo of stars',{ring:['#fff7cf','#facc15','#a16207','#fde68a','#854d0e'],o:['#fff7cf','#facc15','#854d0e'],orn:'stars',glow:'rgba(250,204,21,.55)'},'pick'],
+  ['F13','Ice Crown','Frosted ring with an icicle crown and snowflakes',{ring:['#f0f9ff','#7dd3fc','#0369a1','#e0f2fe','#0c4a6e'],o:['#ffffff','#bae6fd','#0369a1'],orn:'icecrown',glow:'rgba(125,211,252,.6)'},'pick'],
+  ['F14','Galaxy','Cosmic ring with a ringed planet and stars',{ring:['#c4b5fd','#7c3aed','#1e1b4b','#ec4899','#312e81'],o:['#f0abfc','#a855f7','#4c1d95'],orn:'galaxy',glow:'rgba(168,85,247,.6)'},'pick'],
+  ['F16','Rose Gold Heart','Rose-gold ring with a glossy heart',{ring:['#ffe4e6','#f6cbb7','#b76e79','#fbcfe8','#7f3b45'],o:['#fecdd3','#f43f5e','#881337'],orn:'heart',glow:'rgba(244,114,182,.55)'},'pick'],
+  ['F19','Sun Rays','Gold ring inside a burst of sun rays',{ring:['#fff7cf','#fbbf24','#b45309','#fde68a','#92400e'],o:['#fef3c7','#f59e0b','#92400e'],orn:'sun',glow:'rgba(251,191,36,.6)'},'pick'],
+  ['F21','Royal Wings','Gold ring with spread angel wings',{ring:['#fff7cf','#f5b700','#8a5a00','#ffe27a','#b45309'],o:['#ffffff','#fde68a','#b45309'],orn:'wings',glow:'rgba(253,230,138,.6)'}],
+  ['F22','Golden Laurel','Champion\'s laurel wreath with a ribbon',{ring:['#fff7cf','#eab308','#854d0e','#fde68a','#713f12'],o:['#fef9c3','#ca8a04','#713f12'],orn:'laurel',glow:'rgba(202,138,4,.5)'}],
+  ['F23','Lotus Bloom','Pink lotus petals around a pearl ring',{ring:['#fff','#fce7f3','#be185d','#fbcfe8','#9d174d'],o:['#fdf2f8','#f472b6','#9d174d'],orn:'lotus',glow:'rgba(244,114,182,.5)'}],
+  ['F24','Peacock Fan','Peacock feathers fanned behind a teal ring',{ring:['#a7f3d0','#0e7490','#1e3a8a','#22d3ee','#064e3b'],o:['#a7f3d0','#0e7490','#064e3b'],orn:'peacock',glow:'rgba(34,211,238,.5)'}],
+  ['F25','Ruby Crown','Ruby ring with a red jewelled crown',{ring:['#fecdd3','#e11d48','#4c0519','#fb7185','#881337'],o:['#fff7cf','#f5b700','#7a4a00'],orn:'crown',jewels:['#e11d48','#be123c','#e11d48'],glow:'rgba(225,29,72,.55)',beads:'#fda4af'}],
+  ['F26','Emerald Crown','Emerald ring with a green jewelled crown',{ring:['#a7f3d0','#10b981','#064e3b','#6ee7b7','#065f46'],o:['#fff7cf','#f5b700','#7a4a00'],orn:'crown',jewels:['#10b981','#047857','#10b981'],glow:'rgba(16,185,129,.55)',beads:'#a7f3d0'}],
+  ['F27','Thunder','Electric blue ring with lightning bolts',{ring:['#e0f2fe','#22d3ee','#1d4ed8','#a5f3fc','#1e3a8a'],o:['#fef9c3','#facc15','#a16207'],orn:'thunder',glow:'rgba(34,211,238,.6)'}],
+  ['F28','Moon & Stars','Night silver ring, gold crescent moon',{ring:['#e2e8f0','#64748b','#0f172a','#cbd5e1','#1e293b'],o:['#fef9c3','#facc15','#a16207'],orn:'moon',glow:'rgba(148,163,184,.5)'}],
+  ['F29','Butterfly','Lilac ring with butterflies',{ring:['#f5f3ff','#c4b5fd','#6d28d9','#e9d5ff','#4c1d95'],o:['#fbcfe8','#ec4899','#701a75'],orn:'butterfly',glow:'rgba(196,181,253,.6)'}],
+  ['F30','Sapphire Wings','Sapphire ring with silver wings',{ring:['#dbeafe','#3b82f6','#1e3a8a','#93c5fd','#172554'],o:['#ffffff','#cbd5e1','#475569'],orn:'wings',glow:'rgba(59,130,246,.55)'}],
+  ['F31','Phoenix','Fire wings rising from a molten ring',{ring:['#fde68a','#f97316','#991b1b','#f59e0b','#7f1d1d'],o:['#fef3c7','#f97316','#991b1b'],orn:'phoenix',glow:'rgba(220,38,38,.6)'}],
+  ['F32','Rainbow Halo','Rainbow ring with sparkles',{ring:['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#a855f7'],o:['#fff','#fff','#fff'],orn:'rainbow',glow:'rgba(255,255,255,.4)'}]]},
+ {id:'badges',code:'G',name:'Name badges',draw:badge,price:'₹29 each',note:'A small title next to your name in rooms and chat.',items:[
+  ['G01','Housie King','',{t:'👑 Housie King',bg:g('#fde68a','#b45309'),fg:'#3b1d00'},'pick'],
+  ['G02','Tambola Queen','',{t:'👸 Tambola Queen',bg:g('#fbcfe8','#db2777'),fg:'#500724'},'pick'],
+  ['G03','Lucky Star','',{t:'⭐ Lucky Star',bg:g('#1e1b4b','#4338ca'),fg:'#fde68a'},'pick'],
+  ['G06','Legend','',{t:'🔥 Legend',bg:g('#7f1d1d','#ea580c'),fg:'#fff'},'pick'],
+  ['G07','Full House Boss','',{t:'🏠 Full House Boss',bg:g('#111827','#374151'),fg:'#facc15',bd:'1.5px solid #facc15'},'pick'],
+  ['G08','Diamond Player','',{t:'💎 Diamond Player',bg:g('#e0f2fe','#38bdf8'),fg:'#0c4a6e'},'pick'],
+  ['G09','Fast Fingers','',{t:'⚡ Fast Fingers',bg:g('#fef08a','#f59e0b'),fg:'#422006'},'pick'],
+  ['G10','Lucky Charm','',{t:'🍀 Lucky Charm',bg:g('#14532d','#22c55e'),fg:'#fff'},'pick'],
+  ['G11','Champion','',{t:'🏆 Champion',bg:g('#1e3a8a','#2563eb'),fg:'#fde68a',bd:'1.5px solid #fde68a'}],
+  ['G12','Party Star','',{t:'🎉 Party Star',bg:g('#7e22ce','#ec4899'),fg:'#fff'},'pick'],
+  ['G13','Number Ninja','',{t:'🥷 Number Ninja',bg:g('#000','#27272a'),fg:'#f87171',bd:'1.5px solid #f87171'},'pick'],
+  ['G14','Golden Touch','',{t:'✨ Golden Touch',bg:g('#fff7cf','#f5b700'),fg:'#5a2e00'},'pick'],
+  ['G15','Royal','',{t:'💜 Royal',bg:g('#3b0764','#9333ea'),fg:'#fde68a',bd:'1.5px solid #fde68a'},'pick'],
+  ['G16','Rockstar','',{t:'🎸 Rockstar',bg:g('#be123c','#7c3aed'),fg:'#fff'},'pick'],
+  ['G17','Cool Player','',{t:'😎 Cool Player',bg:g('#0e7490','#22d3ee'),fg:'#fff'},'pick'],
+  ['G18','Superstar','',{t:'🌟 Superstar',bg:g('#f59e0b','#db2777'),fg:'#fff'},'pick']]},
+ {id:'wins',code:'W',name:'Winner celebrations',draw:win,price:'₹49 each',note:'Extra effect on everyone\'s phone when YOU win a prize (on top of the normal winner card).',items:[
+  ['W01','Fireworks','Fireworks across the card',{bg:'#0b1240',fx:['🎆','🎇','✨']},'pick'],
+  ['W02','Gold Coin Rain','Coins fall from the top',{bg:'#1a1408',fx:['🪙','✨']},'pick'],
+  ['W03','Rose Petals','Petals drift down',{bg:'#3b0a1e',fx:['🌹','🌸']},'pick'],
+  ['W04','Diya Lights','Rows of diyas light up',{bg:'#1a0a02',fx:['🪔','✨']},'pick'],
+  ['W05','Confetti Cannon','Confetti bursts from both sides',{bg:'#1e1b4b',fx:['🎉','🎊']},'pick'],
+  ['W06','Lightning','Thunder flash and sparks',{bg:'#05050c',fx:['⚡','✨']},'pick'],
+  ['W07','Crown Drop','A gold crown drops onto your name',{bg:'radial-gradient(circle,#3d2c06,#0b0906)',fx:['👑','✨','⭐']},'pick'],
+  ['W08','Peacock Dance','Peacock feathers fan open',{bg:'radial-gradient(circle,#0e7490,#022c22)',fx:['🦚','🪶','✨']},'pick'],
+  ['W09','Balloon Party','Balloons float up',{bg:'linear-gradient(180deg,#1e1b4b,#7e22ce)',fx:['🎈','🎈','🎉']},'pick'],
+  ['W10','Star Shower','Shooting stars fall',{bg:'linear-gradient(180deg,#020617,#1e3a8a)',fx:['🌠','⭐','✨']},'pick'],
+  ['W11','Treasure Chest','A chest opens with gems',{bg:'radial-gradient(circle,#78350f,#1c0f02)',fx:['💎','💰','✨']},'pick'],
+  ['W12','Love Hearts','Hearts pop up everywhere',{bg:'linear-gradient(180deg,#4c0519,#be123c)',fx:['💖','💕','✨']},'pick'],
+  ['W13','Rocket Launch','Rockets fly up and burst',{bg:'linear-gradient(180deg,#020617,#312e81)',fx:['🚀','💥','✨']},'pick'],
+  ['W14','Holi Colours','Colour powder clouds',{bg:'linear-gradient(135deg,#be185d,#7e22ce,#2563eb)',fx:['🎨','🌈','✨']},'pick'],
+  ['W15','Golden Rain','Gold sparkles pour down',{bg:'linear-gradient(180deg,#1a1408,#78350f)',fx:['✨','🌟','💫']},'pick'],
+  ['W16','Butterflies','Butterflies fly out of the card',{bg:'linear-gradient(180deg,#064e3b,#0f766e)',fx:['🦋','🌸','✨']},'pick']]},
+ {id:'biz',code:'B',name:'Business boards',draw:bzb,price:'₹49 each',note:'New, richer boards for Business: country strips, corners (START, prison, Vacation, go to prison), airports, the title, dice and tokens. Today\'s Boxes and Lines looks stay free.',items:[
+  ['B06','Royal Marble','White marble, gold lines, jewel strips',{bg:'#f5f5f4',edge:'#d4af37',tile:'#fafaf9',line:'#d4af37',corner:'#fde68a',special:'#f1f5f9',centre:'#f8fafc',centreArt:'<rect x="16" y="16" width="118" height="118" rx="6" fill="#f8fafc"/><circle cx="75" cy="75" r="40" fill="none" stroke="#d4af37" stroke-width="1.2"/><circle cx="75" cy="75" r="34" fill="none" stroke="#d4af37" stroke-width=".5"/>',title:'#b45309',titleEdge:'#fff',die:'#fff',dieEdge:'#d4af37',pip:'#7a4a00',strip:['#dc2626','#2563eb','#16a34a','#f59e0b','#9333ea','#0891b2','#db2777','#65a30d','#ea580c','#1e3a8a','#be123c','#0d9488']},'pick'],
+  ['B07','Mumbai Neon','City night with neon strips',{bg:'#05010f',edge:'#f0abfc',tile:'#140726',line:'#3b1d5e',corner:'#2a0b4a',special:'#1e0a38',centre:'#0a0418',centreArt:'<g fill="#1e0a38">'+[[30,80,10,40],[42,70,8,50],[52,86,12,34],[66,60,9,60],[77,74,11,46],[90,66,8,54],[100,84,14,36]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')+'</g><g fill="#facc15" opacity=".8">'+[...Array(18)].map((_,i)=>`<rect x="${32+(i*7)%74}" y="${88+(i*5)%26}" width="1.6" height="1.6"/>`).join('')+'</g>',title:'#22d3ee',titleEdge:'#f0abfc',die:'#fff',dieEdge:'#f0abfc',pip:'#db2777',strip:['#f472b6','#22d3ee','#a3e635','#facc15','#c084fc','#fb923c']},'pick'],
+  ['B08','Gold Bullion','Black and solid gold',{bg:'#0b0906',edge:'#f5c542',tile:'#1a1408',line:'#8a6508',corner:'#3d2c06',special:'#2a2010',centre:'#0e0b06',centreArt:'<circle cx="75" cy="75" r="42" fill="none" stroke="#f5c542" stroke-width=".8" opacity=".6"/><g fill="#f5c542" opacity=".12">'+[...Array(12)].map((_,i)=>`<path d="M75 75L${75+60*Math.cos(i*Math.PI/6)} ${75+60*Math.sin(i*Math.PI/6)}L${75+60*Math.cos(i*Math.PI/6+.18)} ${75+60*Math.sin(i*Math.PI/6+.18)}z"/>`).join('')+'</g>',title:'#f5c542',titleEdge:'#3d2c06',die:'#f5c542',dieEdge:'#7a4a00',pip:'#1a1408',strip:['#f5c542','#e5e7eb','#d97706','#fde68a','#b45309','#fef3c7']},'pick'],
+  ['B09','Sapphire Glass','Blue glass tiles with silver',{bg:'#0c1f4a',edge:'#93c5fd',tile:'#1e3a8a',line:'#3b82f6',corner:'#1d4ed8',special:'#172554',centre:'#0b1a3d',centreArt:'<path d="M20 40L130 20M20 80L130 60M20 120L130 100" stroke="#60a5fa" stroke-width="10" opacity=".08"/>',title:'#e0f2fe',titleEdge:'#1e3a8a',die:'#eff6ff',dieEdge:'#93c5fd',pip:'#1e3a8a',strip:['#f472b6','#fde68a','#a3e635','#f8fafc','#fb923c','#67e8f9']},'pick'],
+  ['B10','Emerald Club','Green felt with gold trim',{bg:'#022c22',edge:'#facc15',tile:'#064e3b',line:'#a16207',corner:'#065f46',special:'#04382b',centre:'#065f46',centreArt:'<rect x="16" y="16" width="118" height="118" rx="6" fill="#065f46"/><ellipse cx="75" cy="75" rx="48" ry="36" fill="none" stroke="#facc15" stroke-width="1" opacity=".7"/>',title:'#fde68a',titleEdge:'#022c22',die:'#fff',dieEdge:'#facc15',pip:'#065f46',strip:['#ef4444','#facc15','#f8fafc','#3b82f6','#f97316','#a855f7']},'pick'],
+  ['B11','Rose Gold','Blush tiles, rose-gold lines',{bg:'#fbe4e4',edge:'#b76e79',tile:'#fff5f5',line:'#e8a598',corner:'#f6cbb7',special:'#fdecec',centre:'#fff1f2',centreArt:'<circle cx="75" cy="75" r="36" fill="#fce7f3"/><circle cx="75" cy="75" r="36" fill="none" stroke="#b76e79" stroke-width=".8"/>',title:'#9f1239',titleEdge:'#fff',die:'#fff',dieEdge:'#b76e79',pip:'#9f1239',strip:['#be123c','#7c3aed','#0891b2','#ca8a04','#db2777','#15803d']},'pick'],
+  ['B12','Desert Bazaar','Sand, terracotta and spice colours',{bg:'#7c2d12',edge:'#fbbf24',tile:'#fde68a',line:'#c2410c',corner:'#f59e0b',special:'#fcd34d',centre:'#fef3c7',centreArt:'<g fill="none" stroke="#c2410c" stroke-width=".7" opacity=".55">'+[0,1,2,3,4,5,6,7].map(i=>`<path d="M75 75m-30 0a30 30 0 1 0 60 0" transform="rotate(${i*45} 75 75)"/>`).join('')+'</g>',title:'#7c2d12',titleEdge:'#fef3c7',die:'#fff7ed',dieEdge:'#c2410c',pip:'#7c2d12',strip:['#b91c1c','#0f766e','#7e22ce','#ea580c','#1d4ed8','#65a30d']},'pick'],
+  ['B13','Kerala Backwaters','Palm green and lagoon blue',{bg:'#14532d',edge:'#a3e635',tile:'#f0fdf4',line:'#16a34a',corner:'#bbf7d0',special:'#dcfce7',centre:'#0e7490',centreArt:'<rect x="16" y="16" width="118" height="118" rx="6" fill="#0e7490"/><path d="M16 96C40 86 60 106 84 96S120 86 134 94V134H16z" fill="#155e75"/><path d="M40 70l14-26M54 44c-8-6-18-4-22 2M54 44c4-8 14-10 20-6" stroke="#16a34a" stroke-width="2.4" fill="none" stroke-linecap="round"/>',title:'#ecfeff',titleEdge:'#155e75',die:'#fff',dieEdge:'#16a34a',pip:'#14532d',strip:['#dc2626','#2563eb','#f59e0b','#7c3aed','#db2777','#0d9488']},'pick'],
+  ['B14','Cyber Grid','Black with glowing grid',{bg:'#020617',edge:'#22d3ee',tile:'#0b1224',line:'#22d3ee',corner:'#0f172a',special:'#0b1224',centre:'#030712',centreArt:'<g stroke="#22d3ee" stroke-width=".4" opacity=".35">'+[...Array(10)].map((_,i)=>`<line x1="${20+i*12}" y1="16" x2="${20+i*12}" y2="134"/><line y1="${20+i*12}" x1="16" y2="${20+i*12}" x2="134"/>`).join('')+'</g>',title:'#22d3ee',titleEdge:'#020617',die:'#020617',dieEdge:'#22d3ee',pip:'#22d3ee',strip:['#22d3ee','#f472b6','#a3e635','#facc15','#a78bfa','#fb7185']},'pick'],
+  ['B15','Vintage Map','Old parchment map',{bg:'#8b5e34',edge:'#5c3a1e',tile:'#f5e6c8',line:'#a0703c',corner:'#e8d3a6',special:'#efdcb4',centre:'#f2e2bf',centreArt:'<path d="M30 60c10-12 24-10 32-2s18 6 22-2 18-8 26 2M34 98c12 6 22-4 34 2s20 10 34-2" stroke="#a0703c" stroke-width="1" fill="none" stroke-dasharray="3 2"/><g transform="translate(110 108)" stroke="#5c3a1e" stroke-width="1" fill="none"><circle r="9"/><path d="M0-12V12M-12 0H12"/></g>',title:'#5c3a1e',titleEdge:'#f5e6c8',die:'#fffbeb',dieEdge:'#5c3a1e',pip:'#5c3a1e',strip:['#9a3412','#1e3a8a','#166534','#a16207','#7f1d1d','#0f766e']},'pick'],
+  ['B16','Midnight Skyline','Navy night, golden windows',{bg:'#0b1240',edge:'#fbbf24',tile:'#121a52',line:'#2b3a8a',corner:'#1e2a80',special:'#0f1650',centre:'#070b2a',centreArt:'<circle cx="104" cy="40" r="8" fill="#fef3c7"/><g fill="#1e2a80">'+[[24,90,14,44],[40,76,12,58],[54,96,16,38],[72,70,12,64],[86,84,16,50],[104,92,14,42],[118,80,12,54]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')+'</g><g fill="#fbbf24">'+[...Array(22)].map((_,i)=>`<rect x="${27+(i*9)%96}" y="${96+(i*7)%30}" width="2" height="2"/>`).join('')+'</g>',title:'#fbbf24',titleEdge:'#070b2a',die:'#fff',dieEdge:'#fbbf24',pip:'#1e2a80',strip:['#fbbf24','#f472b6','#38bdf8','#a3e635','#fb923c','#c084fc']},'pick'],
+  ['B17','Candy City','Pastel sweets and stripes',{bg:'#fbcfe8',edge:'#db2777',tile:'#fff',line:'#f9a8d4',corner:'#fde68a',special:'#fdf2f8',centre:'#fdf2f8',centreArt:'<g opacity=".5">'+[...Array(8)].map((_,i)=>`<circle cx="${30+(i*13)%90}" cy="${36+(i*23)%80}" r="${4+i%3*2}" fill="${['#f9a8d4','#bae6fd','#fde68a','#c7d2fe'][i%4]}"/>`).join('')+'</g>',title:'#db2777',titleEdge:'#fff',die:'#fff',dieEdge:'#db2777',pip:'#db2777',strip:['#f472b6','#60a5fa','#facc15','#a78bfa','#34d399','#fb923c']},'pick']]},
+ {id:'snakes',code:'N',name:'Snakes & Ladders boards',draw:snb,price:'₹49 each',note:'Extra premium boards on top of today\'s 9 free designs: glossy snakes with eyes, shaded wooden ladders, numbered squares and a gold star on 100.',items:[
+  ['N01','Royal Palace','Marble squares, emerald and ruby snakes',{tiles:['#fafaf9','#e7e5e4'],num:'#78716c',frame:['#fde68a','#b45309','#78350f'],snake:['#22c55e','#065f46','#14532d'],snake2:['#f43f5e','#9f1239','#4c0519'],ladder:['#b45309','#fde68a']}],
+  ['N02','Jungle Safari','Leafy greens with flowers',{tiles:['#bbf7d0','#86efac'],num:'#166534',frame:['#4d7c0f','#14532d','#052e16'],snake:['#f59e0b','#78350f','#451a03'],snake2:['#a3e635','#3f6212','#1a2e05'],ladder:['#78350f','#d6a26b'],deco:'flowers',dc:'#f472b6'}],
+  ['N03','Space Galaxy','Deep space squares and stars',{tiles:['#1e1b4b','#312e81'],num:'#c4b5fd',frame:['#a855f7','#4c1d95','#1e1b4b'],snake:['#22d3ee','#0e7490','#083344'],snake2:['#f472b6','#9d174d','#500724'],ladder:['#facc15','#fef08a'],deco:'stars'}],
+  ['N04','Candy Land','Pastel sweets',{tiles:['#fbcfe8','#fde68a','#bae6fd','#c7d2fe','#bbf7d0'],mix:1,num:'#9d174d',frame:['#f9a8d4','#db2777','#9d174d'],snake:['#a855f7','#6b21a8','#3b0764'],snake2:['#22c55e','#15803d','#14532d'],ladder:['#f97316','#fff7ed']}],
+  ['N05','Temple Gold','Gold temple stone',{tiles:['#fde68a','#fcd34d'],num:'#78350f',frame:['#b45309','#7c2d12','#451a03'],snake:['#7f1d1d','#450a0a','#1c0303'],snake2:['#0f766e','#134e4a','#042f2e'],ladder:['#451a03','#a16207']}],
+  ['N06','Deep Ocean','Sea blues with bubbles',{tiles:['#0ea5e9','#0284c7'],num:'#e0f2fe',frame:['#22d3ee','#0369a1','#082f49'],snake:['#f97316','#9a3412','#431407'],snake2:['#facc15','#a16207','#422006'],ladder:['#f8fafc','#bae6fd'],deco:'bubbles'}],
+  ['N07','Neon Night','Black glass, neon snakes',{tiles:['#0b0b1a','#16162b'],num:'#67e8f9',frame:['#22d3ee','#1e1b4b','#020617'],snake:['#f472b6','#be185d','#500724'],snake2:['#a3e635','#4d7c0f','#1a2e05'],ladder:['#22d3ee','#a5f3fc'],deco:'sparks',dc:'#22d3ee'}],
+  ['N08','Cherry Blossom','Blush pink with petals',{tiles:['#fff1f2','#fce7f3'],num:'#be185d',frame:['#f9a8d4','#be185d','#831843'],snake:['#86198f','#4a044e','#2e0230'],snake2:['#16a34a','#14532d','#052e16'],ladder:['#9d174d','#fbcfe8'],deco:'flowers',dc:'#f472b6'}],
+  ['N09','Desert Oasis','Sand and terracotta',{tiles:['#fed7aa','#fdba74'],num:'#9a3412',frame:['#f59e0b','#9a3412','#431407'],snake:['#0d9488','#115e59','#042f2e'],snake2:['#7c2d12','#431407','#1c0a03'],ladder:['#78350f','#fde68a']}],
+  ['N10','Ice Kingdom','Frosty white and ice blue',{tiles:['#f0f9ff','#e0f2fe'],num:'#0369a1',frame:['#e0f2fe','#38bdf8','#0c4a6e'],snake:['#1d4ed8','#1e3a8a','#172554'],snake2:['#7c3aed','#4c1d95','#2e1065'],ladder:['#0ea5e9','#f0f9ff'],deco:'sparks',dc:'#7dd3fc'}],
+  ['N11','Lava World','Black rock with glowing lava',{tiles:['#292524','#1c1917'],num:'#fdba74',frame:['#f97316','#991b1b','#1c1917'],snake:['#facc15','#ca8a04','#713f12'],snake2:['#ef4444','#991b1b','#450a0a'],ladder:['#f97316','#fde68a'],deco:'sparks',dc:'#f97316'}],
+  ['N12','Rainbow Kingdom','Every colour, bright and happy',{tiles:['#fca5a5','#fdba74','#fde68a','#bbf7d0','#bae6fd','#c4b5fd'],mix:1,num:'#1e1b4b',frame:['#fde68a','#7c3aed','#1e1b4b'],snake:['#16a34a','#14532d','#052e16'],snake2:['#e11d48','#881337','#4c0519'],ladder:['#7c2d12','#fde68a']}]]},
+ {id:'dice',code:'D',name:'Dice',draw:die,price:'₹29 each',note:'Your own die in Snakes & Ladders and Business, drawn as a real 3D cube.',items:[
+  ['D01','Royal Gold','Gold cube, deep brown pips, ruby 1',{bg:['#fff7cf','#f5b700','#b45309'],pip:'#3b1d00',one:'#be123c',edge:'#fff7cf'}],
+  ['D02','Ruby','Ruby red, white pips',{bg:['#fda4af','#e11d48','#881337'],pip:'#fff',one:'#fde68a',edge:'#fecdd3'}],
+  ['D03','Emerald','Emerald green, gold pips',{bg:['#6ee7b7','#059669','#064e3b'],pip:'#fde68a',edge:'#a7f3d0'}],
+  ['D04','Sapphire Glass','See-through blue glass',{bg:['rgba(191,219,254,.95)','rgba(59,130,246,.75)','rgba(30,64,175,.85)'],pip:'#fff',edge:'#e0f2fe',gloss:.55}],
+  ['D05','White Marble','Marble with grey veins',{bg:['#ffffff','#f4f4f5','#d4d4d8'],pip:'#18181b',one:'#b91c1c',edge:'#fff',pat:'marble',vein:'#a1a1aa'}],
+  ['D06','Neon','Black with glowing cyan pips',{bg:['#27272a','#09090b','#000'],pip:'#22d3ee',one:'#f472b6',edge:'#22d3ee',gloss:.15}],
+  ['D07','Rosewood','Carved wood grain',{bg:['#d6a26b','#92400e','#451a03'],pip:'#fef3c7',edge:'#fde68a',pat:'wood',vein:'#451a03',gloss:.2}],
+  ['D08','Galaxy','Purple cube full of stars',{bg:['#a855f7','#4c1d95','#1e1b4b'],pip:'#fde68a',edge:'#e9d5ff',pat:'stars'}],
+  ['D09','Ice Diamond','Frosted ice cube',{bg:['#ffffff','#bae6fd','#38bdf8'],pip:'#0c4a6e',one:'#0284c7',edge:'#fff',gloss:.6}],
+  ['D10','Rose Gold','Blush metal, rose pips',{bg:['#ffe4e6','#f6cbb7','#b76e79'],pip:'#7f1d1d',edge:'#fff1f2'}],
+  ['D11','Black Gold','Black lacquer, gold pips',{bg:['#3f3f46','#18181b','#000'],pip:'#f5c542',edge:'#d4af37',gloss:.25}],
+  ['D12','Pearl','Pearl white, gold 1',{bg:['#ffffff','#f5f5f4','#e7e5e4'],pip:'#57534e',one:'#ca8a04',edge:'#fff',gloss:.5}]]},
+ {id:'chamma',code:'C',name:'Ashta Chamma boards',draw:chb,price:'₹49 each',note:'Extra boards on top of today\'s walnut board: chalk crosses on the safe squares, a star at home and the four pawns at their starts.',items:[
+  ['C01','White Marble','Marble squares, gold crosses and inlay',{frame:['#e7e5e4','#d6d3d1','#a8a29e'],sq:['#ffffff','#f5f5f4'],safe:['#fef3c7','#fde68a'],home:['#fde68a','#f59e0b'],x:'#b45309',line:'#d6d3d1',deco:'inlay',dc:'#d4af37',pawns:['#e11d48','#16a34a','#2563eb','#f59e0b']}],
+  ['C02','Rosewood & Gold','Dark rosewood, gold crosses',{frame:['#7f1d1d','#450a0a','#1c0303'],sq:['#9f1239','#7f1d1d'],safe:['#b91c1c','#991b1b'],home:['#fcd34d','#b45309'],x:'#facc15',line:'#450a0a',deco:'inlay',dc:'#facc15',pawns:['#fde68a','#22c55e','#60a5fa','#f472b6']}],
+  ['C03','Chalk on Slate','Black slate, white chalk',{frame:['#374151','#1f2937','#111827'],sq:['#4b5563','#374151'],safe:['#4b5563','#374151'],home:['#6b7280','#374151'],x:'#f9fafb',xw:1.6,line:'#1f2937',deco:'dots',dc:'#9ca3af',pawns:['#f87171','#4ade80','#60a5fa','#facc15']}],
+  ['C04','Royal Velvet','Purple velvet, silver crosses',{frame:['#6b21a8','#3b0764','#1e0a3c'],sq:['#7e22ce','#581c87'],safe:['#9333ea','#6b21a8'],home:['#e9d5ff','#a855f7'],x:'#e5e7eb',line:'#3b0764',deco:'inlay',dc:'#e5e7eb',pawns:['#fde68a','#22c55e','#38bdf8','#fb7185']}],
+  ['C05','Brass Plate','Shiny brass, engraved crosses',{frame:['#fde68a','#ca8a04','#713f12'],sq:['#fde047','#eab308'],safe:['#facc15','#ca8a04'],home:['#fff7cf','#f59e0b'],x:'#713f12',line:'#a16207',deco:'dots',dc:'#713f12',pawns:['#b91c1c','#15803d','#1d4ed8','#6b21a8']}],
+  ['C06','Jade Temple','Jade stone, gold crosses',{frame:['#047857','#064e3b','#022c22'],sq:['#34d399','#10b981'],safe:['#6ee7b7','#34d399'],home:['#fde68a','#d97706'],x:'#78350f',line:'#065f46',deco:'inlay',dc:'#fde68a',pawns:['#e11d48','#fde047','#1d4ed8','#f8fafc']}],
+  ['C07','Kolam Floor','Red floor with white kolam',{frame:['#b91c1c','#991b1b','#7f1d1d'],sq:['#dc2626','#b91c1c'],safe:['#ef4444','#dc2626'],home:['#fff7ed','#fdba74'],x:'#fff7ed',xw:1.6,line:'#7f1d1d',deco:'kolam',dc:'#fff7ed',pawns:['#fde047','#22c55e','#60a5fa','#f8fafc']}],
+  ['C08','Ivory Inlay','Ivory squares on ebony',{frame:['#292524','#0c0a09','#1c1917'],sq:['#fffbeb','#fef3c7'],safe:['#fde68a','#fcd34d'],home:['#fde68a','#b45309'],x:'#1c1917',line:'#0c0a09',deco:'inlay',dc:'#fef3c7',pawns:['#dc2626','#16a34a','#2563eb','#ca8a04']}],
+  ['C09','Sandstone','Warm sandstone, carved crosses',{frame:['#d6a26b','#a16207','#78350f'],sq:['#fed7aa','#fdba74'],safe:['#fdba74','#fb923c'],home:['#fff7ed','#f59e0b'],x:'#7c2d12',line:'#c2410c',deco:'dots',dc:'#7c2d12',pawns:['#be123c','#15803d','#1e40af','#6d28d9']}],
+  ['C10','Neon Arcade','Black glass, glowing crosses',{frame:['#1e1b4b','#05050c','#000'],sq:['#16162b','#0b0b1a'],safe:['#1e1b4b','#16162b'],home:['#22d3ee','#1e1b4b'],x:'#22d3ee',line:'#312e81',deco:'dots',dc:'#f472b6',pawns:['#f472b6','#a3e635','#22d3ee','#facc15']}]]},
+ {id:'cards',code:'K',name:'Show card backs',draw:cards,price:'₹29 each',note:'The back of the cards passed round the table in Show: patterned card, double gold border, corner jewels and a drawn centre medallion (no emojis).',items:[
+  ['K01','Royal Red','Red damask, gold crown',{bg:['#b91c1c','#7f1d1d','#450a0a'],acc:'#facc15',pat:'damask',med:'#450a0a',em:'crown'},'pick'],
+  ['K03','Gold Foil','Gold with sun rays, dark star',{bg:['#fef3c7','#f5b700','#b45309'],acc:'#7a4a00',pat:'rays',pc:'#fff7cf',po:.4,med:'#fde68a',em:'star'},'pick'],
+  ['K04','Neon','Black with a glowing grid and neon star',{bg:['#0b0b1a','#05050c','#1e1b4b'],acc:'#22d3ee',pat:'lattice',pc:'#db2777',po:.45,med:'#05050c',em:'star',ec:'#f472b6'},'pick'],
+  ['K05','Peacock','Peacock blue scales, feather eye',{bg:['#0e7490','#1e3a8a','#0c4a6e'],acc:'#fde68a',pat:'scales',pc:'#22c55e',po:.45,med:'#0c4a6e',em:'feather'},'pick'],
+  ['K06','Black Gold','Black lacquer lattice, gold crown',{bg:['#292524','#0c0a09','#1c1917'],acc:'#d4af37',pat:'lattice',po:.3,med:'#0c0a09',em:'crown'},'pick'],
+  ['K07','Ruby Mandala','Ruby rays, gold mandala',{bg:['#e11d48','#9f1239','#4c0519'],acc:'#fcd34d',pat:'rays',pc:'#fda4af',po:.2,med:'#4c0519',em:'mandala'},'pick'],
+  ['K08','Galaxy','Purple space with stars, ringed planet',{bg:['#312e81','#1e1b4b','#7c3aed'],acc:'#e9d5ff',pat:'stars',pc:'#fff',po:.85,med:'#1e1b4b',em:'planet',ec:'#fde68a'},'pick'],
+  ['K09','Diamond','Silver lattice, cut diamond',{bg:['#f8fafc','#cbd5e1','#94a3b8'],acc:'#475569',pat:'lattice',po:.35,med:'#e2e8f0',em:'diamond',ec:'#0e7490'},'pick'],
+  ['K11','Sapphire','Royal blue waves, silver snowflake',{bg:['#3b82f6','#1e40af','#172554'],acc:'#e2e8f0',pat:'waves',po:.35,med:'#172554',em:'snow'},'pick'],
+  ['K12','Rose Gold','Blush dots, rose-gold heart',{bg:['#ffe4e6','#f6cbb7','#b76e79'],acc:'#7f3b45',pat:'dots',pc:'#fff',po:.6,med:'#fff1f2',em:'heart',ec:'#e11d48'},'pick'],
+  ['K13','Tiger','Orange with tiger stripes, claw marks',{bg:['#fb923c','#ea580c','#9a3412'],acc:'#fde68a',pat:'stripes',pc:'#1c1917',po:.75,med:'#1c1917',em:'claw',ec:'#fb923c'},'pick'],
+  ['K14','Sunburst','Gold rays, blazing sun',{bg:['#fde68a','#f59e0b','#c2410c'],acc:'#7c2d12',pat:'rays',pc:'#fff7cf',po:.45,med:'#fef3c7',em:'sun',ec:'#ea580c'},'pick'],
+  ['K15','Emerald Lattice','Emerald with gold lattice and lotus',{bg:['#059669','#065f46','#022c22'],acc:'#fde68a',pat:'lattice',po:.3,med:'#022c22',em:'lotus'}],
+  ['K16','Royal Purple','Purple damask, gold crown',{bg:['#7e22ce','#581c87','#2e1065'],acc:'#fcd34d',pat:'damask',po:.35,med:'#2e1065',em:'crown'}],
+  ['K17','Midnight Moon','Navy stars, gold crescent',{bg:['#1e3a8a','#0f172a','#020617'],acc:'#fde68a',pat:'stars',pc:'#fff',po:.8,med:'#020617',em:'moon'}],
+  ['K18','Phoenix Fire','Red-orange scales, flame medallion',{bg:['#f97316','#dc2626','#7f1d1d'],acc:'#fef08a',pat:'scales',pc:'#fde68a',po:.35,med:'#7f1d1d',em:'flame',ec:'#fde047'}],
+  ['K19','Pearl White','Pearl with silver dots, heart',{bg:['#ffffff','#f1f5f9','#e2e8f0'],acc:'#94a3b8',pat:'dots',pc:'#cbd5e1',po:.8,med:'#f8fafc',em:'heart',ec:'#f472b6'}],
+  ['K20','Kolam','Red floor with white kolam',{bg:['#b91c1c','#991b1b','#7f1d1d'],acc:'#fff7ed',pat:'dots',pc:'#fff',po:.55,med:'#7f1d1d',em:'kolam'}],
+  ['K21','Ice Crystal','Frosty blue waves, snowflake',{bg:['#e0f2fe','#7dd3fc','#0284c7'],acc:'#0c4a6e',pat:'waves',pc:'#fff',po:.6,med:'#f0f9ff',em:'snow',ec:'#0284c7'}],
+  ['K22','Jade Dragon','Jade scales, gold mandala',{bg:['#34d399','#047857','#064e3b'],acc:'#fcd34d',pat:'scales',pc:'#d1fae5',po:.35,med:'#064e3b',em:'mandala'}]]},
+ {id:'spy',code:'P',name:'Find the Spy cards',draw:spy,price:'₹29 each',note:'Your secret word card in Find the Spy, drawn like a real spy prop.',items:[
+  ['P01','Top Secret File','Manila case file with a red stamp',{t:'file',bg:['#fcd34d','#d6a26b'],bd:'#78350f',wc:'#1c1917',wy:96,fs:16}],
+  ['P02','Gold Envelope','Gold envelope with a wax seal',{t:'envelope',bg:['#fef3c7','#f5b700','#b45309'],bd:'#7a4a00',wc:'#5a2e00',wy:110}],
+  ['P03','Agent ID','Hologram ID card',{t:'id',bg:['#a5f3fc','#f0abfc','#fde68a'],bd:'#fff',wc:'#4c1d95',wy:100,fs:15}],
+  ['P04','Noir Agent','Black card, gold spy silhouette',{t:'noir',bg:['#1c1917','#0c0a09'],bd:'#d4af37',wc:'#f5c542',wy:104}],
+  ['P05','Telegram','Old telegram with a stamp',{t:'telegram',bg:['#fffbeb','#fef3c7'],bd:'#b45309',wc:'#7c2d12',wy:94,font:'Georgia,serif',fs:16}],
+  ['P06','Fingerprint','Scanner card with a moving scan line',{t:'finger',bg:['#0f172a','#020617'],bd:'#22d3ee',wc:'#e0f2fe',wy:100,wglow:'#0e7490'}],
+  ['P07','Royal Scroll','Parchment scroll with a seal',{t:'scroll',bg:['#fef3c7','#fde68a'],bd:'#92400e',wc:'#7c2d12',wy:94}],
+  ['P08','Neon Eye','Black card with a glowing eye',{t:'neon',bg:['#0b0b1a','#05050c'],bd:'#db2777',wc:'#f472b6',wy:100,wglow:'#500724'}],
+  ['P09','Steel Vault','Steel card with a vault dial',{t:'vault',bg:['#e2e8f0','#94a3b8'],bd:'#475569',wc:'#0f172a',wy:104}],
+  ['P10','Maharaja Seal','Maroon card with gold crown',{t:'royal',bg:['#9f1239','#4c0519'],bd:'#fcd34d',wc:'#fde68a',wy:100}]]},
+
+ {id:'draw',code:'R',name:'Draw & Guess brushes and paper',draw:canvas,price:'₹29 each',note:'Extra brushes and canvas looks for the drawer.',items:[
+  ['R01','Glitter Brush','Sparkly gold line',{bg:'#fff',st:'#eab308',w:6,dots:'#f59e0b'},'pick'],
+  ['R02','Neon Brush','Glowing line',{bg:'#0b0b1a',st:'#22d3ee',w:4,glow:1},'pick'],
+  ['R05','Chalkboard','Green board, chalk line',{bg:'#14532d',st:'#f9fafb',w:5,dash:'6 2'},'pick'],
+  ['R06','Rainbow Brush','Every colour along the line',{bg:'#fff',grad:['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#a855f7'],w:8}],
+  ['R07','Fire Brush','Hot line from yellow to red',{bg:'#0c0a09',grad:['#fde047','#f97316','#dc2626'],w:7,glow:1},'pick'],
+  ['R08','Galaxy Paper','Night sky canvas, glowing pink line',{bg:'radial-gradient(circle at 30% 30%,#4c1d95,#0b0326)',st:'#f472b6',w:4,glow:1,stars:1},'pick'],
+  ['R09','Gold Ink','Black paper, gold ink',{bg:'#0b0906',grad:['#fde68a','#d97706','#fde68a'],w:5},'pick'],
+  ['R10','Sparkle Pink','Pink line with glitter',{bg:'#fff1f2',st:'#ec4899',w:6,dots:'#f9a8d4'},'pick'],
+  ['R11','Blueprint','Blue grid paper, white line',{bg:'#1e40af',st:'#f8fafc',w:3,lines:'#93c5fd'},'pick'],
+  ['R12','Marker on Kraft','Brown paper, thick black marker',{bg:'#c8a170',st:'#1c1917',w:9,op:.88},'pick'],
+  ['R13','Ocean Brush','Sea blue to green',{bg:'#f0f9ff',grad:['#0ea5e9','#14b8a6','#22c55e'],w:8}],
+  ['R14','Ice Brush','Frosty white glow on dark blue',{bg:'#0c4a6e',st:'#e0f2fe',w:4,glow:1,dots:'#bae6fd'},'pick']]},
+ {id:'bundles',code:'X',name:'Bundles, Remove ads and Premium',draw:bundle,price:'',note:'Packs and plans. Premium = everything above + no ads, for as long as it is active.',items:[
+  ['X01','Remove ads forever','No banners, no full-screen ads, no sponsored cards. ₹149',{bg:g('#111827','#374151'),big:'🚫',t:'No ads'},'pick'],
+  ['X02','All themes pack','Every premium app theme. ₹199',{bg:g('#3b0764','#9333ea'),big:'∞',t:'all themes'},'pick'],
+  ['X03','All ticket sets pack','Every ticket set (ticket + its strike). ₹199',{bg:g('#7c2d12','#ea580c'),big:'∞',t:'all ticket sets'},'pick'],
+  ['X04','Party boards pack','All Snakes & Ladders, Ashta Chamma and Business boards, dice, Show and Spy cards, Draw & Guess brushes. ₹199',{bg:g('#14532d','#16a34a'),big:'∞',t:'party looks'},'pick'],
+  ['X05','Premium monthly','Everything + no ads. ₹49 / month',{bg:g('#b45309','#f5b700'),big:'👑',t:'₹49 / month'},'pick'],
+  ['X06','Premium yearly','Everything + no ads. ₹399 / year',{bg:g('#7a4a00','#d97706'),big:'👑',t:'₹399 / year'},'pick'],
+  ['X07','Style pack','All photo frames, name badges and winner celebrations. ₹149',{bg:g('#9d174d','#f472b6'),big:'✨',t:'my style'},'pick']]}
+];
+
+/* ── render ── */
+const all=[];S.forEach(s=>s.items.forEach(it=>all.push({s,id:it[0],name:it[1],desc:it[2],p:it[3],kind:it[4]||''})));
+const KEY='htk-premium-picks-v4';
+const EARLIER=Object.fromEntries(all.filter(a=>a.kind==='pick').map(a=>[a.id,1]));
+let picks;try{picks=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){picks=null}
+if(!picks||typeof picks!=='object')picks={...EARLIER};
+const pickable=s=>all.filter(a=>a.s===s&&a.kind!=='free');
+$('nav').innerHTML=S.map(s=>`<a href="#${s.id}">${esc(s.name)} <b>${pickable(s).length}</b></a>`).join('')+`<a href="#picks">Your picks</a>`;
+const card=a=>`<article class="card${a.kind==='free'?' free':''}" data-id="${a.id}">
+  <div class="pv">${a.s.draw(a.p)}</div>
+  <div class="info"><div class="top"><span class="id">${a.kind==='free'?'FREE':a.id}</span>${a.kind==='free'?'<span class="tag">in the app</span>':a.kind==='pick'?'<span class="tag">earlier pick</span>':'<span class="tag new">new</span>'}</div>
+   <div class="name">${esc(a.name)}</div>${a.desc?`<div class="desc">${esc(a.desc)}</div>`:''}
+   ${a.kind==='free'?'<button class="pick" type="button" disabled>Free · already yours</button>':'<button class="pick" type="button" aria-pressed="false">Pick</button>'}</div></article>`;
+const group=(title,hint,list)=>list.length?`<div class="sub">${esc(title)} <span>${esc(hint)}</span></div><div class="grid">${list.map(card).join('')}</div>`:'';
+$('main').innerHTML=S.map((s,si)=>{const mine=all.filter(a=>a.s===s);const free=mine.filter(a=>a.kind==='free'),old=mine.filter(a=>a.kind==='pick'),fresh=mine.filter(a=>!a.kind);
+ return `<section class="band" id="${s.id}" style="${si%2?'background:var(--bg2)':''}">
+ <div class="gh"><h2>${esc(s.name)}</h2><small>${pickable(s).length} to pick${s.price?' · '+esc(s.price):''}</small></div><p class="note">${esc(s.note)}</p>
+ ${group('Already in the app','free for everyone',free)}${group('Your earlier picks','ticked — untick to drop',old)}${group(old.length?'New — more to choose':'New designs',fresh.length+' new',fresh)}</section>`}).join('');
+function paint(){document.querySelectorAll('.card:not(.free)').forEach(c=>{const on=!!picks[c.dataset.id];c.classList.toggle('on',on);const b=c.querySelector('.pick');b.textContent=on?'✓ Picked':'Pick';b.setAttribute('aria-pressed',String(on))});
+ const ids=all.filter(a=>a.kind!=='free'&&picks[a.id]);$('cPick').textContent=ids.length;
+ $('sum').textContent=ids.length?S.filter(s=>ids.some(a=>a.s===s)).map(s=>`${s.name} (${ids.filter(a=>a.s===s).length}):\n`+ids.filter(a=>a.s===s).map(a=>`  ${a.id} ${a.name}`).join('\n')).join('\n\n'):'Nothing picked yet.'}
+$('main').addEventListener('click',e=>{const b=e.target.closest('.pick');if(!b||b.disabled)return;const id=b.closest('.card').dataset.id;if(picks[id])delete picks[id];else picks[id]=1;try{localStorage.setItem(KEY,JSON.stringify(picks))}catch(err){}paint()});
+const toast=$('toast');
+async function copy(){try{await navigator.clipboard.writeText($('sum').textContent);toast.textContent='Copied — paste it in the chat'}catch(e){toast.textContent='Select the list at the bottom and copy it';location.hash='picks'}toast.classList.add('on');setTimeout(()=>toast.classList.remove('on'),1800)}
+$('copy1').addEventListener('click',copy);$('copy2').addEventListener('click',copy);
+$('reset').addEventListener('click',()=>{picks={...EARLIER};try{localStorage.setItem(KEY,JSON.stringify(picks))}catch(e){}paint()});
+$('cAll').textContent=all.filter(a=>a.kind!=='free').length;paint();
+}
+</script>
+</body>
+</html>
