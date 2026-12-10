@@ -56,14 +56,17 @@ Remove-ads buyers see no banners, interstitials or sponsored cards (rewarded sta
 - One-time items first (themes, ticket designs, strike styles, board designs, avatar frames,
   Remove ads); Premium subscription later (₹49 / month, ₹399 / year). The owner picks the designs
   from the premium design gallery: https://claude.ai/artifact/6X1kwDxdUNSrXAZd3ekPMo. Everything free today stays free.
-- **Owner's picks (2026-12-10, round 2; gallery round 3 adds more, the final list may grow):**
+- **Owner's picks (2026-12-10, round 3 = 112 items; gallery round 4 adds drawn frames / card backs and Snakes, dice, Ashta Chamma, Spy designs — the list may still grow):**
   - App themes (19): A01 Royal Gold, A02 Diwali Night, A04 Rose Gold, A05 Emerald Palace, A06 Sunset Mehndi, A07 Ocean Pearl, A10 Sandalwood, A12 Sakura, A13 Midnight Sapphire, A14 Ruby Night, A15 Lavender Dream, A17 Golden Hour, A20 Cyber Purple, A21 Chocolate Truffle, A23 Monsoon, A25 Indigo Silk, A26 Black Diamond, A27 Cherry Cola, A29 Galaxy Swirl.
-  - Ticket sets, each ticket with its own matching strike (6): T01 Gold Foil, T11 Ice Crystal, T12 Galaxy, T13 Valentine, T17 Sunflower, T24 Ruby Royal.
-  - Photo frames: F01 Gold Crown, F03 Flame, F04 Diamond. Name badges: G01 Housie King, G02 Tambola Queen, G03 Lucky Star, G06 Legend.
-  - Winner celebrations: W01 Fireworks, W02 Gold Coin Rain, W03 Rose Petals, W04 Diya Lights, W05 Confetti Cannon, W06 Lightning.
-  - Show card backs: K01 Royal Red, K03 Gold Foil, K04 Neon, K05 Peacock. Draw & Guess: R01 Glitter Brush, R02 Neon Brush, R05 Chalkboard.
-  - Bundles: X01 Remove ads forever, X02 All themes pack, X03 All ticket sets pack, X04 Party boards pack, X05 Premium monthly, X06 Premium yearly.
-  - Not wanted: Snakes & Ladders boards (already built), caller balls, dice, Ashta Chamma boards, Spy cards, chat bubbles. The first Business boards were not nice; redrawn as B06–B17 in round 3.
+  - Ticket sets, each ticket with its own matching strike (13): T01 Gold Foil, T11 Ice Crystal, T12 Galaxy, T13 Valentine, T17 Sunflower, T24 Ruby Royal, T34 Sapphire Crystal, T36 Amethyst, T38 Butterfly Garden, T41 Cherry Blossom, T49 Lava, T54 Pink Diamond, T60 Nebula.
+  - Photo frames (8, drawn ornaments — no emojis): F01 Gold Crown, F03 Flame, F04 Diamond, F11 Star Halo, F13 Ice Crown, F14 Galaxy, F16 Rose Gold Heart, F19 Sun Rays.
+  - Name badges (15): G01 Housie King, G02 Tambola Queen, G03 Lucky Star, G06 Legend, G07 Full House Boss, G08 Diamond Player, G09 Fast Fingers, G10 Lucky Charm, G12 Party Star, G13 Number Ninja, G14 Golden Touch, G15 Royal, G16 Rockstar, G17 Cool Player, G18 Superstar.
+  - Winner celebrations (16): W01–W16 (Fireworks, Gold Coin Rain, Rose Petals, Diya Lights, Confetti Cannon, Lightning, Crown Drop, Peacock Dance, Balloon Party, Star Shower, Treasure Chest, Love Hearts, Rocket Launch, Holi Colours, Golden Rain, Butterflies).
+  - Business boards (12): B06–B17 (Royal Marble, Mumbai Neon, Gold Bullion, Sapphire Glass, Emerald Club, Rose Gold, Desert Bazaar, Kerala Backwaters, Cyber Grid, Vintage Map, Midnight Skyline, Candy City).
+  - Show card backs (12, drawn medallions — no emojis): K01 Royal Red, K03 Gold Foil, K04 Neon, K05 Peacock, K06 Black Gold, K07 Ruby Mandala, K08 Galaxy, K09 Diamond, K11 Sapphire, K12 Rose Gold, K13 Tiger, K14 Sunburst.
+  - Draw & Guess (10): R01 Glitter Brush, R02 Neon Brush, R05 Chalkboard, R07 Fire Brush, R08 Galaxy Paper, R09 Gold Ink, R10 Sparkle Pink, R11 Blueprint, R12 Marker on Kraft, R14 Ice Brush.
+  - Bundles (7): X01 Remove ads forever, X02 All themes pack, X03 All ticket sets pack, X04 Party boards pack, X05 Premium monthly, X06 Premium yearly, X07 Style pack.
+  - Still to pick from (round 4): Snakes & Ladders boards N01–N12, dice D01–D12, Ashta Chamma boards C01–C10, Find the Spy cards P01–P10, extra frames F21–F32, card backs K15–K22. Not wanted: caller balls, chat bubbles.
 - Where: Profile → Store; 🔒 + price on premium items in every picker; small gold crown on Home;
   an occasional soft "new themes" card after a game (never a blocking pop-up).
 
