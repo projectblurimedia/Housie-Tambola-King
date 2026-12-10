@@ -55,7 +55,15 @@ Remove-ads buyers see no banners, interstitials or sponsored cards (rewarded sta
   cancellations remove it.
 - One-time items first (themes, ticket designs, strike styles, board designs, avatar frames,
   Remove ads); Premium subscription later (₹49 / month, ₹399 / year). The owner picks the designs
-  from the premium design gallery: https://claude.ai/artifact/6X1kwDxdUNSrXAZd3ekPMo (100 proposals: app themes A, tickets T, strike marks S, caller balls L, photo frames F, name badges G, winner celebrations W, Snakes boards N, dice D, Ashta Chamma boards C, Business boards B, Show card backs K, Spy cards P, Draw brushes R, chat bubbles H, bundles X). Everything free today stays free.
+  from the premium design gallery: https://claude.ai/artifact/6X1kwDxdUNSrXAZd3ekPMo. Everything free today stays free.
+- **Owner's picks (2026-12-10, round 2; gallery round 3 adds more, the final list may grow):**
+  - App themes (19): A01 Royal Gold, A02 Diwali Night, A04 Rose Gold, A05 Emerald Palace, A06 Sunset Mehndi, A07 Ocean Pearl, A10 Sandalwood, A12 Sakura, A13 Midnight Sapphire, A14 Ruby Night, A15 Lavender Dream, A17 Golden Hour, A20 Cyber Purple, A21 Chocolate Truffle, A23 Monsoon, A25 Indigo Silk, A26 Black Diamond, A27 Cherry Cola, A29 Galaxy Swirl.
+  - Ticket sets, each ticket with its own matching strike (6): T01 Gold Foil, T11 Ice Crystal, T12 Galaxy, T13 Valentine, T17 Sunflower, T24 Ruby Royal.
+  - Photo frames: F01 Gold Crown, F03 Flame, F04 Diamond. Name badges: G01 Housie King, G02 Tambola Queen, G03 Lucky Star, G06 Legend.
+  - Winner celebrations: W01 Fireworks, W02 Gold Coin Rain, W03 Rose Petals, W04 Diya Lights, W05 Confetti Cannon, W06 Lightning.
+  - Show card backs: K01 Royal Red, K03 Gold Foil, K04 Neon, K05 Peacock. Draw & Guess: R01 Glitter Brush, R02 Neon Brush, R05 Chalkboard.
+  - Bundles: X01 Remove ads forever, X02 All themes pack, X03 All ticket sets pack, X04 Party boards pack, X05 Premium monthly, X06 Premium yearly.
+  - Not wanted: Snakes & Ladders boards (already built), caller balls, dice, Ashta Chamma boards, Spy cards, chat bubbles. The first Business boards were not nice; redrawn as B06–B17 in round 3.
 - Where: Profile → Store; 🔒 + price on premium items in every picker; small gold crown on Home;
   an occasional soft "new themes" card after a game (never a blocking pop-up).
 
