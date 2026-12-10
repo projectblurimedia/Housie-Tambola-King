@@ -243,3 +243,55 @@ export function setMusicPlaying(on: boolean) {
     // No audio in this build.
   }
 }
+
+// ─── Winner celebrations: one sound each (scripts/make-celebration-sounds.cjs, 2026-12-10) ─────
+const CELEBRATION_SOURCES: Record<string, number> = {
+  fireworks: require('../../assets/sounds/cel_fireworks.wav'),
+  coinRain: require('../../assets/sounds/cel_coinRain.wav'),
+  rosePetals: require('../../assets/sounds/cel_rosePetals.wav'),
+  diyaLights: require('../../assets/sounds/cel_diyaLights.wav'),
+  confettiCannon: require('../../assets/sounds/cel_confettiCannon.wav'),
+  lightning: require('../../assets/sounds/cel_lightning.wav'),
+  crownDrop: require('../../assets/sounds/cel_crownDrop.wav'),
+  peacockDance: require('../../assets/sounds/cel_peacockDance.wav'),
+  balloonParty: require('../../assets/sounds/cel_balloonParty.wav'),
+  starShower: require('../../assets/sounds/cel_starShower.wav'),
+  treasureChest: require('../../assets/sounds/cel_treasureChest.wav'),
+  loveHearts: require('../../assets/sounds/cel_loveHearts.wav'),
+  rocketLaunch: require('../../assets/sounds/cel_rocketLaunch.wav'),
+  holiColours: require('../../assets/sounds/cel_holiColours.wav'),
+  goldenRain: require('../../assets/sounds/cel_goldenRain.wav'),
+  butterflies: require('../../assets/sounds/cel_butterflies.wav'),
+};
+const celebrationPlayers: Record<string, Player> = {};
+let celebrationPlaying: Player | null = null;
+
+/** The celebration's own sound (one at a time) — only when Sounds is on; silent without the audio module. */
+export function playCelebrationSound(kind: string) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { useSettingsStore } = require('@/state/settingsStore') as typeof import('@/state/settingsStore');
+  if (!useSettingsStore.getState().sounds) return;
+  const src = CELEBRATION_SOURCES[kind];
+  const mod = loadAudio();
+  if (!src || !mod) return;
+  try {
+    stopCelebrationSound();
+    const p = celebrationPlayers[kind] ?? (celebrationPlayers[kind] = mod.createAudioPlayer(src));
+    p.volume = 0.9;
+    Promise.resolve(p.seekTo(0)).catch(() => undefined);
+    p.play();
+    celebrationPlaying = p;
+  } catch {
+    // No audio in this build.
+  }
+}
+
+/** Stops the celebration sound (preview closed / another one started). */
+export function stopCelebrationSound() {
+  try {
+    (celebrationPlaying as (Player & { pause?: () => void }) | null)?.pause?.();
+  } catch {
+    // ignore
+  }
+  celebrationPlaying = null;
+}

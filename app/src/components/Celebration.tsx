@@ -1,5 +1,6 @@
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
+import { playCelebrationSound, stopCelebrationSound } from '@/services/sounds';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient as SvgLinear, Path, RadialGradient as SvgRadial, Rect, Stop } from 'react-native-svg';
 
 /**
@@ -178,7 +179,7 @@ function build(kind: CelebrationKey, W: number, H: number): Part[] {
       }));
       const sparks = Array.from({ length: 30 }, () => {
         const size = rnd(6, 11);
-        return { left: rnd(10, W - 20), top: H - 100, size, delay: rnd(0.1, 0.5), life: rnd(0.35, 0.45), x: [0, rnd(-20, 20)], y: [0, -rnd(H * 0.3, H * 0.6)], op: [0, 1, 0], el: shape.sparkle(pick(GOLD), size) };
+        return { left: rnd(10, W - 20), top: -20, size, delay: rnd(0.05, 0.5), life: rnd(0.4, 0.5), x: [0, rnd(-20, 20)], y: [0, H * 0.5, H * 0.9], op: [0, 1, 1, 0], el: shape.sparkle(pick(GOLD), size) };
       });
       return [...row, ...sparks];
     }
@@ -338,6 +339,7 @@ export function Celebration({ kind, playKey, width: w, height: h }: { kind: Cele
     t.setValue(0);
     const a = Animated.timing(t, { toValue: 1, duration: CELEBRATION_MS, easing: Easing.linear, useNativeDriver: true });
     a.start();
+    playCelebrationSound(kind);
     return () => a.stop();
   }, [kind, playKey, t]);
   return (
@@ -546,7 +548,7 @@ function plan(kind: CelebrationKey, w: number, h: number): Plan {
         y: (u) => top + (bottom - top) * u,
         op: (u) => fadeEnds(u) * (0.6 + R(i, 1) * 0.4),
         rot: (u) => (R(i, 5) - 0.5) * 300 * u,
-        n: 24,
+        n: 40,
       };
       specs.push({ ...base, ...extra(i, base) });
     }
@@ -576,13 +578,13 @@ function plan(kind: CelebrationKey, w: number, h: number): Plan {
         const i = g * 100 + j;
         const size = m * (0.05 + R(i, 1) * 0.05);
         const a = (j / per) * Math.PI * 2 + (R(i, 2) - 0.5) * 0.4;
-        const reach = m * (0.22 + R(i, 3) * 0.18);
+        const reach = m * (0.3 + R(i, 3) * 0.28);
         const pos = (u: number) => easeOut(clamp01(win(u, s, len)));
         specs.push({
           el: (j % 2 ? shape.dot : shape.sparkle)(colors[(g + j) % colors.length], size),
           size,
           o: 0,
-          n: 48,
+          n: 72,
           x: (u) => gx - size / 2 + Math.cos(a) * reach * pos(u),
           y: (u) => gy - size / 2 + Math.sin(a) * reach * pos(u) + h * 0.12 * Math.pow(clamp01(win(u, s, len)), 2),
           op: (u) => {
@@ -596,11 +598,11 @@ function plan(kind: CelebrationKey, w: number, h: number): Plan {
 
   switch (kind) {
     case 'fireworks':
-      bursts([[w * 0.28, h * 0.3, 0.02], [w * 0.72, h * 0.24, 0.3], [w * 0.5, h * 0.55, 0.56]], 16, FIRE, false);
-      return { dur: 3600, specs, blasts, flashes };
+      bursts([[w * 0.26, h * 0.26, 0.02], [w * 0.74, h * 0.22, 0.2], [w * 0.5, h * 0.5, 0.38], [w * 0.24, h * 0.7, 0.54], [w * 0.76, h * 0.66, 0.68]], 18, FIRE, false);
+      return { dur: 4400, specs, blasts, flashes };
     case 'rocketLaunch':
-      bursts([[w * 0.3, h * 0.28, 0.22], [w * 0.7, h * 0.22, 0.48], [w * 0.5, h * 0.4, 0.74]], 14, FIRE, true);
-      return { dur: 4200, specs, blasts, flashes };
+      bursts([[w * 0.25, h * 0.3, 0.22], [w * 0.75, h * 0.24, 0.42], [w * 0.5, h * 0.5, 0.62], [w * 0.3, h * 0.62, 0.78]], 16, FIRE, true);
+      return { dur: 4800, specs, blasts, flashes };
     case 'coinRain':
       // Coins spinning (they turn edge-on and back) as they fall.
       rain(22, (_, s) => shape.coin('', s), 0.1, 0.17, (i) => ({ sx: (u) => Math.cos(u * Math.PI * 6 + R(i, 6) * 6), rot: () => 0, n: 36 }));
@@ -654,26 +656,31 @@ function plan(kind: CelebrationKey, w: number, h: number): Plan {
     case 'confettiCannon': {
       // Two cannons in the bottom corners shoot confetti up in arcs; it tumbles down again.
       blasts.push({ at: 0, dur: 0.35, x: 8, y: h - 8, r: m * 0.5, color: '#22D3EE' }, { at: 0, dur: 0.35, x: w - 8, y: h - 8, r: m * 0.5, color: '#F472B6' });
-      for (let i = 0; i < 46; i++) {
+      for (let i = 0; i < 64; i++) {
         const left = i % 2 === 0;
         const size = m * (0.06 + R(i, 1) * 0.06);
-        const d = R(i, 2) * 0.1;
-        const vx = (0.3 + R(i, 3) * 0.6) * w * (left ? 1 : -1);
-        const vy = (0.85 + R(i, 4) * 0.45) * h;
+        const d = R(i, 2) * 0.12;
+        // Across the card: each piece lands somewhere between the near edge and past the far one.
+        const reachX = (0.15 + R(i, 3) * 0.95) * w * (left ? 1 : -1);
+        // Up to near the top before falling out of the bottom.
+        const apex = (0.6 + R(i, 4) * 0.38) * h;
+        const p = 0.32 + R(i, 6) * 0.1;
         const x0 = left ? 0 : w - size;
-        const lt = (u: number) => clamp01((u - d) / 0.9);
+        const lt = (u: number) => clamp01((u - d) / 0.86);
+        const up = (l: number) => (l < p ? 1 - Math.pow(1 - l / p, 2) : 1 - Math.pow((l - p) / (1 - p), 2) * 1.2);
         specs.push({
           el: (i % 3 ? shape.confetti : shape.streamer)(FIRE[i % FIRE.length], size),
           size,
           o: 0,
-          n: 30,
-          x: (u) => x0 + vx * lt(u),
-          y: (u) => h - vy * lt(u) + vy * 1.2 * lt(u) * lt(u),
-          op: (u) => (u < d ? 0 : lt(u) > 0.88 ? (1 - lt(u)) / 0.12 : 1),
+          n: 72,
+          x: (u) => x0 + reachX * easeOut(lt(u)) + Math.sin(lt(u) * Math.PI * 4 + i) * m * 0.03 * lt(u),
+          y: (u) => h - size - apex * up(lt(u)),
+          op: (u) => (u < d ? 0 : lt(u) > 0.9 ? (1 - lt(u)) / 0.1 : 1),
           rot: (u) => (R(i, 5) - 0.5) * 1080 * lt(u),
+          sx: (u) => 0.35 + 0.65 * Math.abs(Math.cos(lt(u) * Math.PI * 6 + i)),
         });
       }
-      return { dur: 3600, specs, blasts, flashes };
+      return { dur: 4200, specs, blasts, flashes };
     }
     case 'lightning': {
       // Bolts strike here and there with a white flash; sparks spit where they hit.
@@ -697,9 +704,9 @@ function plan(kind: CelebrationKey, w: number, h: number): Plan {
     }
     case 'peacockDance': {
       // Feathers fan open from the bottom like a dancing peacock, sway, close; sparkles fall.
-      const n = 11;
-      const size = m * 0.42;
-      const L = m * 0.36;
+      const n = 13;
+      const size = Math.min(w, h) * 0.5;
+      const L = h * 0.52;
       const px = w / 2;
       const py = h + size * 0.05;
       for (let i = 0; i < n; i++) {
@@ -797,7 +804,32 @@ function plan(kind: CelebrationKey, w: number, h: number): Plan {
           op: (u) => (u < s ? 0 : u > 0.9 ? (1 - u) / 0.1 : 1),
         });
       }
-      rain(18, (i, s) => shape.sparkle(GOLD[i % GOLD.length], s), 0.04, 0.08);
+      // Hanging diyas swing from the top on their strings, lit one by one too.
+      const hk = 5;
+      for (let i = 0; i < hk; i++) {
+        const dsz = Math.min(m * 0.15, (w / hk) * 0.8);
+        const len = h * (0.22 + (i % 2) * 0.12);
+        const box = len * 2;
+        const cx = ((i + 0.5) / hk) * w;
+        const s0 = 0.08 + i * 0.08;
+        const ph = R(i, 12) * 6;
+        specs.push({
+          el: (
+            <View style={{ width: box, height: box, alignItems: 'center' }}>
+              <View style={{ position: 'absolute', top: len, width: 1.5, height: len - dsz * 0.55, backgroundColor: '#FCD34D', opacity: 0.8 }} />
+              <View style={{ position: 'absolute', top: box - dsz }}>{shape.diya('', dsz)}</View>
+            </View>
+          ),
+          size: box,
+          o: 0,
+          n: 72,
+          x: () => cx - len,
+          y: () => -len,
+          rot: (u) => Math.sin(u * Math.PI * 4 + ph) * 9,
+          op: (u) => (u < s0 ? 0 : u < s0 + 0.05 ? (u - s0) / 0.05 : u > 0.92 ? (1 - u) / 0.08 : 1),
+        });
+      }
+      rain(34, (i, s) => (i % 3 ? shape.sparkle : shape.dot)(GOLD[i % GOLD.length], s), 0.04, 0.09);
       return { dur: 4400, specs, blasts, flashes };
     }
     case 'treasureChest':
@@ -845,6 +877,11 @@ export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; wi
     a.start();
     return () => a.stop();
   }, [t, p]);
+  // Its own sound, once each time the preview opens / Play again is tapped.
+  useEffect(() => {
+    playCelebrationSound(kind);
+    return () => stopCelebrationSound();
+  }, [kind]);
   const anim = useMemo(
     () =>
       p.specs.map((s) => ({
