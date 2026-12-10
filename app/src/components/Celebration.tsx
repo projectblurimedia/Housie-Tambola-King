@@ -476,15 +476,20 @@ export const CelebrationPoster = memo(function CelebrationPoster({ kind, width, 
   );
 });
 
-/** The poster with its pieces gently floating, bobbing and turning (Store preview, behind the winner card). */
+/**
+ * The poster brought to life (Store preview, behind the winner card): every piece bursts out of the
+ * centre, spreads to its place, then pours down turning and fades — over and over, staggered so it
+ * flows. One shared clock on the native driver (nothing on the JS thread).
+ */
 export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; width: number; height: number }) {
   const L = useMemo(() => posterLayout(kind, width, height), [kind, width, height]);
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const a = Animated.loop(Animated.timing(t, { toValue: 1, duration: 4000, easing: Easing.linear, useNativeDriver: true }));
+    t.setValue(0);
+    const a = Animated.loop(Animated.timing(t, { toValue: 1, duration: 3600, easing: Easing.linear, useNativeDriver: true }));
     a.start();
     return () => a.stop();
-  }, [t]);
+  }, [t, kind]);
   const last = L.pieces.length - 1;
   return (
     <View style={{ width, height, overflow: 'hidden' }}>
@@ -492,10 +497,29 @@ export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; wi
         <PosterBack kind={kind} width={width} height={height} />
       </Svg>
       {L.pieces.map((p, i) => {
-        // Each piece moves on its own phase of one shared clock (native driver, nothing on the JS thread).
-        const ph = (i * 0.137) % 1;
-        const wave = (amp: number) => t.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 1, 0, -1, 0].map((v, j, arr) => amp * arr[(j + Math.round(ph * 4)) % 4]) });
-        const hero = i === last;
+        if (i === last) {
+          // The main piece pops in the middle with each burst.
+          return (
+            <Animated.View
+              key={i}
+              style={{
+                position: 'absolute',
+                left: p.x,
+                top: p.y,
+                width: p.size,
+                height: p.size,
+                transform: [{ scale: t.interpolate({ inputRange: [0, 0.1, 0.22, 0.9, 1], outputRange: [0.7, 1.18, 1, 1, 0.7] }) }],
+              }}
+            >
+              {p.el}
+            </Animated.View>
+          );
+        }
+        const d = (i % 6) * 0.035;
+        const fromX = width / 2 - (p.x + p.size / 2);
+        const fromY = height / 2 - (p.y + p.size / 2);
+        const sway = (i % 2 ? 1 : -1) * (10 + (i % 3) * 8);
+        const ease = Easing.out(Easing.cubic);
         return (
           <Animated.View
             key={i}
@@ -505,9 +529,13 @@ export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; wi
               top: p.y,
               width: p.size,
               height: p.size,
-              transform: hero
-                ? [{ scale: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.1, 1] }) }]
-                : [{ translateY: wave(7 + (i % 3) * 3) }, { translateX: wave(4 + (i % 2) * 3) }, { rotate: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [`${p.rot - 10}deg`, `${p.rot + 10}deg`, `${p.rot - 10}deg`] }) }],
+              opacity: t.interpolate({ inputRange: [0, d, d + 0.04, 0.78, 1], outputRange: [0, 0, 1, 1, 0] }),
+              transform: [
+                { translateX: t.interpolate({ inputRange: [0, d, d + 0.24, 1], outputRange: [fromX, fromX, 0, sway], easing: ease }) },
+                { translateY: t.interpolate({ inputRange: [0, d, d + 0.24, 1], outputRange: [fromY, fromY, 0, height * 0.55] }) },
+                { rotate: t.interpolate({ inputRange: [0, d, d + 0.24, 1], outputRange: [`${p.rot - 90}deg`, `${p.rot - 90}deg`, `${p.rot}deg`, `${p.rot + 140}deg`] }) },
+                { scale: t.interpolate({ inputRange: [0, d, d + 0.24, 1], outputRange: [0.2, 0.2, 1, 0.75] }) },
+              ],
             }}
           >
             {p.el}

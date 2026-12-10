@@ -1276,7 +1276,8 @@
         "blueprint": "Blueprint",
         "kraft": "Marker on Kraft",
         "ice": "Ice Brush"
-      }
+      },
+      "nextSoon": "Next turn is starting…"
     },
     "biz": {
       "title": "Business",

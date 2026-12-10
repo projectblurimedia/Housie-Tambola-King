@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { drawLook, glitterPath, paperDeco } from './drawLooks';
@@ -66,7 +66,14 @@ const pathOf = (s: Stroke, k: number) => {
   if (s.p.length < 2) return '';
   let d = `M${(s.p[0] * k).toFixed(1)} ${(s.p[1] * k).toFixed(1)}`;
   if (s.p.length === 2) d += `l0.1 0.1`;
-  for (let i = 2; i < s.p.length; i += 2) d += `L${(s.p[i] * k).toFixed(1)} ${(s.p[i + 1] * k).toFixed(1)}`;
+  // Smooth: a curve through the middle of each pair of points (no corners on quick lines).
+  const n = s.p.length;
+  for (let i = 2; i < n - 2; i += 2) {
+    const mx = ((s.p[i] + s.p[i + 2]) / 2) * k;
+    const my = ((s.p[i + 1] + s.p[i + 3]) / 2) * k;
+    d += `Q${(s.p[i] * k).toFixed(1)} ${(s.p[i + 1] * k).toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`;
+  }
+  if (n > 2) d += `L${(s.p[n - 2] * k).toFixed(1)} ${(s.p[n - 1] * k).toFixed(1)}`;
   return d;
 };
 
@@ -446,6 +453,38 @@ export function DrawBoard({
   const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : kbOpen ? 0 : 66) + 60 + 54 + 16;
   const side = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
   const k = side / UNIT;
+  // Everything already drawn is one memoised layer (redrawn only when a line is added / removed /
+  // erased / filled); the newest plain line is the live layer above it.
+  const all = strokes.current;
+  const last = all[all.length - 1];
+  const liveLine = last && !last.f && !isWhite(last.c) ? last : null;
+  const base = liveLine ? all.slice(0, -1) : all;
+  let basePts = 0;
+  for (const st of base) basePts += st.p.length;
+  const baseKey = `${base.length}|${basePts}|${base[base.length - 1]?.id ?? ''}`;
+  const baseLayer = useMemo(
+    () =>
+      paintOrder(eraseLines(base)).map((it) => {
+        if ('clip' in it) {
+          const cid = `fc${it.clip.id}`;
+          return (
+            <G key={it.key}>
+              <Defs>
+                <ClipPath id={cid}>
+                  <Path d={runsPath(it.clip.f ?? [], side / FILL_GRID)} />
+                </ClipPath>
+              </Defs>
+              <G clipPath={`url(#${cid})`}>{it.items.map(({ st, color }) => line(st, color, st.id))}</G>
+            </G>
+          );
+        }
+        const { st, key } = it;
+        return st.f ? <Path key={key} d={runsPath(st.f, side / FILL_GRID)} fill={isWhite(st.c) ? paperBase : st.c} /> : line(st, st.c, key);
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [baseKey, side, look.key],
+  );
+
   const [revealClosed, setRevealClosed] = useState('');
   const ranked = [...players].sort((a, b) => b.score - a.score);
 
@@ -539,30 +578,23 @@ export function DrawBoard({
           </Defs>
           <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} />
           {look.deco ? <Path d={paperDeco(look, side)} {...(look.deco === 'grid' ? { stroke: look.decoColor, strokeWidth: 0.6, strokeOpacity: 0.45, fill: 'none' } : { fill: look.decoColor, fillOpacity: look.deco === 'dust' ? 0.12 : 0.7 })} /> : null}
-          {paintOrder(eraseLines(strokes.current)).map((it) => {
-            if ('clip' in it) {
-              const cid = `fc${it.clip.id}`;
-              return (
-                <G key={it.key}>
-                  <Defs>
-                    <ClipPath id={cid}>
-                      <Path d={runsPath(it.clip.f ?? [], side / FILL_GRID)} />
-                    </ClipPath>
-                  </Defs>
-                  <G clipPath={`url(#${cid})`}>
-                    {it.items.map(({ st, color }) => line(st, color, st.id))}
-                  </G>
-                </G>
-              );
-            }
-            const { st, key } = it;
-            return st.f ? (
-              <Path key={key} d={runsPath(st.f, side / FILL_GRID)} fill={isWhite(st.c) ? paperBase : st.c} />
-            ) : (
-              line(st, st.c, key)
-            );
-          })}
+          {baseLayer}
         </Svg>
+        {/* The line being drawn right now, on its own layer: only it redraws while the finger moves. */}
+        {liveLine ? (
+          <Svg width={side} height={side} pointerEvents="none" style={StyleSheet.absoluteFill}>
+            {look.grad ? (
+              <Defs>
+                <SvgLinear id="inkg" x1={0} y1={0} x2={side} y2={side} gradientUnits="userSpaceOnUse">
+                  {look.grad.map((c, i) => (
+                    <Stop key={i} offset={i / (look.grad!.length - 1)} stopColor={c} />
+                  ))}
+                </SvgLinear>
+              </Defs>
+            ) : null}
+            {line(liveLine, liveLine.c, liveLine.id)}
+          </Svg>
+        ) : null}
         {g.phase === 'choose' && !iDraw ? (
           <View style={styles.canvasNote} pointerEvents="none">
             <T style={{ fontSize: 42, lineHeight: 50 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -713,10 +745,18 @@ export function DrawBoard({
                   {t('party.draw.youGotIt', { points: s.points?.[me] ?? 0 })}
                 </T>
               </View>
+            ) : g.phase === 'choose' ? (
+              // While a word is being picked the box says so clearly (not a chat hint).
+              <LinearGradient colors={['rgba(253,230,138,0.22)', 'rgba(245,158,11,0.12)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.rowNote, styles.rowNoteChoose]}>
+                <ActivityIndicator size="small" color="#FDE68A" />
+                <T style={[styles.rowNoteText, styles.rowNoteChooseText]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })}
+                </T>
+              </LinearGradient>
             ) : (
               <View style={styles.rowNote}>
                 <T style={styles.rowNoteText} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {drawing ? t('party.draw.othersGuess') : t('party.draw.chatHint')}
+                  {drawing ? t('party.draw.othersGuess') : g.phase === 'reveal' ? t('party.draw.nextSoon') : t('party.draw.chatHint')}
                 </T>
               </View>
             )}
@@ -986,6 +1026,8 @@ const styles = StyleSheet.create({
   input: { flex: 1, height: 46, borderRadius: 23, paddingHorizontal: 18, paddingVertical: 0, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'rgba(240,171,252,0.6)', color: '#fff', fontFamily: fonts.medium, fontSize: 15, includeFontPadding: false, textAlignVertical: 'center' },
   chatBtn: { width: 46, height: 46, borderRadius: 23, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)' },
   rowNote: { flex: 1, height: 46, borderRadius: 23, justifyContent: 'center', paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  rowNoteChoose: { flexDirection: 'row', alignItems: 'center', gap: 10, borderColor: 'rgba(253,230,138,0.6)' },
+  rowNoteChooseText: { flex: 1, color: '#FDE68A', fontFamily: fonts.semibold },
   rowNoteText: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.7)' },
   sendBtn: { width: 46, height: 46, borderRadius: 23, overflow: 'hidden', borderWidth: 2, borderColor: '#FFF7D6' },
   sendFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },

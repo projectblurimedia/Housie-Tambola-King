@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Image, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, Modal, PixelRatio, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/ui';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
@@ -16,6 +16,7 @@ import { GameDock, type DockPlayer } from './GameDock';
 import { RollingDie } from './RollingDie';
 import { BOARD_DESIGNS, designIcons, designTile, LADDER_LOOKS, SNAKE_PAINTS, type LadderLook, type SnakePaint, type SnakeStyle } from './snakesThemes';
 import { CoinIcon } from '@/components/CoinIcon';
+import { snapGet, snapPut } from '@/utils/snapCache';
 
 const CLASSIC: SnlBoard = { ladders: LADDERS, snakes: SNAKES };
 const f1 = (v: number) => v.toFixed(1);
@@ -736,7 +737,6 @@ const styles = StyleSheet.create({
 });
 
 /** Saved pictures of preview boards (design + pictures + size + layout). */
-const SNAPSHOTS = new Map<string, string>();
 
 /** The game board in small, exactly as in the game: its frame, the yellow title strip, the full board (pictures as chosen). */
 export function MiniBoard({ design, board, size, label, icons = true, still = true }: { design: number; board: SnlBoard; size: number; label?: string; icons?: boolean; /** Save as a picture (for scrolling lists); false = keep drawing live (one big board). */ still?: boolean }) {
@@ -745,22 +745,20 @@ export function MiniBoard({ design, board, size, label, icons = true, still = tr
   // Drawn once, saved as a picture (kept for next time), then shown as an image — images scroll
   // smoothly, hundreds of vector shapes don't.
   const key = `${design}|${icons ? 1 : 0}|${inner}|${JSON.stringify(board)}`;
-  const [uri, setUri] = useState<string | undefined>(SNAPSHOTS.get(key));
+  const [uri, setUri] = useState<string | undefined>(() => snapGet(key));
   const svg = useRef<Svg>(null);
   useEffect(() => {
     if (!still) return;
-    const cached = SNAPSHOTS.get(key);
+    const cached = snapGet(key);
     if (cached) {
       setUri(cached);
       return;
     }
     setUri(undefined);
     const id = setTimeout(() => {
-      svg.current?.toDataURL((b64: string) => {
-        const u = `data:image/png;base64,${b64}`;
-        SNAPSHOTS.set(key, u);
-        setUri(u);
-      });
+      // Saved at screen sharpness (and on the phone), so it is drawn only once ever.
+      const px = Math.round(inner * Math.min(3, PixelRatio.get()));
+      svg.current?.toDataURL((b64: string) => setUri(snapPut(key, b64)), { width: px, height: px });
     }, 60);
     return () => clearTimeout(id);
   }, [key, still]);

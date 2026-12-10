@@ -94,7 +94,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const wide = WIDE.includes(kind);
   const cols = wide ? 2 : 3;
   const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm * (cols - 1)) / cols);
-  const shown = useReveal(list.length, opened, kind === 'snakes' ? 140 : wide ? 70 : 25);
+  const shown = useReveal(list.length, opened, kind === 'snakes' ? 420 : wide ? 90 : 25);
 
   const inUse = (it: StoreItem) =>
     (it.kind === 'theme' && settings.appTheme === it.key) ||
@@ -442,7 +442,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
         const d = Number(it.key);
         return (
           <View style={{ alignItems: 'center', gap: 12 }}>
-            <MiniBoard design={d} board={SAMPLE_BOARD} size={big} still={false} />
+            <MiniBoard design={d} board={SAMPLE_BOARD} size={big} />
             <KitRow label={t('store.dice')}>
               <StillDie top={6} size={40} design={d} />
               <StillDie top={3} size={40} design={d} />

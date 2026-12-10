@@ -813,7 +813,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             {/* The one big preview: exactly the board everyone will play on. */}
             <View style={{ alignItems: 'center', marginTop: spacing.md }}>
               {opened ? (
-                <MiniBoard design={design} board={SNL_BOARDS[boardNo]} size={previewSize} icons={pictures} still={false} />
+                <MiniBoard design={design} board={SNL_BOARDS[boardNo]} size={previewSize} icons={pictures} />
               ) : (
                 <View style={[styles.placeholder, { width: previewSize, height: previewSize + 10, backgroundColor: colors.surfaceAlt }]}>
                   <ActivityIndicator color={colors.primary} />
