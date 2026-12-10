@@ -132,4 +132,4 @@ Private channel `room:<roomId>` (members only, receive-only). Events: `call {gam
 | `admin_set_store_plan` | `p_code, p_name, p_price, p_perks, p_active` | — | `FORBIDDEN`, `INVALID_STORE_ITEM`, `NOT_FOUND` |
 | `admin_set_ad_settings` | `p_settings jsonb` (planned AdMob set-up) | — | `FORBIDDEN`, `INVALID_AD_SETTINGS` |
 
-store_items holds 129 built looks (themes, ticket sets, celebrations, Snakes / Ashta Chamma / Business boards, Draw & Guess papers, Show backs, Spy cards; item_key = the app's key or look index) and 38 planned ones (frames, badges, packs; built = false).
+store_items holds 141 built looks (owner's final list, 2026-12-10) (themes, ticket sets, celebrations, Snakes / Ashta Chamma / Business boards, Draw & Guess papers, Show backs, Spy cards; item_key = the app's key or look index) and 38 planned ones (frames, badges, packs; built = false).

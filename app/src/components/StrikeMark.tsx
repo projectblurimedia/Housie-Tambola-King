@@ -29,6 +29,19 @@ function Mark({ kind, c }: { kind: MarkKind; c: [string, string] }) {
       );
     case 'star':
       return <Path d={star5(25, 26, 21)} fill={m} opacity={0.9} stroke={d} strokeWidth={1.5} strokeLinejoin="round" />;
+    case 'kiss':
+      // A lipstick kiss sealed on the number, with two little hearts flying off.
+      return (
+        <G>
+          <Path d="M6 25C10 18 17 12 22 14C23.5 14.6 24.4 15.6 25 16.4C25.6 15.6 26.5 14.6 28 14C33 12 40 18 44 25C36 24 30 23.5 25 25C20 23.5 14 24 6 25Z" fill={m} />
+          <Path d="M6 26C14 27 20 26.5 25 27.6C30 26.5 36 27 44 26C41 34 33 38 25 38C17 38 9 34 6 26Z" fill={m} />
+          <Path d="M12 24.6C17 23.6 21 23.8 25 25M38 24.6C33 23.6 29 23.8 25 25" stroke={d} strokeWidth={1.1} opacity={0.6} fill="none" />
+          <Ellipse cx={18} cy={18.5} rx={3.2} ry={1.3} fill="#fff" opacity={0.45} />
+          <Ellipse cx={30} cy={33} rx={4} ry={1.4} fill="#fff" opacity={0.35} />
+          <Path d="M41 9.5c-1.6-2.2-4.6-.6-3.2 1.6L41 14l3.2-2.9c1.4-2.2-1.6-3.8-3.2-1.6z" fill="#FF4F7B" />
+          <Path d="M8.5 39c-1.1-1.5-3.2-.4-2.2 1.1L8.5 42l2.2-1.9c1-1.5-1.1-2.6-2.2-1.1z" fill="#FFC2D4" />
+        </G>
+      );
     case 'heart':
       return (
         <G>

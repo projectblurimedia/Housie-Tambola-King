@@ -1,15 +1,19 @@
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
 import TIMELINE from '@/data/celebrationTimeline.json';
+import { SCENE_BY_CODE } from './celebrations/sim';
+import { ScenePlayer, ScenePoster, sceneMs, scenePoster } from './celebrations/ScenePlayer';
 import { playCelebrationSound, stopCelebrationSound } from '@/services/sounds';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient as SvgLinear, Path, RadialGradient as SvgRadial, Rect, Stop } from 'react-native-svg';
 
 /**
- * Premium winner celebrations (owner's picks W01–W16, docs/premium/picks.txt): drawn particles
+ * Premium winner celebrations. The owner's final list (docs/premium/picks-round2.md) is played by the
+ * scene player (components/celebrations); Rose Petals (W03) is the one kept from the first set and
+ * still runs on the engine below. Older drawn particles
  * (no emojis) played over the winner card when I win. One shared clock (native driver); every
  * particle follows its own key frames over part of it.
  */
-export const CELEBRATIONS = {
+const OLD_KINDS = {
   fireworks: 'W01',
   coinRain: 'W02',
   rosePetals: 'W03',
@@ -27,9 +31,7 @@ export const CELEBRATIONS = {
   goldenRain: 'W15',
   butterflies: 'W16',
 } as const;
-export type CelebrationKey = keyof typeof CELEBRATIONS;
-export const CELEBRATION_KEYS = Object.keys(CELEBRATIONS) as CelebrationKey[];
-export const isCelebration = (k: string | null | undefined): k is CelebrationKey => !!k && k in CELEBRATIONS;
+type OldKind = keyof typeof OLD_KINDS;
 
 /* ── drawn shapes (50 × 50) ── */
 const S = (size: number, children: React.ReactNode) => (
@@ -118,18 +120,18 @@ const fx = {
  * Plays one celebration over the whole screen (on top of the winner card), once per playKey —
  * the very same animation and timed sound as the Store preview, without the background.
  */
-export function Celebration({ kind, playKey }: { kind: CelebrationKey; playKey: string | number }) {
+function OldCelebration({ kind, playKey }: { kind: OldKind; playKey: string | number }) {
   const { width, height } = Dimensions.get('window');
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <MovingPoster key={String(playKey)} kind={kind} width={width} height={height} bare once />
+      <OldMovingPoster key={String(playKey)} kind={kind} width={width} height={height} bare once />
     </View>
   );
 }
 
 /** A small drawn icon for each celebration (picker tiles). */
-export function CelebrationIcon({ kind, size }: { kind: CelebrationKey; size: number }) {
-  const icon: Record<CelebrationKey, React.ReactNode> = {
+function CelebrationIcon({ kind, size }: { kind: OldKind; size: number }) {
+  const icon: Record<OldKind, React.ReactNode> = {
     fireworks: shape.sparkle('#F43F5E', size),
     coinRain: shape.coin('', size),
     rosePetals: shape.petal('#E11D48', size),
@@ -162,7 +164,7 @@ const GEMS = ['#38BDF8', '#F43F5E', '#22C55E', '#A855F7'];
 const HOLI = ['#EC4899', '#FDE047', '#22C55E', '#38BDF8', '#F97316'];
 const WINGS = ['#F472B6', '#A855F7', '#38BDF8', '#FACC15', '#FB923C'];
 const ICE = ['#FDE047', '#FFFFFF', '#A5F3FC'];
-const SCENES: Record<CelebrationKey, Scene> = {
+const SCENES: Record<OldKind, Scene> = {
   fireworks: { bg: ['#0B1240', '#1E1B4B'], glow: '#F43F5E', motion: 'burst', parts: [[shape.sparkle, FIRE], [shape.dot, FIRE]] },
   coinRain: { bg: ['#1A1408', '#3D2C06'], glow: '#F5B700', motion: 'rain', parts: [[shape.coin, GOLD], [shape.sparkle, GOLD]] },
   rosePetals: { bg: ['#3B0A1E', '#701A3A'], glow: '#FB7185', motion: 'rain', parts: [[shape.petal, PINKS]] },
@@ -190,7 +192,7 @@ const pieceOf = (sc: Scene, i: number, size: number) => {
 
 export type PosterPiece = { x: number; y: number; size: number; rot: number; el: React.ReactNode };
 /** The still poster: the pieces spread over the whole card (a frozen burst, or a frozen shower) — no big middle icon. */
-export function posterLayout(kind: CelebrationKey, width: number, height: number) {
+export function posterLayout(kind: OldKind, width: number, height: number) {
   const sc = SCENES[kind];
   const m = Math.min(width, height);
   const pieces: PosterPiece[] = [];
@@ -222,7 +224,7 @@ export function posterLayout(kind: CelebrationKey, width: number, height: number
 }
 
 /** The poster's background (gradient, light rays, glow) as SVG. */
-export function PosterBack({ kind, width, height }: { kind: CelebrationKey; width: number; height: number }) {
+export function PosterBack({ kind, width, height }: { kind: OldKind; width: number; height: number }) {
   const L = posterLayout(kind, width, height);
   return (
     <>
@@ -256,7 +258,7 @@ const inline = (p: PosterPiece, key: number) => {
 };
 
 /** A still poster of a celebration (one SVG): its colours, rays, glow and its pieces spread over it. */
-export const CelebrationPoster = memo(function CelebrationPoster({ kind, width, height, svgRef }: { kind: CelebrationKey; width: number; height: number; svgRef?: React.Ref<Svg> }) {
+const OldPoster = memo(function OldPoster({ kind, width, height, svgRef }: { kind: OldKind; width: number; height: number; svgRef?: React.Ref<Svg> }) {
   const L = useMemo(() => posterLayout(kind, width, height), [kind, width, height]);
   return (
     <Svg ref={svgRef} width={width} height={height}>
@@ -271,7 +273,7 @@ export const CelebrationPoster = memo(function CelebrationPoster({ kind, width, 
 /** Event times (fractions of the loop) shared with the sound script (scripts/make-celebration-sounds.cjs). */
 const TL = TIMELINE;
 /** How long one play of a celebration lasts (its sound is exactly as long). */
-export const celebrationMs = (k: CelebrationKey) => TL[k].dur;
+const oldMs = (k: OldKind) => TL[k].dur;
 
 /** A looping piece: at clock t it is at u = (t + o) mod 1, sampled from fn(u). */
 function track(t: Animated.Value, o: number, fn: (u: number) => number, n = 12) {
@@ -329,7 +331,7 @@ const popIn = (u: number, end = 0.18) => (u >= end ? 1 : u < end * 0.6 ? (u / (e
 /** Local time of a bump [s, s + len] in global time g (outside: −1). */
 const lt = (g: number, s: number, len: number) => (g < s || g > s + len ? -1 : (g - s) / len);
 
-function plan(kind: CelebrationKey, w: number, h: number): Plan {
+function plan(kind: OldKind, w: number, h: number): Plan {
   const m = Math.min(w, h);
   const specs: Spec[] = [];
   const blasts: Blast[] = [];
@@ -914,7 +916,7 @@ function plan(kind: CelebrationKey, w: number, h: number): Plan {
 }
 
 /** A few soft lights drifting behind every scene (depth). */
-function ambient(kind: CelebrationKey, w: number, h: number): Spec[] {
+function ambient(kind: OldKind, w: number, h: number): Spec[] {
   const c = SCENES[kind].glow;
   const m = Math.min(w, h);
   return Array.from({ length: 7 }, (_, i) => {
@@ -953,9 +955,9 @@ const Piece = memo(function Piece({ s, t }: { s: Spec; t: Animated.Value }) {
  * Loops in the Store preview (sound again each loop); once (then fades) over the winner card (bare =
  * no background). Everything moves on one clock with the native driver.
  */
-export function MovingPoster({ kind, width, height, bare, once }: { kind: CelebrationKey; width: number; height: number; bare?: boolean; once?: boolean }) {
+function OldMovingPoster({ kind, width, height, bare, once }: { kind: OldKind; width: number; height: number; bare?: boolean; once?: boolean }) {
   const t = useRef(new Animated.Value(0)).current;
-  const dur = celebrationMs(kind);
+  const dur = oldMs(kind);
   const p = useMemo(() => plan(kind, width, height), [kind, width, height]);
   const amb = useMemo(() => (bare ? [] : ambient(kind, width, height)), [bare, kind, width, height]);
   useEffect(() => {
@@ -1079,5 +1081,45 @@ function Explosion({ t, color, cx, cy, R }: { t: Animated.AnimatedInterpolation<
       ))}
       <Animated.View style={[disc(R * 0.32, { backgroundColor: '#FFFFFF' }), { opacity: t.interpolate({ inputRange: [0, 0.015, 0.1, 1], outputRange: [0, 1, 0, 0] }), transform: [{ scale: t.interpolate({ inputRange: [0, 0.1, 1], outputRange: [0.3, 1.4, 1.4] }) }] }]} />
     </View>
+  );
+}
+
+/* ── public API: the owner's final list ── */
+/** Every celebration in the final list, grouped like the gallery (store / picker order). Rose Petals = the first set's W03. */
+export const CELEBRATION_KEYS = ['W01-A', 'W01-C', 'W02-B', 'W03-B', 'rosePetals', 'W04-B', 'W05-A', 'W05-B', 'W06-B', 'W06-C', 'W07-A', 'N-PK3', 'W09-B', 'W09-C', 'N-GX2', 'W10-C', 'N-TR1', 'N-VL1', 'N-VL2', 'N-VL3', 'W13-A', 'W14-A', 'W14-B', 'W14-C', 'W15-A', 'W16-A', 'W16-B'] as const;
+export type CelebrationKey = (typeof CELEBRATION_KEYS)[number];
+const KEYSET = new Set<string>(CELEBRATION_KEYS);
+export const isCelebration = (k: string | null | undefined): k is CelebrationKey => !!k && KEYSET.has(k);
+const isScene = (k: CelebrationKey) => k in SCENE_BY_CODE;
+
+/** Plays a celebration over the whole screen (on top of the winner card), once per playKey. */
+export function Celebration({ kind, playKey }: { kind: CelebrationKey; playKey: string | number }) {
+  const { width, height } = Dimensions.get('window');
+  if (!isScene(kind)) return <OldCelebration kind={kind as OldKind} playKey={playKey} />;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <ScenePlayer key={String(playKey)} code={kind} width={width} height={height} bare once />
+    </View>
+  );
+}
+/** How long one play lasts (ms). */
+export const celebrationMs = (k: CelebrationKey) => (isScene(k) ? sceneMs(k) : oldMs(k as OldKind));
+/** The still poster of a celebration (one SVG). */
+export function CelebrationPoster({ kind, width, height, svgRef }: { kind: CelebrationKey; width: number; height: number; svgRef?: React.Ref<Svg> }) {
+  return isScene(kind) ? <ScenePoster code={kind} width={width} height={height} svgRef={svgRef} /> : <OldPoster kind={kind as OldKind} width={width} height={height} svgRef={svgRef} />;
+}
+/** The moving preview (loops with its sound; once + bare over a winner card). */
+export function MovingPoster({ kind, width, height, bare, once }: { kind: CelebrationKey; width: number; height: number; bare?: boolean; once?: boolean }) {
+  return isScene(kind) ? <ScenePlayer code={kind} width={width} height={height} bare={bare} once={once} /> : <OldMovingPoster kind={kind as OldKind} width={width} height={height} bare={bare} once={once} />;
+}
+/** The poster as SVG children (admin catalog script). */
+export function celebrationPosterChildren(kind: CelebrationKey, width: number, height: number) {
+  if (isScene(kind)) return scenePoster(kind, width, height);
+  const L = posterLayout(kind as OldKind, width, height);
+  return (
+    <>
+      <PosterBack kind={kind as OldKind} width={width} height={height} />
+      {L.pieces.map(inline)}
+    </>
   );
 }

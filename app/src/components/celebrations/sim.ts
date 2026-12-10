@@ -1,0 +1,466 @@
+/**
+ * The owner's picked winner celebrations (final list, docs/premium/picks-round2.md) — a port of the
+ * premium gallery's particle system (scratch gallery engine.js / r3.js). The scene is simulated once
+ * for the screen size (seeded, so every phone sees the same), every particle's path is recorded, and
+ * the player plays those paths on the native animation clock. Drawn scenery (rose, garland, chest,
+ * heart, galaxy …) lives in backs.tsx; the sounds are the gallery's own, rendered to WAV
+ * (scripts/make-celebration-scenes.cjs → assets/sounds/cel_<code>.wav).
+ */
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const TAU = Math.PI * 2;
+export const FIRE = ['#ff3b6b', '#ffd23f', '#3bf0ff', '#b86bff', '#4dff88', '#ff8a3d'];
+export const GOLD = ['#fff1b0', '#ffd34d', '#f5b700', '#ffb020'];
+export const PINK = ['#ff7aa2', '#ff4f7b', '#ffc2d4', '#e11d48'];
+export const HOLI = ['#ff2e93', '#ffd400', '#22e06b', '#2bb8ff', '#ff7a1a', '#a64dff'];
+export const WING = ['#ff7ad9', '#a66bff', '#4cc9ff', '#ffd23f', '#ff9f43'];
+
+export type Kind =
+  | 'spark' | 'glit' | 'streak' | 'smoke' | 'cloud' | 'ring' | 'bolt'
+  | 'coin' | 'petal' | 'heart' | 'conf' | 'ribbon' | 'balloon' | 'star5' | 'gem' | 'drop' | 'fly' | 'rocket';
+
+export interface P {
+  id: number;
+  k: Kind;
+  x: number; y: number; vx: number; vy: number; ax: number; ay: number;
+  drag: number; s: number; c: string; life: number; age: number; a: number;
+  rot: number; vr: number; fi?: number; fo?: number; tw?: number; ph?: number;
+  g0?: number; g1?: number; flip?: number; wob?: number; wf?: number; fl?: number;
+  trail?: number; tc?: string; ta?: number; floor?: number; bnc?: number; pts?: [number, number][];
+}
+
+/** Seeded random (mulberry32) so the scene is the same on every phone. */
+export function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export class Sys {
+  W: number; H: number; u: number; t = 0;
+  ps: P[] = [];
+  flash = 0; flashC = '#ffffff'; shk = 0;
+  acc: Record<string, number> = {};
+  R: () => number;
+  nextId = 0;
+  /** Called with each new particle (recording). */
+  onAdd?: (p: P) => void;
+  /** Flash / shake moments (seconds, peak, colour). */
+  flashes: { t: number; a: number; c: string }[] = [];
+  shakes: { t: number; a: number }[] = [];
+  constructor(W: number, H: number, seed: number) {
+    this.W = W; this.H = H; this.u = Math.min(W, H) / 300; this.R = seeded(seed);
+  }
+  add(q: Partial<P> & { k: Kind; x: number; y: number; s: number; life: number }) {
+    if (this.ps.length > 900) return q as P;
+    const p = q as P;
+    p.id = this.nextId++;
+    p.age = 0; p.a = p.a ?? 1; p.rot = p.rot ?? 0; p.vr = p.vr ?? 0; p.drag = p.drag ?? 1;
+    p.ax = p.ax ?? 0; p.ay = p.ay ?? 0; p.vx = p.vx ?? 0; p.vy = p.vy ?? 0; p.c = p.c ?? '#ffffff';
+    this.ps.push(p);
+    this.onAdd?.(p);
+    return p;
+  }
+  emit(key: string, rate: number, dt: number, fn: () => void) {
+    this.acc[key] = (this.acc[key] || 0) + rate * dt;
+    while (this.acc[key] >= 1) { this.acc[key]--; fn(); }
+  }
+  setFlash(a: number, c = '#ffffff') { this.flash = a; this.flashC = c; this.flashes.push({ t: this.t, a, c }); }
+  setShake(a: number) { this.shk = a; this.shakes.push({ t: this.t, a }); }
+  step(dt: number, d: Scene, ev: { i: number }) {
+    this.t += dt;
+    while (ev.i < d.ev.length && d.ev[ev.i][0] <= this.t) { d.ev[ev.i][1](this); ev.i++; }
+    d.loop?.(this, this.t, dt);
+    const R = this.R;
+    for (let i = this.ps.length - 1; i >= 0; i--) {
+      const p = this.ps[i];
+      p.age += dt;
+      if (p.age >= p.life) { this.ps.splice(i, 1); continue; }
+      p.vx += p.ax * dt; p.vy += p.ay * dt;
+      if (p.drag !== 1) { const k = p.drag ** dt; p.vx *= k; p.vy *= k; }
+      p.x += p.vx * dt + (p.wob ? Math.cos(p.age * (p.wf ?? 1) + (p.ph || 0)) * p.wob * dt : 0);
+      p.y += p.vy * dt; p.rot += p.vr * dt;
+      if (p.floor != null && p.y > p.floor && p.vy > 0) {
+        p.y = p.floor; p.vy *= -(p.bnc ?? 0.35); p.vx *= 0.5; p.vr *= 0.4;
+        if (Math.abs(p.vy) < 25 * this.u) { p.vy = 0; p.ay = 0; p.vx = 0; p.vr = 0; }
+      }
+      if (p.trail) {
+        p.ta = (p.ta || 0) + dt * p.trail;
+        while (p.ta >= 1) {
+          p.ta--;
+          this.add({ k: 'glit', x: p.x, y: p.y, vx: p.vx * 0.05, vy: p.vy * 0.05 + 12 * this.u, ay: 30 * this.u, s: p.s * 0.7, c: p.tc || p.c, life: 0.5 + R() * 0.6, tw: 12 });
+        }
+      }
+    }
+    this.flash *= Math.exp(-dt * 9); this.shk *= Math.exp(-dt * 10);
+  }
+}
+
+/** Opacity of a particle as the gallery draws it. */
+export function alphaOf(p: P) {
+  const u = p.age / p.life;
+  const fi = p.fi ?? 0.06;
+  const fo = p.fo ?? 0.7;
+  let a = p.a * (u < fi ? u / fi : u > fo ? (1 - u) / (1 - fo) : 1);
+  if (p.tw) a *= 0.35 + 0.65 * Math.abs(Math.sin(p.age * p.tw + (p.ph || 0)));
+  return Math.max(0, Math.min(1, a));
+}
+/** Size factor (g0 → g1 grow) at this age. */
+export function growOf(p: P) {
+  if (p.g1 == null) return 1;
+  const u = p.age / p.life;
+  return (p.g0 ?? 1) + (p.g1 - (p.g0 ?? 1)) * (1 - (1 - u) ** 2);
+}
+
+type Ev = [number, (S: Sys) => void];
+export interface Scene {
+  code: string;
+  dur: number;
+  bg: [string, string];
+  glow: string;
+  /** A moment that shows the scene at its best (still posters). */
+  poster: number;
+  ev: Ev[];
+  loop?: (S: Sys, t: number, dt: number) => void;
+}
+
+/* ── gallery helpers ── */
+type BurstOpts = { k?: Kind; shape?: 'ring' | 'heart' | 'star'; cols: string[]; n?: number; sp?: number; grav?: number; drag?: number; s?: number; life?: number; trail?: number; tc?: string; tw?: number; fo?: number; spin?: number; flip?: number; ring?: boolean };
+function burst(S: Sys, x: number, y: number, o: BurstOpts) {
+  const R = S.R, u = S.u, n = o.n || 60, sp = (o.sp || 120) * u;
+  for (let i = 0; i < n; i++) {
+    let a: number, v: number;
+    if (o.shape === 'ring') { a = (i / n) * TAU; v = sp; }
+    else if (o.shape === 'heart') {
+      const th = (i / n) * TAU, hx = 16 * Math.sin(th) ** 3, hy = -(13 * Math.cos(th) - 5 * Math.cos(2 * th) - 2 * Math.cos(3 * th) - Math.cos(4 * th));
+      a = Math.atan2(hy, hx); v = (sp * Math.hypot(hx, hy)) / 17;
+    } else if (o.shape === 'star') { const th = (i / n) * TAU; a = th - Math.PI / 2; v = sp * (0.45 + 0.55 * Math.abs(Math.cos(th * 2.5))); }
+    else { a = R() * TAU; v = sp * (0.35 + 0.65 * Math.sqrt(R())); }
+    S.add({ k: o.k || 'streak', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ay: (o.grav ?? 40) * u, drag: o.drag ?? 0.35, s: (o.s || 3) * u * (0.7 + R() * 0.6), c: o.cols[i % o.cols.length], life: (o.life || 1.6) * (0.75 + R() * 0.5), trail: o.trail || 0, tc: o.tc, tw: o.tw || 0, ph: R() * 6, fo: o.fo ?? 0.6, rot: R() * TAU, vr: (R() - 0.5) * (o.spin || 0), flip: o.flip || 0 });
+  }
+  S.add({ k: 'spark', x, y, s: sp * 0.75, c: o.cols[0], life: 0.35, fi: 0.01, fo: 0.1, a: 0.55 });
+  if (o.ring !== false) S.add({ k: 'ring', x, y, s: sp * 1.05, g0: 0.1, g1: 1, c: o.cols[1] || o.cols[0], life: 0.6, fi: 0.01, fo: 0.2 });
+}
+function rise(S: Sys, x: number, y: number, dur: number, c?: string) {
+  const u = S.u;
+  S.add({ k: 'spark', x: x + (S.R() - 0.5) * 6 * u, y: S.H + 5, vx: 0, vy: -(S.H + 5 - y) / dur, s: 3.2 * u, c: c || '#fff1b0', life: dur, trail: 70, tc: '#ffb020', fi: 0.01, fo: 0.97 });
+}
+function spark(S: Sys, x: number, y: number, c: string, s: number, life?: number) {
+  S.add({ k: 'spark', x, y, s: s * S.u, c, life: life || 0.4, fi: 0.02, fo: 0.2 });
+}
+function powder(S: Sys, x: number, y: number, c: string, n = 6) {
+  const R = S.R, u = S.u;
+  for (let i = 0; i < n; i++) S.add({ k: 'cloud', x: x + (R() - 0.5) * 30 * u, y: y + (R() - 0.5) * 20 * u, vx: (R() - 0.5) * 70 * u, vy: (R() - 0.5) * 50 * u - 10 * u, drag: 0.4, s: 30 * u, g0: 0.3, g1: 2.4, c, life: 2.4, a: 0.75, fi: 0.04, fo: 0.4 });
+  burst(S, x, y, { k: 'spark', cols: [c, '#fff'], n: 26, sp: 170, grav: 160, life: 1.1, s: 2.4, ring: false });
+}
+export function boltPts(R: () => number, x0: number, y0: number, x1: number, y1: number, n: number, j: number) {
+  const pts: [number, number][] = [[x0, y0]];
+  for (let i = 1; i < n; i++) { const f = i / n; pts.push([x0 + (x1 - x0) * f + (R() - 0.5) * j, y0 + (y1 - y0) * f + (R() - 0.5) * j * 0.3]); }
+  pts.push([x1, y1]);
+  return pts;
+}
+
+/* ── the scenes ── */
+const SCENES: Scene[] = [];
+function def(code: string, dur: number, bg: [string, string], glow: string, poster: number, build: (ev: Ev[], d: Scene) => void) {
+  const d: Scene = { code, dur, bg, glow, poster, ev: [] };
+  build(d.ev, d);
+  d.ev.sort((a, b) => a[0] - b[0]);
+  SCENES.push(d);
+}
+const at = (ev: Ev[], t: number, f: (S: Sys) => void) => ev.push([t, f]);
+function launch(ev: Ev[], t: number, x: number, y: number, climb: number, cols: string[]) {
+  at(ev, t, (S) => { const u = S.u; S.add({ k: 'rocket', x: x * S.W, y: S.H + 20 * u, vy: -(S.H + 20 * u - y * S.H) / climb, s: 9 * u, life: climb, fo: 0.99, fi: 0.01, trail: 40, tc: '#ffb020' }); });
+  for (let k = 0; k < 6; k++) at(ev, t + (climb * k) / 6, (S) => { const yy = S.H + 20 * S.u - (S.H + 20 * S.u - y * S.H) * k / 6; S.add({ k: 'smoke', x: x * S.W, y: yy + 14 * S.u, vx: (S.R() - 0.5) * 20 * S.u, vy: 10 * S.u, s: 12 * S.u, g0: 0.6, g1: 2.2, c: '#94a3b8', life: 1.4, a: 0.45 }); });
+  at(ev, t + climb, (S) => { burst(S, x * S.W, y * S.H, { cols, n: 80, sp: 140 }); S.setFlash(0.12); });
+}
+
+// Fireworks
+def('W01-A', 6, ['#03041a', '#160d3a'], '#ff3b6b', 4.35, (ev) => {
+  ([[0.6, 0.3, 0.32], [1.25, 0.7, 0.26], [1.85, 0.48, 0.45], [2.5, 0.25, 0.55], [3.05, 0.74, 0.5]] as const).forEach(([t, x, y], i) => {
+    at(ev, t - 0.55, (S) => rise(S, x * S.W, y * S.H, 0.55));
+    at(ev, t, (S) => burst(S, x * S.W, y * S.H, { cols: [FIRE[i % 6], FIRE[(i + 2) % 6], '#fff'], n: 70, sp: 130 }));
+  });
+  ([[0.3, 0.3], [0.7, 0.28], [0.5, 0.2]] as const).forEach(([x, y], i) => {
+    at(ev, 3.6, (S) => rise(S, x * S.W, y * S.H, 0.55));
+    at(ev, 4.15 + i * 0.08, (S) => { burst(S, x * S.W, y * S.H, { cols: [FIRE[(i * 2 + 1) % 6], '#fff', FIRE[i]], n: 90, sp: 150, trail: 1.5 }); S.setShake(6 * S.u); S.setFlash(0.25); });
+  });
+});
+def('W01-C', 6, ['#0a0322', '#22093a'], '#ff7ad9', 3.95, (ev) => {
+  const S5: ['heart' | 'ring' | 'star', number, number, string[]][] = [['heart', 0.5, 0.36, ['#ff4f7b', '#ffc2d4']], ['ring', 0.28, 0.3, ['#3bf0ff', '#b86bff']], ['star', 0.72, 0.3, ['#ffd23f', '#fff']], ['ring', 0.5, 0.4, ['#4dff88', '#ff8a3d']]];
+  S5.forEach(([sh, x, y, cols], i) => {
+    const t = 0.7 + i * 1.05;
+    at(ev, t - 0.55, (S) => rise(S, x * S.W, y * S.H, 0.55));
+    at(ev, t, (S) => {
+      burst(S, x * S.W, y * S.H, { shape: sh, cols, n: sh === 'ring' ? 64 : 80, sp: sh === 'heart' ? 95 : 110, drag: 0.4, grav: 18, life: 1.8 });
+      if (sh === 'ring') burst(S, x * S.W, y * S.H, { shape: 'ring', cols: [cols[1]], n: 36, sp: 55, drag: 0.4, grav: 18, ring: false });
+      if (i === 3) S.setShake(5 * S.u);
+    });
+  });
+});
+// Coin rain
+def('W02-B', 5.5, ['#140b00', '#402a05'], '#ffd34d', 1.0, (ev) => {
+  [0.2, 1.6, 3].forEach((t) => at(ev, t, (S) => {
+    const u = S.u, R = S.R;
+    for (let i = 0; i < 26; i++) { const a = -Math.PI / 2 + (R() - 0.5) * 1.1, v = (260 + R() * 140) * u; S.add({ k: 'coin', x: S.W / 2, y: S.H + 10 * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ay: 380 * u, s: (7 + R() * 5) * u, life: 2.6, flip: 10, ph: R() * 6, vr: (R() - 0.5) * 6, fo: 0.85 }); }
+    for (let i = 0; i < 14; i++) S.add({ k: 'glit', x: S.W / 2 + (R() - 0.5) * 40 * u, y: S.H - 10 * u, vx: (R() - 0.5) * 80 * u, vy: -(200 + R() * 200) * u, ay: 260 * u, s: 3 * u, c: GOLD[i % 4], life: 1.6, tw: 14 });
+  }));
+});
+// Rose petals
+def('W03-B', 6, ['#1e0410', '#4a0b24'], '#ff4f7b', 1.6, (ev) => {
+  at(ev, 2.1, (S) => { burst(S, S.W / 2, S.H * 0.45, { k: 'petal', cols: PINK, n: 60, sp: 150, drag: 0.4, grav: 50, life: 3.6, s: 7, spin: 4, flip: 4, fo: 0.8 }); S.setFlash(0.2, '#ffc2d4'); });
+});
+// Diya lights
+def('W04-B', 6, ['#120612', '#2b0d06'], '#ffb020', 3.4, (ev, d) => {
+  d.loop = (S, _t, dt) => S.emit('g', 12, dt, () => S.add({ k: 'glit', x: S.R() * S.W, y: -4, vy: (30 + S.R() * 30) * S.u, s: 2.2 * S.u, c: GOLD[(S.R() * 4) | 0], life: 4, tw: 9 }));
+});
+// Confetti cannon
+def('W05-A', 5.5, ['#0c0a2a', '#2a1260'], '#3bf0ff', 1.1, (ev) => {
+  [0.3, 2.3].forEach((v) => at(ev, v, (S) => {
+    const u = S.u, R = S.R;
+    ([[1, 30 * u], [-1, S.W - 30 * u]] as const).forEach(([dir, x0]) => {
+      const mx = x0 + dir * 26 * u, my = S.H - 48 * u;
+      S.add({ k: 'spark', x: mx, y: my, s: 40 * u, c: '#fff1b0', life: 0.25, fi: 0.01 });
+      for (let i = 0; i < 4; i++) S.add({ k: 'smoke', x: mx, y: my, vx: dir * (20 + R() * 30) * u, vy: -(20 + R() * 30) * u, s: 18 * u, g0: 0.5, g1: 2, c: '#cbd5e1', life: 1.2, a: 0.5 });
+      for (let i = 0; i < 46; i++) { const a = -Math.PI / 2 + dir * (0.15 + R() * 0.6), vv = (330 + R() * 200) * u; S.add({ k: i % 5 ? 'conf' : 'ribbon', x: mx, y: my, vx: Math.cos(a) * vv, vy: Math.sin(a) * vv, ay: 300 * u, drag: 0.25, s: (4 + R() * 3) * u, c: FIRE[i % 6], life: 3.4, flip: 8 + R() * 6, ph: R() * 6, vr: (R() - 0.5) * 8, wob: 30 * u, wf: 4, fo: 0.85 }); }
+    });
+    S.setShake(5 * u);
+  }));
+});
+def('W05-B', 5, ['#0e0726', '#3a0f4a'], '#ff3b6b', 1.85, (ev, d) => {
+  d.loop = (S, t, dt) => {
+    if (t < 1.4) { const x = S.W * 0.15 + S.W * 0.35 * (t / 1.4); S.emit('f', 60, dt, () => S.add({ k: 'glit', x, y: S.H * 0.5, vx: (S.R() - 0.5) * 60 * S.u, vy: -(20 + S.R() * 60) * S.u, ay: 120 * S.u, s: 1.6 * S.u, c: '#ffd34d', life: 0.3 })); }
+  };
+  at(ev, 1.4, (S) => {
+    burst(S, S.W / 2, S.H * 0.5, { k: 'conf', cols: FIRE, n: 90, sp: 260, drag: 0.3, grav: 120, life: 3, s: 5, spin: 10, flip: 10, fo: 0.8 });
+    burst(S, S.W / 2, S.H * 0.5, { k: 'ribbon', cols: FIRE, n: 16, sp: 220, drag: 0.3, grav: 120, life: 3, s: 6, ring: false });
+    burst(S, S.W / 2, S.H * 0.5, { k: 'streak', cols: ['#fff', '#ffd23f'], n: 30, sp: 200, life: 0.8, ring: false });
+    S.setFlash(0.7); S.setShake(10 * S.u);
+    for (let i = 0; i < 6; i++) S.add({ k: 'smoke', x: S.W / 2, y: S.H * 0.5, vx: (S.R() - 0.5) * 80 * S.u, vy: (S.R() - 0.5) * 80 * S.u, s: 26 * S.u, g0: 0.5, g1: 2.4, c: '#a5b4fc', life: 1.6, a: 0.45 });
+  });
+});
+// Lightning
+def('W06-B', 5, ['#05021a', '#1b0b3f'], '#a855f7', 3.45, (ev, d) => {
+  d.loop = (S, t, dt) => {
+    if (t < 3.3) S.emit('z', 20, dt, () => { const x = S.W * (0.15 + S.R() * 0.7); S.add({ k: 'glit', x, y: S.H * 0.48 + (S.R() - 0.5) * 30 * S.u, vx: (S.R() - 0.5) * 90 * S.u, vy: (S.R() - 0.5) * 90 * S.u, s: 2 * S.u, c: '#e9d5ff', life: 0.4 }); });
+  };
+  at(ev, 3.3, (S) => {
+    S.setFlash(1, '#f3e8ff'); S.setShake(12 * S.u);
+    burst(S, S.W / 2, S.H * 0.48, { k: 'streak', cols: ['#fff', '#d8b4fe', '#a855f7'], n: 70, sp: 220, grav: 20, life: 1.2, s: 2.4 });
+    for (let r = 0; r < 3; r++) S.add({ k: 'ring', x: S.W / 2, y: S.H * 0.48, s: (120 + r * 50) * S.u, g0: 0.05, g1: 1, c: '#c084fc', life: 0.6 + r * 0.2, fi: 0.01 });
+  });
+});
+def('W06-C', 5, ['#08001a', '#2a0040'], '#f0abfc', 2.3, (ev, d) => {
+  ([[0.5, 0.5], [2.2, 0.35], [2.35, 0.65], [3.6, 0.5]] as const).forEach(([t, x]) => at(ev, t, (S) => {
+    const gx = x * S.W, gy = S.H * 0.55;
+    S.add({ k: 'bolt', x: 0, y: 0, s: 1, pts: boltPts(S.R, gx, 0, gx, gy, 10, 30 * S.u), c: '#f0abfc', life: 0.4, fi: 0.01, fo: 0.35 });
+    S.setFlash(0.45, '#f5d0fe'); S.setShake(6 * S.u);
+    for (let r = 0; r < 3; r++) S.add({ k: 'ring', x: gx, y: gy, s: (70 + r * 40) * S.u, g0: 0.05, g1: 1, c: ['#f0abfc', '#22d3ee', '#a855f7'][r], life: 0.7 + r * 0.15, fi: 0.01 });
+    burst(S, gx, gy, { k: 'glit', cols: ['#f0abfc', '#22d3ee', '#fff'], n: 30, sp: 140, grav: 120, life: 1.4, s: 2.4, ring: false });
+  }));
+  d.loop = (S, _t, dt) => S.emit('n', 10, dt, () => S.add({ k: 'glit', x: S.R() * S.W, y: -5, vy: (40 + S.R() * 40) * S.u, s: 2 * S.u, c: S.R() < 0.5 ? '#f0abfc' : '#22d3ee', life: 3.5, tw: 10 }));
+});
+// Crown drop
+def('W07-A', 6, ['#120a00', '#2e1c04'], '#ffd34d', 2.9, (ev, d) => {
+  at(ev, 2.6, (S) => {
+    S.setShake(6 * S.u);
+    burst(S, S.W / 2, S.H * 0.5, { k: 'star5', cols: GOLD, n: 26, sp: 160, grav: 80, life: 1.8, s: 5, spin: 6, fo: 0.7 });
+    burst(S, S.W / 2, S.H * 0.5, { k: 'glit', cols: GOLD, n: 40, sp: 120, grav: 40, life: 1.6, s: 2.4, ring: false });
+  });
+  d.loop = (S, t, dt) => { if (t > 2.6) S.emit('g', 14, dt, () => S.add({ k: 'glit', x: S.R() * S.W, y: -4, vy: (30 + S.R() * 40) * S.u, s: 2.2 * S.u, c: GOLD[(S.R() * 4) | 0], life: 3.4, tw: 9 })); };
+});
+// Balloon party
+def('W09-B', 6, ['#1a0b3f', '#3b0e5c'], '#ffd23f', 2.5, (ev) => {
+  ([[1.2, 0.25, 0.3], [1.8, 0.7, 0.25], [2.4, 0.45, 0.38], [3, 0.2, 0.22], [3.5, 0.8, 0.35], [4, 0.55, 0.2]] as const).forEach(([tp, x, y], i) => {
+    const riseT = 1.1;
+    at(ev, tp - riseT, (S) => S.add({ k: 'balloon', x: x * S.W, y: S.H + 20 * S.u, vy: -(S.H + 20 * S.u - y * S.H) / riseT, s: 14 * S.u, c: ['#ff3b6b', '#3bf0ff', '#ffd23f', '#b86bff', '#4dff88', '#ff8a3d'][i], life: riseT, fo: 0.99, fi: 0.02, wob: 10 * S.u, wf: 3 }));
+    at(ev, tp, (S) => { burst(S, x * S.W, y * S.H, { k: 'conf', cols: FIRE, n: 30, sp: 150, grav: 140, drag: 0.35, life: 2.4, s: 4, flip: 10, spin: 8, fo: 0.8 }); S.setFlash(0.08); });
+  });
+});
+def('W09-C', 6, ['#2a0618', '#5a0f3a'], '#ff7aa2', 3.0, (ev, d) => {
+  d.loop = (S, t, dt) => S.emit('g', 14, dt, () => {
+    const cx = S.W / 2 + Math.sin(t * 1.2) * 14 * S.u, cy = S.H + 60 * S.u - t * 55 * S.u * (S.H / 300 / S.u) - 50 * S.u;
+    S.add({ k: 'glit', x: cx + (S.R() - 0.5) * 90 * S.u, y: cy, vy: (40 + S.R() * 40) * S.u, s: 2 * S.u, c: S.R() < 0.5 ? '#ffd1de' : '#ffd23f', life: 2.5, tw: 10 });
+  });
+});
+// Star shower
+def('W10-C', 5.5, ['#020316', '#101a4a'], '#fde68a', 2.2, (ev, d) => {
+  at(ev, 0.2, (S) => { const u = S.u; S.add({ k: 'star5', x: -20 * u, y: S.H * 0.2, vx: ((S.W + 40 * u) / 1.6) * 0.62, vy: (S.H * 0.25) / 1.6, s: 12 * u, c: '#fff3b0', life: 1.6, vr: 3, trail: 80, tc: '#fde68a', fo: 0.98 }); });
+  at(ev, 1.8, (S) => { burst(S, S.W * 0.62, S.H * 0.45, { k: 'star5', cols: ['#fff3b0', '#fde68a', '#fff'], n: 30, sp: 150, grav: 90, drag: 0.5, life: 2.6, s: 5, spin: 4 }); S.setFlash(0.35, '#fef3c7'); });
+  d.loop = (S, t, dt) => { if (t > 1.9) S.emit('s', 12, dt, () => S.add({ k: 'star5', x: S.R() * S.W, y: -8, vy: (50 + S.R() * 40) * S.u, s: (3 + S.R() * 3) * S.u, c: S.R() < 0.5 ? '#fff' : '#fde68a', life: 3, vr: 2 })); };
+});
+// Rocket launch
+def('W13-A', 5.5, ['#02030f', '#151a45'], '#ff8a3d', 2.05, (ev) => {
+  ([[0.1, 0.2, 0.3], [0.5, 0.8, 0.26], [0.9, 0.4, 0.4], [1.3, 0.62, 0.2], [1.7, 0.3, 0.5], [2.1, 0.7, 0.45]] as const).forEach(([t, x, y], i) => launch(ev, t, x, y, 0.7, [FIRE[i], FIRE[(i + 3) % 6], '#fff']));
+});
+// Holi colours
+def('W14-A', 5.5, ['#1a0a24', '#2a0a3a'], '#ff2e93', 3.8, (ev) => {
+  ([[0.3, 0.3, 0.35], [1.1, 0.7, 0.3], [1.9, 0.4, 0.62], [2.7, 0.75, 0.65], [3.5, 0.5, 0.45]] as const).forEach(([t, x, y], i) => at(ev, t, (S) => { powder(S, x * S.W, y * S.H, HOLI[i]); S.setFlash(0.12, HOLI[i]); }));
+});
+def('W14-B', 5.5, ['#20061f', '#0a1a3a'], '#ffd400', 3.0, (ev, d) => {
+  d.loop = (S, _t, dt) => {
+    S.emit('c', 6, dt, () => S.add({ k: 'cloud', x: S.R() * S.W, y: -30 * S.u, vy: (50 + S.R() * 30) * S.u, s: 34 * S.u, g0: 0.6, g1: 1.6, c: HOLI[(S.R() * 6) | 0], life: 5, a: 0.55, fo: 0.8 }));
+    S.emit('d', 40, dt, () => S.add({ k: 'spark', x: S.R() * S.W, y: -5, vy: (60 + S.R() * 50) * S.u, s: 2 * S.u, c: HOLI[(S.R() * 6) | 0], life: 4 }));
+  };
+});
+def('W14-C', 5.5, ['#081428', '#24083a'], '#2bb8ff', 2.0, (ev, d) => {
+  const J = [[0.3, 1, 0], [1.2, -1, 1], [2.1, 1, 2], [3, -1, 3]] as const;
+  J.forEach(([t, dir, i]) => at(ev, t + 0.6, (S) => { const x = S.W * (0.5 + dir * 0.05), y = S.H * 0.5; burst(S, x, y, { k: 'drop', cols: [HOLI[i]], n: 26, sp: 170, grav: 300, life: 1.4, s: 4, spin: 0 }); powder(S, x, y, HOLI[i], 3); }));
+  d.loop = (S, t, dt) => J.forEach(([ts, dir, i]) => {
+    if (t > ts && t < ts + 0.6) S.emit('j' + i, 70, dt, () => { const u = S.u, x0 = dir > 0 ? -5 : S.W + 5; S.add({ k: 'drop', x: x0, y: S.H * 0.75, vx: (dir * S.W * 0.5) / 0.6, vy: -260 * u * Math.sqrt(S.H / 300 / u), ay: 520 * u * (0.85 + S.R() * 0.3), s: 3.4 * u, c: HOLI[i], life: 0.7, rot: dir * 1.1 }); });
+  });
+});
+// Golden rain
+def('W15-A', 5, ['#120c02', '#2e1d04'], '#ffd34d', 2.5, (ev, d) => {
+  d.loop = (S, _t, dt) => S.emit('g', 120, dt, () => S.add({ k: 'glit', x: S.R() * S.W, y: -4, vy: (70 + S.R() * 70) * S.u, s: (1.2 + S.R() * 1.6) * S.u, c: GOLD[(S.R() * 4) | 0], life: 3, tw: 6 + S.R() * 10, ph: S.R() * 6 }));
+  for (let i = 0; i < 10; i++) at(ev, 0.2 + i * 0.45, (S) => {
+    const x = (0.1 + S.R() * 0.8) * S.W, y = (0.1 + S.R() * 0.8) * S.H;
+    S.add({ k: 'star5', x, y, s: 8 * S.u, c: '#fff8dc', life: 0.5, g0: 0.2, g1: 1.3, fi: 0.3, fo: 0.5, vr: 3 });
+    spark(S, x, y, '#ffd34d', 22, 0.5);
+  });
+});
+// Butterflies
+def('W16-A', 6.5, ['#06281e', '#0c3b2a'], '#4dff88', 3.0, (ev) => {
+  for (let i = 0; i < 12; i++) {
+    const t = 0.1 + i * 0.4, dir = i % 2 ? -1 : 1, y = 0.15 + ((i * 0.37) % 1) * 0.7;
+    at(ev, t, (S) => { const u = S.u; S.add({ k: 'fly', x: dir > 0 ? -20 * u : S.W + 20 * u, y: y * S.H, vx: dir * (70 + S.R() * 30) * u * (S.W / 300 / u), s: (9 + S.R() * 4) * u, c: WING[i % 5], life: 4.8, wob: 60 * u, wf: 3, ph: S.R() * 6, fl: 20, trail: 5, tc: WING[i % 5], rot: dir * 0.25 }); });
+  }
+});
+def('W16-B', 5, ['#0a1f30', '#1c0f3a'], '#ff7ad9', 1.5, (ev) => {
+  at(ev, 0.6, (S) => {
+    const u = S.u;
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU, v = (90 + S.R() * 60) * u; S.add({ k: 'fly', x: S.W / 2, y: S.H / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 0.8, s: (8 + S.R() * 5) * u, c: WING[i % 5], life: 3.6, wob: 30 * u, wf: 4, ph: S.R() * 6, fl: 24, rot: a + Math.PI / 2, trail: 3, tc: WING[i % 5] }); }
+    S.setFlash(0.25, '#ffd6f5');
+  });
+});
+// Peacock mandala
+def('N-PK3', 6.5, ['#06101f', '#0a2a2a'], '#ffd34d', 3.2, (ev, d) => {
+  d.loop = (S, t, dt) => { if (t > 1.4) S.emit('g', 14, dt, () => { const a = S.R() * TAU, r = (60 + S.R() * 80) * S.u; S.add({ k: 'glit', x: S.W / 2 + Math.cos(a) * r, y: S.H / 2 + Math.sin(a) * r, vx: Math.cos(a) * 20 * S.u, vy: Math.sin(a) * 20 * S.u, s: 2 * S.u, c: S.R() < 0.5 ? '#ffd34d' : '#2ee6d6', life: 1.2, tw: 10 }); }); };
+});
+// Love hearts
+def('N-VL1', 6, ['#2a0010', '#5c0423'], '#ff4f7b', 1.9, (ev) => {
+  [0.5, 1.7, 2.9, 4.1].forEach((b) => at(ev, b, (S) => {
+    const u = S.u;
+    burst(S, S.W / 2, S.H * 0.47, { k: 'heart', shape: 'ring', cols: ['#ff4f7b', '#ffc2d4', '#e11d48'], n: 16, sp: 150, drag: 0.5, grav: 10, life: 1.6, s: 6.5, fo: 0.6 });
+    S.add({ k: 'ring', x: S.W / 2, y: S.H * 0.47, s: 150 * u, g0: 0.15, g1: 1, c: '#ffd1de', life: 0.8, fi: 0.01 });
+    burst(S, S.W / 2, S.H * 0.47, { k: 'glit', cols: ['#fff', '#ffd34d'], n: 14, sp: 120, grav: 20, life: 1, s: 2.2, ring: false });
+  }));
+});
+export const KISSES: [number, number, number, string, number][] = [[0.4, 0.22, 0.25, '#d1003f', -0.2], [0.85, 0.75, 0.2, '#e11d74', 0.25], [1.3, 0.3, 0.7, '#b0003a', 0.15], [1.7, 0.78, 0.62, '#ff2e63', -0.25], [2.1, 0.52, 0.18, '#c2185b', 0.05], [2.45, 0.15, 0.47, '#e0004d', 0.3], [2.8, 0.86, 0.4, '#a3003a', -0.15], [3.15, 0.6, 0.82, '#d81b60', 0.2]];
+export const KISS_BIG = 3.7;
+def('N-VL2', 6.5, ['#3a0a1e', '#7a1b3e'], '#ff7aa2', 4.1, (ev, d) => {
+  KISSES.forEach(([tt, x, y]) => at(ev, tt, (S) => {
+    burst(S, x * S.W, y * S.H, { k: 'heart', cols: ['#ff4f7b', '#ffc2d4'], n: 7, sp: 90, grav: 40, drag: 0.5, life: 1.1, s: 4, ring: false });
+    burst(S, x * S.W, y * S.H, { k: 'glit', cols: ['#fff', '#ffd1de'], n: 8, sp: 70, life: 0.6, s: 1.8, ring: false });
+  }));
+  at(ev, KISS_BIG, (S) => { S.setFlash(0.3, '#ffd1de'); burst(S, S.W / 2, S.H / 2, { k: 'heart', cols: PINK, n: 30, sp: 200, drag: 0.45, grav: 80, life: 2.4, s: 6, spin: 3, flip: 3 }); S.setShake(4 * S.u); });
+  d.loop = (S, t, dt) => { if (t > KISS_BIG) S.emit('h', 12, dt, () => S.add({ k: 'heart', x: S.R() * S.W, y: -10, vy: (60 + S.R() * 40) * S.u, s: (4 + S.R() * 4) * S.u, c: PINK[(S.R() * 4) | 0], life: 3, flip: 3, ph: S.R() * 6, wob: 16 * S.u, wf: 2 })); };
+});
+def('N-VL3', 6.5, ['#0a0214', '#2a0626'], '#ff4f7b', 2.85, (ev) => {
+  ([[0.8, 0.3, 0.32, ['#ff4f7b', '#ffc2d4']], [1.7, 0.7, 0.28, ['#ffd34d', '#fff1b0']], [2.6, 0.5, 0.4, ['#e11d48', '#ff7aa2']], [3.5, 0.25, 0.5, ['#ff7ad9', '#fff']], [4.2, 0.72, 0.48, ['#ffd34d', '#ff4f7b']]] as [number, number, number, string[]][]).forEach(([t, x, y, cols], i) => {
+    at(ev, t - 0.6, (S) => rise(S, x * S.W, y * S.H, 0.6, '#ffd1de'));
+    at(ev, t, (S) => {
+      burst(S, x * S.W, y * S.H, { k: 'spark', shape: 'heart', cols, n: 70, sp: 85, drag: 0.45, grav: 14, life: 2.2, s: 3, trail: 0.8, tc: cols[0] });
+      burst(S, x * S.W, y * S.H, { k: 'spark', shape: 'heart', cols: [cols[1]], n: 40, sp: 48, drag: 0.45, grav: 14, life: 2, s: 2.4, ring: false });
+      if (i === 4) { S.setFlash(0.25); S.setShake(5 * S.u); }
+    });
+  });
+});
+// Galaxy birth
+export const GX_IGNITE = 2.4;
+def('N-GX2', 7, ['#000006', '#0d0520'], '#ff8fd0', 3.6, (ev) => {
+  at(ev, GX_IGNITE, (S) => { S.setFlash(0.7, '#f3e8ff'); S.setShake(6 * S.u); burst(S, S.W / 2, S.H / 2, { k: 'streak', cols: ['#fff', '#cfe3ff', '#ff8fd0'], n: 50, sp: 200, grav: 0, life: 1.2, s: 2 }); });
+});
+// Pirate gold
+export const TR = { rattles: [0.4, 0.95, 1.5], lock: 2.05, open: 2.3 };
+def('N-TR1', 6.5, ['#0b0703', '#2a1806'], '#ffb020', 3.6, (ev) => {
+  at(ev, TR.open + 0.35, (S) => {
+    const u = S.u, R = S.R, cx = S.W / 2, y0 = S.H * 0.84 - 62 * u * 1.02;
+    S.setFlash(0.55, '#fff1b0'); S.setShake(8 * u);
+    for (let i = 0; i < 60; i++) { const a = -Math.PI / 2 + (R() - 0.5) * 1.7, v = (230 + R() * 230) * u; S.add({ k: i % 3 ? 'coin' : 'gem', x: cx + (R() - 0.5) * 30 * u, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ay: 400 * u, s: (5 + R() * 5) * u, c: ['#38bdf8', '#ff3b6b', '#4dff88', '#a66bff'][i % 4], life: 3.6, floor: S.H * (0.86 + R() * 0.1), bnc: 0.3, flip: i % 3 ? 10 : 0, vr: (R() - 0.5) * 10, fo: 0.9, trail: i % 4 === 0 ? 6 : 0, tc: '#fff1b0' }); }
+    burst(S, cx, y0, { k: 'glit', cols: GOLD, n: 40, sp: 220, grav: 70, life: 1.5, s: 2.6 });
+  });
+});
+
+export const SCENE_BY_CODE: Record<string, Scene> = Object.fromEntries(SCENES.map((s) => [s.code, s]));
+export const SCENE_CODES = SCENES.map((s) => s.code);
+
+/* ── recording ── */
+export const FPS = 15;
+/** One recorded particle: frames every 1 / FPS s from `t0` (s): x, y, alpha, rot (rad), grow, flip (scaleX). */
+export interface Rec {
+  k: Kind; c: string; s: number; t0: number;
+  /** Packed frames: [x, y, a, rot, grow, flip, vx, vy] per frame. */
+  f: number[];
+  fl?: number; ph?: number; pts?: [number, number][];
+}
+const STRIDE = 8;
+export { STRIDE as REC_STRIDE };
+
+const SHAPES = new Set<Kind>(['coin', 'petal', 'heart', 'conf', 'ribbon', 'balloon', 'star5', 'gem', 'drop', 'fly', 'rocket']);
+const BIG = new Set<Kind>(['ring', 'smoke', 'cloud', 'bolt']);
+
+function hashCode(s: string) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** Runs the scene once at 30 steps a second, recording every particle (15 frames a second). */
+function run(d: Scene, W: number, H: number) {
+  const S = new Sys(W, H, hashCode(d.code));
+  const recs = new Map<number, Rec & { life: number }>();
+  S.onAdd = (p) => {
+    recs.set(p.id, { k: p.k, c: p.c, s: p.s, t0: -1, f: [], fl: p.fl, ph: p.ph, pts: p.pts, life: p.life });
+  };
+  const ev = { i: 0 };
+  const dt = 1 / 30;
+  const per = 30 / FPS;
+  const steps = Math.ceil(d.dur * 30);
+  for (let i = 0; i < steps; i++) {
+    S.step(dt, d, ev);
+    if (i % per !== 0) continue;
+    for (const p of S.ps) {
+      const r = recs.get(p.id);
+      if (!r) continue;
+      if (r.t0 < 0) r.t0 = S.t;
+      r.f.push(p.x, p.y, alphaOf(p), p.rot, growOf(p), p.flip ? Math.cos(p.age * p.flip + (p.ph || 0)) : 1, p.vx, p.vy);
+    }
+  }
+  return { recs: [...recs.values()].filter((r) => r.f.length >= STRIDE * 2), flashes: S.flashes, shakes: S.shakes };
+}
+
+/** Max moving particles drawn for one scene (phones). */
+const BUDGET = 240;
+
+export interface Recorded { recs: Rec[]; flashes: { t: number; a: number; c: string }[]; shakes: { t: number; a: number }[] }
+/** Simulates a scene for this size and records a budget of its particles. */
+export function record(code: string, W: number, H: number): Recorded {
+  const d = SCENE_BY_CODE[code];
+  const all = run(d, W, H);
+  const big = all.recs.filter((m) => BIG.has(m.k));
+  const shapes = all.recs.filter((m) => SHAPES.has(m.k));
+  const tiny = all.recs.filter((m) => !BIG.has(m.k) && !SHAPES.has(m.k));
+  const pick = <T,>(arr: T[], n: number) => {
+    if (arr.length <= n) return arr;
+    const out: T[] = [];
+    for (let i = 0; i < n; i++) out.push(arr[Math.floor((i * arr.length) / n)]);
+    return out;
+  };
+  const bigK = pick(big, 40);
+  const shapeK = pick(shapes, Math.max(60, BUDGET - bigK.length - 60));
+  // Tiny sparks: keep the bigger / longer ones first, then spread over time.
+  // Trail glitter is plentiful; burst sparks / streaks carry the shapes, so they come first.
+  const score = (m: { k: Kind; s: number; life: number }) => m.s * Math.sqrt(m.life) * (m.k === 'glit' ? 0.55 : 1);
+  const tinySorted = [...tiny].sort((a, b) => score(b) - score(a));
+  const tinyN = Math.max(40, BUDGET - bigK.length - shapeK.length);
+  const head = tinySorted.slice(0, Math.floor(tinyN * 0.65));
+  const rest = pick(tinySorted.slice(head.length).sort((a, b) => a.t0 - b.t0), tinyN - head.length);
+  const recs = [...bigK, ...shapeK, ...head, ...rest].sort((a, b) => a.t0 - b.t0).map(({ life: _l, ...r }) => r);
+  return { recs, flashes: all.flashes, shakes: all.shakes };
+}

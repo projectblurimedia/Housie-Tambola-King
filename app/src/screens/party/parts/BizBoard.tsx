@@ -237,7 +237,7 @@ export function BizBoard({
   const gold = g.options.board === 'gold';
   const tileGap = gold ? 0 : GAP;
   const tileRad = gold ? 0 : G.u * 0.14;
-  // Premium board look (options.look 1–12): its own squares, frame, middle and dice.
+  // Premium board look (options.look 1–16): its own squares, frame, middle and dice.
   const L = bizLook((g.options as { look?: number }).look);
   const edge = L ? { borderWidth: gold ? 0.8 : 1, borderColor: L.line } : gold ? styles.edgeGold : styles.edgeNeon;
   const inset = (r0: Rect): Rect => ({ ...r0, x: r0.x + tileGap / 2, y: r0.y + tileGap / 2, w: r0.w - tileGap, h: r0.h - tileGap });

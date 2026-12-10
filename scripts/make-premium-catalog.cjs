@@ -48,7 +48,9 @@ const entry = `
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StrikeMark } from '@/components/StrikeMark';
-import { PosterBack, posterLayout } from '@/components/Celebration';
+import { celebrationPosterChildren } from '@/components/Celebration';
+import { scenePoster, SceneBg } from '@/components/celebrations/ScenePlayer';
+export { SCENE_CODES, SCENE_BY_CODE } from '@/components/celebrations/sim';
 import Svg, { G } from 'react-native-svg';
 import { BoardArt } from '@/screens/party/parts/SnakesBoard';
 import { StillDie } from '@/screens/party/parts/Die3D';
@@ -67,11 +69,10 @@ export { STORE_ITEMS } from '@/data/storeCatalog';
 const svg = (el) => renderToStaticMarkup(el);
 export const strikeSvg = (kind, colors) => svg(React.createElement(StrikeMark, { kind, colors, size: 50 }));
 export const celebSvg = (kind) => {
-  const W = 240, H = 150, L = posterLayout(kind, W, H);
-  return svg(React.createElement(Svg, { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H },
-    React.createElement(PosterBack, { kind, width: W, height: H }),
-    ...L.pieces.map((p, i) => React.createElement(G, { key: i, transform: 'translate(' + p.x + ' ' + p.y + ') rotate(' + p.rot + ' ' + p.size / 2 + ' ' + p.size / 2 + ')' }, p.el))));
+  const W = 240, H = 150;
+  return svg(React.createElement(Svg, { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H }, celebrationPosterChildren(kind, W, H)));
 };
+export const sceneAt = (code, W, H, t) => svg(React.createElement(Svg, { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H }, scenePoster(code, W, H, t)));
 export const snakesSvg = (design, size = 220) => svg(React.createElement(BoardArt, { size, board: SNL_BOARDS[5], design, icons: true, idPrefix: 'a' + design }));
 export const dieSvg = (design, top) => inner(svg(React.createElement(StillDie, { top, size: 40, design })));
 export const pawnSvg = (color, dark) => inner(svg(React.createElement(Pawn, { color, dark, size: 26 })));
@@ -142,6 +143,12 @@ await build({
 });
 const m = require(tmp);
 fs.rmSync(shimDir, { recursive: true, force: true });
+// Check sheet of the celebration scenes (SCENE_SHOTS=<file.html>): each scene at a few moments.
+if (process.env.SCENE_SHOTS) {
+  const rows = m.SCENE_CODES.map((c) => { const d = m.SCENE_BY_CODE[c]; const ts = [d.dur * 0.15, d.dur * 0.35, d.poster, d.dur * 0.7]; return '<div style="display:flex;gap:6px;align-items:center;margin:6px"><b style="color:#fff;width:60px;font:12px sans-serif">' + c + '</b>' + ts.map((t) => '<div>' + m.sceneAt(c, 150, 260, t) + '<div style="color:#aaa;font:10px sans-serif">' + t.toFixed(2) + 's</div></div>').join('') + '</div>'; }).join('');
+  fs.writeFileSync(process.env.SCENE_SHOTS, '<html><body style="margin:0;background:#111;display:flex;flex-wrap:wrap">' + rows + '</body></html>');
+  process.exit(0);
+}
 
 const items = m.STORE_ITEMS.map((it) => {
   const out = { code: it.code, kind: it.kind, key: it.key };
