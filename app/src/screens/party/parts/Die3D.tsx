@@ -34,6 +34,18 @@ export const DIE_SKINS: DieSkin[] = [
   /* 6 Ocean */ { face: ['#E0F7FF', '#A5E4F7'], edge: '#7CCFE8', pip: 'drop', pipColor: '#0E7490', oneColor: '#0369A1' },
   /* 7 Deep Sea */ { face: ['#0C4A6E', '#082F49'], edge: '#06263B', border: '#22D3EE', pip: 'glow', pipColor: '#22D3EE' },
   /* 8 Waves */ { face: ['#EFF6FF', '#DBEAFE'], edge: '#BFDBFE', border: '#1D4ED8', pip: 'dot', pipColor: '#1D4ED8', oneColor: '#1E3A8A', shine: true },
+  // Premium boards (same index as BOARD_DESIGNS): the board brings its own die (owner, 2026-12-10).
+  /* 9 Royal Palace */ { face: ['#FFFFFF', '#F1EFEA'], edge: '#D6D3D1', border: '#D4AF37', pip: 'diamond', pipColor: '#B45309' },
+  /* 10 Jungle Safari */ { face: ['#DCFCE7', '#BBF7D0'], edge: '#86EFAC', border: '#166534', pip: 'dot', pipColor: '#14532D', oneColor: '#DC2626', shine: true },
+  /* 11 Space Galaxy */ { face: ['#312E81', '#1E1B4B'], edge: '#170F3D', border: '#A855F7', pip: 'sparkle', pipColor: '#FDE68A' },
+  /* 12 Candy Land */ { face: ['#FFF0F6', '#FBCFE8'], edge: '#F9A8D4', pip: 'dot', pipColor: '#DB2777', pipColors: ['#DB2777', '#7C3AED', '#0EA5E9', '#16A34A', '#F59E0B', '#EF4444'], shine: true },
+  /* 13 Deep Ocean */ { face: ['#E0F2FE', '#7DD3FC'], edge: '#38BDF8', pip: 'drop', pipColor: '#0369A1', oneColor: '#0C4A6E' },
+  /* 14 Neon Night */ { face: ['#16162B', '#0B0B1A'], edge: '#05050C', border: '#22D3EE', pip: 'glow', pipColor: '#F472B6' },
+  /* 15 Cherry Blossom */ { face: ['#FFF7FA', '#FCE4EC'], edge: '#F8BBD0', border: '#F472B6', pip: 'flower', pipColor: '#EC4899', oneColor: '#BE185D', centre: '#FDE047' },
+  /* 16 Desert Oasis */ { face: ['#FFF7ED', '#FED7AA'], edge: '#FDBA74', border: '#9A3412', pip: 'dot', pipColor: '#7C2D12', oneColor: '#0D9488', shine: true },
+  /* 17 Ice Kingdom */ { face: ['#FFFFFF', '#E0F2FE'], edge: '#BAE6FD', border: '#38BDF8', pip: 'diamond', pipColor: '#0284C7' },
+  /* 18 Lava World */ { face: ['#292524', '#1C1917'], edge: '#0C0A09', border: '#F97316', pip: 'glow', pipColor: '#F97316' },
+  /* 19 Rainbow Kingdom */ { face: ['#FFFFFF', '#F5F3FF'], edge: '#DDD6FE', pip: 'dot', pipColor: '#7C3AED', pipColors: ['#EF4444', '#F97316', '#EAB308', '#22C55E', '#3B82F6', '#A855F7'], shine: true },
 ];
 export const skinFor = (design?: number) => DIE_SKINS[Math.max(0, Math.min(DIE_SKINS.length - 1, design ?? 0))];
 

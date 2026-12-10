@@ -41,6 +41,18 @@ const SEA = ['🐠', '🐟', '🐡', '🐙', '🦑', '🦀', '🦞', '🦐', '�
 const FOLKPAL = ['#FFF176', '#F8BBD0', '#C5E1A5', '#B3E5FC', '#E1BEE7', '#FFCC80', '#FFFDE7'];
 const SEAROWS = ['#7DD3FC', '#67E8F9', '#5EEAD4', '#7DD3FC', '#93C5FD', '#67E8F9', '#5EEAD4', '#93C5FD', '#7DD3FC', '#67E8F9'];
 
+const ROYAL = ['👑', '💎', '🏰', '🐘', '🦚', '🗝️', '⚜️', '🏺', '🪔', '🐎', '🦢', '🌹', '🛕', '🪷', '🐅', '🎺'];
+const JUNGLE = ['🐅', '🐘', '🦒', '🦓', '🐒', '🦜', '🌴', '🌿', '🦁', '🐊', '🦏', '🐆', '🦛', '🍌', '🌺', '🦋', '🐸', '🦥'];
+const SPACE = ['🚀', '🪐', '🌙', '⭐', '☄️', '🛸', '👽', '🌌', '🛰️', '🌠', '🌍', '🔭', '👨‍🚀', '🌞', '🌑', '✨'];
+const CANDY = ['🍭', '🍬', '🧁', '🍩', '🍪', '🍫', '🍦', '🎂', '🍰', '🍓', '🍒', '🍡', '🍮', '🥧', '🍯', '🎈'];
+const NEON = ['⚡', '🎮', '🕹️', '💿', '🎧', '🔮', '💎', '🌟', '🎵', '👾', '🛸', '🔥', '🎯', '🎲', '💫', '🪩'];
+const DESERT = ['🐪', '🌵', '🏜️', '🌴', '☀️', '🦂', '🏺', '🕌', '🦎', '🐫', '💧', '🌞', '🧞', '🪔', '🏕️', '🦅'];
+const ICE = ['❄️', '⛄', '🐧', '🐻‍❄️', '🏔️', '🧊', '🦭', '☃️', '🌨️', '🎿', '🦌', '⛸️', '🦊', '🐋', '🌟', '🏂'];
+const LAVA = ['🌋', '🔥', '🐉', '💎', '☄️', '🦖', '⚡', '🪨', '🦂', '🌑', '🔱', '🦇', '⛏️', '🧨', '🌶️', '🐲'];
+
+/** Index of the first premium design (owner's picks N01–N12, admin preview until the store opens). */
+export const PREMIUM_DESIGN_FROM = 9;
+
 export const BOARD_DESIGNS: BoardDesign[] = [
   { key: 'folkBright', frame: '#5D2E0B', edge: '#FDE047', tiles: { mode: 'mixed', pal: ['#FFD54F', '#F48FB1', '#AED581', '#81D4FA', '#CE93D8', '#FFB74D'] }, grout: '#5D4037', bevel: true, numC: '#3E2723', badge: '#FFFFFF', top: '#FFD54F', topIcon: '🛕', icons: FOLK, snake: 'bands', ladder: 'rope' },
   { key: 'flowerGarden', frame: '#9D174D', edge: '#FBCFE8', tiles: { mode: 'mixed', pal: ['#FCE4EC', '#F8BBD0', '#FFE0B2', '#E1BEE7', '#FFF9C4', '#DCEDC8'] }, grout: '#AD1457', gap: 1, rx: 4, numC: '#880E4F', badge: '#FFFFFF', top: '#FFD54F', topIcon: '🏵️', icons: FLOWERS, snake: 'dots', ladder: 'rainbow' },
@@ -51,6 +63,18 @@ export const BOARD_DESIGNS: BoardDesign[] = [
   { key: 'ocean', frame: '#0C4A6E', edge: '#67E8F9', tiles: { mode: 'rows', rows: SEAROWS, light: '#E0F7FF' }, grout: '#0E7490', numC: '#0C4A6E', badge: '#FFFFFF', badgeLine: '#0E7490', top: '#FDE68A', topIcon: '🏝️', icons: SEA, snake: 'bands', ladder: 'rope' },
   { key: 'deepSea', frame: '#082F49', edge: '#22D3EE', tiles: { mode: 'rows', rows: ['#0C4A6E', '#075985', '#0369A1', '#0284C7', '#0EA5E9'], light: '#164E63' }, grout: '#082F49', bubbles: '#BAE6FD', numC: '#E0F2FE', badge: 'rgba(8,47,73,0.7)', badgeLine: '#22D3EE', top: '#FDE68A', topIcon: '🏝️', icons: SEA, snake: 'neon', ladder: 'white' },
   { key: 'waves', frame: '#1E40AF', edge: '#BFDBFE', tiles: { mode: 'mixed', pal: ['#EFF6FF', '#DBEAFE', '#BFDBFE', '#E0F2FE', '#CFFAFE', '#F0FDFA', '#C7D2FE'] }, grout: '#1D4ED8', waves: '#2563EB', numC: '#1E3A8A', badge: '#FFFFFF', badgeLine: '#1D4ED8', top: '#FDE68A', topIcon: '⛵', icons: SEA, snake: 'bands', ladder: 'white' },
+  // Premium (N01…N12): each brings its own die (Die3D DIE_SKINS, same index).
+  { key: 'royalPalace', frame: '#78350F', edge: '#FDE68A', tiles: { mode: 'mixed', pal: ['#FAFAF9', '#F1EFEA', '#E7E5E4', '#FFFBEB'] }, grout: '#D4AF37', bevel: true, numC: '#57534E', badge: '#FFFFFF', badgeLine: '#D4AF37', top: '#FDE68A', topIcon: '👑', icons: ROYAL, snake: 'python', ladder: 'gold' },
+  { key: 'jungleSafari', frame: '#14532D', edge: '#A3E635', tiles: { mode: 'mixed', pal: ['#BBF7D0', '#86EFAC', '#A7F3D0', '#D9F99D', '#DCFCE7'] }, grout: '#166534', bevel: true, numC: '#14532D', badge: '#FFFFFF', top: '#FDE047', topIcon: '🦁', icons: JUNGLE, snake: 'bands', ladder: 'rope' },
+  { key: 'spaceGalaxy', frame: '#0B0326', edge: '#A855F7', tiles: { mode: 'mixed', pal: ['#1E1B4B', '#312E81', '#3B0764', '#1E3A8A'] }, grout: '#4C1D95', bubbles: '#E9D5FF', numC: '#E9D5FF', badge: 'rgba(30,27,75,0.75)', badgeLine: '#A855F7', top: '#FDE68A', topIcon: '🪐', icons: SPACE, snake: 'neon', ladder: 'gold' },
+  { key: 'candyLand', frame: '#DB2777', edge: '#FFFFFF', tiles: { mode: 'mixed', pal: ['#FBCFE8', '#FDE68A', '#BAE6FD', '#C7D2FE', '#BBF7D0'] }, grout: '#FFFFFF', gap: 1.4, rx: 6, numC: '#9D174D', badge: '#FFFFFF', top: '#FDE68A', topIcon: '🍭', icons: CANDY, snake: 'cute', ladder: 'candy' },
+  { key: 'deepOcean', frame: '#082F49', edge: '#22D3EE', tiles: { mode: 'rows', rows: ['#0EA5E9', '#0284C7', '#38BDF8', '#0369A1'], light: '#7DD3FC' }, grout: '#0369A1', bubbles: '#E0F2FE', numC: '#F0F9FF', badge: 'rgba(3,105,161,0.65)', badgeLine: '#BAE6FD', top: '#FDE68A', topIcon: '🏝️', icons: SEA, snake: 'dots', ladder: 'white' },
+  { key: 'neonNight', frame: '#020617', edge: '#22D3EE', tiles: { mode: 'mixed', pal: ['#0B0B1A', '#16162B', '#111127'] }, grout: '#22D3EE', numC: '#67E8F9', badge: 'rgba(11,11,26,0.85)', badgeLine: '#F472B6', top: '#F472B6', topIcon: '🏆', icons: NEON, snake: 'neon', ladder: 'white' },
+  { key: 'cherryBlossom', frame: '#BE185D', edge: '#FBCFE8', tiles: { mode: 'mixed', pal: ['#FFF1F2', '#FCE7F3', '#FDF2F8', '#FFE4E6'] }, grout: '#F9A8D4', gap: 1, rx: 4, numC: '#9D174D', badge: '#FFFFFF', top: '#FDE68A', topIcon: '🌸', icons: FLOWERS, snake: 'dots', ladder: 'rainbow' },
+  { key: 'desertOasis', frame: '#9A3412', edge: '#FBBF24', tiles: { mode: 'mixed', pal: ['#FED7AA', '#FDBA74', '#FDE68A', '#FFEDD5'] }, grout: '#C2410C', bevel: true, numC: '#7C2D12', badge: '#FFFFFF', top: '#FDE047', topIcon: '🕌', icons: DESERT, snake: 'python', ladder: 'rope' },
+  { key: 'iceKingdom', frame: '#0C4A6E', edge: '#BAE6FD', tiles: { mode: 'mixed', pal: ['#F0F9FF', '#E0F2FE', '#DBEAFE', '#ECFEFF'] }, grout: '#7DD3FC', numC: '#075985', badge: '#FFFFFF', badgeLine: '#38BDF8', top: '#BAE6FD', topIcon: '🏰', icons: ICE, snake: 'bands', ladder: 'white' },
+  { key: 'lavaWorld', frame: '#7F1D1D', edge: '#F97316', tiles: { mode: 'mixed', pal: ['#292524', '#1C1917', '#44403C'] }, grout: '#EA580C', numC: '#FDBA74', badge: 'rgba(28,25,23,0.85)', badgeLine: '#F97316', top: '#F97316', topIcon: '🌋', icons: LAVA, snake: 'neon', ladder: 'gold' },
+  { key: 'rainbowKingdom', frame: '#7C3AED', edge: '#FDE68A', tiles: { mode: 'mixed', pal: ['#FCA5A5', '#FDBA74', '#FDE68A', '#BBF7D0', '#BAE6FD', '#C4B5FD'] }, grout: '#FFFFFF', gap: 1.2, rx: 4, numC: '#1E1B4B', badge: '#FFFFFF', top: '#FDE68A', topIcon: '🌈', icons: KIDS, snake: 'cute', ladder: 'rainbow' },
 ];
 
 /** Snake colours per style — every snake on a board gets its own. */

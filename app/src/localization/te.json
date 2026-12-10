@@ -1076,7 +1076,18 @@
         "folkSea": "జానపద సముద్రం",
         "ocean": "సముద్రం",
         "deepSea": "లోతైన సముద్రం",
-        "waves": "అలలు"
+        "waves": "అలలు",
+        "royalPalace": "రాజ మహల్",
+        "jungleSafari": "అడవి సఫారీ",
+        "spaceGalaxy": "అంతరిక్షం",
+        "candyLand": "మిఠాయి లోకం",
+        "deepOcean": "లోతైన సముద్రం",
+        "neonNight": "నియాన్ రాత్రి",
+        "cherryBlossom": "చెర్రీ పూలు",
+        "desertOasis": "ఎడారి ఒయాసిస్",
+        "iceKingdom": "మంచు రాజ్యం",
+        "lavaWorld": "లావా లోకం",
+        "rainbowKingdom": "ఇంద్రధనుస్సు రాజ్యం"
       },
       "preview": "చూడండి",
       "useDesign": "ఈ డిజైన్ వాడండి"
@@ -1140,7 +1151,21 @@
       "moveOne": "1 కాయ నడపండి",
       "moveGroup": "{{count}} కలిపి నడపండి",
       "squares_one": "{{count}} గడి",
-      "squares_other": "{{count}} గడులు"
+      "squares_other": "{{count}} గడులు",
+      "optLook": "బోర్డు రూపం",
+      "looks": {
+        "walnut": "వాల్‌నట్",
+        "whiteMarble": "తెల్ల పాలరాయి",
+        "rosewood": "రోజ్‌వుడ్ & బంగారం",
+        "slate": "పలకపై సుద్ద",
+        "velvet": "రాజ వెల్వెట్",
+        "brass": "ఇత్తడి పళ్ళెం",
+        "jade": "పచ్చ ఆలయం",
+        "kolam": "ముగ్గు నేల",
+        "ivory": "దంతపు పొదిక",
+        "sandstone": "ఇసుకరాయి",
+        "neon": "నియాన్ ఆర్కేడ్"
+      }
     },
     "coinsOrFree": "ఉచితం లేదా ఆట కాయిన్స్",
     "entry": "ప్రవేశం (కాయిన్స్)",
@@ -1544,6 +1569,43 @@
       "holiColours": "హోలీ రంగులు",
       "goldenRain": "బంగారు వాన",
       "butterflies": "సీతాకోకచిలుకలు"
+    },
+    "showBackTitle": "షో కార్డుల వెనుక భాగం",
+    "showBackHint": "షోలో టేబుల్ చుట్టూ పంపే కార్డుల వెనుక భాగం — మీ ఫోన్‌లో.",
+    "spyCardTitle": "గూఢచారి కార్డులు",
+    "spyCardHint": "గూఢచారిని పట్టుకో ఆటలో మీ రహస్య పదం కార్డు — మీ ఫోన్‌లో.",
+    "showBacks": {
+      "royalRed": "రాయల్ ఎరుపు",
+      "goldFoil": "బంగారు రేకు",
+      "neon": "నియాన్",
+      "peacock": "నెమలి",
+      "blackGold": "నలుపు బంగారం",
+      "rubyMandala": "కెంపు మండలం",
+      "galaxy": "పాలపుంత",
+      "diamond": "వజ్రం",
+      "sapphire": "నీలమణి",
+      "roseGold": "రోజ్ గోల్డ్",
+      "tiger": "పులి",
+      "sunburst": "సూర్యకాంతి",
+      "emeraldLattice": "పచ్చ జాలి",
+      "royalPurple": "రాజ ఊదా",
+      "midnightMoon": "అర్ధరాత్రి చంద్రుడు",
+      "phoenixFire": "ఫీనిక్స్ అగ్ని",
+      "pearlWhite": "ముత్యపు తెలుపు",
+      "kolam": "ముగ్గు",
+      "iceCrystal": "మంచు స్ఫటికం",
+      "jadeDragon": "పచ్చ డ్రాగన్"
+    },
+    "spyCards": {
+      "topSecret": "టాప్ సీక్రెట్ ఫైల్",
+      "goldEnvelope": "బంగారు కవరు",
+      "agentId": "ఏజెంట్ ఐడీ",
+      "noirAgent": "నల్ల ఏజెంట్",
+      "fingerprint": "వేలిముద్ర",
+      "royalScroll": "రాజ పత్రం",
+      "neonEye": "నియాన్ కన్ను",
+      "steelVault": "ఉక్కు లాకర్",
+      "maharajaSeal": "మహారాజ ముద్ర"
     }
   }
 }

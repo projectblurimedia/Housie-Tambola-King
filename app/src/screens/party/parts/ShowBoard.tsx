@@ -10,6 +10,9 @@ import { circleSeats, isShowHand, nextSeatPlayer, showColor } from '@/game/engin
 import type { PartyOptions, PartyState } from '@/services/partyService';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { CardBack } from '@/components/PremiumCards';
+import { useSettingsStore } from '@/state/settingsStore';
+import { isCardBack } from '@/theme/premiumCards';
 import { showItem } from './CategoryPicker';
 import { RoundBar } from './PartyCommon';
 import { GoldFrame, ShineSweep } from './Premium';
@@ -290,6 +293,8 @@ export function ShowBoard({
     return () => loop.stop();
   }, [canShow, pulse]);
 
+  const backPick = useSettingsStore((st) => st.showBack);
+  const cardBack = isCardBack(backPick) ? backPick : null;
   const size = Math.min(width - spacing.md * 2, 400);
   const radiusPx = size / 2 - SEAT / 2;
   const seats = mePlayer ? circleSeats(active, mePlayer.seat, radiusPx) : [];
@@ -349,6 +354,11 @@ export function ShowBoard({
                   </View>
                 </LinearGradient>
               </View>
+              {g.phase === 'pass' && !out && p.picked && cardBack ? (
+                <View style={styles.backCard} pointerEvents="none">
+                  <CardBack kind={cardBack} width={22} />
+                </View>
+              ) : null}
               {g.phase === 'pass' && !out && p.picked ? (
                 <View style={[styles.badge, { backgroundColor: colors.success }]}>
                   <Ionicons name="checkmark" size={11} color="#fff" />
@@ -516,6 +526,7 @@ const styles = StyleSheet.create({
   centreText: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 18, color: '#fff', textAlign: 'center', marginTop: 6, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   miniCard: { width: 44, borderRadius: 8, padding: 2, backgroundColor: '#FFFDF5' },
   seat: { position: 'absolute', width: SEAT, alignItems: 'center' },
+  backCard: { position: 'absolute', left: -2, top: -4, zIndex: 3, transform: [{ rotate: '-14deg' }] },
   chair: { padding: 3, borderRadius: 30, backgroundColor: 'rgba(20,10,5,0.55)', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
   seatRing: { padding: 2.5, borderRadius: 26 },
   namePlate: { marginTop: -6, paddingHorizontal: 7, paddingVertical: 1, borderRadius: 8, borderWidth: 1, maxWidth: SEAT + 12 },

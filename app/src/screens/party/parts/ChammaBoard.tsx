@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { T } from '@/components/ui';
 import { CHAMMA_COLORS, CHAMMA_HOME, chammaCell, chammaIsSafe, chammaOptions, chammaSteps, type ChammaOption } from '@/game/engine/board';
@@ -10,13 +10,11 @@ import { spacing } from '@/theme';
 import { Token } from './BoardBits';
 import { GameDock, type DockPlayer } from './GameDock';
 import { SeedPad } from './ChammaSeeds';
+import { chammaLook, type ChammaLook } from './chammaLooks';
 
 /** Spots inside a square when pawns share it (a lone pawn sits in the middle). */
 const SPOTS: [number, number][] = [[-0.2, -0.2], [0.2, 0.2], [0.2, -0.2], [-0.2, 0.2], [0, 0], [0, -0.26], [0, 0.26], [-0.26, 0]];
 const EXTRA_SAFE = { corners: [6, 8, 16, 18], straight: [7, 11, 13, 17] } as const;
-const SQUARE = '#33241B';
-const SAFE_SQUARE = '#5C4331';
-const CHALK = '#F3E3C3';
 /** Gutter around the board (the semicircles where waiting pawns sit), as a share of the board. */
 const GUTTER = 0.14;
 /** Frame (padding + border) around the drawn board. */
@@ -46,11 +44,13 @@ const BoardArt = React.memo(function BoardArt({
   sidesInUse,
   safe,
   view,
+  look,
 }: {
   size: number;
   sidesInUse: number[];
   safe: 'corners' | 'straight';
   view: number;
+  look: ChammaLook;
 }) {
   const cell = size / 5;
   const at = (cellNo: number) => rotateCell(cellNo, view);
@@ -60,14 +60,23 @@ const BoardArt = React.memo(function BoardArt({
     <Svg width={size} height={size}>
       <Defs>
         <RadialGradient id="home" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor="#FDE68A" stopOpacity="0.45" />
-          <Stop offset="1" stopColor="#FDE68A" stopOpacity="0.06" />
+          <Stop offset="0" stopColor={look.home[0]} stopOpacity={look.key === 'walnut' ? 0.45 : 0.85} />
+          <Stop offset="1" stopColor={look.home[1]} stopOpacity={look.key === 'walnut' ? 0.06 : 0.35} />
         </RadialGradient>
+        <LinearGradient id="sq" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={look.sq[0]} />
+          <Stop offset="1" stopColor={look.sq[1]} />
+        </LinearGradient>
+        <LinearGradient id="safe" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={look.safe[0]} />
+          <Stop offset="1" stopColor={look.safe[1]} />
+        </LinearGradient>
       </Defs>
-      <Rect x={0} y={0} width={size} height={size} fill="#1C120C" />
+      <Rect x={0} y={0} width={size} height={size} fill={look.bg} />
       {Array.from({ length: 25 }, (_, i) => (
-        <Rect key={i} x={(i % 5) * cell + 1.5} y={Math.floor(i / 5) * cell + 1.5} width={cell - 3} height={cell - 3} rx={5} fill={safeCells.has(i) ? SAFE_SQUARE : SQUARE} />
+        <Rect key={i} x={(i % 5) * cell + 1.5} y={Math.floor(i / 5) * cell + 1.5} width={cell - 3} height={cell - 3} rx={5} fill={safeCells.has(i) ? 'url(#safe)' : 'url(#sq)'} />
       ))}
+      <LookDeco look={look} cell={cell} safeCells={safeCells} />
       <Rect x={2 * cell + 1.5} y={2 * cell + 1.5} width={cell - 3} height={cell - 3} rx={5} fill="url(#home)" />
       {/* Crosses corner to corner, kept inside the rounded square. */}
       {[...safeCells].map((n) => {
@@ -75,8 +84,8 @@ const BoardArt = React.memo(function BoardArt({
         const y = Math.floor(n / 5) * cell;
         return (
           <G key={`x${n}`}>
-            <Line x1={x + 4} y1={y + 4} x2={x + cell - 4} y2={y + cell - 4} stroke={CHALK} strokeWidth={2.4} strokeLinecap="round" opacity={0.9} />
-            <Line x1={x + cell - 4} y1={y + 4} x2={x + 4} y2={y + cell - 4} stroke={CHALK} strokeWidth={2.4} strokeLinecap="round" opacity={0.9} />
+            <Line x1={x + 4} y1={y + 4} x2={x + cell - 4} y2={y + cell - 4} stroke={look.x} strokeWidth={2.4} strokeLinecap="round" opacity={0.9} />
+            <Line x1={x + cell - 4} y1={y + 4} x2={x + 4} y2={y + cell - 4} stroke={look.x} strokeWidth={2.4} strokeLinecap="round" opacity={0.9} />
           </G>
         );
       })}
@@ -87,13 +96,13 @@ const BoardArt = React.memo(function BoardArt({
           <Path
             key={i}
             d={`M${mid} ${mid} Q${mid + Math.cos(a - 0.45) * r * 0.8} ${mid + Math.sin(a - 0.45) * r * 0.8} ${mid + Math.cos(a) * r} ${mid + Math.sin(a) * r} Q${mid + Math.cos(a + 0.45) * r * 0.8} ${mid + Math.sin(a + 0.45) * r * 0.8} ${mid} ${mid}`}
-            stroke="#FDE68A"
+            stroke={look.petal}
             strokeWidth={1.6}
-            fill="rgba(60,40,20,0.85)"
+            fill={look.petalFill}
           />
         );
       })}
-      <Circle cx={mid} cy={mid} r={cell * 0.07} fill="#FDE68A" />
+      <Circle cx={mid} cy={mid} r={cell * 0.07} fill={look.petal} />
       {sidesInUse.map((side) => {
         const from = at(chammaCell(side, 15));
         const to = at(chammaCell(side, 16));
@@ -114,6 +123,39 @@ const BoardArt = React.memo(function BoardArt({
     </Svg>
   );
 });
+
+/** The premium boards' extra touch: a thin inlay line, corner dots or kolam dots on plain squares. */
+function LookDeco({ look, cell, safeCells }: { look: ChammaLook; cell: number; safeCells: Set<number> }) {
+  if (look.deco === 'none') return null;
+  const out: React.ReactNode[] = [];
+  for (let i = 0; i < 25; i++) {
+    const x = (i % 5) * cell;
+    const y = Math.floor(i / 5) * cell;
+    if (look.deco === 'inlay') {
+      out.push(<Rect key={i} x={x + 5} y={y + 5} width={cell - 10} height={cell - 10} rx={3} fill="none" stroke={look.decoColor} strokeWidth={0.9} opacity={0.6} />);
+    } else if (look.deco === 'dots') {
+      const d = cell * 0.13;
+      out.push(
+        <G key={i} opacity={0.55}>
+          {[[d, d], [cell - d, d], [d, cell - d], [cell - d, cell - d]].map(([dx, dy], k) => (
+            <Circle key={k} cx={x + dx} cy={y + dy} r={cell * 0.025} fill={look.decoColor} />
+          ))}
+        </G>,
+      );
+    } else if (!safeCells.has(i)) {
+      // Kolam: a 3 × 3 dot grid with a loop round the middle one.
+      const c = cell / 2;
+      const g = cell * 0.18;
+      out.push(
+        <G key={i} opacity={0.75}>
+          {[-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => <Circle key={`${a}${b}`} cx={x + c + a * g} cy={y + c + b * g} r={cell * 0.022} fill={look.decoColor} />))}
+          <Path d={`M${x + c} ${y + c - g * 1.5} Q${x + c + g * 1.5} ${y + c - g * 1.5} ${x + c + g * 1.5} ${y + c} Q${x + c + g * 1.5} ${y + c + g * 1.5} ${x + c} ${y + c + g * 1.5} Q${x + c - g * 1.5} ${y + c + g * 1.5} ${x + c - g * 1.5} ${y + c} Q${x + c - g * 1.5} ${y + c - g * 1.5} ${x + c} ${y + c - g * 1.5} Z`} fill="none" stroke={look.decoColor} strokeWidth={1} />
+        </G>,
+      );
+    }
+  }
+  return <>{out}</>;
+}
 
 /**
  * Ashta Chamma: the board turned so my side is at the bottom; each player's waiting pawns sit
@@ -139,6 +181,7 @@ export function ChammaBoard({
   const { width } = useWindowDimensions();
   const g = state.game;
   const s = g.state;
+  const look = chammaLook(g.options?.look);
   const size = Math.round(Math.min((width - 16 - FRAME * 2) / (1 + GUTTER * 2), 440));
   const gut = Math.round(size * GUTTER);
   const off = gut + FRAME;
@@ -514,8 +557,8 @@ export function ChammaBoard({
             );
           })}
         </Svg>
-        <View style={[styles.frame, { left: gut, top: gut, width: size + FRAME * 2, height: size + FRAME * 2 }]}>
-          <BoardArt size={size} sidesInUse={sidesInUse} safe={s.safe ?? 'corners'} view={view} />
+        <View style={[styles.frame, { left: gut, top: gut, width: size + FRAME * 2, height: size + FRAME * 2, backgroundColor: look.bg, borderColor: look.border }]}>
+          <BoardArt size={size} sidesInUse={sidesInUse} safe={s.safe ?? 'corners'} view={view} look={look} />
         </View>
 
         {/* Waiting pawns in each half-circle (mine glow when a 4 / 8 lets one in) */}

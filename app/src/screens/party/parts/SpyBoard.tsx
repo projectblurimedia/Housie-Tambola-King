@@ -16,6 +16,9 @@ import { partyService } from '@/services/partyService';
 import { TypingDots } from '@/screens/room/parts/RoomChat';
 import { RoundBar } from './PartyCommon';
 import { GOLD_EDGE, GOLD_FILL, GoldFrame, Medallion, ShineSweep } from './Premium';
+import { SpyCard } from '@/components/PremiumCards';
+import { useSettingsStore } from '@/state/settingsStore';
+import { isSpyCard } from '@/theme/premiumCards';
 
 const CARD_COLORS: [string, string, string] = ['#2A0518', '#9D174D', '#DB2777'];
 const SPY_COLORS: [string, string, string] = ['#140A12', '#3D0F26', '#6B2343'];
@@ -49,6 +52,9 @@ export function SpyBoard({
   const g = state.game;
   const me = state.me;
   const lang = i18n.language;
+  /** Premium spy card drawn on this phone (admin preview); null = the gold ticket's medallion. */
+  const spyPick = useSettingsStore((st) => st.spyCard);
+  const premiumCard = isSpyCard(spyPick) ? spyPick : null;
   const card = spyCard(me.role, lang);
   const iPlay = card !== null;
   const playerOf = (id?: string | null) => state.players.find((p) => p.userId === id);
@@ -235,7 +241,13 @@ export function SpyBoard({
           <Rays size={420} opacity={0.09} count={20} />
         </View>
         <ShineSweep every={4200} />
-        <Medallion emoji={card.spy ? '🕵️' : '🔑'} size={46} />
+        {premiumCard ? (
+          <View style={{ transform: [{ rotate: '-4deg' }] }}>
+            <SpyCard kind={premiumCard} width={64} word={card.spy ? '???' : card.word} />
+          </View>
+        ) : (
+          <Medallion emoji={card.spy ? '🕵️' : '🔑'} size={46} />
+        )}
         <View style={{ flex: 1, minWidth: 0 }}>
           <T variant="tiny" color="#FDE68A" style={{ letterSpacing: 2, fontFamily: fonts.bold }}>
             {(card.spy ? t('party.spy.youAreSpy') : t('party.spy.yourWord')).toUpperCase()}

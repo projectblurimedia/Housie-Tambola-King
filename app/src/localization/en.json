@@ -1076,7 +1076,18 @@
         "folkSea": "Folk Sea",
         "ocean": "Ocean",
         "deepSea": "Deep Sea",
-        "waves": "Waves"
+        "waves": "Waves",
+        "royalPalace": "Royal Palace",
+        "jungleSafari": "Jungle Safari",
+        "spaceGalaxy": "Space Galaxy",
+        "candyLand": "Candy Land",
+        "deepOcean": "Deep Ocean",
+        "neonNight": "Neon Night",
+        "cherryBlossom": "Cherry Blossom",
+        "desertOasis": "Desert Oasis",
+        "iceKingdom": "Ice Kingdom",
+        "lavaWorld": "Lava World",
+        "rainbowKingdom": "Rainbow Kingdom"
       },
       "preview": "Preview",
       "useDesign": "Use this design"
@@ -1140,7 +1151,21 @@
       "moveOne": "Move 1 pawn",
       "moveGroup": "Move {{count}} together",
       "squares_one": "{{count}} square",
-      "squares_other": "{{count}} squares"
+      "squares_other": "{{count}} squares",
+      "optLook": "Board look",
+      "looks": {
+        "walnut": "Walnut",
+        "whiteMarble": "White Marble",
+        "rosewood": "Rosewood & Gold",
+        "slate": "Chalk on Slate",
+        "velvet": "Royal Velvet",
+        "brass": "Brass Plate",
+        "jade": "Jade Temple",
+        "kolam": "Kolam Floor",
+        "ivory": "Ivory Inlay",
+        "sandstone": "Sandstone",
+        "neon": "Neon Arcade"
+      }
     },
     "coinsOrFree": "Free or play coins",
     "entry": "Entry (coins)",
@@ -1544,6 +1569,43 @@
       "holiColours": "Holi Colours",
       "goldenRain": "Golden Rain",
       "butterflies": "Butterflies"
+    },
+    "showBackTitle": "Show card backs",
+    "showBackHint": "The back of the cards passed round the table in Show — on your phone.",
+    "spyCardTitle": "Find the Spy cards",
+    "spyCardHint": "Your secret word card in Find the Spy — on your phone.",
+    "showBacks": {
+      "royalRed": "Royal Red",
+      "goldFoil": "Gold Foil",
+      "neon": "Neon",
+      "peacock": "Peacock",
+      "blackGold": "Black Gold",
+      "rubyMandala": "Ruby Mandala",
+      "galaxy": "Galaxy",
+      "diamond": "Diamond",
+      "sapphire": "Sapphire",
+      "roseGold": "Rose Gold",
+      "tiger": "Tiger",
+      "sunburst": "Sunburst",
+      "emeraldLattice": "Emerald Lattice",
+      "royalPurple": "Royal Purple",
+      "midnightMoon": "Midnight Moon",
+      "phoenixFire": "Phoenix Fire",
+      "pearlWhite": "Pearl White",
+      "kolam": "Kolam",
+      "iceCrystal": "Ice Crystal",
+      "jadeDragon": "Jade Dragon"
+    },
+    "spyCards": {
+      "topSecret": "Top Secret File",
+      "goldEnvelope": "Gold Envelope",
+      "agentId": "Agent ID",
+      "noirAgent": "Noir Agent",
+      "fingerprint": "Fingerprint",
+      "royalScroll": "Royal Scroll",
+      "neonEye": "Neon Eye",
+      "steelVault": "Steel Vault",
+      "maharajaSeal": "Maharaja Seal"
     }
   }
 }

@@ -27,7 +27,11 @@ import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { RulesModal } from './parts/RulesModal';
 import { MiniBoard } from './parts/SnakesBoard';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
-import { BOARD_DESIGNS, designTile } from './parts/snakesThemes';
+import { BOARD_DESIGNS, PREMIUM_DESIGN_FROM, designTile } from './parts/snakesThemes';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { PremiumLabel } from '@/components/PremiumLabel';
+import { ChammaLookThumb, LookPicker, PREMIUM_CHAMMA_FROM } from './parts/LookPicker';
+import { CHAMMA_LOOKS } from './parts/chammaLooks';
 import { CodeInput } from './parts/CodeInput';
 import { SNL_BOARDS, SNL_LEVELS, SNL_PER_LEVEL, snlLevelOf } from '@/game/engine/board';
 import { BIZ_MAP_IDS, BIZ_MAPS, type BizMapId } from '@/game/engine/biz';
@@ -153,7 +157,7 @@ function LevelSwitch({ value, items, onChange }: { value: number; items: { key: 
  * A board design as a light card (no heavy drawing): the design's frame, a 5 × 5 mosaic of its
  * square colours, its picture in the middle and its name. The chosen one gets a gold ring + tick.
  */
-const DesignCard = React.memo(function DesignCard({ index, active, name, pictures, onPress }: { index: number; active: boolean; name: string; pictures: boolean; onPress: () => void }) {
+const DesignCard = React.memo(function DesignCard({ index, active, premium, name, pictures, onPress }: { index: number; active: boolean; premium?: boolean; name: string; pictures: boolean; onPress: () => void }) {
   const d = BOARD_DESIGNS[index];
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ alignItems: 'center', gap: 4, width: 104 }, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="radio" accessibilityState={{ selected: active }}>
@@ -164,6 +168,11 @@ const DesignCard = React.memo(function DesignCard({ index, active, name, picture
               <View key={i} style={[styles.mosaicTile, { backgroundColor: designTile(d, 76 + i) }]} />
             ))}
           </View>
+          {premium ? (
+            <View style={styles.premiumGem}>
+              <Ionicons name="diamond" size={10} color="#3B1D00" />
+            </View>
+          ) : null}
           <View style={styles.designBadge}>
             <T style={{ fontSize: 18, lineHeight: 24 }} maxFontSizeMultiplier={1}>
               {pictures ? d.icons[0] : d.topIcon}
@@ -241,6 +250,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const [boardNo, setBoardNo] = useState(SNL_PER_LEVEL); // medium, board 1
   const level = snlLevelOf(boardNo);
   const [design, setDesign] = useState(0);
+  const admin = useIsAdmin();
   const [pictures, setPictures] = useState(true);
   const opened = useAfterOpen();
   const { width: screenW } = useWindowDimensions();
@@ -252,6 +262,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
     teams: false,
     needCut: true,
   });
+  /** Ashta Chamma board look (premium looks: admin preview). */
+  const [chammaLookNo, setChammaLookNo] = useState(0);
   const [code, setCode] = useState('');
   // Public by default, like Housie rooms.
   const [isPublic, setIsPublic] = useState(true);
@@ -299,7 +311,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
     try {
       const kindOpts =
         kind === 'chamma'
-          ? opts
+          ? { ...opts, look: chammaLookNo }
           : kind === 'snakes'
             ? { board: boardNo, theme: design, icons: pictures }
             : kind === 'draw'
@@ -729,9 +741,11 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               {t('party.snakes.designDesc')}
             </T>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.sm, paddingRight: spacing.sm }}>
-              {BOARD_DESIGNS.map((d, i) => (
-                <DesignCard key={d.key} index={i} active={design === i} name={t('party.snakes.designs.' + d.key)} pictures={pictures} onPress={() => setDesign(i)} />
-              ))}
+              {BOARD_DESIGNS.map((d, i) =>
+                i >= PREMIUM_DESIGN_FROM && !admin ? null : (
+                  <DesignCard key={d.key} index={i} active={design === i} premium={i >= PREMIUM_DESIGN_FROM} name={t('party.snakes.designs.' + d.key)} pictures={pictures} onPress={() => setDesign(i)} />
+                ),
+              )}
             </ScrollView>
 
             <OptionSection icon="git-network" title={t('party.snakes.chooseBoard')} accent={secAccent} style={{ marginTop: spacing.md }} />
@@ -833,6 +847,20 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                 <Choice active={!opts.needCut} colors={look.colors} title={t('party.chamma.cutNotNeeded')} desc={t('party.chamma.cutNotNeededDesc')} onPress={() => setOpts({ ...opts, needCut: false })} />
               </Row>
             </View>
+            {admin ? (
+              <View style={{ gap: 8 }}>
+                <OptionSection icon="color-palette" title={t('party.chamma.optLook')} accent={secAccent} />
+                <PremiumLabel />
+                <LookPicker
+                  count={CHAMMA_LOOKS.length}
+                  premiumFrom={PREMIUM_CHAMMA_FROM}
+                  value={chammaLookNo}
+                  onChange={setChammaLookNo}
+                  name={(i) => t(`party.chamma.looks.${CHAMMA_LOOKS[i].key}`)}
+                  renderPreview={(i) => <ChammaLookThumb index={i} />}
+                />
+              </View>
+            ) : null}
           </>
         ) : null}
 
@@ -936,6 +964,7 @@ const styles = StyleSheet.create({
   mosaic: { width: 80, height: 80, flexDirection: 'row', flexWrap: 'wrap', borderRadius: 4, overflow: 'hidden' },
   mosaicTile: { width: 16, height: 16, borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.12)' },
   designBadge: { position: 'absolute', width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
+  premiumGem: { position: 'absolute', left: 4, top: 4, zIndex: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
   designTick: { position: 'absolute', right: 2, top: 2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
   placeBtn: { height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   placeNum: { fontFamily: fonts.display, fontSize: 20, lineHeight: 25 },

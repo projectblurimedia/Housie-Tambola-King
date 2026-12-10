@@ -210,6 +210,8 @@ export interface PartyOptions {
   jailRent?: boolean;
   /** Business: mortgage places (on) or sell them back to the bank for half (off) */
   mortgage?: boolean;
+  /** Ashta Chamma board look 0–10 / Business board look 0–12 (0 = free; premium = admin preview) */
+  look?: number;
   // Show
   category?: string;
   title?: string;

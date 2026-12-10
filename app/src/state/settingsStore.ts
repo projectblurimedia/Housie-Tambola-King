@@ -45,6 +45,9 @@ interface SettingsState {
   ticketSet: string | null;
   /** Premium winner celebration played when I win; null = none. Admin preview for now. */
   celebration: string | null;
+  /** Premium Show card back / Find the Spy card, drawn on this phone only; null = the free look. Admin preview. */
+  showBack: string | null;
+  spyCard: string | null;
   /** Number cell shape on tickets. */
   ticketShape: TicketShape;
   ticketTheme: TicketThemeKey;
@@ -64,7 +67,7 @@ interface SettingsState {
   isHydrated: boolean;
   setLanguage: (language: SupportedLanguage) => void;
   confirmLanguage: () => void;
-  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor' | 'strikeMode' | 'autoHint' | 'hintMode' | 'ticketSet' | 'celebration'>>) => void;
+  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor' | 'strikeMode' | 'autoHint' | 'hintMode' | 'ticketSet' | 'celebration' | 'showBack' | 'spyCard'>>) => void;
   setVoiceFor: (language: SupportedLanguage, voiceId: string | null) => void;
 }
 
@@ -86,6 +89,8 @@ export const useSettingsStore = create<SettingsState>()(
       appTheme: 'velvet',
       ticketSet: null,
       celebration: null,
+      showBack: null,
+      spyCard: null,
       ticketShape: 'box',
       ticketTheme: 'purple',
       strikeColor: 'purple',
@@ -101,7 +106,7 @@ export const useSettingsStore = create<SettingsState>()(
           if (!lastMe || lastMe.role === 'admin') return { lastMe };
           const premiumTheme = !!APP_THEMES[s.appTheme]?.premium;
           if (premiumTheme) applyAppTheme('velvet');
-          return { lastMe, ...(premiumTheme ? { appTheme: 'velvet' as const } : {}), ticketSet: null, celebration: null };
+          return { lastMe, ...(premiumTheme ? { appTheme: 'velvet' as const } : {}), ticketSet: null, celebration: null, showBack: null, spyCard: null };
         }),
       callLanguage: 'app',
       setCallLanguage: (callLanguage) => set({ callLanguage }),
