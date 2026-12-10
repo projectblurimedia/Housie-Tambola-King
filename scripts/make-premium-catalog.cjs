@@ -72,7 +72,7 @@ export const celebSvg = (kind) => {
     React.createElement(PosterBack, { kind, width: W, height: H }),
     ...L.pieces.map((p, i) => React.createElement(G, { key: i, transform: 'translate(' + p.x + ' ' + p.y + ') rotate(' + p.rot + ' ' + p.size / 2 + ' ' + p.size / 2 + ')' }, p.el))));
 };
-export const snakesSvg = (design) => svg(React.createElement(BoardArt, { size: 220, board: SNL_BOARDS[5], design, icons: true, idPrefix: 'a' + design }));
+export const snakesSvg = (design, size = 220) => svg(React.createElement(BoardArt, { size, board: SNL_BOARDS[5], design, icons: true, idPrefix: 'a' + design }));
 export const dieSvg = (design, top) => inner(svg(React.createElement(StillDie, { top, size: 40, design })));
 export const pawnSvg = (color, dark) => inner(svg(React.createElement(Pawn, { color, dark, size: 26 })));
 const inner = (h) => { const a = h.indexOf('<svg'); const b = h.lastIndexOf('</svg>'); return a < 0 ? '' : h.slice(a, b + 6); };
@@ -176,6 +176,23 @@ const items = m.STORE_ITEMS.map((it) => {
 const outFile = path.join(admin, 'src', 'pages', 'premiumCatalog.json');
 fs.writeFileSync(outFile, JSON.stringify({ items }) + '\n');
 console.log('wrote', path.relative(root, outFile), items.length, 'items');
+
+// Store pictures of the premium Snakes boards for the app (drawn here once, so the phone never draws
+// them in the Store): Chrome headless screenshots of the app's own board drawing.
+const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+if (fs.existsSync(chrome)) {
+  const { execFileSync } = require('child_process');
+  const dir = path.join(root, 'app', 'assets', 'store');
+  fs.mkdirSync(dir, { recursive: true });
+  const N = 640;
+  for (const it of items.filter((x) => x.kind === 'snakes')) {
+    const html = path.join(os.tmpdir(), 'snl_' + it.key + '.html');
+    fs.writeFileSync(html, '<html><body style="margin:0;background:#000">' + m.snakesSvg(Number(it.key), N) + '</body></html>');
+    const out = path.join(dir, 'snakes_' + it.key + '.jpg');
+    execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--screenshot=' + out, '--window-size=' + N + ',' + N, 'file:///' + html.split(path.sep).join('/')], { stdio: 'ignore' });
+    console.log('wrote', path.relative(root, out), Math.round(fs.statSync(out).size / 1024) + ' KB');
+  }
+}
 })().catch((e) => {
   console.error(e);
   process.exit(1);

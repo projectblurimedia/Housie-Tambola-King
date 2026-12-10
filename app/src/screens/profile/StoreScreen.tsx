@@ -1,25 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Row, Screen, T } from '@/components/ui';
 import { StrikeMark } from '@/components/StrikeMark';
-import { Celebration, CelebrationPoster, MovingPoster, isCelebration, type CelebrationKey } from '@/components/Celebration';
+import { CelebrationPoster, MovingPoster, isCelebration, type CelebrationKey } from '@/components/Celebration';
 import { SnapSvg } from '@/components/SnapSvg';
 import { CardBack, SpyCard } from '@/components/PremiumCards';
 import { ChammaLookThumb } from '@/screens/party/parts/ChammaThumb';
 import { CHAMMA_LOOKS, sideColors } from '@/screens/party/parts/chammaLooks';
 import { BOARD_DESIGNS } from '@/screens/party/parts/snakesThemes';
-import { MiniBoard, designPawns } from '@/screens/party/parts/SnakesBoard';
+import { designPawns } from '@/screens/party/parts/SnakesBoard';
 import { StillDie } from '@/screens/party/parts/Die3D';
 import { Pawn, Token } from '@/screens/party/parts/BoardBits';
 import { BizMapPreview } from '@/screens/party/parts/BizBoard';
 import { BIZ_LOOK_KEYS } from '@/screens/party/parts/bizLooks';
 import { DRAW_LOOKS } from '@/screens/party/parts/drawLooks';
 import { DrawLookThumb } from '@/screens/party/parts/DrawThumb';
-import { SNL_BOARDS } from '@/game/engine/board';
+import { SNAKES_STORE_IMAGES } from '@/data/storeImages';
 import { storeService, type StoreItem } from '@/services/storeService';
 import { STORE_KINDS, type StoreKind } from '@/data/storeCatalog';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
@@ -47,8 +47,6 @@ const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']
 /** Big drawings get two tiles a row; the rest three. */
 const WIDE: StoreKind[] = ['celebration', 'snakes', 'chamma', 'biz', 'draw'];
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
-/** The sample layout every Snakes design is shown on (medium layout 1: snakes and ladders mixed). */
-const SAMPLE_BOARD = SNL_BOARDS[5];
 /** Looks you use from your Profile (the rest are picked when creating a game). */
 const PERSONAL: StoreKind[] = ['theme', 'ticket', 'celebration', 'showBack', 'spyCard'];
 
@@ -94,7 +92,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const wide = WIDE.includes(kind);
   const cols = wide ? 2 : 3;
   const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm * (cols - 1)) / cols);
-  const shown = useReveal(list.length, opened, kind === 'snakes' ? 420 : wide ? 90 : 25);
+  const shown = useReveal(list.length, opened, wide ? 60 : 25);
 
   const inUse = (it: StoreItem) =>
     (it.kind === 'theme' && settings.appTheme === it.key) ||
@@ -292,6 +290,17 @@ function itemName(t: (k: string) => string, it: StoreItem): string {
   }
 }
 
+/** A premium Snakes board as its ready-made picture (assets/store), in the design's frame — nothing drawn on the phone. */
+function BoardPicture({ design, size }: { design: number; size: number }) {
+  const d = BOARD_DESIGNS[design] ?? BOARD_DESIGNS[0];
+  const src = SNAKES_STORE_IMAGES[design];
+  return (
+    <View style={{ width: size, height: size, borderRadius: 10, padding: 4, backgroundColor: d.frame, borderWidth: 2, borderColor: d.edge }}>
+      {src ? <Image source={src} style={{ flex: 1, borderRadius: 5 }} fadeDuration={0} /> : null}
+    </View>
+  );
+}
+
 /** A Snakes design's own die and pawns in a row (tiles and preview). */
 function SnakesKit({ design, die, pawn }: { design: number; die: number; pawn: number }) {
   const pawns = designPawns(design).slice(0, 4);
@@ -347,7 +356,7 @@ const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: numbe
       const s = w - 10;
       return (
         <View style={{ alignItems: 'center', paddingVertical: 5, gap: 5 }}>
-          <MiniBoard design={d} board={SAMPLE_BOARD} size={s} />
+          <BoardPicture design={d} size={s} />
           <SnakesKit design={d} die={20} pawn={14} />
         </View>
       );
@@ -442,18 +451,21 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
         const d = Number(it.key);
         return (
           <View style={{ alignItems: 'center', gap: 12 }}>
-            <MiniBoard design={d} board={SAMPLE_BOARD} size={big} />
-            <KitRow label={t('store.dice')}>
-              <StillDie top={6} size={40} design={d} />
-              <StillDie top={3} size={40} design={d} />
-            </KitRow>
-            <KitRow label={t('store.pawns')}>
-              {designPawns(d)
-                .slice(0, 6)
-                .map((p, i) => (
-                  <Pawn key={i} color={p.hex} dark={p.dark} size={26} />
-                ))}
-            </KitRow>
+            <BoardPicture design={d} size={big} />
+            {/* Its dice and pawns side by side */}
+            <Row gap={8} style={{ alignSelf: 'stretch', alignItems: 'stretch' }}>
+              <KitRow label={t('store.dice')} style={{ flex: 0.8 }}>
+                <StillDie top={6} size={34} design={d} />
+                <StillDie top={3} size={34} design={d} />
+              </KitRow>
+              <KitRow label={t('store.pawns')} style={{ flex: 1.2 }}>
+                {designPawns(d)
+                  .slice(0, 4)
+                  .map((p, i) => (
+                    <Pawn key={i} color={p.hex} dark={p.dark} size={24} />
+                  ))}
+              </KitRow>
+            </Row>
           </View>
         );
       }
@@ -523,9 +535,9 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
   );
 }
 
-function KitRow({ label, children }: { label: string; children: React.ReactNode }) {
+function KitRow({ label, children, style }: { label: string; children: React.ReactNode; style?: object }) {
   return (
-    <View style={styles.kit}>
+    <View style={[styles.kit, style]}>
       <T style={styles.kitLabel} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
         {label.toUpperCase()}
       </T>
@@ -541,7 +553,7 @@ function WinnerMock({ kind, w, play }: { kind: CelebrationKey; w: number; play: 
   const { t } = useTranslation();
   return (
     <View style={{ width: w, height: 300, borderRadius: 18, overflow: 'hidden' }}>
-      <MovingPoster kind={kind} width={w} height={300} />
+      <MovingPoster key={play} kind={kind} width={w} height={300} />
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 16 }}>
           <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mockPlate}>
@@ -557,7 +569,6 @@ function WinnerMock({ kind, w, play }: { kind: CelebrationKey; w: number; play: 
         </View>
       </View>
       {/* The celebration plays inside the card only */}
-      <Celebration kind={kind} playKey={play} width={w} height={300} />
     </View>
   );
 }

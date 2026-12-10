@@ -373,55 +373,65 @@ export function CelebrationIcon({ kind, size }: { kind: CelebrationKey; size: nu
 }
 
 
-/* ── Poster: a still, designed scene of each celebration (Store / picker tiles) ── */
+/* ── Poster: a still scene of each celebration (Store / picker tiles) and its moving preview ── */
 type Mk = (c: string, s: number) => React.ReactNode;
-type Scene = { bg: string[]; glow: string; hero: React.ReactNode | ((s: number) => React.ReactNode); ring?: { make: Mk; colors: string[]; n: number; r: number; size: number; arc?: [number, number] }; scatter: { make: Mk; colors: string[] } };
+/** burst = pieces fly out of the middle; rain = they pour from the top; rise = they float up from the bottom. */
+type Motion = 'burst' | 'rain' | 'rise';
+type Scene = { bg: string[]; glow: string; motion: Motion; parts: [Mk, readonly string[]][] };
 const PINKS = ['#FB7185', '#F9A8D4', '#E11D48', '#FDA4AF'];
 const BALLOONS = ['#F43F5E', '#38BDF8', '#FACC15', '#A855F7', '#22C55E'];
 const GEMS = ['#38BDF8', '#F43F5E', '#22C55E', '#A855F7'];
 const HOLI = ['#EC4899', '#FDE047', '#22C55E', '#38BDF8', '#F97316'];
 const WINGS = ['#F472B6', '#A855F7', '#38BDF8', '#FACC15', '#FB923C'];
+const ICE = ['#FDE047', '#FFFFFF', '#A5F3FC'];
 const SCENES: Record<CelebrationKey, Scene> = {
-  fireworks: { bg: ['#0B1240', '#1E1B4B'], glow: '#F43F5E', hero: (s) => shape.sparkle('#FDE68A', s * 0.55), ring: { make: shape.dot, colors: FIRE, n: 12, r: 0.3, size: 0.09 }, scatter: { make: shape.sparkle, colors: FIRE } },
-  coinRain: { bg: ['#1A1408', '#3D2C06'], glow: '#F5B700', hero: (s) => shape.coin('', s), scatter: { make: shape.coin, colors: GOLD } },
-  rosePetals: { bg: ['#3B0A1E', '#701A3A'], glow: '#FB7185', hero: (s) => shape.dot('#BE123C', s * 0.5), ring: { make: shape.petal, colors: ['#E11D48', '#F43F5E'], n: 6, r: 0.13, size: 0.26 }, scatter: { make: shape.petal, colors: PINKS } },
-  diyaLights: { bg: ['#1A0A02', '#451A03'], glow: '#F97316', hero: (s) => shape.diya('', s), ring: { make: shape.diya, colors: ['#F97316'], n: 5, r: 0.42, size: 0.16, arc: [200, 340] }, scatter: { make: shape.sparkle, colors: GOLD } },
-  confettiCannon: { bg: ['#1E1B4B', '#312E81'], glow: '#22D3EE', hero: (s) => shape.streamer('#FACC15', s), ring: { make: shape.confetti, colors: FIRE, n: 10, r: 0.32, size: 0.18 }, scatter: { make: shape.confetti, colors: FIRE } },
-  lightning: { bg: ['#05050C', '#1E1B4B'], glow: '#FDE047', hero: (s) => shape.bolt('', s), scatter: { make: shape.sparkle, colors: ['#FDE047', '#FFFFFF', '#A5F3FC'] } },
-  crownDrop: { bg: ['#3D2C06', '#0B0906'], glow: '#F5B700', hero: (s) => shape.crown('', s), scatter: { make: shape.sparkle, colors: GOLD } },
-  peacockDance: { bg: ['#0E7490', '#022C22'], glow: '#22D3EE', hero: (s) => shape.feather('', s * 0.9), ring: { make: shape.feather, colors: ['#0E7490'], n: 6, r: 0.24, size: 0.3, arc: [190, 350] }, scatter: { make: shape.sparkle, colors: ['#A5F3FC', '#FDE68A', '#86EFAC'] } },
-  balloonParty: { bg: ['#1E1B4B', '#7E22CE'], glow: '#F472B6', hero: (s) => shape.balloon('#F43F5E', s), scatter: { make: shape.balloon, colors: BALLOONS } },
-  starShower: { bg: ['#020617', '#1E3A8A'], glow: '#FDE68A', hero: (s) => shape.shootingStar('#FDE68A', s), scatter: { make: shape.shootingStar, colors: ['#FDE68A', '#A5F3FC', '#FFFFFF'] } },
-  treasureChest: { bg: ['#78350F', '#1C0F02'], glow: '#FBBF24', hero: (s) => shape.chest('', s), ring: { make: shape.gem, colors: GEMS, n: 5, r: 0.34, size: 0.14, arc: [200, 340] }, scatter: { make: shape.coin, colors: GOLD } },
-  loveHearts: { bg: ['#4C0519', '#BE123C'], glow: '#FB7185', hero: (s) => shape.heart('#EC4899', s), scatter: { make: shape.heart, colors: PINKS } },
-  rocketLaunch: { bg: ['#020617', '#312E81'], glow: '#F97316', hero: (s) => shape.rocket('', s), scatter: { make: shape.sparkle, colors: FIRE } },
-  holiColours: { bg: ['#BE185D', '#7E22CE', '#2563EB'], glow: '#FDE047', hero: (s) => shape.cloud('#FDE047', s), ring: { make: shape.cloud, colors: HOLI, n: 5, r: 0.28, size: 0.34 }, scatter: { make: shape.dot, colors: HOLI } },
-  goldenRain: { bg: ['#1A1408', '#78350F'], glow: '#F5B700', hero: (s) => shape.sparkle('#F5B700', s), scatter: { make: shape.sparkle, colors: GOLD } },
-  butterflies: { bg: ['#064E3B', '#0F766E'], glow: '#A7F3D0', hero: (s) => shape.butterfly('#A855F7', s), scatter: { make: shape.butterfly, colors: WINGS } },
+  fireworks: { bg: ['#0B1240', '#1E1B4B'], glow: '#F43F5E', motion: 'burst', parts: [[shape.sparkle, FIRE], [shape.dot, FIRE]] },
+  coinRain: { bg: ['#1A1408', '#3D2C06'], glow: '#F5B700', motion: 'rain', parts: [[shape.coin, GOLD], [shape.sparkle, GOLD]] },
+  rosePetals: { bg: ['#3B0A1E', '#701A3A'], glow: '#FB7185', motion: 'rain', parts: [[shape.petal, PINKS]] },
+  diyaLights: { bg: ['#1A0A02', '#451A03'], glow: '#F97316', motion: 'rise', parts: [[shape.diya, ['#F97316']], [shape.sparkle, GOLD]] },
+  confettiCannon: { bg: ['#1E1B4B', '#312E81'], glow: '#22D3EE', motion: 'burst', parts: [[shape.confetti, FIRE], [shape.streamer, FIRE]] },
+  lightning: { bg: ['#05050C', '#1E1B4B'], glow: '#FDE047', motion: 'burst', parts: [[shape.bolt, ICE], [shape.sparkle, ICE]] },
+  crownDrop: { bg: ['#3D2C06', '#0B0906'], glow: '#F5B700', motion: 'rain', parts: [[shape.crown, GOLD], [shape.sparkle, GOLD]] },
+  peacockDance: { bg: ['#0E7490', '#022C22'], glow: '#22D3EE', motion: 'burst', parts: [[shape.feather, ['#0E7490']], [shape.sparkle, ['#A5F3FC', '#FDE68A', '#86EFAC']]] },
+  balloonParty: { bg: ['#1E1B4B', '#7E22CE'], glow: '#F472B6', motion: 'rise', parts: [[shape.balloon, BALLOONS]] },
+  starShower: { bg: ['#020617', '#1E3A8A'], glow: '#FDE68A', motion: 'rain', parts: [[shape.shootingStar, ['#FDE68A', '#A5F3FC', '#FFFFFF']], [shape.sparkle, ['#FDE68A', '#FFFFFF']]] },
+  treasureChest: { bg: ['#78350F', '#1C0F02'], glow: '#FBBF24', motion: 'burst', parts: [[shape.gem, GEMS], [shape.coin, GOLD]] },
+  loveHearts: { bg: ['#4C0519', '#BE123C'], glow: '#FB7185', motion: 'rise', parts: [[shape.heart, PINKS]] },
+  rocketLaunch: { bg: ['#020617', '#312E81'], glow: '#F97316', motion: 'rise', parts: [[shape.rocket, ['']], [shape.sparkle, FIRE]] },
+  holiColours: { bg: ['#BE185D', '#7E22CE', '#2563EB'], glow: '#FDE047', motion: 'burst', parts: [[shape.cloud, HOLI], [shape.dot, HOLI]] },
+  goldenRain: { bg: ['#1A1408', '#78350F'], glow: '#F5B700', motion: 'rain', parts: [[shape.sparkle, GOLD], [shape.dot, GOLD]] },
+  butterflies: { bg: ['#064E3B', '#0F766E'], glow: '#A7F3D0', motion: 'rise', parts: [[shape.butterfly, WINGS]] },
 };
-// Where the small pieces sit: [x, y] of the top-left as a part of the tile, size (× the short side), turn.
-const SLOTS: [number, number, number, number][] = [
-  [0.06, 0.08, 0.17, -20], [0.76, 0.06, 0.15, 25], [0.03, 0.5, 0.13, 15], [0.83, 0.46, 0.15, -30], [0.16, 0.8, 0.12, 40],
-  [0.7, 0.8, 0.14, -15], [0.44, 0.02, 0.1, 10], [0.27, 0.27, 0.08, -35], [0.66, 0.26, 0.09, 30], [0.47, 0.86, 0.09, 0],
-];
+const frac = (v: number) => v - Math.floor(v);
+const pieceOf = (sc: Scene, i: number, size: number) => {
+  const [make, cols] = sc.parts[i % sc.parts.length];
+  return make(cols[Math.floor(i / sc.parts.length) % cols.length], size);
+};
 
 export type PosterPiece = { x: number; y: number; size: number; rot: number; el: React.ReactNode };
-/** Where every piece of a poster goes (shared by the app's poster and the admin site's picture). */
+/** The still poster: the pieces spread over the whole card (a frozen burst, or a frozen shower) — no big middle icon. */
 export function posterLayout(kind: CelebrationKey, width: number, height: number) {
   const sc = SCENES[kind];
   const m = Math.min(width, height);
-  const pieces: PosterPiece[] = SLOTS.map(([x, y, s, r], i) => ({ x: x * width, y: y * height, size: m * s, rot: r, el: sc.scatter.make(sc.scatter.colors[i % sc.scatter.colors.length], m * s) }));
-  const ring = sc.ring;
-  if (ring)
-    for (let i = 0; i < ring.n; i++) {
-      const [a0, a1] = ring.arc ?? [0, 360 - 360 / ring.n];
-      const deg = ring.n === 1 ? a0 : a0 + ((a1 - a0) * i) / (ring.n - 1);
-      const a = (deg * Math.PI) / 180;
-      const size = m * ring.size;
-      pieces.push({ x: width / 2 + Math.cos(a) * m * ring.r - size / 2, y: height / 2 + Math.sin(a) * m * ring.r - size / 2, size, rot: deg + 90, el: ring.make(ring.colors[i % ring.colors.length], size) });
+  const pieces: PosterPiece[] = [];
+  const n = 16;
+  for (let i = 0; i < n; i++) {
+    const size = m * (0.13 + frac(i * 0.37) * 0.09);
+    let x: number;
+    let y: number;
+    if (sc.motion === 'burst') {
+      // Rings flying out of the middle.
+      const a = i * 2.39996;
+      const r = (0.22 + (i / n) * 0.62) * Math.max(width, height) * 0.5;
+      x = width / 2 + Math.cos(a) * r * (width / m) * 0.9;
+      y = height / 2 + Math.sin(a) * r * (height / m) * 0.9;
+    } else {
+      // A shower: columns with staggered heights.
+      x = ((i % 8) + 0.5) * (width / 8) + (frac(i * 0.61) - 0.5) * width * 0.06;
+      y = (Math.floor(i / 8) * 0.5 + frac(i * 0.29) * 0.42 + 0.06) * height;
     }
-  const hero = m * 0.44;
-  pieces.push({ x: (width - hero) / 2, y: (height - hero) / 2, size: hero, rot: 0, el: typeof sc.hero === 'function' ? sc.hero(hero) : sc.hero });
+    pieces.push({ x: x - size / 2, y: y - size / 2, size, rot: Math.round(frac(i * 0.53) * 80 - 40), el: pieceOf(sc, i, size) });
+  }
   const rays = Array.from({ length: 12 }, (_, i) => {
     const a0 = (i / 12) * Math.PI * 2;
     const b = a0 + 0.16;
@@ -443,13 +453,13 @@ export function PosterBack({ kind, width, height }: { kind: CelebrationKey; widt
           ))}
         </SvgLinear>
         <SvgRadial id={`cg_${kind}`} cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={L.glow} stopOpacity={0.6} />
-          <Stop offset="0.5" stopColor={L.glow} stopOpacity={0.18} />
+          <Stop offset="0" stopColor={L.glow} stopOpacity={0.45} />
+          <Stop offset="0.5" stopColor={L.glow} stopOpacity={0.12} />
           <Stop offset="1" stopColor={L.glow} stopOpacity={0} />
         </SvgRadial>
       </Defs>
       <Rect x={0} y={0} width={width} height={height} fill={`url(#cp_${kind})`} />
-      <Path d={L.rays} fill={L.glow} opacity={0.1} />
+      <Path d={L.rays} fill={L.glow} opacity={0.08} />
       <Circle cx={width / 2} cy={height / 2} r={L.glowR} fill={`url(#cg_${kind})`} />
     </>
   );
@@ -465,7 +475,7 @@ const inline = (p: PosterPiece, key: number) => {
   );
 };
 
-/** A still poster of a celebration (one SVG): its colours, rays, glow, the main piece and its particles. */
+/** A still poster of a celebration (one SVG): its colours, rays, glow and its pieces spread over it. */
 export const CelebrationPoster = memo(function CelebrationPoster({ kind, width, height, svgRef }: { kind: CelebrationKey; width: number; height: number; svgRef?: React.Ref<Svg> }) {
   const L = useMemo(() => posterLayout(kind, width, height), [kind, width, height]);
   return (
@@ -477,68 +487,102 @@ export const CelebrationPoster = memo(function CelebrationPoster({ kind, width, 
 });
 
 /**
- * The poster brought to life (Store preview, behind the winner card): every piece bursts out of the
- * centre, spreads to its place, then pours down turning and fades — over and over, staggered so it
- * flows. One shared clock on the native driver (nothing on the JS thread).
+ * One looping value u (0–1) for a piece that starts its own cycle at offset o, sampled from fn(u):
+ * the shared clock t runs 0→1 again and again, the piece is at u = (t + o) mod 1.
+ */
+function track(t: Animated.Value, o: number, fn: (u: number) => number, n = 12) {
+  const pts: [number, number][] = [];
+  for (let k = 0; k <= n; k++) {
+    const u = k / n;
+    let tt = u - o;
+    if (tt < 0) tt += 1;
+    if (k === n && o > 0) tt = Math.max(0, 1 - o - 1e-4);
+    pts.push([tt, fn(u)]);
+  }
+  pts.push([0, fn(o)], [1, fn(o)]);
+  pts.sort((a, b) => a[0] - b[0]);
+  return t.interpolate({ inputRange: pts.map((p) => p[0]), outputRange: pts.map((p) => p[1]), extrapolate: 'clamp' });
+}
+
+/**
+ * The celebration brought to life for the preview: pieces burst out of the middle and fall away
+ * (fireworks, confetti, gems …), pour down from the top (coins, petals, stars …) or float up from
+ * the bottom (balloons, hearts, diyas …) — continuous, smooth, no big middle icon. One shared clock
+ * on the native driver (nothing on the JS thread).
  */
 export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; width: number; height: number }) {
-  const L = useMemo(() => posterLayout(kind, width, height), [kind, width, height]);
+  const sc = SCENES[kind];
   const t = useRef(new Animated.Value(0)).current;
+  const m = Math.min(width, height);
+  const n = sc.motion === 'burst' ? 22 : 18;
+  const pieces = useMemo(
+    () =>
+      Array.from({ length: n }, (_, i) => {
+        const size = m * (0.1 + frac(i * 0.37) * 0.09);
+        return { i, size, el: pieceOf(sc, i, size) };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kind, m, n],
+  );
   useEffect(() => {
     t.setValue(0);
-    const a = Animated.loop(Animated.timing(t, { toValue: 1, duration: 3600, easing: Easing.linear, useNativeDriver: true }));
+    const a = Animated.loop(Animated.timing(t, { toValue: 1, duration: sc.motion === 'burst' ? 2600 : 4200, easing: Easing.linear, useNativeDriver: true }));
     a.start();
     return () => a.stop();
-  }, [t, kind]);
-  const last = L.pieces.length - 1;
+  }, [t, kind, sc.motion]);
+  const out = (u: number) => 1 - Math.pow(1 - u, 3);
   return (
     <View style={{ width, height, overflow: 'hidden' }}>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <PosterBack kind={kind} width={width} height={height} />
       </Svg>
-      {L.pieces.map((p, i) => {
-        if (i === last) {
-          // The main piece pops in the middle with each burst.
-          return (
-            <Animated.View
-              key={i}
-              style={{
-                position: 'absolute',
-                left: p.x,
-                top: p.y,
-                width: p.size,
-                height: p.size,
-                transform: [{ scale: t.interpolate({ inputRange: [0, 0.1, 0.22, 0.9, 1], outputRange: [0.7, 1.18, 1, 1, 0.7] }) }],
-              }}
-            >
-              {p.el}
-            </Animated.View>
-          );
+      {pieces.map(({ i, size, el }) => {
+        let x: Animated.AnimatedInterpolation<number>;
+        let y: Animated.AnimatedInterpolation<number>;
+        let op: Animated.AnimatedInterpolation<number>;
+        let sc2: Animated.AnimatedInterpolation<number> | number = 1;
+        const spin = (frac(i * 0.71) - 0.5) * 540;
+        let rot: Animated.AnimatedInterpolation<number>;
+        if (sc.motion === 'burst') {
+          // Two bursts per loop (even / odd pieces), each piece on its own angle and speed.
+          const o = (i % 2) * 0.5 + frac(i * 0.13) * 0.06;
+          const a = i * 2.39996;
+          const R = (0.55 + frac(i * 0.47) * 0.4) * Math.max(width, height) * 0.62;
+          const cx = width / 2 - size / 2;
+          const cy = height / 2 - size / 2;
+          // Over one half of the cycle it flies out (fast then slow), drops a little and fades.
+          const life = (u: number) => Math.min(1, u * 2);
+          x = track(t, o, (u) => cx + Math.cos(a) * R * out(life(u)));
+          y = track(t, o, (u) => cy + Math.sin(a) * R * out(life(u)) + height * 0.18 * life(u) * life(u));
+          op = track(t, o, (u) => (u < 0.02 ? u / 0.02 : u < 0.36 ? 1 : u < 0.5 ? (0.5 - u) / 0.14 : 0));
+          sc2 = track(t, o, (u) => 0.3 + 0.9 * out(life(u)));
+          rot = track(t, o, (u) => spin * life(u));
+        } else {
+          const o = frac(i * 0.618);
+          const col = ((i * 7) % n) + 0.5;
+          const x0 = (col / n) * width - size / 2;
+          const sway = 10 + frac(i * 0.37) * 14;
+          const top = -size * 1.3;
+          const bottom = height + size * 0.3;
+          x = track(t, o, (u) => x0 + Math.sin(u * Math.PI * 4 + i) * sway, 24);
+          y = track(t, o, (u) => (sc.motion === 'rain' ? top + (bottom - top) * u : bottom - (bottom - top) * u));
+          op = track(t, o, (u) => (u < 0.06 ? u / 0.06 : u > 0.92 ? (1 - u) / 0.08 : 1));
+          rot = track(t, o, (u) => (sc.motion === 'rain' ? spin * u : Math.sin(u * Math.PI * 4 + i) * 14));
         }
-        const d = (i % 6) * 0.035;
-        const fromX = width / 2 - (p.x + p.size / 2);
-        const fromY = height / 2 - (p.y + p.size / 2);
-        const sway = (i % 2 ? 1 : -1) * (10 + (i % 3) * 8);
-        const ease = Easing.out(Easing.cubic);
         return (
           <Animated.View
             key={i}
             style={{
               position: 'absolute',
-              left: p.x,
-              top: p.y,
-              width: p.size,
-              height: p.size,
-              opacity: t.interpolate({ inputRange: [0, d, d + 0.04, 0.78, 1], outputRange: [0, 0, 1, 1, 0] }),
-              transform: [
-                { translateX: t.interpolate({ inputRange: [0, d, d + 0.24, 1], outputRange: [fromX, fromX, 0, sway], easing: ease }) },
-                { translateY: t.interpolate({ inputRange: [0, d, d + 0.24, 1], outputRange: [fromY, fromY, 0, height * 0.55] }) },
-                { rotate: t.interpolate({ inputRange: [0, d, d + 0.24, 1], outputRange: [`${p.rot - 90}deg`, `${p.rot - 90}deg`, `${p.rot}deg`, `${p.rot + 140}deg`] }) },
-                { scale: t.interpolate({ inputRange: [0, d, d + 0.24, 1], outputRange: [0.2, 0.2, 1, 0.75] }) },
-              ],
+              left: 0,
+              top: 0,
+              width: size,
+              height: size,
+              opacity: op,
+              transform: [{ translateX: x }, { translateY: y }, { rotate: rot.interpolate({ inputRange: [-1000, 1000], outputRange: ['-1000deg', '1000deg'] }) }, { scale: sc2 }],
             }}
           >
-            {p.el}
+            {el}
           </Animated.View>
         );
       })}
