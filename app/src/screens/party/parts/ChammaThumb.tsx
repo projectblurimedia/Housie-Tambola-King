@@ -3,12 +3,12 @@ import Svg, { Defs, G, Line, LinearGradient as SvgGradient, Rect, Stop } from 'r
 import { CHAMMA_LOOKS } from './chammaLooks';
 
 /** A small Ashta Chamma board in the given look (squares, safe squares with crosses, home glow). */
-export const ChammaLookThumb = React.memo(function ChammaLookThumb({ index, size = 78 }: { index: number; size?: number }) {
+export const ChammaLookThumb = React.memo(function ChammaLookThumb({ index, size = 78, svgRef }: { index: number; size?: number; /** For saving the drawing as a picture. */ svgRef?: React.Ref<Svg> }) {
   const l = CHAMMA_LOOKS[index];
   const cell = size / 5;
   const safe = new Set([2, 10, 14, 22, 12, 6, 8, 16, 18]);
   return (
-    <Svg width={size} height={size}>
+    <Svg ref={svgRef} width={size} height={size}>
       <Defs>
         <SvgGradient id={`s${index}`} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor={l.sq[0]} />

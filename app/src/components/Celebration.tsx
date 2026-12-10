@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, Line, LinearGradient as SvgLinear, Path, RadialGradient as SvgRadial, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient as SvgLinear, Path, RadialGradient as SvgRadial, Rect, Stop } from 'react-native-svg';
 
 /**
  * Premium winner celebrations (owner's picks W01–W16, docs/premium/picks.txt): drawn particles
@@ -328,8 +328,10 @@ const Particle = memo(function Particle({ p, t }: { p: Part; t: Animated.Value }
 });
 
 /** Plays one celebration over the whole screen (on top of the winner card), once per playKey. */
-export function Celebration({ kind, playKey }: { kind: CelebrationKey; playKey: string | number }) {
-  const { width, height } = Dimensions.get('window');
+export function Celebration({ kind, playKey, width: w, height: h }: { kind: CelebrationKey; playKey: string | number; /** Play inside a box (Store preview) instead of the whole screen. */ width?: number; height?: number }) {
+  const win = Dimensions.get('window');
+  const width = w ?? win.width;
+  const height = h ?? win.height;
   const t = useRef(new Animated.Value(0)).current;
   const parts = useMemo(() => build(kind, width, height), [kind, playKey, width, height]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -453,19 +455,65 @@ export function PosterBack({ kind, width, height }: { kind: CelebrationKey; widt
   );
 }
 
-/** A still poster of a celebration: its colours, a glow with light rays, the main piece and its particles. */
-export const CelebrationPoster = memo(function CelebrationPoster({ kind, width, height }: { kind: CelebrationKey; width: number; height: number }) {
+/** A piece's drawing put straight into the poster's one SVG (no SVG inside SVG). */
+const inline = (p: PosterPiece, key: number) => {
+  const kids = React.isValidElement<{ children?: React.ReactNode }>(p.el) ? p.el.props.children : null;
+  return (
+    <G key={key} transform={`translate(${p.x} ${p.y}) rotate(${p.rot} ${p.size / 2} ${p.size / 2}) scale(${p.size / 50})`}>
+      {kids}
+    </G>
+  );
+};
+
+/** A still poster of a celebration (one SVG): its colours, rays, glow, the main piece and its particles. */
+export const CelebrationPoster = memo(function CelebrationPoster({ kind, width, height, svgRef }: { kind: CelebrationKey; width: number; height: number; svgRef?: React.Ref<Svg> }) {
   const L = useMemo(() => posterLayout(kind, width, height), [kind, width, height]);
   return (
-    <View style={{ width, height, overflow: 'hidden' }} renderToHardwareTextureAndroid>
+    <Svg ref={svgRef} width={width} height={height}>
+      <PosterBack kind={kind} width={width} height={height} />
+      {L.pieces.map(inline)}
+    </Svg>
+  );
+});
+
+/** The poster with its pieces gently floating, bobbing and turning (Store preview, behind the winner card). */
+export function MovingPoster({ kind, width, height }: { kind: CelebrationKey; width: number; height: number }) {
+  const L = useMemo(() => posterLayout(kind, width, height), [kind, width, height]);
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.timing(t, { toValue: 1, duration: 4000, easing: Easing.linear, useNativeDriver: true }));
+    a.start();
+    return () => a.stop();
+  }, [t]);
+  const last = L.pieces.length - 1;
+  return (
+    <View style={{ width, height, overflow: 'hidden' }}>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <PosterBack kind={kind} width={width} height={height} />
       </Svg>
-      {L.pieces.map((p, i) => (
-        <View key={i} style={{ position: 'absolute', left: p.x, top: p.y, width: p.size, height: p.size, transform: [{ rotate: `${p.rot}deg` }] }}>
-          {p.el}
-        </View>
-      ))}
+      {L.pieces.map((p, i) => {
+        // Each piece moves on its own phase of one shared clock (native driver, nothing on the JS thread).
+        const ph = (i * 0.137) % 1;
+        const wave = (amp: number) => t.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 1, 0, -1, 0].map((v, j, arr) => amp * arr[(j + Math.round(ph * 4)) % 4]) });
+        const hero = i === last;
+        return (
+          <Animated.View
+            key={i}
+            style={{
+              position: 'absolute',
+              left: p.x,
+              top: p.y,
+              width: p.size,
+              height: p.size,
+              transform: hero
+                ? [{ scale: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.1, 1] }) }]
+                : [{ translateY: wave(7 + (i % 3) * 3) }, { translateX: wave(4 + (i % 2) * 3) }, { rotate: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [`${p.rot - 10}deg`, `${p.rot + 10}deg`, `${p.rot - 10}deg`] }) }],
+            }}
+          >
+            {p.el}
+          </Animated.View>
+        );
+      })}
     </View>
   );
-});
+}

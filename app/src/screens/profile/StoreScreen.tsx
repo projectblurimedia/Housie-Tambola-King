@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Row, Screen, T } from '@/components/ui';
 import { StrikeMark } from '@/components/StrikeMark';
-import { Celebration, CelebrationPoster, isCelebration, type CelebrationKey } from '@/components/Celebration';
+import { Celebration, CelebrationPoster, MovingPoster, isCelebration, type CelebrationKey } from '@/components/Celebration';
+import { SnapSvg } from '@/components/SnapSvg';
 import { CardBack, SpyCard } from '@/components/PremiumCards';
 import { ChammaLookThumb } from '@/screens/party/parts/ChammaThumb';
 import { CHAMMA_LOOKS, sideColors } from '@/screens/party/parts/chammaLooks';
@@ -128,6 +129,11 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         showToast({ variant: 'info', title: t('store.pickWhenCreating') });
     }
   };
+  const onTile = useCallback(
+    (it: StoreItem) => (PERSONAL.includes(it.kind) ? use(it) : setPreview(it)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [admin, settings.appTheme, settings.ticketSet, settings.celebration, settings.showBack, settings.spyCard],
+  );
   const nameOf = (it: StoreItem) => (i18n.language === 'te' ? it.nameTe : it.name) || itemName(t, it);
   const priceOf = (it: StoreItem) => ((it.salePrice ?? it.price) === 0 ? t('store.free') : `₹${it.salePrice ?? it.price}`);
 
@@ -173,52 +179,9 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
       </ScrollView>
 
       <View style={[styles.grid, { marginTop: spacing.md }]}>
-        {list.map((it, i) => {
-          const on = admin && inUse(it);
-          const ready = i < shown;
-          return (
-            <View key={it.code} style={{ width: tileW }}>
-              <Pressable onPress={withTap(() => (PERSONAL.includes(it.kind) ? use(it) : setPreview(it)))} style={({ pressed }) => [pressed && { transform: [{ scale: 0.97 }] }]}>
-                <LinearGradient colors={on ? GOLD : [colors.border, colors.border]} style={styles.ring}>
-                  <View style={[styles.art, { backgroundColor: colors.surface, minHeight: artHeight(it.kind, tileW) }]}>
-                    {ready ? <ItemArt it={it} w={tileW - 4} /> : <ActivityIndicator color="#F5B700" />}
-                  </View>
-                  {it.badge ? (
-                    <View style={[styles.badge, { backgroundColor: it.badge === 'sale' ? '#DC2626' : it.badge === 'hot' ? '#EA580C' : '#16A34A' }]}>
-                      <T style={styles.badgeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                        {t(`store.badge.${it.badge}`)}
-                      </T>
-                    </View>
-                  ) : null}
-                  {/* Preview (eye) — celebrations play */}
-                  <Pressable onPress={withTap(() => setPreview(it))} hitSlop={8} style={styles.eye} accessibilityLabel={t('store.preview')}>
-                    <Ionicons name={it.kind === 'celebration' ? 'play' : 'eye'} size={14} color="#3B1D00" />
-                  </Pressable>
-                  {on ? (
-                    <View style={styles.tick}>
-                      <Ionicons name="checkmark" size={12} color="#fff" />
-                    </View>
-                  ) : null}
-                </LinearGradient>
-              </Pressable>
-              <T variant="tiny" style={{ fontFamily: fonts.semibold, marginTop: 4 }} numberOfLines={1}>
-                {nameOf(it)}
-              </T>
-              <Row gap={4}>
-                {it.salePrice != null ? (
-                  <T variant="tiny" muted style={{ textDecorationLine: 'line-through' }}>
-                    ₹{it.price}
-                  </T>
-                ) : null}
-                <View style={styles.pricePill}>
-                  <T style={styles.priceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {priceOf(it)}
-                  </T>
-                </View>
-              </Row>
-            </View>
-          );
-        })}
+        {list.map((it, i) => (
+          <Tile key={it.code} it={it} w={tileW} on={admin && inUse(it)} ready={i < shown} name={nameOf(it)} price={priceOf(it)} onPress={onTile} onPreview={setPreview} />
+        ))}
       </View>
 
       {Object.keys(data.comingSoon).length ? (
@@ -254,6 +217,53 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     </Screen>
   );
 }
+
+/** One item: its drawing (eye / ▶ top-right opens the preview), badge, name and price. */
+const Tile = React.memo(function Tile({ it, w, on, ready, name, price, onPress, onPreview }: { it: StoreItem; w: number; on: boolean; ready: boolean; name: string; price: string; onPress: (it: StoreItem) => void; onPreview: (it: StoreItem) => void }) {
+  const { t } = useTranslation();
+  const { colors } = useThemeColors();
+  return (
+    <View style={{ width: w }}>
+      <Pressable onPress={withTap(() => onPress(it))} style={({ pressed }) => [pressed && { transform: [{ scale: 0.97 }] }]}>
+        <LinearGradient colors={on ? GOLD : [colors.border, colors.border]} style={styles.ring}>
+          <View style={[styles.art, { backgroundColor: colors.surface, height: artHeight(it.kind, w) }]} renderToHardwareTextureAndroid>
+            {ready ? <ItemArt it={it} w={w - 4} /> : <ActivityIndicator color="#F5B700" />}
+          </View>
+          {it.badge ? (
+            <View style={[styles.badge, { backgroundColor: it.badge === 'sale' ? '#DC2626' : it.badge === 'hot' ? '#EA580C' : '#16A34A' }]}>
+              <T style={styles.badgeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {t(`store.badge.${it.badge}`)}
+              </T>
+            </View>
+          ) : null}
+          <Pressable onPress={withTap(() => onPreview(it))} hitSlop={10} style={styles.eye} accessibilityLabel={t('store.preview')}>
+            <Ionicons name={it.kind === 'celebration' ? 'play' : 'eye'} size={14} color="#3B1D00" />
+          </Pressable>
+          {on ? (
+            <View style={styles.tick}>
+              <Ionicons name="checkmark" size={12} color="#fff" />
+            </View>
+          ) : null}
+        </LinearGradient>
+      </Pressable>
+      <T variant="tiny" style={{ fontFamily: fonts.semibold, marginTop: 4 }} numberOfLines={1}>
+        {name}
+      </T>
+      <Row gap={4}>
+        {it.salePrice != null ? (
+          <T variant="tiny" muted style={{ textDecorationLine: 'line-through' }}>
+            ₹{it.price}
+          </T>
+        ) : null}
+        <View style={styles.pricePill}>
+          <T style={styles.priceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {price}
+          </T>
+        </View>
+      </Row>
+    </View>
+  );
+});
 
 const artHeight = (k: StoreKind, w: number) => (k === 'snakes' ? w + 34 : k === 'chamma' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? 120 : 96);
 
@@ -331,7 +341,7 @@ const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: numbe
     case 'ticket':
       return <TicketArt k={it.key} w={w} h={h} />;
     case 'celebration':
-      return isCelebration(it.key) ? <CelebrationPoster kind={it.key} width={w} height={120} /> : null;
+      return isCelebration(it.key) ? <SnapSvg id={`cel-${it.key}`} w={w} h={120} render={(ref) => <CelebrationPoster kind={it.key as CelebrationKey} width={w} height={120} svgRef={ref} />} /> : null;
     case 'snakes': {
       const d = Number(it.key);
       const s = w - 10;
@@ -345,7 +355,7 @@ const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: numbe
     case 'chamma':
       return (
         <View style={{ alignItems: 'center', paddingVertical: 6, gap: 6 }}>
-          <ChammaLookThumb index={Number(it.key)} size={Math.round(w * 0.72)} />
+          <SnapSvg id={`chamma-${it.key}`} w={Math.round(w * 0.72)} h={Math.round(w * 0.72)} render={(ref) => <ChammaLookThumb index={Number(it.key)} size={Math.round(w * 0.72)} svgRef={ref} />} />
           <ChammaKit look={Number(it.key)} size={16} />
         </View>
       );
@@ -356,7 +366,7 @@ const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: numbe
         </View>
       );
     case 'draw':
-      return <DrawLookThumb index={Number(it.key)} size={w - 8} />;
+      return <SnapSvg id={`draw-${it.key}`} w={w - 8} h={w - 8} render={(ref) => <DrawLookThumb index={Number(it.key)} size={w - 8} svgRef={ref} />} />;
     case 'showBack':
       return (
         <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
@@ -427,7 +437,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
     if (!it || !drawn) return <ActivityIndicator color="#F5B700" style={{ marginVertical: 60 }} />;
     switch (it.kind) {
       case 'celebration':
-        return isCelebration(it.key) ? <WinnerMock kind={it.key} w={big} /> : null;
+        return isCelebration(it.key) ? <WinnerMock kind={it.key} w={big} play={play} /> : null;
       case 'snakes': {
         const d = Number(it.key);
         return (
@@ -480,7 +490,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
   return (
     <Modal transparent visible={!!it} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.previewBack} onPress={onClose}>
-        <Pressable onPress={(e) => e.stopPropagation()} style={{ maxHeight: height - 60 }}>
+        <Pressable onPress={(e) => e.stopPropagation()} style={{ maxHeight: height - 60, alignSelf: 'center' }}>
           <LinearGradient colors={['#2A1550', '#120624']} style={styles.previewCard}>
             <Row gap={8} style={{ marginBottom: 12 }}>
               <T variant="h3" color="#FDE68A" style={{ flex: 1 }} numberOfLines={1}>
@@ -495,9 +505,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
                 <Ionicons name="close" size={24} color="#fff" />
               </Pressable>
             </Row>
-            <ScrollView contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
-              {body()}
-            </ScrollView>
+            <View style={{ alignItems: 'center' }}>{body()}</View>
             <Row gap={8} style={{ marginTop: 14 }}>
               {it?.kind === 'celebration' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ flex: 1 }} /> : null}
               {personal ? (
@@ -510,7 +518,6 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
             </Row>
           </LinearGradient>
         </Pressable>
-        {it?.kind === 'celebration' && isCelebration(it.key) && drawn ? <Celebration kind={it.key} playKey={play} /> : null}
       </Pressable>
     </Modal>
   );
@@ -530,11 +537,11 @@ function KitRow({ label, children }: { label: string; children: React.ReactNode 
 }
 
 /** A small winner card (like the game's) the celebration plays over. */
-function WinnerMock({ kind, w }: { kind: CelebrationKey; w: number }) {
+function WinnerMock({ kind, w, play }: { kind: CelebrationKey; w: number; play: number }) {
   const { t } = useTranslation();
   return (
-    <View style={{ width: w, height: 260, borderRadius: 18, overflow: 'hidden' }}>
-      <CelebrationPoster kind={kind} width={w} height={260} />
+    <View style={{ width: w, height: 300, borderRadius: 18, overflow: 'hidden' }}>
+      <MovingPoster kind={kind} width={w} height={300} />
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 16 }}>
           <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mockPlate}>
@@ -549,6 +556,8 @@ function WinnerMock({ kind, w }: { kind: CelebrationKey; w: number }) {
           </LinearGradient>
         </View>
       </View>
+      {/* The celebration plays inside the card only */}
+      <Celebration kind={kind} playKey={play} width={w} height={300} />
     </View>
   );
 }
@@ -566,8 +575,8 @@ const styles = StyleSheet.create({
   art: { borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', left: 6, top: 6, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   badgeText: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 13, color: '#fff', letterSpacing: 0.6 },
-  eye: { position: 'absolute', right: 6, bottom: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF', elevation: 3 },
-  tick: { position: 'absolute', right: 4, top: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  eye: { position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF', elevation: 3 },
+  tick: { position: 'absolute', right: 6, bottom: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
   pricePill: { backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 },
   priceText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 16, color: '#3B1D00' },
   miniCard: { flex: 1, height: 26, borderRadius: 6 },
@@ -577,7 +586,7 @@ const styles = StyleSheet.create({
   later: { borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 14, padding: spacing.sm, alignItems: 'center', gap: 2, minHeight: 74, justifyContent: 'center' },
   laterN: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, color: '#B87400' },
   previewBack: { flex: 1, backgroundColor: 'rgba(10,4,24,0.85)', alignItems: 'center', justifyContent: 'center', padding: 14 },
-  previewCard: { borderRadius: 20, padding: 14, borderWidth: 1.5, borderColor: '#F5C542' },
+  previewCard: { borderRadius: 20, padding: 14, borderWidth: 1.5, borderColor: '#F5C542', minWidth: 280 },
   kit: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 14, alignSelf: 'stretch' },
   kitLabel: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 14, letterSpacing: 1.2, color: '#FDE68A' },
   mockPlate: { borderRadius: 16, padding: 2.5, minWidth: '70%' },

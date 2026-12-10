@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { T } from './ui';
 import { PremiumLabel } from './PremiumLabel';
+import { SnapSvg } from './SnapSvg';
 import { CELEBRATION_KEYS, CELEBRATION_MS, Celebration, CelebrationPoster, isCelebration, type CelebrationKey } from './Celebration';
 import { useSettingsStore } from '@/state/settingsStore';
 import { playUiSound } from '@/services/sounds';
@@ -56,7 +57,7 @@ export function CelebrationPicker() {
                 style={styles.ring}
               >
                 <View style={[styles.tile, { overflow: 'hidden' }]}>
-                  <CelebrationPoster kind={k} width={tw} height={tw} />
+                  <SnapSvg id={`cel-${k}-sq`} w={tw} h={tw} render={(ref) => <CelebrationPoster kind={k} width={tw} height={tw} svgRef={ref} />} />
                   {on ? (
                     <View style={styles.tick}>
                       <Ionicons name="checkmark" size={11} color="#3B1D00" />

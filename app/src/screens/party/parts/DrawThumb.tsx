@@ -16,13 +16,13 @@ const pathOf = (p: number[], k: number) => {
 };
 
 /** A canvas look as a small picture: its paper, pattern and a doodle in its brush (picker / Store). */
-export const DrawLookThumb = React.memo(function DrawLookThumb({ index, size = 78 }: { index: number; size?: number }) {
+export const DrawLookThumb = React.memo(function DrawLookThumb({ index, size = 78, svgRef }: { index: number; size?: number; svgRef?: React.Ref<Svg> }) {
   const look = DRAW_LOOKS[index] ?? DRAW_LOOKS[0];
   const k = size / 1000;
   const id = `dl${index}_${size}`;
   const inks: Record<string, string> = { a: look.grad ? `url(#${id}i)` : look.ink, b: '#F59E0B', c: '#EC4899' };
   return (
-    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <Svg ref={svgRef} width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
       <Defs>
         <RadialGradient id={`${id}p`} cx="30%" cy="30%" r="85%">
           <Stop offset="0" stopColor={look.paper[0]} />
