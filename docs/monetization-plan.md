@@ -55,7 +55,7 @@ Remove-ads buyers see no banners, interstitials or sponsored cards (rewarded sta
   cancellations remove it.
 - One-time items first (themes, ticket designs, strike styles, board designs, avatar frames,
   Remove ads); Premium subscription later (₹49 / month, ₹399 / year). The owner picks the designs
-  from the premium design gallery (artifact linked in .cloud/project-context.md).
+  from the premium design gallery: https://claude.ai/artifact/6X1kwDxdUNSrXAZd3ekPMo (100 proposals: app themes A, tickets T, strike marks S, caller balls L, photo frames F, name badges G, winner celebrations W, Snakes boards N, dice D, Ashta Chamma boards C, Business boards B, Show card backs K, Spy cards P, Draw brushes R, chat bubbles H, bundles X). Everything free today stays free.
 - Where: Profile → Store; 🔒 + price on premium items in every picker; small gold crown on Home;
   an occasional soft "new themes" card after a game (never a blocking pop-up).
 
