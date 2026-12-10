@@ -15,6 +15,7 @@ import { PatternTicket } from './PatternTicket';
 import { formatRupees } from './Money';
 import { isFreeRoom } from '@/state/stakeStore';
 import { Rays } from './Wordmark';
+import { Celebration, isCelebration } from './Celebration';
 
 const SHOW_MS = 6500;
 const EXTRA_PRIZE_MS = 2500;
@@ -111,6 +112,7 @@ export function WinnerOverlay() {
   const dismiss = useWinnerStore((s) => s.dismiss);
   const soundsOn = useSettingsStore((s) => s.sounds);
   const haptics = useSettingsStore((s) => s.haptics);
+  const celebration = useSettingsStore((s) => s.celebration);
   const me = useMe();
   const card = useRef(new Animated.Value(0)).current;
   /** Trophy / glow / sparkles breathing. */
@@ -309,6 +311,8 @@ export function WinnerOverlay() {
             </Animated.View>
           </LinearGradient>
         </Animated.View>
+        {/* My premium celebration plays over the card when I won (admin preview for now). */}
+        {iWon && isCelebration(celebration) ? <Celebration kind={celebration} playKey={current.id} /> : null}
       </View>
     </Modal>
   );

@@ -1,4 +1,4 @@
-import { applyAppTheme } from '@/theme/colors';
+import { APP_THEMES, applyAppTheme, type AppThemeKey } from '@/theme/colors';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Me } from '@/types/api';
@@ -40,7 +40,11 @@ interface SettingsState {
   /** The cork-pop sound on every button tap. */
   buttonSounds: boolean;
   /** The app's colour theme (Profile → App theme). */
-  appTheme: 'velvet' | 'mystic' | 'amethyst' | 'cosmicRose' | 'blackAmethyst';
+  appTheme: AppThemeKey;
+  /** Premium ticket set (ticket + its own strike); null = the free colours below. Admin preview for now. */
+  ticketSet: string | null;
+  /** Premium winner celebration played when I win; null = none. Admin preview for now. */
+  celebration: string | null;
   /** Number cell shape on tickets. */
   ticketShape: TicketShape;
   ticketTheme: TicketThemeKey;
@@ -60,7 +64,7 @@ interface SettingsState {
   isHydrated: boolean;
   setLanguage: (language: SupportedLanguage) => void;
   confirmLanguage: () => void;
-  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor' | 'strikeMode' | 'autoHint' | 'hintMode'>>) => void;
+  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor' | 'strikeMode' | 'autoHint' | 'hintMode' | 'ticketSet' | 'celebration'>>) => void;
   setVoiceFor: (language: SupportedLanguage, voiceId: string | null) => void;
 }
 
@@ -80,6 +84,8 @@ export const useSettingsStore = create<SettingsState>()(
       music: true,
       buttonSounds: true,
       appTheme: 'velvet',
+      ticketSet: null,
+      celebration: null,
       ticketShape: 'box',
       ticketTheme: 'purple',
       strikeColor: 'purple',
@@ -89,7 +95,14 @@ export const useSettingsStore = create<SettingsState>()(
       autoHint: true,
       hintMode: 'next',
       lastMe: null,
-      setLastMe: (lastMe) => set({ lastMe }),
+      setLastMe: (lastMe) =>
+        set((s) => {
+          // Premium looks are an admin preview until the store opens: anyone else on this phone gets the free ones back.
+          if (!lastMe || lastMe.role === 'admin') return { lastMe };
+          const premiumTheme = !!APP_THEMES[s.appTheme]?.premium;
+          if (premiumTheme) applyAppTheme('velvet');
+          return { lastMe, ...(premiumTheme ? { appTheme: 'velvet' as const } : {}), ticketSet: null, celebration: null };
+        }),
       callLanguage: 'app',
       setCallLanguage: (callLanguage) => set({ callLanguage }),
       isHydrated: false,

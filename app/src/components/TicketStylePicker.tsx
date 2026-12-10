@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -13,9 +13,13 @@ import {
   TICKET_THEMES,
   toPalette,
 } from '@/theme/ticketThemes';
-import { radius, spacing, useThemeColors } from '@/theme';
+import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import { TicketView } from './TicketView';
 import { T } from './ui';
+import { StrikeMark } from './StrikeMark';
+import { PremiumLabel } from './PremiumLabel';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { TICKET_SETS, TICKET_SET_KEYS, isTicketSet } from '@/theme/premiumTickets';
 
 /** A valid 5-per-row / 5-per-column-group sample for the preview. */
 const SAMPLE = [4, 0, 21, 0, 45, 0, 63, 0, 85, 0, 12, 0, 33, 0, 57, 0, 71, 88, 7, 18, 0, 39, 48, 0, 66, 0, 0];
@@ -74,6 +78,7 @@ export function TicketStylePicker() {
   );
   const set = useSettingsStore((s) => s.set);
   const shape = useSettingsStore((s) => s.ticketShape);
+  const admin = useIsAdmin();
 
   return (
     <View style={{ gap: spacing.lg }}>
@@ -83,6 +88,8 @@ export function TicketStylePicker() {
           {t('ticketStyle.previewHint')}
         </T>
       </View>
+
+      {admin ? <TicketSets /> : null}
 
       <View style={{ gap: 8 }}>
         <T variant="smallBold" muted style={styles.label}>
@@ -133,7 +140,7 @@ export function TicketStylePicker() {
         label={t('ticketStyle.background')}
         keys={[...PALETTE]}
         value={ticketTheme}
-        onPick={(k) => set({ ticketTheme: k })}
+        onPick={(k) => set({ ticketTheme: k, ticketSet: null })}
         render={(k, selected) => (
           <View style={{ alignItems: 'center' }}>
             <LinearGradient
@@ -151,7 +158,7 @@ export function TicketStylePicker() {
         label={t('ticketStyle.strike')}
         keys={[...PALETTE]}
         value={strikeColor}
-        onPick={(k) => set({ strikeColor: k })}
+        onPick={(k) => set({ strikeColor: k, ticketSet: null })}
         render={(k, selected) => (
           <LinearGradient colors={STRIKE_COLORS[k].disc} style={[styles.dot, selected && { borderColor: colors.text }]}>
             {selected ? (
@@ -182,7 +189,63 @@ export function TicketStylePicker() {
   );
 }
 
+/** Premium ticket sets (ticket + its own strike): admin preview until the store opens. Tap again to go back to the free colours. */
+function TicketSets() {
+  const { t } = useTranslation();
+  const current = useSettingsStore((s) => s.ticketSet);
+  const set = useSettingsStore((s) => s.set);
+  return (
+    <View style={{ gap: 8 }}>
+      <PremiumLabel />
+      <T variant="smallBold" muted style={styles.label}>
+        {t('premium.ticketSets')}
+      </T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingRight: spacing.xs }}>
+        {TICKET_SET_KEYS.map((k) => {
+          const ts = TICKET_SETS[k];
+          const on = isTicketSet(current) && current === k;
+          return (
+            <Pressable key={k} onPress={() => set({ ticketSet: on ? null : k })} accessibilityRole="radio" accessibilityState={{ selected: on }} style={{ alignItems: 'center', width: 92 }}>
+              <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#B87400'] : ['rgba(0,0,0,0)', 'rgba(0,0,0,0)']} style={styles.setRing}>
+                <LinearGradient colors={ts.theme.frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.setFrame}>
+                  <View style={[styles.setPaper, { backgroundColor: ts.theme.paper }]}>
+                    {[12, 47, 0, 83].map((n, i) => (
+                      <View key={i} style={[styles.setCell, n ? { backgroundColor: ts.theme.cell, borderColor: ts.theme.cellBorder } : { backgroundColor: ts.theme.blankCell, borderColor: 'transparent' }]}>
+                        {n ? <T style={[styles.setNum, { color: ts.theme.ink }]} maxFontSizeMultiplier={1}>{n}</T> : null}
+                        {n === 47 ? (
+                          <View style={StyleSheet.absoluteFill}>
+                            <StrikeMark kind={ts.mark} colors={ts.markColors} />
+                          </View>
+                        ) : null}
+                      </View>
+                    ))}
+                  </View>
+                  {on ? (
+                    <View style={styles.setTick}>
+                      <Ionicons name="checkmark" size={12} color="#3B1D00" />
+                    </View>
+                  ) : null}
+                </LinearGradient>
+              </LinearGradient>
+              <T style={[styles.setName, on && { fontFamily: fonts.bold }]} numberOfLines={1}>
+                {t('premium.tickets.' + k)}
+              </T>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  setRing: { borderRadius: 14, padding: 2.5 },
+  setFrame: { width: 86, height: 54, borderRadius: 12, padding: 4 },
+  setPaper: { flex: 1, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: 3 },
+  setCell: { width: 17, height: 17, borderRadius: 4, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  setNum: { fontFamily: fonts.bold, fontSize: 8, includeFontPadding: false },
+  setTick: { position: 'absolute', right: -3, top: -3, width: 18, height: 18, borderRadius: 9, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
+  setName: { textAlign: 'center', marginTop: 5, fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 15 },
   shapeOption: { flex: 1, alignItems: 'center', gap: 6, borderWidth: 2, borderRadius: radius.md, paddingVertical: 10 },
   shapeCell: { width: 18, height: 18, borderWidth: 1.5 },
   label: { textTransform: 'uppercase', letterSpacing: 0.6 },

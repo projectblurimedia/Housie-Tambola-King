@@ -1,0 +1,372 @@
+import React, { memo, useEffect, useMemo, useRef } from 'react';
+import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Ellipse, Line, Path, Rect } from 'react-native-svg';
+
+/**
+ * Premium winner celebrations (owner's picks W01–W16, docs/premium/picks.txt): drawn particles
+ * (no emojis) played over the winner card when I win. One shared clock (native driver); every
+ * particle follows its own key frames over part of it.
+ */
+export const CELEBRATIONS = {
+  fireworks: 'W01',
+  coinRain: 'W02',
+  rosePetals: 'W03',
+  diyaLights: 'W04',
+  confettiCannon: 'W05',
+  lightning: 'W06',
+  crownDrop: 'W07',
+  peacockDance: 'W08',
+  balloonParty: 'W09',
+  starShower: 'W10',
+  treasureChest: 'W11',
+  loveHearts: 'W12',
+  rocketLaunch: 'W13',
+  holiColours: 'W14',
+  goldenRain: 'W15',
+  butterflies: 'W16',
+} as const;
+export type CelebrationKey = keyof typeof CELEBRATIONS;
+export const CELEBRATION_KEYS = Object.keys(CELEBRATIONS) as CelebrationKey[];
+export const isCelebration = (k: string | null | undefined): k is CelebrationKey => !!k && k in CELEBRATIONS;
+export const CELEBRATION_MS = 5200;
+
+/* ── drawn shapes (50 × 50) ── */
+const S = (size: number, children: React.ReactNode) => (
+  <Svg width={size} height={size} viewBox="0 0 50 50">
+    {children}
+  </Svg>
+);
+const star5 = (cx: number, cy: number, r: number) => {
+  let d = '';
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? r * 0.45 : r;
+    d += `${i ? 'L' : 'M'}${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`;
+  }
+  return d + 'Z';
+};
+const SPARKLE = 'M25 3C27 18 32 23 47 25 32 27 27 32 25 47 23 32 18 27 3 25 18 23 23 18 25 3z';
+const HEART = 'M25 44S5 31 5 17a10 10 0 0 1 20-3 10 10 0 0 1 20 3c0 14-20 27-20 27z';
+const shape = {
+  dot: (c: string, s: number) => S(s, <><Circle cx={25} cy={25} r={14} fill={c} /><Circle cx={25} cy={25} r={22} fill={c} opacity={0.25} /></>),
+  sparkle: (c: string, s: number) => S(s, <Path d={SPARKLE} fill={c} />),
+  coin: (_c: string, s: number) =>
+    S(s, <><Circle cx={25} cy={25} r={21} fill="#B45309" /><Circle cx={25} cy={24} r={20} fill="#F5B700" /><Circle cx={25} cy={24} r={15} fill="none" stroke="#FFF3B0" strokeWidth={2} /><Path d="M16 30l2-11 5 5 2-7 2 7 5-5 2 11z" fill="#B45309" /><Ellipse cx={17} cy={15} rx={5} ry={3} fill="#fff" opacity={0.55} /></>),
+  petal: (c: string, s: number) => S(s, <><Path d="M25 4C38 14 40 34 25 46 10 34 12 14 25 4z" fill={c} /><Path d="M25 8C24 20 24 34 25 44" stroke="#fff" strokeWidth={1.2} opacity={0.35} /></>),
+  diya: (_c: string, s: number) =>
+    S(s, <><Path d="M4 30c5 13 37 13 42 0z" fill="#B45309" /><Path d="M4 30h42" stroke="#FDE68A" strokeWidth={2} /><Path d="M25 4c5 8 8 12 8 18a8 8 0 0 1-16 0c0-6 3-10 8-18z" fill="#F97316" /><Path d="M25 13c2 4 4 6 4 9a4 4 0 0 1-8 0c0-3 2-5 4-9z" fill="#FFF3B0" /></>),
+  confetti: (c: string, s: number) => S(s, <Rect x={12} y={19} width={26} height={12} rx={2} fill={c} />),
+  streamer: (c: string, s: number) => S(s, <Path d="M8 25c6-10 10 10 17 0s11 10 17 0" stroke={c} strokeWidth={5} fill="none" strokeLinecap="round" />),
+  bolt: (_c: string, s: number) => S(s, <Path d="M30 2L10 28h12l-6 20 24-30H28l6-16z" fill="#FDE047" stroke="#FFFFFF" strokeWidth={1.5} strokeLinejoin="round" />),
+  crown: (_c: string, s: number) =>
+    S(s, <><Path d="M6 38L3 12l12 10L25 4l10 18 12-10-3 26z" fill="#F5B700" stroke="#7A4A00" strokeWidth={1.4} strokeLinejoin="round" /><Rect x={6} y={36} width={38} height={7} rx={2} fill="#D97706" stroke="#7A4A00" strokeWidth={1} /><Circle cx={15} cy={39.5} r={2.2} fill="#E11D48" /><Circle cx={25} cy={39.5} r={2.2} fill="#2563EB" /><Circle cx={35} cy={39.5} r={2.2} fill="#10B981" /><Path d="M9 33L7 16l6 5" stroke="#fff" strokeWidth={1.2} fill="none" opacity={0.6} /></>),
+  feather: (_c: string, s: number) =>
+    S(s, <><Line x1={25} y1={48} x2={25} y2={10} stroke="#A16207" strokeWidth={1.5} /><Ellipse cx={25} cy={18} rx={10} ry={15} fill="#0E7490" /><Ellipse cx={25} cy={15} rx={7} ry={9} fill="#16A34A" /><Ellipse cx={25} cy={14} rx={4.5} ry={6} fill="#FACC15" /><Ellipse cx={25} cy={14} rx={2.6} ry={3.6} fill="#1D4ED8" /></>),
+  balloon: (c: string, s: number) => S(s, <><Ellipse cx={25} cy={19} rx={13} ry={16} fill={c} /><Path d="M23 35l2 3 2-3z" fill={c} /><Path d="M25 38c-3 4 3 6 0 11" stroke="#FFFFFF" strokeWidth={1} fill="none" opacity={0.7} /><Ellipse cx={19} cy={12} rx={3.5} ry={5} fill="#fff" opacity={0.45} /></>),
+  shootingStar: (c: string, s: number) =>
+    S(s, <><Line x1={4} y1={4} x2={34} y2={34} stroke={c} strokeWidth={3} strokeLinecap="round" opacity={0.45} /><Line x1={16} y1={16} x2={34} y2={34} stroke="#fff" strokeWidth={2} strokeLinecap="round" opacity={0.8} /><Path d={star5(38, 38, 10)} fill={c} /></>),
+  gem: (c: string, s: number) =>
+    S(s, <><Path d="M8 18l8-11h18l8 11-17 26z" fill={c} stroke="#fff" strokeWidth={1.2} strokeLinejoin="round" /><Path d="M8 18h34M16 7l9 37 9-37" stroke="#fff" strokeWidth={0.9} fill="none" opacity={0.7} /><Path d="M17 9l-4 6h8z" fill="#fff" opacity={0.6} /></>),
+  chest: (_c: string, s: number) =>
+    S(s, <><Rect x={4} y={22} width={42} height={24} rx={3} fill="#92400E" stroke="#451A03" strokeWidth={1.4} /><Path d="M4 22c0-14 42-14 42 0z" fill="#B45309" stroke="#451A03" strokeWidth={1.4} /><Rect x={4} y={22} width={42} height={4} fill="#F5B700" /><Rect x={21} y={20} width={8} height={11} rx={1.5} fill="#F5B700" stroke="#7A4A00" /><Rect x={12} y={8} width={4} height={38} fill="#F5B700" opacity={0.8} /><Rect x={34} y={8} width={4} height={38} fill="#F5B700" opacity={0.8} /></>),
+  heart: (c: string, s: number) => S(s, <><Path d={HEART} fill={c} /><Ellipse cx={15} cy={15} rx={4} ry={5.5} fill="#fff" opacity={0.45} transform="rotate(-25 15 15)" /></>),
+  rocket: (_c: string, s: number) =>
+    S(s, <><Path d="M25 2c8 8 10 18 8 30H17c-2-12 0-22 8-30z" fill="#F8FAFC" stroke="#475569" strokeWidth={1.2} /><Circle cx={25} cy={16} r={4} fill="#38BDF8" stroke="#475569" /><Path d="M17 26l-7 10h8zM33 26l7 10h-8z" fill="#DC2626" /><Path d="M19 32c2 8 4 12 6 16 2-4 4-8 6-16z" fill="#F97316" /><Path d="M22 32c1 5 2 8 3 10 1-2 2-5 3-10z" fill="#FDE047" /></>),
+  cloud: (c: string, s: number) => S(s, <><Circle cx={25} cy={25} r={24} fill={c} opacity={0.18} /><Circle cx={25} cy={25} r={17} fill={c} opacity={0.3} /><Circle cx={25} cy={25} r={10} fill={c} opacity={0.45} /></>),
+  butterfly: (c: string, s: number) =>
+    S(s, <><Path d="M25 25C18 6 3 6 5 19s16 9 20 6zM25 25C32 6 47 6 45 19s-16 9-20 6zM25 26c-7 2-17 7-13 15s11-5 13-13zM25 26c7 2 17 7 13 15s-11-5-13-13z" fill={c} stroke="#3B0764" strokeWidth={1} /><Circle cx={13} cy={15} r={3} fill="#fff" opacity={0.65} /><Circle cx={37} cy={15} r={3} fill="#fff" opacity={0.65} /><Rect x={23.6} y={12} width={2.8} height={26} rx={1.4} fill="#3B0764" /></>),
+  flash: () => <View style={[StyleSheet.absoluteFill, { backgroundColor: '#FFFFFF' }]} />,
+};
+
+/* ── particles ── */
+interface Part {
+  left: number;
+  top: number;
+  size: number;
+  /** Start and length within the shared 0–1 clock. */
+  delay: number;
+  life: number;
+  x: number[];
+  y: number[];
+  rot?: number[];
+  scale?: number[];
+  op?: number[];
+  el: React.ReactNode;
+  full?: boolean;
+}
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+const pick = <T,>(arr: readonly T[]) => arr[Math.floor(Math.random() * arr.length)];
+const FIRE = ['#F43F5E', '#FACC15', '#22D3EE', '#A855F7', '#22C55E', '#F97316', '#FFFFFF'];
+const GOLD = ['#FDE68A', '#F5B700', '#FFF3B0', '#FBBF24'];
+
+function burst(cx: number, cy: number, n: number, dist: number, delay: number, colors: readonly string[], make = shape.dot, size = 10, life = 0.42): Part[] {
+  return Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + rnd(-0.1, 0.1);
+    const d = dist * rnd(0.75, 1.1);
+    const dx = Math.cos(a) * d;
+    const dy = Math.sin(a) * d;
+    return {
+      left: cx - size / 2,
+      top: cy - size / 2,
+      size,
+      delay,
+      life,
+      x: [0, dx * 0.8, dx],
+      y: [0, dy * 0.8, dy + 40],
+      op: [0, 1, 1, 0],
+      scale: [0.4, 1, 0.6],
+      el: make(pick(colors), size),
+    };
+  });
+}
+
+function build(kind: CelebrationKey, W: number, H: number): Part[] {
+  const fall = (n: number, make: (c: string, s: number) => React.ReactNode, colors: readonly string[], sMin: number, sMax: number, life: [number, number], sway = 30, spin = 360): Part[] =>
+    Array.from({ length: n }, () => {
+      const size = rnd(sMin, sMax);
+      const sw = rnd(-sway, sway);
+      return {
+        left: rnd(0, W - size),
+        top: -size - 10,
+        size,
+        delay: rnd(0, 0.45),
+        life: rnd(life[0], life[1]),
+        x: [0, sw, -sw * 0.6, sw * 0.4],
+        y: [0, H * 0.35, H * 0.7, H + size + 20],
+        rot: [0, rnd(-spin, spin)],
+        op: [1, 1, 1, 0.9],
+        el: make(pick(colors), size),
+      };
+    });
+  const rise = (n: number, make: (c: string, s: number) => React.ReactNode, colors: readonly string[], sMin: number, sMax: number, sway = 24): Part[] =>
+    Array.from({ length: n }, () => {
+      const size = rnd(sMin, sMax);
+      const sw = rnd(-sway, sway);
+      return {
+        left: rnd(0, W - size),
+        top: H + 10,
+        size,
+        delay: rnd(0, 0.4),
+        life: rnd(0.5, 0.6),
+        x: [0, sw, -sw, sw * 0.5],
+        y: [0, -H * 0.4, -H * 0.8, -H - size - 30],
+        scale: [0.5, 1, 1, 1],
+        op: [0, 1, 1, 0.8],
+        el: make(pick(colors), size),
+      };
+    });
+
+  switch (kind) {
+    case 'fireworks':
+      return [0, 1, 2, 3, 4].flatMap((i) => burst(rnd(W * 0.15, W * 0.85), rnd(H * 0.12, H * 0.45), 16, rnd(70, 110), i * 0.11, [pick(FIRE), pick(FIRE)], shape.dot, 11));
+    case 'coinRain':
+      return fall(26, shape.coin, ['#F5B700'], 26, 40, [0.45, 0.55], 20, 540);
+    case 'rosePetals':
+      return fall(30, shape.petal, ['#E11D48', '#F43F5E', '#FB7185', '#BE123C', '#F9A8D4'], 16, 26, [0.5, 0.58], 60, 300);
+    case 'diyaLights': {
+      const row = Array.from({ length: 7 }, (_, i) => ({
+        left: (W / 7) * i + W / 14 - 22,
+        top: H - 96,
+        size: 44,
+        delay: i * 0.05,
+        life: 0.6,
+        x: [0],
+        y: [20, 0, 0, 0],
+        scale: [0.2, 1.1, 1, 1],
+        op: [0, 1, 1, 1],
+        el: shape.diya('', 44),
+      }));
+      const sparks = Array.from({ length: 30 }, () => {
+        const size = rnd(6, 11);
+        return { left: rnd(10, W - 20), top: H - 100, size, delay: rnd(0.1, 0.5), life: rnd(0.35, 0.45), x: [0, rnd(-20, 20)], y: [0, -rnd(H * 0.3, H * 0.6)], op: [0, 1, 0], el: shape.sparkle(pick(GOLD), size) };
+      });
+      return [...row, ...sparks];
+    }
+    case 'confettiCannon':
+      return [0, 1].flatMap((side) =>
+        Array.from({ length: 30 }, () => {
+          const size = rnd(12, 20);
+          const dx = (side ? -1 : 1) * rnd(W * 0.25, W * 0.9);
+          const up = rnd(H * 0.45, H * 0.8);
+          return {
+            left: side ? W - 10 : -10,
+            top: H - 40,
+            size,
+            delay: rnd(0, 0.15),
+            life: rnd(0.55, 0.7),
+            x: [0, dx * 0.6, dx * 0.9, dx],
+            y: [0, -up, -up * 0.8, -up * 0.2],
+            rot: [0, rnd(-720, 720)],
+            op: [1, 1, 1, 0],
+            el: (Math.random() > 0.7 ? shape.streamer : shape.confetti)(pick(FIRE), size),
+          };
+        }),
+      );
+    case 'lightning': {
+      const flashes = [0, 0.18, 0.42].map((d) => ({ left: 0, top: 0, size: 0, delay: d, life: 0.12, x: [0], y: [0], op: [0, 0.75, 0, 0.5, 0], el: shape.flash(), full: true }));
+      const bolts = [0.2, 0.5, 0.8].map((fx, i) => ({ left: W * fx - 45, top: H * 0.08, size: 90, delay: i * 0.18 + 0.02, life: 0.3, x: [0], y: [0], scale: [0.6, 1.1, 1], op: [0, 1, 0.2, 1, 0], el: shape.bolt('', 90) }));
+      return [...flashes, ...bolts, ...[0, 1, 2].flatMap((i) => burst(W * (0.2 + i * 0.3), H * 0.08 + 90, 10, 70, i * 0.18 + 0.1, ['#FDE047', '#FFFFFF', '#38BDF8'], shape.sparkle, 12))];
+    }
+    case 'crownDrop':
+      return [
+        { left: W / 2 - 70, top: -160, size: 140, delay: 0, life: 0.5, x: [0], y: [0, H * 0.18 + 150, H * 0.14 + 150, H * 0.18 + 150, H * 0.17 + 150, H * 0.18 + 150], rot: [-20, 8, -4, 0], op: [1, 1, 1, 1, 1, 1], el: shape.crown('', 140) },
+        ...burst(W / 2, H * 0.18 + 70, 20, 130, 0.28, GOLD, shape.sparkle, 16, 0.5),
+        ...fall(14, shape.sparkle, GOLD, 10, 18, [0.4, 0.5], 20, 180),
+      ];
+    case 'peacockDance': {
+      const L = Math.min(W, H) * 0.42;
+      const fan = Array.from({ length: 15 }, (_, i) => {
+        const ang = -84 + (168 / 14) * i;
+        return {
+          left: W / 2 - L / 2,
+          top: H * 0.92 - L,
+          size: L,
+          delay: 0.04 + Math.abs(i - 7) * 0.02,
+          life: 0.75,
+          x: [0],
+          y: [0],
+          rot: [0, ang, ang - 4, ang + 4, ang],
+          scale: [0.3, 1, 1, 1, 1],
+          op: [0, 1, 1, 1, 0],
+          el: (
+            <View style={{ width: L, height: L, alignItems: 'center' }}>
+              {shape.feather('', L / 2)}
+            </View>
+          ),
+        };
+      });
+      return [...fan, ...burst(W / 2, H * 0.92 - L / 2, 14, L * 0.9, 0.3, ['#22D3EE', '#FACC15', '#22C55E'], shape.sparkle, 12, 0.45)];
+    }
+    case 'balloonParty':
+      return rise(24, shape.balloon, ['#F43F5E', '#FACC15', '#22C55E', '#3B82F6', '#A855F7', '#F97316', '#EC4899'], 40, 64);
+    case 'starShower':
+      return Array.from({ length: 22 }, () => {
+        const size = rnd(40, 70);
+        return { left: rnd(W * 0.1, W * 1.1), top: rnd(-H * 0.3, H * 0.3), size, delay: rnd(0, 0.6), life: rnd(0.22, 0.3), x: [0, -W * 0.7], y: [0, W * 0.7], op: [0, 1, 1, 0], el: shape.shootingStar(pick(['#FDE68A', '#FFFFFF', '#93C5FD', '#F0ABFC']), size), rot: [180, 180] };
+      });
+    case 'treasureChest':
+      return [
+        { left: W / 2 - 60, top: H - 170, size: 120, delay: 0, life: 0.85, x: [0], y: [30, 0, 0, 0], scale: [0.3, 1.1, 1, 1], op: [0, 1, 1, 0], el: shape.chest('', 120) },
+        ...Array.from({ length: 34 }, () => {
+          const size = rnd(18, 30);
+          const dx = rnd(-W * 0.45, W * 0.45);
+          const up = rnd(H * 0.35, H * 0.7);
+          return { left: W / 2 - size / 2, top: H - 150, size, delay: rnd(0.12, 0.4), life: rnd(0.45, 0.55), x: [0, dx * 0.6, dx], y: [0, -up, -up * 0.3 + 120], rot: [0, rnd(-360, 360)], op: [0, 1, 1, 0], el: (Math.random() > 0.35 ? shape.gem : shape.coin)(pick(['#E11D48', '#10B981', '#3B82F6', '#A855F7', '#F5B700']), size) };
+        }),
+      ];
+    case 'loveHearts':
+      return rise(30, shape.heart, ['#E11D48', '#F43F5E', '#EC4899', '#F472B6', '#BE123C'], 22, 46, 40);
+    case 'rocketLaunch':
+      return [0.22, 0.5, 0.78].flatMap((fx, i) => {
+        const tx = W * fx;
+        const ty = H * rnd(0.16, 0.32);
+        return [
+          { left: tx - 25, top: H, size: 50, delay: i * 0.14, life: 0.22, x: [0, rnd(-10, 10)], y: [0, ty - H], op: [1, 1, 1, 0], el: shape.rocket('', 50) },
+          ...burst(tx, ty, 18, rnd(80, 110), i * 0.14 + 0.21, [pick(FIRE), pick(FIRE)], shape.dot, 12, 0.4),
+        ];
+      });
+    case 'holiColours':
+      return Array.from({ length: 16 }, () => {
+        const size = rnd(W * 0.35, W * 0.7);
+        return { left: rnd(-size * 0.3, W - size * 0.7), top: rnd(-size * 0.2, H - size * 0.6), size, delay: rnd(0, 0.5), life: rnd(0.4, 0.5), x: [0, rnd(-30, 30)], y: [0, rnd(-30, 30)], scale: [0.2, 1, 1.2], op: [0, 0.95, 0], el: shape.cloud(pick(['#EC4899', '#FACC15', '#22C55E', '#3B82F6', '#A855F7', '#F97316']), size) };
+      });
+    case 'goldenRain':
+      return fall(60, shape.sparkle, GOLD, 8, 18, [0.3, 0.42], 12, 90);
+    case 'butterflies':
+      return Array.from({ length: 16 }, () => {
+        const size = rnd(34, 52);
+        const ex = rnd(-W * 0.6, W * 0.6);
+        const ey = -rnd(H * 0.5, H * 0.9);
+        return {
+          left: W / 2 - size / 2,
+          top: H * 0.62,
+          size,
+          delay: rnd(0, 0.35),
+          life: rnd(0.55, 0.65),
+          x: [0, ex * 0.3 + 30, ex * 0.6 - 30, ex],
+          y: [0, ey * 0.3, ey * 0.65, ey],
+          // Wings flapping: the drawing squeezes and opens again and again.
+          scale: [0.3, 1, 0.5, 1, 0.5, 1, 0.5, 1],
+          op: [0, 1, 1, 1, 1, 1, 1, 0],
+          el: shape.butterfly(pick(['#F472B6', '#A855F7', '#38BDF8', '#FACC15', '#FB923C']), size),
+        };
+      });
+  }
+}
+
+const Particle = memo(function Particle({ p, t }: { p: Part; t: Animated.Value }) {
+  const at = (kf: number[]) => kf.map((_, i) => Math.min(1, p.delay + (p.life * i) / (kf.length - 1)));
+  const run = (kf: number[] | undefined, def: number) => {
+    const k = kf ?? [def];
+    if (k.length === 1) return k[0];
+    return t.interpolate({ inputRange: at(k), outputRange: k, extrapolate: 'clamp' });
+  };
+  const rot = p.rot && p.rot.length > 1 ? t.interpolate({ inputRange: at(p.rot), outputRange: p.rot.map((d) => `${d}deg`), extrapolate: 'clamp' }) : `${p.rot?.[0] ?? 0}deg`;
+  // Hidden until its own start time.
+  const op = t.interpolate({
+    inputRange: [0, Math.max(0.0001, p.delay - 0.0001), ...at(p.op ?? [1, 1])].map((v, i, a) => (i && v <= a[i - 1] ? a[i - 1] + 0.00001 * i : v)),
+    outputRange: [0, 0, ...(p.op ?? [1, 1])],
+    extrapolate: 'clamp',
+  });
+  if (p.full) return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: op }]}>{p.el}</Animated.View>;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: p.left,
+        top: p.top,
+        width: p.size,
+        height: p.size,
+        opacity: op,
+        transform: [{ translateX: run(p.x, 0) }, { translateY: run(p.y, 0) }, { rotate: rot }, { scale: run(p.scale, 1) }],
+      }}
+    >
+      {p.el}
+    </Animated.View>
+  );
+});
+
+/** Plays one celebration over the whole screen (on top of the winner card), once per playKey. */
+export function Celebration({ kind, playKey }: { kind: CelebrationKey; playKey: string | number }) {
+  const { width, height } = Dimensions.get('window');
+  const t = useRef(new Animated.Value(0)).current;
+  const parts = useMemo(() => build(kind, width, height), [kind, playKey, width, height]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    t.setValue(0);
+    const a = Animated.timing(t, { toValue: 1, duration: CELEBRATION_MS, easing: Easing.linear, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [kind, playKey, t]);
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {parts.map((p, i) => (
+        <Particle key={i} p={p} t={t} />
+      ))}
+    </View>
+  );
+}
+
+/** A small drawn icon for each celebration (picker tiles). */
+export function CelebrationIcon({ kind, size }: { kind: CelebrationKey; size: number }) {
+  const icon: Record<CelebrationKey, React.ReactNode> = {
+    fireworks: shape.sparkle('#F43F5E', size),
+    coinRain: shape.coin('', size),
+    rosePetals: shape.petal('#E11D48', size),
+    diyaLights: shape.diya('', size),
+    confettiCannon: shape.streamer('#22D3EE', size),
+    lightning: shape.bolt('', size),
+    crownDrop: shape.crown('', size),
+    peacockDance: shape.feather('', size),
+    balloonParty: shape.balloon('#F43F5E', size),
+    starShower: shape.shootingStar('#FDE68A', size),
+    treasureChest: shape.chest('', size),
+    loveHearts: shape.heart('#EC4899', size),
+    rocketLaunch: shape.rocket('', size),
+    holiColours: shape.cloud('#EC4899', size),
+    goldenRain: shape.sparkle('#F5B700', size),
+    butterflies: shape.butterfly('#A855F7', size),
+  };
+  return <>{icon[kind]}</>;
+}
+

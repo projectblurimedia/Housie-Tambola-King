@@ -16,6 +16,8 @@ import { CoinIcon } from '@/components/CoinIcon';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { VoicePicker } from '@/components/VoicePicker';
 import { TicketStylePicker } from '@/components/TicketStylePicker';
+import { CelebrationPicker } from '@/components/CelebrationPicker';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { CrownArt, Rays, ShinyCrown } from '@/components/Wordmark';
 import { Card, Row, Screen, T, Toggle } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
@@ -122,6 +124,7 @@ function LinkRow({ icon, label, onPress, tint, danger }: { icon: IconName; label
 
 export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   const { t } = useTranslation();
+  const admin = useIsAdmin();
   const { colors } = useThemeColors();
   const qc = useQueryClient();
   const me = useMe();
@@ -299,6 +302,15 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       <Card>
         <TicketStylePicker />
       </Card>
+
+      {admin ? (
+        <>
+          <Section icon="sparkles" title={t('premium.celebrationTitle')} />
+          <Card>
+            <CelebrationPicker />
+          </Card>
+        </>
+      ) : null}
 
       <Section icon="help-buoy" title={t('profile.help')} />
       <Card style={{ paddingVertical: spacing.xs }}>

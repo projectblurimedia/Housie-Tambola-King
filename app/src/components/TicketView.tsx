@@ -7,6 +7,8 @@ import { fonts, goldGradient, radius } from '@/theme';
 import { HINT_COLORS, STRIKE_COLORS, TICKET_THEMES, TicketTheme, toPalette } from '@/theme/ticketThemes';
 import { useSettingsStore } from '@/state/settingsStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { TICKET_SETS, isTicketSet, type MarkKind } from '@/theme/premiumTickets';
+import { StrikeMark } from './StrikeMark';
 
 interface Props {
   cells: Cells;
@@ -39,6 +41,7 @@ function Cell({
   fontSize,
   theme,
   strike,
+  mark,
   onPress,
   canStrike,
 }: {
@@ -53,6 +56,8 @@ function Cell({
   fontSize: number;
   theme: TicketTheme;
   strike: Strike;
+  /** Premium ticket set: its own drawn strike instead of the colour disc + line. */
+  mark?: { kind: MarkKind; colors: [string, string] };
   onPress?: (n: number) => void;
   canStrike?: (n: number) => boolean;
 }) {
@@ -179,14 +184,21 @@ function Cell({
               ]}
             />
           ) : null}
-          <Animated.View
-            style={[StyleSheet.absoluteFill, styles.disc, { borderRadius: corner, opacity: pop, transform: [{ scale: pop }] }]}
-          >
-            <LinearGradient colors={strike.disc} style={StyleSheet.absoluteFill} />
-          </Animated.View>
-          <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={[styles.num, { fontSize, color: struck ? '#fff' : theme.ink }]}>
+          {mark ? null : (
+            <Animated.View
+              style={[StyleSheet.absoluteFill, styles.disc, { borderRadius: corner, opacity: pop, transform: [{ scale: pop }] }]}
+            >
+              <LinearGradient colors={strike.disc} style={StyleSheet.absoluteFill} />
+            </Animated.View>
+          )}
+          <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={[styles.num, { fontSize, color: struck && !mark ? '#fff' : theme.ink }]}>
             {n}
           </Text>
+          {mark ? (
+            <Animated.View pointerEvents="none" style={[styles.mark, { opacity: pop, transform: [{ scale: pop }] }]}>
+              <StrikeMark kind={mark.kind} colors={mark.colors} />
+            </Animated.View>
+          ) : (
           <Animated.View
             style={[
               styles.strike,
@@ -197,6 +209,7 @@ function Cell({
               },
             ]}
           />
+          )}
         </Pressable>
       </Animated.View>
     </View>
@@ -215,13 +228,17 @@ export const TicketView = memo(function TicketView({
   badge,
   compact,
 }: Props) {
-  const theme =
+  const setKey = useSettingsStore((s) => s.ticketSet);
+  const ticketSet = isTicketSet(setKey) ? TICKET_SETS[setKey] : null;
+  const mark = ticketSet ? { kind: ticketSet.mark, colors: ticketSet.markColors } : undefined;
+  const freeTheme =
     TICKET_THEMES[
       toPalette(
         useSettingsStore((s) => s.ticketTheme),
         'purple',
       )
     ];
+  const theme = ticketSet ? ticketSet.theme : freeTheme;
   const strike =
     STRIKE_COLORS[
       toPalette(
@@ -322,6 +339,7 @@ export const TicketView = memo(function TicketView({
                             fontSize={fontSize}
                             theme={theme}
                             strike={strike}
+                            mark={mark}
                             onPress={onPressNumber}
                             canStrike={canStrike}
                           />
@@ -433,6 +451,7 @@ const styles = StyleSheet.create({
   },
   blankDot: { width: 6, height: 6, borderRadius: 3 },
   disc: { borderRadius: 999, overflow: 'hidden' },
+  mark: { position: 'absolute', top: '4%', left: '4%', right: '4%', bottom: '4%' },
   strike: { position: 'absolute', width: '80%', height: 2.5, borderRadius: 2 },
   num: { fontFamily: fonts.bold, includeFontPadding: false },
 });

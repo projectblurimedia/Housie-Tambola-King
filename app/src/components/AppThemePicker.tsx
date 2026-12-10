@@ -7,19 +7,35 @@ import { T } from '@/components/ui';
 import { Logo105 } from '@/components/HeaderLogo';
 import { useSettingsStore } from '@/state/settingsStore';
 import { playUiSound } from '@/services/sounds';
-import { APP_THEMES, fonts, spacing, type AppThemeKey } from '@/theme';
+import { APP_THEMES, FREE_THEMES, PREMIUM_THEMES, fonts, spacing, type AppThemeKey } from '@/theme';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { PremiumLabel } from './PremiumLabel';
 
-const ORDER: AppThemeKey[] = ['velvet', 'mystic', 'amethyst', 'cosmicRose', 'blackAmethyst'];
 const DOTS: [number, number][] = [[12, 20], [30, 70], [52, 16], [70, 64], [86, 26], [44, 44]];
 
-/** Profile → App theme: the owner's five themes as mini headers; tap one to switch the whole app. */
+/** Profile → App theme: the free themes, and for the admin the premium ones (preview until the store opens). */
 export function AppThemePicker() {
+  const admin = useIsAdmin();
+  return (
+    <View style={{ gap: spacing.md }}>
+      <ThemeRow keys={[...FREE_THEMES]} />
+      {admin ? (
+        <>
+          <PremiumLabel />
+          <ThemeRow keys={[...PREMIUM_THEMES]} premium />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+function ThemeRow({ keys, premium }: { keys: AppThemeKey[]; premium?: boolean }) {
   const { t } = useTranslation();
   const appTheme = useSettingsStore((s) => s.appTheme);
   const set = useSettingsStore((s) => s.set);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingRight: spacing.xs }}>
-      {ORDER.map((key) => {
+      {keys.map((key) => {
         const th = APP_THEMES[key];
         const on = appTheme === key;
         return (
@@ -40,6 +56,11 @@ export function AppThemePicker() {
                   <View key={i} style={[styles.star, { left: `${x}%`, top: `${y}%` }]} />
                 ))}
                 <Logo105 height={46} />
+                {premium ? (
+                  <View style={styles.crown}>
+                    <Ionicons name="diamond" size={10} color="#3B1D00" />
+                  </View>
+                ) : null}
                 {on ? (
                   <View style={styles.tick}>
                     <Ionicons name="checkmark" size={13} color="#3B1D00" />
@@ -63,6 +84,7 @@ const styles = StyleSheet.create({
   blob: { position: 'absolute', width: 70, height: 70, borderRadius: 35, opacity: 0.35 },
   star: { position: 'absolute', width: 2.5, height: 2.5, borderRadius: 2, backgroundColor: '#FFFFFF', opacity: 0.85 },
   gold: { position: 'absolute', left: 14, right: 14, bottom: 0, height: 2 },
+  crown: { position: 'absolute', left: 6, top: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
   tick: { position: 'absolute', right: 6, top: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
   name: { textAlign: 'center', marginTop: 6, fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 16 },
 });
