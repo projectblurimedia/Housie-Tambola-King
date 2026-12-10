@@ -26,8 +26,13 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
     }
   }, [me.data]);
 
+  // The name can change once a day (server: NAME_CHANGE_TOO_SOON); the photo any time.
+  const nextAt = me.data?.nameChangeAt ? new Date(me.data.nameChangeAt) : null;
+  const nameLocked = !!nextAt && nextAt.getTime() > Date.now();
+  const hoursLeft = nameLocked ? Math.max(1, Math.ceil((nextAt!.getTime() - Date.now()) / 3600000)) : 0;
+
   const save = useMutation({
-    mutationFn: () => profileService.updateProfile({ displayName: name, avatarKey: avatar }),
+    mutationFn: () => profileService.updateProfile({ displayName: nameLocked ? undefined : name, avatarKey: avatar }),
     onSuccess: (updated) => {
       qc.setQueryData(['me'], updated);
       showToast({ variant: 'success', title: t('profile.saved') });
@@ -41,7 +46,10 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
       <View style={{ alignItems: 'center', marginVertical: spacing.lg }}>
         <Avatar avatarKey={avatar} size={96} ring={colors.gold} />
       </View>
-      <TextField label={t('profile.displayName')} value={name} onChangeText={setName} maxLength={30} autoCapitalize="words" />
+      <TextField label={t('profile.displayName')} value={name} onChangeText={setName} maxLength={30} autoCapitalize="words" editable={!nameLocked} />
+      <T variant="tiny" muted style={{ marginTop: -spacing.sm, marginBottom: spacing.md }}>
+        {nameLocked ? t('profile.nameLocked', { count: hoursLeft }) : t('profile.nameOncePerDay')}
+      </T>
       <T variant="smallBold" muted style={{ marginBottom: spacing.sm }}>
         {t('profile.avatar')}
       </T>

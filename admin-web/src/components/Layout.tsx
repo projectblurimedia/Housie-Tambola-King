@@ -8,6 +8,7 @@ import {
   faChartPie,
   faClockRotateLeft,
   faDice,
+  faGem,
   faRightFromBracket,
   faSliders,
   faUsers,
@@ -33,6 +34,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: '/players', label: 'Players', sub: 'Search, ban and manage players', icon: faUsers, gradient: 'linear-gradient(135deg,#db2777,#f472b6)' },
       { to: '/rooms', label: 'Rooms', sub: 'Normal and series rooms', icon: faDice, gradient: 'linear-gradient(135deg,#ea580c,#f5b700)' },
+      { to: '/premium', label: 'Premium', sub: 'Every premium look in the app (admin preview)', icon: faGem, gradient: 'linear-gradient(135deg,#b45309,#facc15)' },
     ],
   },
   {

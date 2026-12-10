@@ -211,7 +211,7 @@
     "acceptMidGame": "Players accepted now watch this game and play from the next one.",
     "requestToast": "{{name}} wants to join",
     "confirmTitle": "Join “{{title}}”?",
-    "confirmMessage": "Host: {{host}} · Ticket {{price}} · {{count}}/{{max}} players. The host will accept your request.",
+    "confirmMessage": "Host: {{host}} · Ticket {{price}} · {{count}}/{{max}} players. Public room — you join straight away.",
     "full": "Full",
     "accept": "Accept",
     "decline": "Decline",
@@ -596,13 +596,16 @@
     "prizeSoundsDesc": "Winners, dice, ladders and more",
     "strikeSoundDesc": "A pop when you strike a number",
     "on": "ON",
-    "off": "OFF"
+    "off": "OFF",
+    "nameOncePerDay": "You can change your name once a day.",
+    "nameLocked_one": "Name changed today — you can change it again in {{count}} hour.",
+    "nameLocked_other": "Name changed today — you can change it again in {{count}} hours."
   },
   "howToPlay": {
     "title": "How to play",
     "intro": "Strike called numbers on your tickets — finish a pattern to win a prize.",
     "s1t": "Create or join a room",
-    "s1": "Create a room, or join with a room code or a shared link. The host approves who joins. Someone accepted during a game watches now and plays from the next game. Normal = one game (play again any time); Series = game after game with the next lobby opening by itself.",
+    "s1": "Create a room, or join with a room code or a shared link. Public rooms let you in at once; in a private room the host approves who joins. Someone who joins during a game watches now and plays from the next game. Normal = one game (play again any time); Series = game after game with the next lobby opening by itself.",
     "s2t": "Free, Coins or ₹ Amount",
     "s2": "The host chooses. Free: no price at all. Coins: everyone gets 1,000 free play coins — tickets cost coins and prizes pay coins (coins have no money value). ₹ Amount: amounts only to keep score, no payments.",
     "s3t": "Getting a game ready",
@@ -732,7 +735,8 @@
     "ALREADY_SENT": "You have already written your word.",
     "NOT_IN_ROUND": "You are not playing this round.",
     "CLUE_TAKEN": "Someone already said that word — think of a better one.",
-    "JOIN_APPROVAL_NEEDED": "This game is private — update the app to ask the host to join."
+    "JOIN_APPROVAL_NEEDED": "This game is private — update the app to ask the host to join.",
+    "NAME_CHANGE_TOO_SOON": "You can change your name only once a day. Try again later."
   },
   "update": {
     "title": "Updating app…",
@@ -924,7 +928,7 @@
       "step1": "Each round everyone gets a card with the same secret word. One player's card is blank — that player is the spy.",
       "step2": "Round the table, one by one, each player says one word about it — everyone sees it at once. A word already said is not allowed, so find a better one. The spy says something too and tries to blend in. Each round the next player starts.",
       "step3": "When all have spoken, vote for who you think the spy is (you cannot vote for yourself).",
-      "step4": "More right votes than wrong → spy caught: right voters 100, the spy 15 per wrong vote (0 if everyone found him). More wrong → the spy escapes: 150 + 15 per wrong vote, right voters 50. Equal → draw: right voters 60, the spy 15 per wrong vote.",
+      "step4": "More right votes than wrong → spy caught: right voters +100, the spy −50. More wrong → the spy escapes: 150 + 15 per wrong vote, right voters +50. Equal → draw: right voters +60, the spy 15 per wrong vote. A vote for an innocent player (or no vote) is −25.",
       "yourWord": "Your word",
       "youAreSpy": "You are the spy",
       "wordHint": "Write one word about it — don't give it away to the spy!",

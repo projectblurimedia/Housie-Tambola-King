@@ -22,6 +22,8 @@ export interface Me {
   /** Play coins (no money). */
   coins: number;
   createdAt: string;
+  /** When the name may change again (once a day); null = now. */
+  nameChangeAt?: string | null;
 }
 
 export interface Winner {

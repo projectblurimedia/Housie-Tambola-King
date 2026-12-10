@@ -115,6 +115,11 @@ try {
   const pinTester = await guest('Pin Tester');
   try {
     await checkPinLogin(pinTester);
+    const renamed = await pinTester.rpc('update_my_profile', { p_display_name: 'Pin Tester Two' });
+    check(renamed.displayName === 'Pin Tester Two' && !!renamed.nameChangeAt, 'name changed once, next change time given');
+    check(await expectError(pinTester.rpc('update_my_profile', { p_display_name: 'Pin Tester Three' }), 'NAME_CHANGE_TOO_SOON'), 'name can change only once a day');
+    const avatarOnly = await pinTester.rpc('update_my_profile', { p_display_name: 'Pin Tester Two', p_avatar_key: 'a7' });
+    check(avatarOnly.avatarKey === 'a7', 'same name + new photo still saves');
   } finally {
     await pinTester.rpc('delete_my_account').catch(() => undefined);
   }
@@ -429,7 +434,7 @@ try {
     const score = (s, i) => s.players.find((p) => p.userId === states[i].me.userId).score;
     const rs = states[0].game.state;
     check(states[0].game.phase === 'reveal' && rs.result === 'caught' && rs.caught === true && rs.spyId === spyId && rs.right === 2 && rs.wrong === 1, 'both others on the spy → caught 2–1 (the spy counts against), revealed to all');
-    check(score(states[0], (spyIdx + 1) % 3) === 100 && score(states[0], spyIdx) === 0 && rs.votes[spyId], 'right voters 100, the spy caught by everyone gets 0, who voted whom shown');
+    check(score(states[0], (spyIdx + 1) % 3) === 100 && score(states[0], spyIdx) === -50 && rs.votes[spyId], 'right voters 100, a caught spy loses 50, who voted whom shown');
     // Next round: the first speaker moves one seat on, and the spy is someone else.
     await sleep(13500);
     const r2 = await stateOf(host, spyGame.id);
@@ -445,6 +450,7 @@ try {
     await byId(spy2).rpc('spy_vote', { p_game: spyGame.id, p_target: civs[0] });
     const r2s = (await stateOf(host, spyGame.id)).game.state;
     check(r2s.result === 'escaped' && r2s.right === 1 && r2s.wrong === 2, `3 players, 1 right + 1 wrong → the spy escapes (no draw) (${r2s.result} ${r2s.right}/${r2s.wrong})`);
+    check(r2s.points[spy2] === 165 && r2s.points[civs[0]] === 50 && r2s.points[civs[1]] === -25, `escaped: spy 150 + 15, right voter 50, wrong voter −25 (${JSON.stringify(r2s.points)})`);
 
     // Show
     const show = await host.rpc('create_party', { p_kind: 'show', p_rounds: 3 });

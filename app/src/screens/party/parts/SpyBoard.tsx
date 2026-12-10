@@ -650,9 +650,9 @@ function VoteResultRow({
             </T>
           )}
         </Row>
-        <View style={[styles.ptsPill, pts > 0 ? null : { backgroundColor: 'rgba(255,255,255,0.12)' }]}>
-          <T style={[styles.ptsText, pts > 0 ? null : { color: 'rgba(255,255,255,0.55)' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            +{pts}
+        <View style={[styles.ptsPill, pts > 0 ? null : pts < 0 ? { backgroundColor: '#B91C1C' } : { backgroundColor: 'rgba(255,255,255,0.12)' }]}>
+          <T style={[styles.ptsText, pts > 0 ? null : pts < 0 ? { color: '#FFFFFF' } : { color: 'rgba(255,255,255,0.55)' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {pts < 0 ? `−${Math.abs(pts)}` : `+${pts}`}
           </T>
         </View>
       </LinearGradient>
