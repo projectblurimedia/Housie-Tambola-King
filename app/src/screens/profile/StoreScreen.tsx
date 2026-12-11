@@ -557,10 +557,10 @@ function BadgeArt({ code, w, h, big = false }: { code: string; w: number; h: num
   return (
     <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center', gap: big ? 8 : 5 }}>
       <Avatar avatarKey={key.frame ? `${key.avatar}|${key.frame}` : key.avatar} size={big ? 64 : 40} />
-      <T numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: big ? 16 : 12, color: big ? '#FFFFFF' : colors.text }}>
+      <T numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: big ? 16 : 12, color: big ? '#FFFFFF' : colors.text, textAlign: 'center', maxWidth: w - 8 }}>
         {me.data?.displayName ?? ''}
       </T>
-      <NameBadge code={code} size={big ? 'md' : 'sm'} />
+      <NameBadge code={code} size={big ? 'md' : 'sm'} center />
     </View>
   );
 }

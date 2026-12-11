@@ -1,11 +1,11 @@
 import { THEME_PACKS } from './themePacks';
 
-/** Premium name badges (owner's 16 picks from the design gallery, G01–G18): a small pill beside the name. */
+/** Premium name badges (owner's picks from the design gallery; gendered ones — King / Queen — replaced by G19 / G20, 2026-12-11): a small pill beside the name. */
 export type NameBadgeSpec = { code: string; emoji: string; bg: [string, string]; fg: string; border?: string };
 
 export const NAME_BADGES: NameBadgeSpec[] = [
-  { code: 'G01', emoji: '👑', bg: ['#FDE68A', '#B45309'], fg: '#3B1D00' },
-  { code: 'G02', emoji: '👸', bg: ['#FBCFE8', '#DB2777'], fg: '#500724' },
+  { code: 'G19', emoji: '🎯', bg: ['#FDE68A', '#B45309'], fg: '#3B1D00' },
+  { code: 'G20', emoji: '🎲', bg: ['#FBCFE8', '#DB2777'], fg: '#500724' },
   { code: 'G03', emoji: '⭐', bg: ['#1E1B4B', '#4338CA'], fg: '#FDE68A' },
   { code: 'G06', emoji: '🔥', bg: ['#7F1D1D', '#EA580C'], fg: '#FFFFFF' },
   { code: 'G07', emoji: '🏠', bg: ['#111827', '#374151'], fg: '#FACC15', border: '#FACC15' },

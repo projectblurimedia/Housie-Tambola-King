@@ -73,7 +73,15 @@ export function PlayersPanel({ state, me, onLeave }: { state: RoomState; me: Me;
       <T variant="h3">{t('room.players', { count: room.memberCount, max: room.maxPlayers })}</T>
       {state.members.map((m) => (
         <Pressable key={m.userId} onPress={withTap(() => setProfile(m))!} style={({ pressed }) => pressed && { opacity: 0.85 }}>
-          <Card style={{ paddingVertical: spacing.sm }}>
+          <Card style={[{ paddingVertical: spacing.sm }, m.userId === room.hostId ? { borderColor: colors.gold, borderWidth: 1.5, marginTop: 8, paddingTop: spacing.sm + 4 } : null]}>
+            {m.userId === room.hostId ? (
+              // Host tag sits on the card's top border, at the left (owner, 2026-12-11)
+              <LinearGradient colors={['#FDE68A', '#F5B700']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.rowHostTag, { borderColor: colors.surface }]}>
+                <T maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.hostTagText}>
+                  👑 {t('room.host')}
+                </T>
+              </LinearGradient>
+            ) : null}
             <Row>
               <Avatar avatarKey={m.avatarKey} size={40} ring={m.userId === room.hostId ? colors.gold : undefined} />
               <View style={{ flex: 1 }}>
@@ -82,11 +90,6 @@ export function PlayersPanel({ state, me, onLeave }: { state: RoomState; me: Me;
                   {m.userId === me.id ? ` (${t('common.you')})` : ''}
                 </T>
                 <NameBadge avatarKey={m.avatarKey} size="xs" />
-                {m.userId === room.hostId ? (
-                  <T variant="tiny" color={colors.goldDark}>
-                    👑 {t('room.host')}
-                  </T>
-                ) : null}
               </View>
               {state.game?.status === 'lobby' ? (
                 <T variant="smallBold" color={m.tickets ? colors.success : colors.textMuted}>
@@ -223,6 +226,7 @@ const styles = StyleSheet.create({
   photo: { borderWidth: 3, borderRadius: 999, padding: 3 },
   chip: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   crown: { position: 'absolute', top: -2, left: -2, width: 32, height: 32, borderRadius: 16, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
+  rowHostTag: { position: 'absolute', top: -11, left: 14, borderRadius: 999, borderWidth: 2, paddingHorizontal: 10, paddingVertical: 0 },
   hostTagWrap: { position: 'absolute', left: 0, right: 0, bottom: -11, alignItems: 'center' },
   hostTag: { borderRadius: 999, borderWidth: 2, paddingHorizontal: 12, paddingVertical: 1 },
   hostTagText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 16, color: '#5A2E00', letterSpacing: 0.6 },

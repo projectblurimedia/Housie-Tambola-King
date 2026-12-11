@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CoinAmount } from '@/components/CoinIcon';
 import { Avatar } from '@/components/Avatar';
+import { NameBadge } from '@/components/NameBadge';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { withTap } from '@/services/sounds';
 import { formatRupees } from '@/components/Money';
@@ -485,10 +486,13 @@ function LobbyPanel({
           return (
             <Row key={m.userId} style={styles.readyRow}>
               <Avatar avatarKey={m.avatarKey} size={34} ring={m.userId === room.hostId ? colors.gold : undefined} />
-              <T variant="bodyMedium" numberOfLines={1} style={{ flex: 1 }}>
-                {m.name}
-                {m.userId === me.id ? ` (${t('common.you')})` : ''}
-              </T>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T variant="bodyMedium" numberOfLines={1}>
+                  {m.name}
+                  {m.userId === me.id ? ` (${t('common.you')})` : ''}
+                </T>
+                <NameBadge avatarKey={m.avatarKey} size="xs" />
+              </View>
               {status ? <Pill label={status.label} color={status.color} style={styles.rowPill} /> : null}
               {isHost && m.userId !== me.id ? (
                 <Pressable
