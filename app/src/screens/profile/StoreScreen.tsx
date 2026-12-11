@@ -475,13 +475,16 @@ function PackArt({ i, w }: { i: number; w: number }) {
   );
 }
 const PACK_H = 128;
+/** How many looks PackContents lists (kept in step with its boxes below). */
+const PACK_LOOKS = 11;
 
 /** Everything in a pack, each look labelled (pack preview window). */
 function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: number; play: number; canUse: boolean; isOn: (it: StoreItem) => boolean; onUse: (it: StoreItem) => void }) {
   const { t } = useTranslation();
   const p = THEME_PACKS[i];
-  // The ten looks appear one after another (each board is a big drawing) — never all in one frame.
-  const shown = useReveal(10, true, 110, 3);
+  // The looks appear one after another (each board is a big drawing) — never all in one frame.
+  // Counted from the list itself (a fixed 10 left the last look — Draw & Guess — loading for ever).
+  const shown = useReveal(PACK_LOOKS, true, 110, 3);
   const [playing, setPlaying] = useState(0);
   if (!p) return null;
   const key = packKey(p);
@@ -522,6 +525,7 @@ function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: numbe
     { label: t('store.kinds.biz'), h: thumb, draw: () => <Image source={PACK_BOARD_IMAGES[i]["biz"]} style={{ width: thumb, height: thumb, borderRadius: 8 }} fadeDuration={0} /> },
     { label: t('store.kinds.draw'), h: thumb, draw: () => <Image source={PACK_BOARD_IMAGES[i]["draw"]} style={{ width: thumb, height: thumb, borderRadius: 8 }} fadeDuration={0} /> },
   ];
+  if (__DEV__ && boxes.length !== PACK_LOOKS) console.warn(`PACK_LOOKS is ${PACK_LOOKS} but the pack lists ${boxes.length}`);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, width: w }}>
       {boxes.map((b, n) => {
