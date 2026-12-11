@@ -14,6 +14,8 @@ export interface Me {
   isGuest: boolean;
   language: 'en' | 'te';
   role: 'player' | 'admin';
+  /** May use every premium look (the admin, or a player the admin allowed) while nothing is sold. */
+  premiumPreview?: boolean;
   isBanned: boolean;
   bannedReason: string | null;
   gamesPlayed: number;

@@ -13,7 +13,8 @@ Testing phase only: no proof of owning the number. Replace with SMS OTP before l
 |---|---|---|---|
 | `get_me` | – | profile + stats | `PROFILE_NOT_FOUND` |
 | `update_my_profile` | `p_display_name?, p_avatar_key? (a1…a50), p_language?` | `get_me` | `INVALID_DISPLAY_NAME`, `INVALID_AVATAR`, `NAME_CHANGE_TOO_SOON` (name once per 24 h) |
-| `set_my_frame` | `p_frame` (F01 … F32, theme-pack rings F40–F53, null = none) | `get_me` | `FORBIDDEN` (admin only for now), `INVALID_FRAME` — the ring is stored with the avatar ("a5|F01"); every avatarKey a client receives may carry it, update_my_profile keeps it |
+| `admin_set_premium_preview` | `p_user, p_on` | `{premiumPreview}` | `FORBIDDEN` (admin only), `PROFILE_NOT_FOUND` — lets a player use every premium look (get_me.premiumPreview) without admin site rights |
+| `set_my_frame` | `p_frame` (F01 … F32, theme-pack rings F40–F53, null = none) | `get_me` | `FORBIDDEN` (admin or premium-preview players only for now), `INVALID_FRAME` — the ring is stored with the avatar ("a5|F01"); every avatarKey a client receives may carry it, update_my_profile keeps it |
 | `delete_my_account` | – | – | – |
 | `phone_register` | `p_phone, p_name, p_pin (4 digits)` (anon) — new account, or sets the PIN of an old no-PIN account | `{email, password}` one-time sign-in credentials | `INVALID_PHONE`, `INVALID_DISPLAY_NAME`, `INVALID_PIN`, `PHONE_TAKEN`, `ACCOUNT_BANNED` |
 | `pin_login` | `p_phone, p_pin` (anon) | `{email, password}` or `{error: WRONG_PIN, attemptsLeft}` / `{error: PIN_LOCKED, lockedUntil}` / `{error: ACCOUNT_NOT_FOUND}` / `{error: PIN_NOT_SET}` (5 wrong → 15 min lock) | `INVALID_PHONE`, `INVALID_PIN`, `ACCOUNT_BANNED` |

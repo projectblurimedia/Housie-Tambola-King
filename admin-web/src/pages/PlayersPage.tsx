@@ -126,6 +126,8 @@ interface PlayerDetail {
     amount_won: number;
     /** Play coins (no money). */
     coins?: number;
+    /** May use every premium look in the app (no admin site rights). */
+    premium_preview?: boolean;
     created_at: string;
   } | null;
   rooms: { id: string; code: string; title: string; kind: string; status: string; joinedAt: string; isHost: boolean }[];
@@ -231,6 +233,13 @@ export function PlayerDetailPage() {
             }}
           >
             {p.role === 'admin' ? 'Remove admin' : 'Make admin'}
+          </button>
+          <button
+            className={p.premium_preview ? 'btn' : 'btn ghost'}
+            title="Lets this player apply every premium look and theme pack in the app (no admin site rights)"
+            onClick={() => act(() => rpc('admin_set_premium_preview', { p_user: p.id, p_on: !p.premium_preview }), p.premium_preview ? 'Premium preview off' : 'Premium preview on')}
+          >
+            {p.premium_preview ? '💎 Premium preview: ON' : '💎 Give premium preview'}
           </button>
           {p.is_banned ? <span className="error">Banned: {p.banned_reason}</span> : null}
         </div>
