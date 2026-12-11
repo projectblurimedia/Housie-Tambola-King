@@ -518,7 +518,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
           <Row style={{ alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: 2 }}>
             <View style={styles.headSide}>
               <StarBox>
-                <AppIcon size={44} />
+                <AppIcon size={54} />
               </StarBox>
             </View>
             {/* Big title, same header height: the logo overlaps the header padding a little. */}
@@ -528,7 +528,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
               </StarBox>
             </View>
             {/* Photo with the play-coins balance as a small gold pill hanging under it. */}
-            <View style={{ width: 56, alignItems: 'flex-end' }}>
+            <View style={{ width: 60, alignItems: 'flex-end' }}>
               <StarBox style={{ alignItems: 'center' }}>
               <Pressable onPress={() => navigation.navigate('Profile')}>
                 <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={44} ring="#FDE68A" />
@@ -784,7 +784,7 @@ const styles = StyleSheet.create({
   peek: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: radius.lg, borderWidth: 1.5 },
   listHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
   hero: { paddingBottom: spacing.sm + 2, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, overflow: 'hidden' },
-  headSide: { width: 56, alignItems: 'flex-start' },
+  headSide: { width: 60, alignItems: 'flex-start' },
   // No elevation: Android's shadow turns into a dark smear when a system dialog dims the screen.
   big: { borderRadius: radius.xl, padding: spacing.md + 2, minHeight: 118 },
   greeting: { fontFamily: fonts.bold, fontSize: 17, color: '#fff', includeFontPadding: false },
