@@ -1,4 +1,5 @@
 import { accentGradient, heroGradient } from '@/theme';
+import { ShinyBorder } from '@/components/ShinyBorder';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { withTap } from '@/services/sounds';
 import { SoundSwitches } from '@/components/SoundSwitches';
@@ -273,7 +274,10 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
 
       {/* Store: every premium look with its price (Coming soon; admins can use them all). */}
       <Pressable onPress={withTap(() => navigation.navigate('Store'))} style={({ pressed }) => [{ marginTop: spacing.md }, pressed && { transform: [{ scale: 0.98 }] }]}>
-        <LinearGradient colors={['#1A1033', '#3B1D6E', '#7A4A00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.storeCard}>
+        {/* In the app theme's colours, with a shiny light running round the edge. */}
+        <ShinyBorder radius={18} width={2.5}>
+        <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.storeCard}>
+          <HeaderStars few />
           <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.storeIcon}>
             <Ionicons name="diamond" size={20} color="#3B1D00" />
           </LinearGradient>
@@ -285,6 +289,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           </View>
           <Ionicons name="chevron-forward" size={20} color="#FDE68A" />
         </LinearGradient>
+        </ShinyBorder>
       </Pressable>
 
       <Section icon="color-palette" title={t('profile.lookTitle')} />
@@ -388,7 +393,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
 }
 
 const styles = StyleSheet.create({
-  storeCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 18, borderWidth: 1.5, borderColor: '#F5C542' },
+  storeCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 15.5 },
   storeIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   storeTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#FDE68A' },
   profileCard: { borderRadius: radius.xl, borderWidth: 1, overflow: 'hidden' },

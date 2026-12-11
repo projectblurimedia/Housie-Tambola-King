@@ -20,7 +20,7 @@ import { BizMapPreview } from '@/screens/party/parts/BizBoard';
 import { BIZ_LOOK_KEYS } from '@/screens/party/parts/bizLooks';
 import { DRAW_LOOKS } from '@/screens/party/parts/drawLooks';
 import { DrawLookThumb } from '@/screens/party/parts/DrawThumb';
-import { SNAKES_STORE_IMAGES } from '@/data/storeImages';
+import { PACK_BOARD_IMAGES, SNAKES_STORE_IMAGES } from '@/data/storeImages';
 import { storeService, type StoreItem } from '@/services/storeService';
 import { STORE_KINDS, type StoreKind } from '@/data/storeCatalog';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
@@ -37,9 +37,7 @@ import { withTap } from '@/services/sounds';
 import { APP_THEMES, fonts, spacing, useThemeColors, type AppThemeKey } from '@/theme';
 import { TICKET_SETS, isTicketSet } from '@/theme/premiumTickets';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
-import { PACK_BIZ_FROM, PACK_CHAMMA_FROM, PACK_DRAW_FROM, PACK_SNAKES_FROM, THEME_PACKS, packCelebration, packFrameCode, packKey, type ThemePack } from '@/theme/themePacks';
-import { MiniBoard } from '@/screens/party/parts/SnakesBoard';
-import { SNL_BOARDS } from '@/game/engine/board';
+import { THEME_PACKS, packCelebration, packFrameCode, packKey, type ThemePack } from '@/theme/themePacks';
 import type { ScreenProps } from '@/navigation/types';
 
 const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']> = {
@@ -497,10 +495,10 @@ function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: numbe
     { label: t('store.kinds.ticket'), h: 124, full: true, item: one('ticket', key), draw: () => <TicketArt k={key} w={w - 16} h={96} scale={1.25} /> },
     { label: t('store.kinds.showBack'), h: 96, item: one('showBack', key), draw: () => <CardBack kind={key} width={62} /> },
     { label: t('store.kinds.spyCard'), h: 112, item: one('spyCard', key), draw: () => <SpyCard kind={key} width={80} word="MANGO" /> },
-    { label: t('store.kinds.snakes'), h: thumb, draw: () => <MiniBoard design={PACK_SNAKES_FROM + i} board={SNL_BOARDS[5]} size={thumb} /> },
-    { label: t('store.kinds.chamma'), h: thumb, draw: () => <ChammaLookThumb index={PACK_CHAMMA_FROM + i} size={thumb} /> },
-    { label: t('store.kinds.biz'), h: thumb, draw: () => <BizMapPreview id="world" size={thumb} lookNo={PACK_BIZ_FROM + i} /> },
-    { label: t('store.kinds.draw'), h: thumb, draw: () => <DrawLookThumb index={PACK_DRAW_FROM + i} size={thumb} /> },
+    { label: t('store.kinds.snakes'), h: thumb, draw: () => <Image source={PACK_BOARD_IMAGES[i]["snakes"]} style={{ width: thumb, height: thumb, borderRadius: 8 }} fadeDuration={0} /> },
+    { label: t('store.kinds.chamma'), h: thumb, draw: () => <Image source={PACK_BOARD_IMAGES[i]["chamma"]} style={{ width: thumb, height: thumb, borderRadius: 8 }} fadeDuration={0} /> },
+    { label: t('store.kinds.biz'), h: thumb, draw: () => <Image source={PACK_BOARD_IMAGES[i]["biz"]} style={{ width: thumb, height: thumb, borderRadius: 8 }} fadeDuration={0} /> },
+    { label: t('store.kinds.draw'), h: thumb, draw: () => <Image source={PACK_BOARD_IMAGES[i]["draw"]} style={{ width: thumb, height: thumb, borderRadius: 8 }} fadeDuration={0} /> },
   ];
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, width: w }}>
@@ -672,8 +670,9 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
 
   return (
     <Modal transparent visible={!!it} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.previewBack} onPress={onClose}>
-        <Pressable onPress={(e) => e.stopPropagation()} style={{ maxHeight: height - 60, alignSelf: 'center' }}>
+      <View style={styles.previewBack}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common.close')} />
+        <View style={{ maxHeight: height - 60, alignSelf: 'center' }}>
           <LinearGradient colors={['#2A1550', '#120624']} style={[styles.previewCard, { width: big + 28 }]}>
             <Row gap={8} style={{ marginBottom: 12 }}>
               <T variant="h3" color="#FDE68A" style={{ flex: 1 }} numberOfLines={1}>
@@ -700,8 +699,8 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
               )}
             </Row>
           </LinearGradient>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }

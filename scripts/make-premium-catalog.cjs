@@ -209,6 +209,22 @@ if (fs.existsSync(chrome)) {
     execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--screenshot=' + out, '--window-size=' + N + ',' + N, 'file:///' + html.split(path.sep).join('/')], { stdio: 'ignore' });
     console.log('wrote', path.relative(root, out), Math.round(fs.statSync(out).size / 1024) + ' KB');
   }
+  // Theme packs (2026-12-11): every pack board as a picture, so the pack preview on the phone shows
+  // images instead of drawing four boards (it froze): Snakes 20–33, Ashta Chamma 11–24, Business 17–30, Draw 11–24.
+  const shot = (name, svgText, n) => {
+    const html = path.join(os.tmpdir(), 'pk_' + name + '.html');
+    const fit = svgText.replace('<svg ', '<svg style="width:' + n + 'px;height:' + n + 'px;display:block" ');
+    fs.writeFileSync(html, '<html><body style="margin:0;background:#000">' + fit + '</body></html>');
+    const out = path.join(dir, name + '.jpg');
+    execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--screenshot=' + out, '--window-size=' + n + ',' + n, 'file:///' + html.split(path.sep).join('/')], { stdio: 'ignore' });
+  };
+  for (let i = 0; i < m.THEME_PACKS.length; i++) {
+    shot('pack_snakes_' + i, m.snakesSvg(20 + i, 480), 480);
+    shot('pack_chamma_' + i, m.chammaSvg(11 + i), 360);
+    shot('pack_biz_' + i, bizSvg(m.BIZ_LOOKS[17 + i]), 360);
+    shot('pack_draw_' + i, m.drawSvg(11 + i), 360);
+  }
+  console.log('wrote', m.THEME_PACKS.length * 4, 'pack board pictures');
 }
 })().catch((e) => {
   console.error(e);

@@ -123,24 +123,24 @@ export function packRingXml(i: number, lite = false): string {
     let beads = '';
     for (let k = 0; k < 12; k++) {
       const a = (k * 30 * Math.PI) / 180;
-      beads += `<circle cx="${f1(cx + 38.5 * Math.cos(a))}" cy="${f1(cy + 38.5 * Math.sin(a))}" r="1.5" fill="${p.metal[0]}"/>`;
+      beads += `<circle cx="${f1(cx + 39.5 * Math.cos(a))}" cy="${f1(cy + 39.5 * Math.sin(a))}" r="1.4" fill="${p.metal[0]}"/>`;
     }
-    const band = `<circle cx="${cx}" cy="${cy}" r="38.5" fill="none" stroke="url(#${id}r)" stroke-width="12"/><circle cx="${cx}" cy="${cy}" r="44.5" fill="none" stroke="${p.metal[0]}" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="32.3" fill="none" stroke="${p.metal[2]}" stroke-width="1.4"/>`;
+    const band = `<circle cx="${cx}" cy="${cy}" r="38.5" fill="none" stroke="url(#${id}r)" stroke-width="8"/><circle cx="${cx}" cy="${cy}" r="42.8" fill="none" stroke="${p.metal[0]}" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="32.3" fill="none" stroke="${p.metal[2]}" stroke-width="1.4"/>`;
     if (lite) return `<svg viewBox="0 0 140 140"><defs>${LG(id + 'r', p.metal)}</defs>${band}${beads}</svg>`;
     let rays = '';
-    for (let k = 0; k < 16; k++) rays += `<rect x="69.2" y="12" width="1.6" height="11" rx=".8" fill="${p.acc2}" opacity=".55" transform="rotate(${k * 22.5} ${cx} ${cy})"/>`;
+    for (let k = 0; k < 16; k++) rays += `<rect x="69.3" y="23" width="1.4" height="6" rx=".8" fill="${p.acc2}" opacity=".55" transform="rotate(${k * 22.5} ${cx} ${cy})"/>`;
     let side = '';
     (
       [
-        [-56, 50, 13],
-        [56, 50, 13],
-        [-40, 104, 10],
-        [40, 104, 10],
+        [-49, 56, 10],
+        [49, 56, 10],
+        [-35, 101, 8],
+        [35, 101, 8],
       ] as const
     ).forEach(([dx, y, s]) => (side += motif(p.mot, cx + dx, y, s, `url(#${id}o)`, p.metal[2])));
     // Glow as a ring (evenodd) so it never tints the photo.
-    const glow = `<path d="M${cx - 66} ${cy}a66 66 0 1 0 132 0a66 66 0 1 0-132 0ZM${cx - 32} ${cy}a32 32 0 1 1 64 0a32 32 0 1 1-64 0Z" fill-rule="evenodd" fill="url(#${id}g)"/>`;
-    return `<svg viewBox="0 0 140 140"><defs>${LG(id + 'r', p.metal)}${LG(id + 'o', [p.metal[0], p.acc, p.metal[2]], 0.8, 1)}${RG(id + 'g', [p.acc + 'aa', p.acc + '00'])}</defs>${glow}${rays}${band}${beads}${side}${motif(p.mot, cx, 28, 30, `url(#${id}o)`, p.metal[2])}</svg>`;
+    const glow = `<path d="M${cx - 54} ${cy}a54 54 0 1 0 108 0a54 54 0 1 0-108 0ZM${cx - 32} ${cy}a32 32 0 1 1 64 0a32 32 0 1 1-64 0Z" fill-rule="evenodd" fill="url(#${id}g)"/>`;
+    return `<svg viewBox="0 0 140 140"><defs>${LG(id + 'r', p.metal)}${LG(id + 'o', [p.metal[0], p.acc, p.metal[2]], 0.8, 1)}${RG(id + 'g', [p.acc + 'aa', p.acc + '00'])}</defs>${glow}${rays}${band}${beads}${side}${motif(p.mot, cx, 33, 24, `url(#${id}o)`, p.metal[2])}</svg>`;
   });
 }
 

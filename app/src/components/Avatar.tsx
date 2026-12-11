@@ -71,15 +71,19 @@ export const AVATARS: Record<string, { emoji: string; bg: string }> = {
 
 export const AVATAR_KEYS = Object.keys(AVATARS);
 
-/** The ring's outer edge is 43.6 / 31.5 of the photo's radius, so a framed photo shrinks to keep the same box. */
-const FRAMED_PHOTO = 31.5 / 44.2;
+/**
+ * Thinner rings (owner, 2026-12-11): the photo is drawn ON TOP of the ring with a radius of 36 ring
+ * units (the ring's photo hole is 31.5), so it covers the inner part of the band — the band looks
+ * about a third thinner and the photo bigger, in the same box (outer edge ≈ 44.2 units).
+ */
+const PHOTO_R = 36;
+const FRAMED_PHOTO = PHOTO_R / 44.2;
 
 /**
  * A player's photo. The key may carry a premium profile ring ("a5|F01"): it is drawn around the
  * photo in the same box (ornaments such as crowns and wings reach a little outside it); avatars
  * under 34 px get the ring alone.
  */
-const RING_SCALE = 0.9;
 
 export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }: { avatarKey: string; size?: number; ring?: string }) {
   const { avatar, frame } = splitAvatarKey(avatarKey);
@@ -95,8 +99,8 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
         backgroundColor: a.bg,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: ring && !xml ? 3 : 0,
-        borderColor: ring,
+        borderWidth: xml ? Math.max(1, photo * 0.025) : ring ? 3 : 0,
+        borderColor: xml ? 'rgba(255,255,255,0.55)' : ring,
       }}
     >
       <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={{ fontSize: photo * 0.55 }}>
@@ -105,15 +109,14 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
     </View>
   );
   if (!xml) return disc;
-  // The ring is drawn 10 % smaller round the photo centre (owner, 2026-12-11: rings reached too far out);
-  // its inner edge then just overlaps the photo rim instead of leaving a gap.
-  const k = (photo / 63) * RING_SCALE;
+  const k = photo / 2 / PHOTO_R;
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {disc}
       <View pointerEvents="none" style={{ position: 'absolute', left: size / 2 - 70 * k, top: size / 2 - 76 * k, width: 140 * k, height: 140 * k }}>
         <SvgAst ast={astOf(xml)} override={{ width: 140 * k, height: 140 * k }} />
       </View>
+      {/* the photo on top hides the inner part of the band */}
+      {disc}
     </View>
   );
 });
