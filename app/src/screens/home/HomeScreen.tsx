@@ -581,31 +581,36 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         <Row gap={spacing.md} style={{ paddingHorizontal: spacing.lg, marginTop: spacing.md }}>
           {(
             [
-              ['megaphone', t('home.caller'), t('home.callerDesc'), '#DB2777', () => navigation.navigate('Caller')],
-              ['book', t('home.howToPlay'), t('home.howToPlayDesc'), '#2563EB', () => navigation.navigate('HowToPlay')],
-            ] as [IconName, string, string, string, () => void][]
-          ).map(([icon, title, desc, tint, onPress]) => (
-            <Pressable
+              ['megaphone', t('home.caller'), t('home.callerDesc'), appTheme.createCard, () => navigation.navigate('Caller')],
+              ['book', t('home.howToPlay'), t('home.howToPlayDesc'), appTheme.joinCard, () => navigation.navigate('HowToPlay')],
+            ] as [IconName, string, string, readonly string[], () => void][]
+          ).map(([icon, title, desc, grad, onPress]) => (
+            // Framed in the app theme's own card colours (owner, 2026-12-11).
+            <LinearGradient
               key={title}
-              onPress={onPress}
-              style={({ pressed }) => [
-                styles.pickCard,
-                { backgroundColor: colors.surface, borderColor: `${tint}40`, opacity: pressed ? 0.85 : 1 },
-              ]}
+              colors={[grad[0], grad[grad.length - 1]] as [string, string]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.pickFrame}
             >
-              <LinearGradient colors={[`${tint}26`, `${tint}10`]} style={styles.pickIcon}>
-                <Ionicons name={icon} size={18} color={tint} />
-              </LinearGradient>
-              <View style={{ flex: 1 }}>
-                <T variant="smallBold" numberOfLines={1}>
-                  {title}
-                </T>
-                <T variant="tiny" muted numberOfLines={1}>
-                  {desc}
-                </T>
-              </View>
-              <Ionicons name="chevron-forward" size={14} color={tint} />
-            </Pressable>
+              <Pressable
+                onPress={onPress}
+                style={({ pressed }) => [styles.pickCard, { backgroundColor: colors.surface, opacity: pressed ? 0.85 : 1 }]}
+              >
+                <LinearGradient colors={[grad[0], grad[grad.length - 1]] as [string, string]} style={styles.pickIcon}>
+                  <Ionicons name={icon} size={18} color="#FFFFFF" />
+                </LinearGradient>
+                <View style={{ flex: 1 }}>
+                  <T variant="smallBold" numberOfLines={1}>
+                    {title}
+                  </T>
+                  <T variant="tiny" muted numberOfLines={1}>
+                    {desc}
+                  </T>
+                </View>
+                <Ionicons name="chevron-forward" size={14} color={appTheme.primaryLight} />
+              </Pressable>
+            </LinearGradient>
           ))}
         </Row>
 
@@ -724,15 +729,14 @@ const styles = StyleSheet.create({
   qaLabel: { fontSize: 15.5, fontFamily: fonts.semibold },
   qaOrb: { position: 'absolute', width: 120, height: 120, borderRadius: 60, left: -30, bottom: -60, backgroundColor: 'rgba(255,255,255,0.12)' },
   qaGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: 46 },
+  pickFrame: { flex: 1, borderRadius: 17.5, padding: 1.5 },
   pickCard: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingVertical: 12,
     paddingHorizontal: 12,
     borderRadius: 16,
-    borderWidth: 1.5,
   },
   pickIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   pubCard: { width: 240, borderRadius: radius.lg + 2, borderWidth: 1, overflow: 'hidden' },
