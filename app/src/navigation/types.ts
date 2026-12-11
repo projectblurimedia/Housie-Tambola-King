@@ -16,6 +16,8 @@ export type RootStackParamList = {
   Profile: undefined;
   EditProfile: undefined;
   Store: undefined;
+  /** Profile → one look picker (theme, ticket, ring, celebration, Show back, Spy card) on its own page. */
+  Looks: { which: import('@/screens/profile/LooksScreen').LooksKind };
   HowToPlay: undefined;
   /** Profile → Games / Prizes: every game I played or prize I won, with filters. */
   GameHistory: { mode: 'games' | 'prizes' } | undefined;

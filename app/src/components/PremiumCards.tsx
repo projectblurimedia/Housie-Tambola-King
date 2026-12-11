@@ -1,4 +1,5 @@
 import React from 'react';
+import { useReveal } from '@/hooks/useReveal';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -52,6 +53,7 @@ export function PremiumCardsPicker({ which }: { which: 'showBack' | 'spyCard' })
   const current = useSettingsStore((s) => s[which]);
   const set = useSettingsStore((s) => s.set);
   const list = which === 'showBack' ? CARD_BACKS : SPY_CARDS;
+  const revealed = useReveal(list.length, true, 50);
   return (
     <View style={{ gap: spacing.sm }}>
       <PremiumLabel />
@@ -59,7 +61,7 @@ export function PremiumCardsPicker({ which }: { which: 'showBack' | 'spyCard' })
         {t(which === 'showBack' ? 'premium.showBackHint' : 'premium.spyCardHint')}
       </T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
-        {list.map((c) => {
+        {list.slice(0, revealed).map((c) => {
           const on = current === c.key;
           return (
             <Pressable key={c.key} onPress={() => set({ [which]: on ? null : c.key })} style={({ pressed }) => [styles.tile, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="radio" accessibilityState={{ selected: on }}>

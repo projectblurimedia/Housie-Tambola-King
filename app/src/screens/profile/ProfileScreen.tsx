@@ -1,6 +1,5 @@
 import { accentGradient, heroGradient } from '@/theme';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
-import { AppThemePicker } from '@/components/AppThemePicker';
 import { withTap } from '@/services/sounds';
 import { SoundSwitches } from '@/components/SoundSwitches';
 import React, { useState } from 'react';
@@ -15,10 +14,8 @@ import { Avatar } from '@/components/Avatar';
 import { CoinIcon } from '@/components/CoinIcon';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { VoicePicker } from '@/components/VoicePicker';
-import { TicketStylePicker } from '@/components/TicketStylePicker';
-import { CelebrationPicker } from '@/components/CelebrationPicker';
-import { FramePicker } from '@/components/FramePicker';
-import { PremiumCardsPicker } from '@/components/PremiumCards';
+import { FRAME_NAMES, splitAvatarKey } from '@/theme/premiumFrames';
+import { LOOKS_TITLE, type LooksKind } from './LooksScreen';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { CrownArt, Rays, ShinyCrown } from '@/components/Wordmark';
 import { Card, Row, Screen, T, Toggle } from '@/components/ui';
@@ -124,6 +121,31 @@ function LinkRow({ icon, label, onPress, tint, danger }: { icon: IconName; label
   );
 }
 
+/** One look (theme, ticket, ring …): icon, name, what is chosen now; opens its picker page. */
+function LookRow({ icon, tint, title, value, onPress }: { icon: IconName; tint: [string, string]; title: string; value: string; onPress: () => void }) {
+  const { colors } = useThemeColors();
+  return (
+    <Pressable onPress={withTap(onPress)} style={({ pressed }) => [pressed && { transform: [{ scale: 0.98 }] }]}>
+      <View style={[styles.voiceCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <LinearGradient colors={tint} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.voiceIcon}>
+          <Ionicons name={icon} size={20} color="#fff" />
+        </LinearGradient>
+        <View style={{ flex: 1 }}>
+          <T style={[styles.voiceTitle, { color: colors.text, flex: 0 }]} numberOfLines={1}>
+            {title}
+          </T>
+          {value ? (
+            <T variant="tiny" muted numberOfLines={1}>
+              {value}
+            </T>
+          ) : null}
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+      </View>
+    </Pressable>
+  );
+}
+
 export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   const { t } = useTranslation();
   const admin = useIsAdmin();
@@ -155,6 +177,20 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   };
 
   const p = me.data;
+  const myFrame = splitAvatarKey(p?.avatarKey).frame;
+  type Look = { which: LooksKind; icon: IconName; tint: [string, string]; value: string };
+  const looks: Look[] = [
+    { which: 'theme', icon: 'color-palette', tint: ['#8B5CF6', '#EC4899'], value: t(`appTheme.${settings.appTheme}`) },
+    { which: 'ticket', icon: 'grid', tint: ['#0EA5E9', '#6366F1'], value: settings.ticketSet ? t(`premium.tickets.${settings.ticketSet}`) : '' },
+    ...(admin
+      ? ([
+          { which: 'frame', icon: 'person-circle', tint: ['#F59E0B', '#B45309'], value: myFrame ? t(`premium.frames.${FRAME_NAMES[myFrame]}`) : '' },
+          { which: 'celebration', icon: 'sparkles', tint: ['#F43F5E', '#F97316'], value: settings.celebration ? t(`premium.celebrations.${settings.celebration}`) : '' },
+          { which: 'showBack', icon: 'albums', tint: ['#10B981', '#0F766E'], value: settings.showBack ? t(`premium.showBacks.${settings.showBack}`) : '' },
+          { which: 'spyCard', icon: 'eye', tint: ['#9F1239', '#4A0D2E'], value: settings.spyCard ? t(`premium.spyCards.${settings.spyCard}`) : '' },
+        ] as Look[])
+      : []),
+  ];
   const [coinsOpen, setCoinsOpen] = useState(false);
   const phone = p?.phone ? `+${p.phone.slice(0, 2)} ${p.phone.slice(2, 7)} ${p.phone.slice(7)}` : '';
   const stats: { key: string; icon: IconName | 'coin'; value: string; label: string }[] = [
@@ -289,11 +325,13 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
         </Row>
       </Card>
 
-      {/* The app's colour theme (owner's five picks). */}
-      <Section icon="color-palette" title={t('appTheme.title')} />
-      <Card>
-        <AppThemePicker />
-      </Card>
+      {/* Looks: each picker opens on its own page (drawing them all here made Profile hang). */}
+      <Section icon="sparkles" title={t('profile.looks')} />
+      <View style={{ gap: spacing.sm }}>
+        {looks.map((l) => (
+          <LookRow key={l.which} icon={l.icon} tint={l.tint} title={t(LOOKS_TITLE[l.which])} value={l.value} onPress={() => navigation.navigate('Looks', { which: l.which })} />
+        ))}
+      </View>
 
       <Section icon="volume-high" title={t('profile.soundVoice')} />
       {/* One big card per row: music, button sounds, prize & game sounds, strike sound, calling numbers aloud, vibration. */}
@@ -316,31 +354,6 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
         </Card>
       ) : null}
 
-      <Section icon="grid" title={t('ticketStyle.title')} />
-      <Card>
-        <TicketStylePicker />
-      </Card>
-
-      {admin ? (
-        <>
-          <Section icon="person-circle" title={t('premium.frameTitle')} />
-          <Card>
-            <FramePicker />
-          </Card>
-          <Section icon="sparkles" title={t('premium.celebrationTitle')} />
-          <Card>
-            <CelebrationPicker />
-          </Card>
-          <Section icon="albums" title={t('premium.showBackTitle')} />
-          <Card>
-            <PremiumCardsPicker which="showBack" />
-          </Card>
-          <Section icon="eye" title={t('premium.spyCardTitle')} />
-          <Card>
-            <PremiumCardsPicker which="spyCard" />
-          </Card>
-        </>
-      ) : null}
 
       <Section icon="help-buoy" title={t('profile.help')} />
       <Card style={{ paddingVertical: spacing.xs }}>

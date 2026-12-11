@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useReveal } from '@/hooks/useReveal';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +17,7 @@ import { fonts, spacing, useThemeColors } from '@/theme';
  * watch it play; tap the chosen one again to switch it off.
  */
 export function CelebrationPicker() {
+  const revealed = useReveal(CELEBRATION_KEYS.length, true, 70);
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const { width } = useWindowDimensions();
@@ -38,7 +40,7 @@ export function CelebrationPicker() {
         {t('premium.celebrationHint')}
       </T>
       <View style={styles.grid}>
-        {CELEBRATION_KEYS.map((k) => {
+        {CELEBRATION_KEYS.slice(0, revealed).map((k) => {
           const on = isCelebration(current) && current === k;
           return (
             <Pressable

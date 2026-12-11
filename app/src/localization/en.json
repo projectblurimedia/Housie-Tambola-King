@@ -599,7 +599,8 @@
     "off": "OFF",
     "nameOncePerDay": "You can change your name once a day.",
     "nameLocked_one": "Name changed today — you can change it again in {{count}} hour.",
-    "nameLocked_other": "Name changed today — you can change it again in {{count}} hours."
+    "nameLocked_other": "Name changed today — you can change it again in {{count}} hours.",
+    "looks": "Looks"
   },
   "howToPlay": {
     "title": "How to play",

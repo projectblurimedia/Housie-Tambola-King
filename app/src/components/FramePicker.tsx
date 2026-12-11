@@ -1,4 +1,5 @@
 import React from 'react';
+import { useReveal } from '@/hooks/useReveal';
 import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +18,7 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 /** Profile → Profile ring (admin preview): my photo in every ring; tap to wear it, tap again to take it off. */
 export function FramePicker() {
+  const revealed = useReveal(PHOTO_FRAMES.length, true, 50);
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const { width } = useWindowDimensions();
@@ -38,7 +40,7 @@ export function FramePicker() {
         {t('premium.frameHint')}
       </T>
       <View style={styles.grid}>
-        {PHOTO_FRAMES.map(({ code }) => {
+        {PHOTO_FRAMES.slice(0, revealed).map(({ code }) => {
           const on = frame === code;
           return (
             <Pressable

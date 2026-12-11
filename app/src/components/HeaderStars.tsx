@@ -1,6 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, SvgXml } from 'react-native-svg';
+import { useSettingsStore } from '@/state/settingsStore';
+import { THEME_PACKS } from '@/theme/themePacks';
+import { motif } from '@/theme/packArt';
 import { LinearGradient } from 'expo-linear-gradient';
 
 /** The native element behind a <View> (for measuring). */
@@ -96,6 +99,9 @@ export function HeaderStars({
   avoid?: (w: number, h: number) => StarRect[];
 }) {
   const ctx = useContext(StarCtx);
+  // A theme pack's own picture (hearts, kisses, crowns, snowflakes …) instead of plain stars.
+  const appTheme = useSettingsStore((st) => st.appTheme);
+  const pack = useMemo(() => THEME_PACKS.find((p) => `pk_${p.id}` === appTheme) ?? null, [appTheme]);
   const v = useRef(new Animated.Value(0)).current;
   const host = useRef<NativeView>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -146,6 +152,23 @@ export function HeaderStars({
       .map(({ px, py, r }) => ({ x: px as string | number, y: py as string | number, r }));
   }, [few, size, top, boxes, avoid, dense]);
 
+  // Pack motifs: one SVG per twinkle group, built once per layout (not per frame).
+  const motifXml = useMemo(() => {
+    if (!pack || !size.w || !size.h) return null;
+    const cols = [pack.acc, pack.acc2, pack.metal[1]];
+    return [0, 1].map((g) => {
+      const body = spots
+        .filter((_, i) => i % 2 === g)
+        .map((sp, i) => {
+          const x = typeof sp.x === 'number' ? sp.x : (parseFloat(sp.x) / 100) * size.w;
+          const y = typeof sp.y === 'number' ? sp.y : (parseFloat(sp.y) / 100) * size.h;
+          return motif(pack.mot, x, y, 5 + sp.r * 2.6, cols[(i + g) % cols.length], pack.metal[4], 0.95);
+        })
+        .join('');
+      return `<svg width="${size.w}" height="${size.h}" viewBox="0 0 ${size.w} ${size.h}">${body}</svg>`;
+    });
+  }, [pack, spots, size.w, size.h]);
+
   return (
     <View
       ref={host}
@@ -159,13 +182,17 @@ export function HeaderStars({
     >
       {[0, 1].map((g) => (
         <Animated.View key={g} style={[StyleSheet.absoluteFill, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: g ? [1, 0.3] : [0.3, 1] }) }]}>
-          <Svg width="100%" height="100%">
-            {spots
-              .filter((_, i) => i % 2 === g)
-              .map((s, i) => (
-                <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#FFFFFF" />
-              ))}
-          </Svg>
+          {motifXml ? (
+            <SvgXml xml={motifXml[g]} width="100%" height="100%" />
+          ) : (
+            <Svg width="100%" height="100%">
+              {spots
+                .filter((_, i) => i % 2 === g)
+                .map((s, i) => (
+                  <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#FFFFFF" />
+                ))}
+            </Svg>
+          )}
         </Animated.View>
       ))}
     </View>

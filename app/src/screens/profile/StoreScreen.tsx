@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useReveal } from '@/hooks/useReveal';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -61,18 +62,6 @@ const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
 /** Looks you use from your Profile (the rest are picked when creating a game). */
 const PERSONAL: StoreKind[] = ['bundle', 'theme', 'frame', 'ticket', 'celebration', 'showBack', 'spyCard'];
 
-/** Shows 0, 1, 2 … n items over time, so a tab of big drawings never freezes the screen. */
-function useReveal(n: number, ready: boolean, every: number): number {
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    if (!ready) return;
-    setShown(Math.min(n, 2));
-    if (n <= 2) return;
-    const id = setInterval(() => setShown((v) => (v >= n ? v : v + 1)), every);
-    return () => clearInterval(id);
-  }, [n, ready, every]);
-  return Math.min(shown, n);
-}
 
 /**
  * Profile → Store: every premium look, drawn as it looks in the game, with the price the admin
@@ -110,7 +99,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const wide = WIDE.includes(kind);
   const cols = wide ? 2 : 3;
   const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm * (cols - 1)) / cols);
-  const shown = useReveal(list.length, opened, wide ? 60 : 25);
+  const shown = useReveal(list.length, opened, wide ? 60 : 25, wide ? 2 : 6);
 
   const inUse = (it: StoreItem) =>
     (it.kind === 'theme' && settings.appTheme === it.key) ||
@@ -244,6 +233,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           if (preview && PERSONAL.includes(preview.kind)) setPreview(null);
         }}
         onClose={() => setPreview(null)}
+        isOn={(x) => admin && inUse(x)}
+        onUseOne={use}
       />
     </Screen>
   );
@@ -467,34 +458,52 @@ function PackArt({ i, w }: { i: number; w: number }) {
 const PACK_H = 128;
 
 /** Everything in a pack, each look labelled (pack preview window). */
-function PackContents({ i, w, play }: { i: number; w: number; play: number }) {
+function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: number; play: number; canUse: boolean; isOn: (it: StoreItem) => boolean; onUse: (it: StoreItem) => void }) {
   const { t } = useTranslation();
   const p = THEME_PACKS[i];
+  // The ten looks appear one after another (each board is a big drawing) — never all in one frame.
+  const shown = useReveal(10, true, 110, 3);
   if (!p) return null;
   const key = packKey(p);
   const half = Math.floor((w - 8) / 2);
-  const cel = packCelebration(p) as CelebrationKey;
-  const box = (label: string, child: React.ReactNode, full?: boolean) => (
-    <View style={[styles.packBox, { width: full ? w : half }]}>
-      <View style={{ alignItems: 'center', justifyContent: 'center', minHeight: 70 }}>{child}</View>
-      <T style={styles.kitLabel} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-        {label.toUpperCase()}
-      </T>
-    </View>
-  );
   const thumb = half - 24;
+  const cel = packCelebration(p) as CelebrationKey;
+  const one = (kind: StoreKind, k: string): StoreItem => ({ code: `${p.code}-${kind}`, kind, key: k, price: 0, salePrice: null, badge: null });
+  type Box = { label: string; h: number; full?: boolean; item?: StoreItem; draw: () => React.ReactNode };
+  const boxes: Box[] = [
+    { label: t('store.kinds.celebration'), h: 300, full: true, item: one('celebration', cel), draw: () => (isCelebration(cel) ? <WinnerMock kind={cel} w={w - 16} play={play} /> : null) },
+    { label: t('store.kinds.theme'), h: 96, item: one('theme', key), draw: () => <ItemArt it={one('theme', key)} w={thumb} /> },
+    { label: t('store.kinds.frame'), h: 96, item: one('frame', packFrameCode(i)), draw: () => <FrameArt code={packFrameCode(i)} size={84} /> },
+    { label: t('store.kinds.ticket'), h: 96, full: true, item: one('ticket', key), draw: () => <TicketArt k={key} w={w - 16} h={96} scale={1.25} /> },
+    { label: t('store.kinds.showBack'), h: 96, item: one('showBack', key), draw: () => <CardBack kind={key} width={62} /> },
+    { label: t('store.kinds.spyCard'), h: 112, item: one('spyCard', key), draw: () => <SpyCard kind={key} width={80} word="MANGO" /> },
+    { label: t('store.kinds.snakes'), h: thumb, draw: () => <MiniBoard design={PACK_SNAKES_FROM + i} board={SNL_BOARDS[5]} size={thumb} /> },
+    { label: t('store.kinds.chamma'), h: thumb, draw: () => <ChammaLookThumb index={PACK_CHAMMA_FROM + i} size={thumb} /> },
+    { label: t('store.kinds.biz'), h: thumb, draw: () => <BizMapPreview id="world" size={thumb} lookNo={PACK_BIZ_FROM + i} /> },
+    { label: t('store.kinds.draw'), h: thumb, draw: () => <DrawLookThumb index={PACK_DRAW_FROM + i} size={thumb} /> },
+  ];
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, width: w }}>
-      {box(t('store.kinds.celebration'), isCelebration(cel) ? <WinnerMock kind={cel} w={w - 16} play={play} /> : null, true)}
-      {box(t('store.kinds.theme'), <ItemArt it={{ code: '', kind: 'theme', key, price: 0, salePrice: null, badge: null }} w={thumb} />)}
-      {box(t('store.kinds.frame'), <FrameArt code={packFrameCode(i)} size={84} />)}
-      {box(t('store.kinds.ticket'), <TicketArt k={key} w={w - 16} h={96} scale={1.25} />, true)}
-      {box(t('store.kinds.showBack'), <CardBack kind={key} width={62} />)}
-      {box(t('store.kinds.spyCard'), <SpyCard kind={key} width={80} word="MANGO" />)}
-      {box(t('store.kinds.snakes'), <MiniBoard design={PACK_SNAKES_FROM + i} board={SNL_BOARDS[5]} size={thumb} />)}
-      {box(t('store.kinds.chamma'), <ChammaLookThumb index={PACK_CHAMMA_FROM + i} size={thumb} />)}
-      {box(t('store.kinds.biz'), <BizMapPreview id="world" size={thumb} lookNo={PACK_BIZ_FROM + i} />)}
-      {box(t('store.kinds.draw'), <DrawLookThumb index={PACK_DRAW_FROM + i} size={thumb} />)}
+      {boxes.map((b, n) => {
+        const on = !!b.item && isOn(b.item);
+        return (
+          <View key={n} style={[styles.packBox, { width: b.full ? w : half }]}>
+            {/* Fixed size from the start, so nothing jumps when the drawing arrives. */}
+            <View style={{ alignItems: 'center', justifyContent: 'center', height: b.h }}>{n < shown ? b.draw() : <ActivityIndicator color="#F5B700" />}</View>
+            <T style={styles.kitLabel} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+              {b.label.toUpperCase()}
+            </T>
+            {b.item && canUse ? (
+              <Pressable onPress={withTap(() => onUse(b.item!))} style={[styles.useOne, on && styles.useOneOn]} accessibilityRole="button">
+                <Ionicons name={on ? 'checkmark-circle' : 'sparkles'} size={13} color={on ? '#fff' : '#3B1D00'} />
+                <T style={[styles.useOneText, on && { color: '#fff' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {on ? t('store.inUse') : t('store.use')}
+                </T>
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -538,7 +547,7 @@ function TicketArt({ k, w, h, scale = 1 }: { k: string; w: number; h: number; sc
 }
 
 /** Full-size look at one item; celebrations play over a winner card (Replay plays again). */
-function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: StoreItem | null; name: string; price: string; inUse: boolean; canUse: boolean; onUse: () => void; onClose: () => void }) {
+function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, onUseOne }: { it: StoreItem | null; name: string; price: string; inUse: boolean; canUse: boolean; onUse: () => void; onClose: () => void; isOn: (it: StoreItem) => boolean; onUseOne: (it: StoreItem) => void }) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const [play, setPlay] = useState(0);
@@ -555,15 +564,21 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
   const personal = !!it && PERSONAL.includes(it.kind);
 
   const body = () => {
-    if (!it || !drawn) return <ActivityIndicator color="#F5B700" style={{ marginVertical: 60 }} />;
+    // Same size as the finished drawing from the first frame (it used to open small and jump big).
+    if (!it || !drawn)
+      return (
+        <View style={{ width: big, height: it ? previewHeight(it.kind, big, height) : 200, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator color="#F5B700" />
+        </View>
+      );
     switch (it.kind) {
       case 'bundle':
         return (
-          <ScrollView style={{ maxHeight: height - 230 }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ height: previewHeight('bundle', big, height) }} showsVerticalScrollIndicator={false}>
             <T variant="tiny" color="rgba(255,255,255,0.8)" center style={{ marginBottom: 8 }}>
               {t('store.packIncludes')}
             </T>
-            <PackContents i={packOf(it.key)} w={big} play={play} />
+            <PackContents i={packOf(it.key)} w={big} play={play} canUse={canUse} isOn={isOn} onUse={onUseOne} />
           </ScrollView>
         );
       case 'celebration':
@@ -630,7 +645,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
     <Modal transparent visible={!!it} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.previewBack} onPress={onClose}>
         <Pressable onPress={(e) => e.stopPropagation()} style={{ maxHeight: height - 60, alignSelf: 'center' }}>
-          <LinearGradient colors={['#2A1550', '#120624']} style={styles.previewCard}>
+          <LinearGradient colors={['#2A1550', '#120624']} style={[styles.previewCard, { width: big + 28 }]}>
             <Row gap={8} style={{ marginBottom: 12 }}>
               <T variant="h3" color="#FDE68A" style={{ flex: 1 }} numberOfLines={1}>
                 {name}
@@ -660,6 +675,36 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
       </Pressable>
     </Modal>
   );
+}
+
+/** How tall each preview is once drawn (the loading box uses it, so the window never changes size). */
+function previewHeight(kind: StoreKind, big: number, screenH: number): number {
+  switch (kind) {
+    case 'bundle':
+      return Math.max(260, screenH - 230);
+    case 'celebration':
+      return 300;
+    case 'snakes':
+      return big + 88;
+    case 'chamma':
+      return Math.min(big, 320) + 82;
+    case 'biz':
+      return big;
+    case 'draw':
+      return Math.min(big, 320);
+    case 'theme':
+      return 196;
+    case 'ticket':
+      return 150;
+    case 'showBack':
+      return 217;
+    case 'spyCard':
+      return 238;
+    case 'frame':
+      return 222;
+    default:
+      return 200;
+  }
 }
 
 function KitRow({ label, children, style }: { label: string; children: React.ReactNode; style?: object }) {
@@ -730,6 +775,9 @@ const styles = StyleSheet.create({
   packCount: { position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   packCountText: { fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 13, color: '#3B1D00' },
   packBox: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, padding: 8 },
+  useOne: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  useOneOn: { backgroundColor: '#16A34A' },
+  useOneText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 15, color: '#3B1D00' },
   kitLabel: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 14, letterSpacing: 1.2, color: '#FDE68A' },
   mockPlate: { borderRadius: 16, padding: 2.5, minWidth: '70%' },
   mockInner: { borderRadius: 14, backgroundColor: 'rgba(26,10,48,0.92)', paddingVertical: 10, paddingHorizontal: 16, alignItems: 'center' },

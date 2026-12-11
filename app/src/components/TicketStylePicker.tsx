@@ -1,4 +1,5 @@
 import React from 'react';
+import { useReveal } from '@/hooks/useReveal';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -192,6 +193,7 @@ export function TicketStylePicker() {
 /** Premium ticket sets (ticket + its own strike): admin preview until the store opens. Tap again to go back to the free colours. */
 function TicketSets() {
   const { t } = useTranslation();
+  const revealed = useReveal(TICKET_SET_KEYS.length, true, 40);
   const current = useSettingsStore((s) => s.ticketSet);
   const set = useSettingsStore((s) => s.set);
   return (
@@ -201,7 +203,7 @@ function TicketSets() {
         {t('premium.ticketSets')}
       </T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingRight: spacing.xs }}>
-        {TICKET_SET_KEYS.map((k) => {
+        {TICKET_SET_KEYS.slice(0, revealed).map((k) => {
           const ts = TICKET_SETS[k];
           const on = isTicketSet(current) && current === k;
           return (

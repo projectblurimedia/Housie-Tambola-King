@@ -1,4 +1,5 @@
 import React from 'react';
+import { useReveal } from '@/hooks/useReveal';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +8,7 @@ import { T } from '@/components/ui';
 import { Logo105 } from '@/components/HeaderLogo';
 import { useSettingsStore } from '@/state/settingsStore';
 import { playUiSound } from '@/services/sounds';
-import { APP_THEMES, FREE_THEMES, PREMIUM_THEMES, fonts, spacing, type AppThemeKey } from '@/theme';
+import { APP_THEMES, FREE_THEMES, PACK_THEME_KEYS, PREMIUM_THEMES, fonts, spacing, type AppThemeKey } from '@/theme';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { PremiumLabel } from './PremiumLabel';
 
@@ -22,6 +23,7 @@ export function AppThemePicker() {
       {admin ? (
         <>
           <PremiumLabel />
+          <ThemeRow keys={[...PACK_THEME_KEYS] as AppThemeKey[]} premium />
           <ThemeRow keys={[...PREMIUM_THEMES]} premium />
         </>
       ) : null}
@@ -33,9 +35,10 @@ function ThemeRow({ keys, premium }: { keys: AppThemeKey[]; premium?: boolean })
   const { t } = useTranslation();
   const appTheme = useSettingsStore((s) => s.appTheme);
   const set = useSettingsStore((s) => s.set);
+  const revealed = useReveal(keys.length, true, 40);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingRight: spacing.xs }}>
-      {keys.map((key) => {
+      {keys.slice(0, revealed).map((key) => {
         const th = APP_THEMES[key];
         const on = appTheme === key;
         return (

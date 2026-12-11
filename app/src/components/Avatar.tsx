@@ -1,6 +1,17 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import { parse, SvgAst } from 'react-native-svg';
+
+/** Ring drawings parsed once for the whole app (a list of 20 photos used to parse 20 times per render). */
+const ringAst = new Map<string, ReturnType<typeof parse>>();
+const astOf = (xml: string) => {
+  let a = ringAst.get(xml);
+  if (!a) {
+    a = parse(xml);
+    ringAst.set(xml, a);
+  }
+  return a;
+};
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { frameXml, splitAvatarKey } from '@/theme/premiumFrames';
 
@@ -68,7 +79,7 @@ const FRAMED_PHOTO = 31.5 / 44.2;
  * photo in the same box (ornaments such as crowns and wings reach a little outside it); avatars
  * under 34 px get the ring alone.
  */
-export function Avatar({ avatarKey, size = 40, ring }: { avatarKey: string; size?: number; ring?: string }) {
+export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }: { avatarKey: string; size?: number; ring?: string }) {
   const { avatar, frame } = splitAvatarKey(avatarKey);
   const a = AVATARS[avatar] ?? AVATARS.a1;
   const xml = frame ? frameXml(frame, size < 34) : null;
@@ -97,8 +108,8 @@ export function Avatar({ avatarKey, size = 40, ring }: { avatarKey: string; size
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       {disc}
       <View pointerEvents="none" style={{ position: 'absolute', left: size / 2 - 70 * k, top: size / 2 - 76 * k, width: 140 * k, height: 140 * k }}>
-        <SvgXml xml={xml} width={140 * k} height={140 * k} />
+        <SvgAst ast={astOf(xml)} override={{ width: 140 * k, height: 140 * k }} />
       </View>
     </View>
   );
-}
+});
