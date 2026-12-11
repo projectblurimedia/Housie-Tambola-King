@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/Avatar';
 import { NameBadge } from '@/components/NameBadge';
+import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { Button, Card, IconButton, Row, Spacer, T } from '@/components/ui';
@@ -163,8 +164,27 @@ function PlayerCard({
           </LinearGradient>
           {member ? (
             <View style={styles.body}>
-              <View style={[styles.photo, { borderColor: isRoomHost ? colors.gold : colors.surface, backgroundColor: colors.surface }]}>
-                <Avatar avatarKey={member.avatarKey} size={86} />
+              <View style={isRoomHost ? { marginBottom: 8 } : null}>
+                <View style={[styles.photo, { borderColor: isRoomHost ? colors.gold : colors.surface, backgroundColor: colors.surface }]}>
+                  <Avatar avatarKey={member.avatarKey} size={86} />
+                </View>
+                {isRoomHost ? (
+                  <>
+                    {/* crown on the ring's top-left, Host tag on the middle of its bottom edge */}
+                    <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={[styles.crown, { borderColor: colors.surface }]}>
+                      <T maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={{ fontSize: 15, lineHeight: 19 }}>
+                        👑
+                      </T>
+                    </LinearGradient>
+                    <View style={styles.hostTagWrap} pointerEvents="none">
+                      <LinearGradient colors={['#FDE68A', '#F5B700']} style={[styles.hostTag, { borderColor: colors.surface }]}>
+                        <T maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.hostTagText}>
+                          {t('room.host')}
+                        </T>
+                      </LinearGradient>
+                    </View>
+                  </>
+                ) : null}
               </View>
               <T variant="h2" center numberOfLines={2}>
                 {member.name}
@@ -172,13 +192,6 @@ function PlayerCard({
               </T>
               <NameBadge avatarKey={member.avatarKey} size="md" center />
               <Row gap={8} style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
-                {isRoomHost ? (
-                  <View style={[styles.chip, { backgroundColor: '#FEF3C7' }]}>
-                    <T variant="tiny" color="#92400E" style={{ fontFamily: fonts.semibold }}>
-                      👑 {t('room.host')}
-                    </T>
-                  </View>
-                ) : null}
                 <View style={[styles.chip, { backgroundColor: colors.surfaceAlt }]}>
                   <T variant="tiny" style={{ fontFamily: fonts.semibold }}>
                     {member.tickets ? `🎫 ${member.tickets}` : t('lobby.noTicketsYet')}
@@ -209,4 +222,8 @@ const styles = StyleSheet.create({
   body: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, marginTop: -48 },
   photo: { borderWidth: 3, borderRadius: 999, padding: 3 },
   chip: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  crown: { position: 'absolute', top: -2, left: -2, width: 32, height: 32, borderRadius: 16, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
+  hostTagWrap: { position: 'absolute', left: 0, right: 0, bottom: -11, alignItems: 'center' },
+  hostTag: { borderRadius: 999, borderWidth: 2, paddingHorizontal: 12, paddingVertical: 1 },
+  hostTagText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 16, color: '#5A2E00', letterSpacing: 0.6 },
 });

@@ -32,6 +32,7 @@ import { profileService } from '@/services/profileService';
 import { errorMessage } from '@/localization/errorMessages';
 import { Avatar } from '@/components/Avatar';
 import { NameBadge } from '@/components/NameBadge';
+import { packBadgeCode } from '@/theme/premiumBadges';
 import { FRAME_NAMES, splitAvatarKey } from '@/theme/premiumFrames';
 import { showToast } from '@/state/toastStore';
 import { withTap } from '@/services/sounds';
@@ -150,7 +151,12 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         const p = THEME_PACKS[i];
         if (!p) break;
         settings.set(on ? { appTheme: 'velvet', ticketSet: null, celebration: null, showBack: null, spyCard: null } : { appTheme: packKey(p) as AppThemeKey, ticketSet: packKey(p), celebration: packCelebration(p), showBack: packKey(p), spyCard: packKey(p) });
-        frameSave.mutate(on ? null : packFrameCode(i));
+        // ring then badge one after the other, so the last answer has both
+        void profileService
+          .setFrame(on ? null : packFrameCode(i))
+          .then(() => profileService.setBadge(on ? null : packBadgeCode(i)))
+          .then((updated) => qc.setQueryData(['me'], updated))
+          .catch((e) => showToast({ variant: 'error', title: errorMessage(e) }));
         showToast({ variant: 'success', title: on ? t('store.packRemoved') : t('store.packApplied') });
         break;
       }
@@ -507,6 +513,7 @@ function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: numbe
     },
     { label: t('store.kinds.theme'), h: 96, item: one('theme', key), draw: () => <ItemArt it={one('theme', key)} w={thumb} /> },
     { label: t('store.kinds.frame'), h: 96, item: one('frame', packFrameCode(i)), draw: () => <FrameArt code={packFrameCode(i)} size={84} /> },
+    { label: t('store.kinds.badge'), h: 96, item: one('badge', packBadgeCode(i)), draw: () => <BadgeArt code={packBadgeCode(i)} w={half - 8} h={96} /> },
     { label: t('store.kinds.ticket'), h: 124, full: true, item: one('ticket', key), draw: () => <TicketArt k={key} w={w - 16} h={96} scale={1.25} /> },
     { label: t('store.kinds.showBack'), h: 96, item: one('showBack', key), draw: () => <CardBack kind={key} width={62} /> },
     { label: t('store.kinds.spyCard'), h: 112, item: one('spyCard', key), draw: () => <SpyCard kind={key} width={80} word="MANGO" /> },

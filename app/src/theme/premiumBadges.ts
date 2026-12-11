@@ -1,3 +1,5 @@
+import { THEME_PACKS } from './themePacks';
+
 /** Premium name badges (owner's 16 picks from the design gallery, G01–G18): a small pill beside the name. */
 export type NameBadgeSpec = { code: string; emoji: string; bg: [string, string]; fg: string; border?: string };
 
@@ -20,5 +22,20 @@ export const NAME_BADGES: NameBadgeSpec[] = [
   { code: 'G18', emoji: '🌟', bg: ['#F59E0B', '#DB2777'], fg: '#FFFFFF' },
 ];
 
+/** One badge per theme pack (G40–G53, same order as THEME_PACKS), in the pack's own colours. */
+const PACK_BADGE_EMOJI: Record<string, string> = {
+  hearts: '💖', kisses: '💋', royal: '👑', ice: '❄️', galaxy: '🌌', wood: '🍂', obsidian: '💎',
+  steel: '⚙️', blackrose: '🥀', diwali: '🪔', moon: '🌙', butterfly: '🦋', phoenix: '🔥', neon: '⚡',
+};
+export const packBadgeCode = (i: number) => `G${40 + i}`;
+export const PACK_BADGES: NameBadgeSpec[] = THEME_PACKS.map((p, i) => ({
+  code: packBadgeCode(i),
+  emoji: PACK_BADGE_EMOJI[p.id] ?? '⭐',
+  bg: [p.hero[1], p.hero[2]],
+  fg: p.id === 'royal' || p.id === 'moon' ? '#FDE68A' : '#FFFFFF',
+  border: p.metal[1],
+}));
+export const ALL_BADGES: NameBadgeSpec[] = [...NAME_BADGES, ...PACK_BADGES];
+
 export const badgeSpec = (code: string | null | undefined): NameBadgeSpec | null =>
-  (code && NAME_BADGES.find((b) => b.code === code)) || null;
+  (code && ALL_BADGES.find((b) => b.code === code)) || null;
