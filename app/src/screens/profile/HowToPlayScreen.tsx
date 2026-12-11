@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Row, Screen, Spacer, T } from '@/components/ui';
 import { TicketView } from '@/components/TicketView';
-import { radius, spacing, useThemeColors } from '@/theme';
+import { currentAppTheme, radius, spacing, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 const DEMO = [4, 0, 21, 0, 45, 0, 63, 0, 85, 0, 12, 0, 33, 0, 57, 0, 71, 88, 7, 18, 0, 39, 48, 0, 66, 0, 0];
@@ -27,6 +27,9 @@ const STEPS: { icon: keyof typeof Ionicons.glyphMap; colors: [string, string] }[
 export function HowToPlayScreen() {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
+  // Steps in the app theme's own colours (owner, 2026-12-11), alternating its two card gradients.
+  const th = currentAppTheme();
+  const tint = (i: number): [string, string] => (i % 2 ? th.joinCard : th.createCard);
   return (
     <Screen scroll title={t('howToPlay.title')}>
       <T variant="small" muted center style={{ marginBottom: spacing.sm }}>
@@ -41,14 +44,14 @@ export function HowToPlayScreen() {
           <Row key={n} gap={spacing.md} style={{ alignItems: 'stretch' }}>
             {/* Timeline: numbered gradient dot + line to the next step */}
             <View style={{ alignItems: 'center', width: 40 }}>
-              <LinearGradient colors={step.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.dot}>
+              <LinearGradient colors={tint(i)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.dot}>
                 <Ionicons name={step.icon} size={18} color="#fff" />
               </LinearGradient>
-              {last ? null : <View style={[styles.line, { backgroundColor: colors.border }]} />}
+              {last ? null : <LinearGradient colors={[tint(i)[1], tint(i + 1)[0]]} style={styles.line} />}
             </View>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: tint(i)[1] }]}>
               <Row gap={6}>
-                <View style={[styles.num, { backgroundColor: step.colors[1] }]}>
+                <View style={[styles.num, { backgroundColor: tint(i)[1] }]}>
                   <T variant="tiny" color="#fff" maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                     {n}
                   </T>
@@ -69,8 +72,8 @@ export function HowToPlayScreen() {
 }
 
 const styles = StyleSheet.create({
-  dot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center' },
   line: { width: 2, flex: 1, marginVertical: 4, borderRadius: 1 },
-  card: { flex: 1, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
+  card: { flex: 1, borderWidth: 1.5, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
   num: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 });

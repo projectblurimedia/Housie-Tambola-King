@@ -191,7 +191,7 @@ export function applyAppTheme(key: AppThemeKey | undefined) {
 }
 
 /** a → b by t (0–1), as #RRGGBB. */
-function mixHex(a: string, b: string, t: number): string {
+export function mixHex(a: string, b: string, t: number): string {
   const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const A = p(a);
   const B = p(b);

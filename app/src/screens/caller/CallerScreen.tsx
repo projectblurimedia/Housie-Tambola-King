@@ -15,11 +15,11 @@ import { speakNumber, useCaller, speakSample } from '@/hooks/useCaller';
 import { useSettingsStore } from '@/state/settingsStore';
 import { CALLER_SPEEDS, minSpeedFor, useCallerStore } from '@/state/callerStore';
 import { showToast } from '@/state/toastStore';
-import { fonts, goldGradient, radius, spacing, useThemeColors } from '@/theme';
+import { currentAppTheme, fonts, goldGradient, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import { HeaderStars } from '@/components/HeaderStars';
 import type { ScreenProps } from '@/navigation/types';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
-const STAGE = ['#12041F', '#3B0764', '#86198F'] as const;
 
 /**
  * In-tree overlay with a smooth fade (a <Modal> would not rotate with the landscape view).
@@ -74,7 +74,7 @@ function RoundButton({
   label,
   onPress,
   disabled,
-  colors = ['#F472B6', '#E11D48'],
+  colors = currentAppTheme().createCard,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
@@ -192,8 +192,10 @@ function CallerScreenInner({ navigation }: ScreenProps<'Caller'>) {
         const cellWidth = Math.max(cell, Math.floor((boardWidth - boardPad * 2 - 9 * BOARD_GAP) / 10));
         const ball = Math.min(Math.floor(height * 0.3), 118);
         return (
-          <LinearGradient colors={STAGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width, height }}>
+          <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width, height }}>
             <StatusBar hidden />
+            {/* The app theme's stage: its colours and its symbols (a pack's hearts, crowns … or stars). */}
+            <HeaderStars avoid={(w, h) => [{ x1: 0, y1: 52, x2: w, y2: h }, { x1: 0, y1: 0, x2: padLeft + 230, y2: 52 }, { x1: w - boardWidth - padRight - 130, y1: 0, x2: w, y2: 52 }]} />
             <View style={[styles.body, { paddingLeft: padLeft, paddingRight: padRight, padding: pad }]}>
               {/* Left: the call */}
               <View style={styles.left}>
@@ -215,7 +217,7 @@ function CallerScreenInner({ navigation }: ScreenProps<'Caller'>) {
                         style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}
                       >
                         {/* Compact round button beside Settings — never crowds the title. */}
-                        <LinearGradient colors={['#F472B6', '#E11D48']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.newGame}>
+                        <LinearGradient colors={currentAppTheme().createCard} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.newGame}>
                           {/* The refresh glyph sits a touch low in its box: lift it to the true centre. */}
                           <Ionicons name="refresh" size={19} color="#fff" style={[styles.iconCentred, { marginTop: -2 }]} />
                         </LinearGradient>
@@ -312,7 +314,7 @@ function CallerScreenInner({ navigation }: ScreenProps<'Caller'>) {
               </View>
 
               {/* Right: the board */}
-              <View style={[styles.boardCard, { width: boardWidth, backgroundColor: colors.surface }]}>
+              <View style={[styles.boardCard, { width: boardWidth, backgroundColor: colors.surface, borderWidth: 2, borderColor: currentAppTheme().primaryLight }]}>
                 <CalledBoard called={calledSet} last={last} cellSize={cell} cellWidth={cellWidth} />
               </View>
             </View>

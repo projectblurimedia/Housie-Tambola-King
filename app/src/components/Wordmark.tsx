@@ -1,5 +1,7 @@
 import { Logo105 } from '@/components/LogoTitle';
-import { currentAppTheme } from '@/theme';
+import { currentAppTheme, mixHex } from '@/theme';
+import { HeaderStars } from '@/components/HeaderStars';
+import { useSettingsStore } from '@/state/settingsStore';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -25,9 +27,10 @@ const BALL_COLORS: Record<string, [string, string, string]> = {
 /** Number size on a BingoBall: a bit smaller for two digits so they fit the white face. */
 const ballFont = (n: number | string, size: number) => size * (String(n).length > 1 ? 0.3 : 0.36);
 
-export function BingoBall({ n, size = 54, color = 'red' }: { n: number | string; size?: number; color?: keyof typeof BALL_COLORS }) {
-  const [light, mid, dark] = BALL_COLORS[color];
-  const id = `ball-${color}`;
+export function BingoBall({ n, size = 54, color = 'red', tint }: { n: number | string; size?: number; color?: keyof typeof BALL_COLORS; tint?: string }) {
+  // tint = any colour (the app theme's); the sphere's light / dark sides are mixed from it
+  const [light, mid, dark] = tint ? [mixHex(tint, '#FFFFFF', 0.55), tint, mixHex(tint, '#000000', 0.55)] : BALL_COLORS[color];
+  const id = `ball-${tint ? tint.slice(1) : color}`;
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox="0 0 100 100">
@@ -277,6 +280,11 @@ export function Wordmark({ size = 'large', subtitle, extra }: { size?: 'large' |
  */
 export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; ready?: boolean }) {
   const { width, height } = useWindowDimensions();
+  // Re-render when the saved theme arrives, so the balls and symbols follow it.
+  useSettingsStore((st) => st.appTheme);
+  const th = currentAppTheme();
+  // The three balls in the theme's own colours (owner, 2026-12-11).
+  const ballTints = [th.createCard[1], th.primary, th.joinCard[0]];
   const crown = useRef(new Animated.Value(0)).current;
   const title = useRef(new Animated.Value(0)).current;
   const balls = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
@@ -334,6 +342,9 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
         <Rect x={0} y={0} width={width} height={height} fill="#000000" opacity={0.18} />
       </Svg>
 
+      {/* The theme's own symbols (a pack's hearts, kisses, crowns …; stars otherwise) twinkling all over, clear of the logo. */}
+      <HeaderStars dense top={36} avoid={(w, h) => [{ x1: w * 0.08, y1: h * 0.3, x2: w * 0.92, y2: h * 0.7 }]} />
+
       <View style={[StyleSheet.absoluteFill, styles.center]}>
         <Animated.View
           style={[styles.rays, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}
@@ -390,7 +401,7 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
             ] as const
           ).map(([n, c], i) => (
             <Animated.View key={n} style={{ transform: [{ scale: balls[i] }, { translateY: i === 1 ? -10 : 0 }] }}>
-              <BingoBall n={n} size={62} color={c} />
+              <BingoBall n={n} size={62} color={c} tint={ballTints[i]} />
             </Animated.View>
           ))}
         </View>
