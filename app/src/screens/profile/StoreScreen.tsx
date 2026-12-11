@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useReveal } from '@/hooks/useReveal';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { GemIcon } from '@/components/GemIcon';
+import { AurexIcon } from '@/components/AurexIcon';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -171,7 +171,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     [admin, settings.appTheme, settings.ticketSet, settings.celebration, settings.showBack, settings.spyCard, myFrame, myBadge],
   );
   const nameOf = (it: StoreItem) => (i18n.language === 'te' ? it.nameTe : it.name) || itemName(t, it);
-  // Gems, never rupees (owner, 2026-12-11: 1 gem = ₹1).
+  // Aurex (AX), never rupees (owner, 2026-12-12: 1 AX = ₹1).
   const priceOf = (it: StoreItem) => ((it.salePrice ?? it.price) === 0 ? t('store.free') : String(it.salePrice ?? it.price));
 
   return (
@@ -186,9 +186,9 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
             {admin ? t('store.adminNote') : t('store.comingSoonNote')}
           </T>
           <Row gap={4} style={{ marginTop: 4 }}>
-            <GemIcon size={13} />
+            <AurexIcon size={13} />
             <T variant="tiny" color="#FDE68A" style={{ fontFamily: fonts.semibold }}>
-              {t('store.gemsNote')}
+              {t('store.aurexNote')}
             </T>
           </Row>
         </View>
@@ -301,7 +301,7 @@ const Tile = React.memo(function Tile({ it, w, on, ready, name, price, onPress, 
           </T>
         ) : null}
         <View style={styles.pricePill}>
-          {/^[0-9]+$/.test(price) ? <GemIcon size={12} /> : null}
+          {/^[0-9]+$/.test(price) ? <AurexIcon size={12} /> : null}
           <T style={styles.priceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {price}
           </T>
@@ -732,7 +732,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
                 {name}
               </T>
               <View style={styles.pricePill}>
-                {/^[0-9]+$/.test(price) ? <GemIcon size={13} /> : null}
+                {/^[0-9]+$/.test(price) ? <AurexIcon size={13} /> : null}
                 <T style={styles.priceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {price}
                 </T>

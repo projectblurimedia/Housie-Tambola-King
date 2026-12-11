@@ -1910,6 +1910,6 @@
     "applyPack": "Apply whole pack",
     "packApplied": "Pack applied: theme, ring, ticket, celebration and cards",
     "packRemoved": "Pack removed — back to the normal looks",
-    "gemsNote": "Prices are in gems · 1 gem = ₹1"
+    "aurexNote": "Prices are in Aurex (AX) · 1 AX = ₹1"
   }
 }
