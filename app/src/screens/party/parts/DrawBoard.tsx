@@ -91,6 +91,7 @@ export function DrawBoard({
   onChoose,
   onGuess,
   onChat,
+  chatUnread = 0,
 }: {
   state: PartyState;
   seconds: number;
@@ -99,6 +100,8 @@ export function DrawBoard({
   onGuess: (text: string) => void;
   /** Open the room chat (its button sits in the guess row). */
   onChat: () => void;
+  /** New room-chat messages not seen yet (badge on the chat button). */
+  chatUnread?: number;
 }) {
   const { t } = useTranslation();
   const g = state.game;
@@ -400,11 +403,22 @@ export function DrawBoard({
     setText('');
     onGuess(v);
   };
+  // Opening the room chat drops the guess keyboard first (it used to stay up over the chat panel).
+  const openChat = () => {
+    const up = kbOpenRef.current;
+    guessRef.current?.blur();
+    Keyboard.dismiss();
+    if (up) setTimeout(onChat, 220);
+    else onChat();
+  };
   const feedRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const feedEnd = () => feedRef.current?.scrollToEnd({ animated: false });
   useEffect(() => {
     setTimeout(() => feedRef.current?.scrollToEnd({ animated: true }), 50);
   }, [feed.length]);
   const [kbOpen, setKbOpen] = useState(false);
+  const kbOpenRef = useRef(false);
+  kbOpenRef.current = kbOpen;
   useEffect(() => {
     const a = Keyboard.addListener('keyboardDidShow', () => setKbOpen(true));
     const b = Keyboard.addListener('keyboardDidHide', () => setKbOpen(false));
@@ -450,7 +464,7 @@ export function DrawBoard({
   const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - 70 - chars * 3) / chars)));
   const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22 + (showLen ? 20 : 0);
   const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - COLORS.length * 6) / (COLORS.length + 1)));
-  const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : kbOpen ? 0 : 66) + 60 + 54 + 16;
+  const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : 66) + 60 + 54 + 16;
   const side = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
   const k = side / UNIT;
   // Everything already drawn is one memoised layer (redrawn only when a line is added / removed /
@@ -692,7 +706,7 @@ export function DrawBoard({
       {/* Guesses: the feed fills what is left, the box at the bottom */}
       {(
         <View style={styles.guessArea}>
-          <ScrollView ref={feedRef} style={styles.feed} contentContainerStyle={styles.feedIn}>
+          <ScrollView ref={feedRef} style={styles.feed} contentContainerStyle={styles.feedIn} onContentSizeChange={feedEnd} onLayout={feedEnd}>
             {feed.slice(-40).map((f) => (
               <T
                 key={f.key}
@@ -711,10 +725,17 @@ export function DrawBoard({
             ))}
           </ScrollView>
           <View style={styles.inputRow}>
-            <Pressable onPress={onChat} accessibilityLabel={t('chat.title')} style={({ pressed }) => [styles.chatBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
-              <LinearGradient colors={['#C084FC', '#7E22CE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sendFill}>
+            <Pressable onPress={openChat} accessibilityLabel={t('chat.title')} style={({ pressed }) => [styles.chatBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
+              <LinearGradient colors={['#C084FC', '#7E22CE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chatFill}>
                 <Ionicons name="chatbubbles" size={19} color="#fff" />
               </LinearGradient>
+              {chatUnread > 0 ? (
+                <View style={styles.unread} pointerEvents="none">
+                  <T style={styles.unreadText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {chatUnread > 9 ? '9+' : chatUnread}
+                  </T>
+                </View>
+              ) : null}
             </Pressable>
             {guessing ? (
               <>
@@ -753,10 +774,22 @@ export function DrawBoard({
                   {iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })}
                 </T>
               </LinearGradient>
+            ) : g.phase === 'reveal' ? (
+              // Between turns: a loading note like the word-picking one.
+              <LinearGradient colors={['rgba(253,230,138,0.22)', 'rgba(245,158,11,0.12)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.rowNote, styles.rowNoteChoose]}>
+                <ActivityIndicator size="small" color="#FDE68A" />
+                <T style={[styles.rowNoteText, styles.rowNoteChooseText]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {t('party.draw.nextSoon')}
+                </T>
+              </LinearGradient>
             ) : (
+              // A status, not a box to type in (owner: it looked like an input).
               <View style={styles.rowNote}>
+                <T style={styles.rowNoteIcon} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {drawing ? '✏️' : '👀'}
+                </T>
                 <T style={styles.rowNoteText} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {drawing ? t('party.draw.othersGuess') : g.phase === 'reveal' ? t('party.draw.nextSoon') : t('party.draw.chatHint')}
+                  {drawing ? t('party.draw.othersGuess') : t('party.draw.chatHint')}
                 </T>
               </View>
             )}
@@ -1024,9 +1057,13 @@ const styles = StyleSheet.create({
   feedClose: { color: '#FDE68A', fontFamily: fonts.semibold },
   inputRow: { flexDirection: 'row', gap: 8, marginTop: 8, alignItems: 'center' },
   input: { flex: 1, height: 46, borderRadius: 23, paddingHorizontal: 18, paddingVertical: 0, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'rgba(240,171,252,0.6)', color: '#fff', fontFamily: fonts.medium, fontSize: 15, includeFontPadding: false, textAlignVertical: 'center' },
-  chatBtn: { width: 46, height: 46, borderRadius: 23, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)' },
-  rowNote: { flex: 1, height: 46, borderRadius: 23, justifyContent: 'center', paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
-  rowNoteChoose: { flexDirection: 'row', alignItems: 'center', gap: 10, borderColor: 'rgba(253,230,138,0.6)' },
+  chatBtn: { width: 46, height: 46 },
+  chatFill: { flex: 1, borderRadius: 23, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
+  unread: { position: 'absolute', top: -5, right: -5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: '#EF4444', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  unreadText: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#fff' },
+  rowNote: { flex: 1, height: 46, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,0.22)' },
+  rowNoteIcon: { fontSize: 15, lineHeight: 20 },
+  rowNoteChoose: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 10, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(253,230,138,0.6)' },
   rowNoteChooseText: { flex: 1, color: '#FDE68A', fontFamily: fonts.semibold },
   rowNoteText: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.7)' },
   sendBtn: { width: 46, height: 46, borderRadius: 23, overflow: 'hidden', borderWidth: 2, borderColor: '#FFF7D6' },

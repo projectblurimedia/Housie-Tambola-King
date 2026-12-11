@@ -620,7 +620,7 @@ export function PartyFinished({
               </View>
             )}
 
-            {payout?.pot ? (
+            {payout?.pot && g.entryCoins ? (
               <LinearGradient colors={['#FFF1A8', '#F5B700']} style={styles.payoutPill}>
                 <CoinIcon size={18} />
                 <T variant="smallBold" color="#3B1D00">

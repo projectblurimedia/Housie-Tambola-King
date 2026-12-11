@@ -36,6 +36,7 @@ export function PartyChat({
   onOpenChange,
   hideFab = false,
   openKey = 0,
+  onUnread,
   fabLift = 0,
 }: {
   partyId: string;
@@ -47,6 +48,8 @@ export function PartyChat({
   hideFab?: boolean;
   /** Changes = open the chat. */
   openKey?: number;
+  /** New messages not yet seen (for a chat button drawn outside, like Draw & Guess). */
+  onUnread?: (count: number) => void;
   /** Raise the floating button (Draw & Guess: above the guess box). */
   fabLift?: number;
 }) {
@@ -121,6 +124,7 @@ export function PartyChat({
   const messages = chat.data ?? [];
   const newest = messages.length ? messages[messages.length - 1].id : 0;
   const unread = useMemo(() => messages.filter((m) => m.id > seenId && m.userId !== meId).length, [messages, seenId, meId]);
+  useEffect(() => onUnread?.(open ? 0 : unread), [open, unread, onUnread]);
   const reversed = useMemo(() => [...messages].reverse(), [messages]);
 
   // Who's typing (stale after a few seconds).
@@ -145,7 +149,9 @@ export function PartyChat({
   };
   useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
   const show = () => {
-    // Always start without a keyboard lift (a keyboard closed while the panel was gone sent no event here).
+    // Close any keyboard the game had open (Draw & Guess guess box, Find the Spy word box …) — it
+    // used to stay up over the chat panel — and start without a lift.
+    Keyboard.dismiss();
     setKb(0);
     chat.refetch();
     setMounted(true);

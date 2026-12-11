@@ -100,7 +100,7 @@ export function PartyWinner({ state }: { state: PartyState }) {
               <T variant="small" color="rgba(255,255,255,0.9)" center style={{ marginTop: 4 }}>
                 {winners.length > 1 ? t('party.winTeam') : t('party.wins')}
               </T>
-              {payout?.pot ? (
+              {payout?.pot && g.entryCoins ? (
                 <View style={styles.payout}>
                   <CoinIcon size={20} />
                   <T style={styles.payoutText}>{winners.length > 1 ? t('party.wonEach', { count: payout.each }) : t('party.wonCoins', { count: payout.pot })}</T>

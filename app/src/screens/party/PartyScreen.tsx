@@ -62,6 +62,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const [, setChatOpen] = useState(false);
   /** Draw & Guess opens the chat from its own button in the guess row. */
   const [chatKey, setChatKey] = useState(0);
+  const [chatUnread, setChatUnread] = useState(0);
   /** This phone is already leaving (its own End / Leave) — don't go back twice. */
   const leaving = useRef(false);
 
@@ -338,6 +339,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               feed={feed}
               onChoose={(i) => act(() => partyService.drawChoose(partyId, i))}
               onChat={() => setChatKey((n) => n + 1)}
+              chatUnread={chatUnread}
               onGuess={(text) =>
                 partyService
                   .drawGuess(partyId, text)
@@ -451,7 +453,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
       />
     </Screen>
       {/* The chat button floats bottom-left in every game; in Draw & Guess it sits above the guess box. */}
-      <PartyChat hideFab={huntLive} openKey={chatKey} onOpenChange={setChatOpen} partyId={partyId} meId={state.me.userId} colors={PARTY_LOOK[g.kind].colors} players={state.players.filter((p) => p.active).length} />
+      <PartyChat hideFab={huntLive} openKey={chatKey} onUnread={setChatUnread} onOpenChange={setChatOpen} partyId={partyId} meId={state.me.userId} colors={PARTY_LOOK[g.kind].colors} players={state.players.filter((p) => p.active).length} />
     </View>
   );
 }
