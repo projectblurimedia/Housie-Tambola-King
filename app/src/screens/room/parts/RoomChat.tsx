@@ -22,6 +22,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/Avatar';
+import { NameBadge } from '@/components/NameBadge';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { IconButton, Row, T } from '@/components/ui';
 import { appendChat, chatKey } from '@/hooks/useRoom';
@@ -412,9 +413,12 @@ export function RoomChat({
                       ]}
                     >
                       {mine ? null : (
-                        <T variant="tiny" color={colors.primary} style={{ fontFamily: fonts.semibold }}>
-                          {item.name}
-                        </T>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                          <T variant="tiny" color={colors.primary} style={{ fontFamily: fonts.semibold }}>
+                            {item.name}
+                          </T>
+                          <NameBadge avatarKey={item.avatarKey} size="xs" />
+                        </View>
                       )}
                       {item.replyTo && !item.deleted ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
                       {item.deleted ? (

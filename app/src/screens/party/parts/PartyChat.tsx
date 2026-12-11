@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/Avatar';
+import { NameBadge } from '@/components/NameBadge';
 import { IconButton, Row, T } from '@/components/ui';
 import { partyChatKey, partyKey, partyReadsKey } from '@/hooks/useParty';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
@@ -286,9 +287,12 @@ export function PartyChat({
                     {mine ? null : <Avatar avatarKey={item.avatarKey} size={28} />}
                     <View style={[styles.bubble, item.replyTo && !item.deleted ? styles.replyBubble : null, mine ? { backgroundColor: gradient[1] } : { backgroundColor: colors.surfaceAlt }]}>
                       {mine ? null : (
-                        <T variant="tiny" color={colors.primary} style={{ fontFamily: fonts.semibold }}>
-                          {item.name}
-                        </T>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                          <T variant="tiny" color={colors.primary} style={{ fontFamily: fonts.semibold }}>
+                            {item.name}
+                          </T>
+                          <NameBadge avatarKey={item.avatarKey} size="xs" />
+                        </View>
                       )}
                       {item.replyTo && !item.deleted ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
                       {item.deleted ? (

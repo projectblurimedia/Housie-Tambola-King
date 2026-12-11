@@ -159,21 +159,6 @@ export function HeaderStars({
     const { w, h } = size;
     const cols = [pack.acc, pack.acc2, pack.metal[1]];
     const rects = [...boxes, ...(avoid ? avoid(w, h) : [])];
-    // Small cards (few): only a thin border of small shapes round the edge, so the card's text
-    // stays readable (owner, 2026-12-11: the Store / Create Room cards were covered).
-    if (few) {
-      const body: [string, string] = ['', ''];
-      const inset = 7;
-      const step = 30;
-      const pts: [number, number][] = [];
-      for (let x = inset + 4; x < w - inset; x += step) pts.push([x, inset], [x + step / 2, h - inset]);
-      for (let y = inset + step * 0.6; y < h - inset - 6; y += step) pts.push([w - inset, y]);
-      pts.forEach(([px, py], i) => {
-        if (px > w - 3 || rects.some((r) => px > r.x1 - 8 && px < r.x2 + 8 && py > r.y1 - 8 && py < r.y2 + 8)) return;
-        body[i % 2] += motif(pack.mot, px, py, 5.5 + (i % 3), cols[i % cols.length], pack.metal[4], 0.5 + (i % 3) * 0.12);
-      });
-      return [0, 1].map((g) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body[g]}</svg>`);
-    }
     const y0 = Math.max(4, top - 6);
     const cell = dense ? 30 : 36;
     const body: [string, string] = ['', ''];
@@ -198,6 +183,9 @@ export function HeaderStars({
     }
     return [0, 1].map((g) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body[g]}</svg>`);
   }, [pack, boxes, avoid, size, top, few, dense]);
+
+  // Small cards (few) show no stars / shapes at all — they covered the card text (owner, 2026-12-11).
+  if (few) return null;
 
   return (
     <View

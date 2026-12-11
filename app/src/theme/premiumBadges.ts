@@ -1,0 +1,24 @@
+/** Premium name badges (owner's 16 picks from the design gallery, G01–G18): a small pill beside the name. */
+export type NameBadgeSpec = { code: string; emoji: string; bg: [string, string]; fg: string; border?: string };
+
+export const NAME_BADGES: NameBadgeSpec[] = [
+  { code: 'G01', emoji: '👑', bg: ['#FDE68A', '#B45309'], fg: '#3B1D00' },
+  { code: 'G02', emoji: '👸', bg: ['#FBCFE8', '#DB2777'], fg: '#500724' },
+  { code: 'G03', emoji: '⭐', bg: ['#1E1B4B', '#4338CA'], fg: '#FDE68A' },
+  { code: 'G06', emoji: '🔥', bg: ['#7F1D1D', '#EA580C'], fg: '#FFFFFF' },
+  { code: 'G07', emoji: '🏠', bg: ['#111827', '#374151'], fg: '#FACC15', border: '#FACC15' },
+  { code: 'G08', emoji: '💎', bg: ['#E0F2FE', '#38BDF8'], fg: '#0C4A6E' },
+  { code: 'G09', emoji: '⚡', bg: ['#FEF08A', '#F59E0B'], fg: '#422006' },
+  { code: 'G10', emoji: '🍀', bg: ['#14532D', '#22C55E'], fg: '#FFFFFF' },
+  { code: 'G11', emoji: '🏆', bg: ['#1E3A8A', '#2563EB'], fg: '#FDE68A', border: '#FDE68A' },
+  { code: 'G12', emoji: '🎉', bg: ['#7E22CE', '#EC4899'], fg: '#FFFFFF' },
+  { code: 'G13', emoji: '🥷', bg: ['#000000', '#27272A'], fg: '#F87171', border: '#F87171' },
+  { code: 'G14', emoji: '✨', bg: ['#FFF7CF', '#F5B700'], fg: '#5A2E00' },
+  { code: 'G15', emoji: '💜', bg: ['#3B0764', '#9333EA'], fg: '#FDE68A', border: '#FDE68A' },
+  { code: 'G16', emoji: '🎸', bg: ['#BE123C', '#7C3AED'], fg: '#FFFFFF' },
+  { code: 'G17', emoji: '😎', bg: ['#0E7490', '#22D3EE'], fg: '#FFFFFF' },
+  { code: 'G18', emoji: '🌟', bg: ['#F59E0B', '#DB2777'], fg: '#FFFFFF' },
+];
+
+export const badgeSpec = (code: string | null | undefined): NameBadgeSpec | null =>
+  (code && NAME_BADGES.find((b) => b.code === code)) || null;

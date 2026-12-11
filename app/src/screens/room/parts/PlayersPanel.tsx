@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/Avatar';
+import { NameBadge } from '@/components/NameBadge';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { Button, Card, IconButton, Row, Spacer, T } from '@/components/ui';
@@ -79,6 +80,7 @@ export function PlayersPanel({ state, me, onLeave }: { state: RoomState; me: Me;
                   {m.name}
                   {m.userId === me.id ? ` (${t('common.you')})` : ''}
                 </T>
+                <NameBadge avatarKey={m.avatarKey} size="xs" />
                 {m.userId === room.hostId ? (
                   <T variant="tiny" color={colors.goldDark}>
                     👑 {t('room.host')}
@@ -168,6 +170,7 @@ function PlayerCard({
                 {member.name}
                 {isMe ? ` (${t('common.you')})` : ''}
               </T>
+              <NameBadge avatarKey={member.avatarKey} size="md" center />
               <Row gap={8} style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
                 {isRoomHost ? (
                   <View style={[styles.chip, { backgroundColor: '#FEF3C7' }]}>

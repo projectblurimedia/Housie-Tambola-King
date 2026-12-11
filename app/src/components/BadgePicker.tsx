@@ -1,0 +1,75 @@
+import React from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTranslation } from 'react-i18next';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { T } from './ui';
+import { NameBadge } from './NameBadge';
+import { PremiumLabel } from './PremiumLabel';
+import { useMe } from '@/hooks/useMe';
+import { useReveal } from '@/hooks/useReveal';
+import { profileService } from '@/services/profileService';
+import { errorMessage } from '@/localization/errorMessages';
+import { showToast } from '@/state/toastStore';
+import { playUiSound } from '@/services/sounds';
+import { NAME_BADGES } from '@/theme/premiumBadges';
+import { splitAvatarKey } from '@/theme/premiumFrames';
+import { spacing, useThemeColors } from '@/theme';
+
+/** Profile → Name badge (premium): the pill shown beside my name everywhere; tap to wear, tap again to take off. */
+export function BadgePicker() {
+  const revealed = useReveal(NAME_BADGES.length, true, 40, 4);
+  const { t } = useTranslation();
+  const { colors } = useThemeColors();
+  const { width } = useWindowDimensions();
+  const qc = useQueryClient();
+  const me = useMe();
+  const { badge } = splitAvatarKey(me.data?.avatarKey);
+  const tw = Math.floor((width - spacing.lg * 2 - spacing.md * 2 - spacing.sm) / 2);
+  const save = useMutation({
+    mutationFn: (b: string | null) => profileService.setBadge(b),
+    onSuccess: (updated) => qc.setQueryData(['me'], updated),
+    onError: (e) => showToast({ variant: 'error', title: errorMessage(e) }),
+  });
+  const busy = save.isPending ? save.variables : undefined;
+
+  return (
+    <View style={{ gap: spacing.md }}>
+      <PremiumLabel />
+      <T variant="tiny" muted>
+        {t('premium.badgeHint')}
+      </T>
+      <View style={styles.grid}>
+        {NAME_BADGES.slice(0, revealed).map(({ code }) => {
+          const on = badge === code;
+          return (
+            <Pressable
+              key={code}
+              disabled={save.isPending}
+              onPress={() => {
+                playUiSound('tap');
+                save.mutate(on ? null : code);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              style={({ pressed }) => [{ width: tw }, pressed && { transform: [{ scale: 0.96 }] }]}
+            >
+              <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#B87400'] : [colors.border, colors.border]} style={styles.ring}>
+                <View style={[styles.tile, { backgroundColor: '#140B2B' }]}>
+                  <NameBadge code={code} size="sm" center />
+                  {busy === code ? <ActivityIndicator color="#F5B700" style={StyleSheet.absoluteFill} /> : null}
+                </View>
+              </LinearGradient>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  ring: { borderRadius: 14, padding: 2 },
+  tile: { height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingHorizontal: 6 },
+});

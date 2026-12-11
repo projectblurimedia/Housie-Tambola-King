@@ -1,7 +1,7 @@
 // Every premium look in the app with its store code and default price (₹). The live prices, sale
 // prices, badges and on/off come from the server (store_items, edited in the admin site); these
 // defaults are used until they load. Generated once from the premium modules — keep codes stable.
-export type StoreKind = 'theme' | 'ticket' | 'celebration' | 'snakes' | 'chamma' | 'showBack' | 'spyCard' | 'biz' | 'draw' | 'frame' | 'bundle';
+export type StoreKind = 'theme' | 'ticket' | 'celebration' | 'snakes' | 'chamma' | 'showBack' | 'spyCard' | 'biz' | 'draw' | 'frame' | 'badge' | 'bundle';
 export interface StoreDefault {
   code: string;
   kind: StoreKind;
@@ -62,6 +62,22 @@ export const STORE_ITEMS: StoreDefault[] = [
   { code: 'F29', kind: 'frame', key: 'F29', price: 29 },
   { code: 'F31', kind: 'frame', key: 'F31', price: 29 },
   { code: 'F32', kind: 'frame', key: 'F32', price: 29 },
+  { code: 'G01', kind: 'badge', key: 'G01', price: 29 },
+  { code: 'G02', kind: 'badge', key: 'G02', price: 29 },
+  { code: 'G03', kind: 'badge', key: 'G03', price: 29 },
+  { code: 'G06', kind: 'badge', key: 'G06', price: 29 },
+  { code: 'G07', kind: 'badge', key: 'G07', price: 29 },
+  { code: 'G08', kind: 'badge', key: 'G08', price: 29 },
+  { code: 'G09', kind: 'badge', key: 'G09', price: 29 },
+  { code: 'G10', kind: 'badge', key: 'G10', price: 29 },
+  { code: 'G11', kind: 'badge', key: 'G11', price: 29 },
+  { code: 'G12', kind: 'badge', key: 'G12', price: 29 },
+  { code: 'G13', kind: 'badge', key: 'G13', price: 29 },
+  { code: 'G14', kind: 'badge', key: 'G14', price: 29 },
+  { code: 'G15', kind: 'badge', key: 'G15', price: 29 },
+  { code: 'G16', kind: 'badge', key: 'G16', price: 29 },
+  { code: 'G17', kind: 'badge', key: 'G17', price: 29 },
+  { code: 'G18', kind: 'badge', key: 'G18', price: 29 },
   { code: 'TK03', kind: 'ticket', key: 'sweetKiss', price: 49 },
   { code: 'T11', kind: 'ticket', key: 'iceCrystal', price: 49 },
   { code: 'T13', kind: 'ticket', key: 'valentine', price: 49 },
@@ -185,4 +201,4 @@ export const STORE_ITEMS: StoreDefault[] = [
   { code: 'R12', kind: 'draw', key: '9', price: 29 },
   { code: 'R14', kind: 'draw', key: '10', price: 29 },
 ];
-export const STORE_KINDS: StoreKind[] = ['bundle', 'theme', 'frame', 'ticket', 'celebration', 'snakes', 'chamma', 'biz', 'draw', 'showBack', 'spyCard'];
+export const STORE_KINDS: StoreKind[] = ['bundle', 'theme', 'frame', 'badge', 'ticket', 'celebration', 'snakes', 'chamma', 'biz', 'draw', 'showBack', 'spyCard'];

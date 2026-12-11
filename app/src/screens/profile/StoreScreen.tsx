@@ -31,10 +31,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { profileService } from '@/services/profileService';
 import { errorMessage } from '@/localization/errorMessages';
 import { Avatar } from '@/components/Avatar';
+import { NameBadge } from '@/components/NameBadge';
 import { FRAME_NAMES, splitAvatarKey } from '@/theme/premiumFrames';
 import { showToast } from '@/state/toastStore';
 import { withTap } from '@/services/sounds';
-import { APP_THEMES, fonts, spacing, useThemeColors, type AppThemeKey } from '@/theme';
+import { APP_THEMES, fonts, heroGradient, spacing, useThemeColors, type AppThemeKey } from '@/theme';
 import { TICKET_SETS, isTicketSet } from '@/theme/premiumTickets';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { THEME_PACKS, packCelebration, packFrameCode, packKey, type ThemePack } from '@/theme/themePacks';
@@ -51,14 +52,15 @@ const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']
   showBack: 'albums',
   spyCard: 'eye',
   frame: 'person-circle',
+  badge: 'ribbon',
   bundle: 'gift',
 };
 const packOf = (key: string) => THEME_PACKS.findIndex((p) => p.id === key);
 /** Big drawings get two tiles a row; the rest three. */
-const WIDE: StoreKind[] = ['bundle', 'celebration', 'snakes', 'chamma', 'biz', 'draw'];
+const WIDE: StoreKind[] = ['bundle', 'badge', 'celebration', 'snakes', 'chamma', 'biz', 'draw'];
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
 /** Looks you use from your Profile (the rest are picked when creating a game). */
-const PERSONAL: StoreKind[] = ['bundle', 'theme', 'frame', 'ticket', 'celebration', 'showBack', 'spyCard'];
+const PERSONAL: StoreKind[] = ['bundle', 'theme', 'frame', 'badge', 'ticket', 'celebration', 'showBack', 'spyCard'];
 
 
 /**
@@ -80,7 +82,12 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const [preview, setPreview] = useState<StoreItem | null>(null);
   const settings = useSettingsStore();
   const qc = useQueryClient();
-  const { frame: myFrame } = splitAvatarKey(me.data?.avatarKey);
+  const { frame: myFrame, badge: myBadge } = splitAvatarKey(me.data?.avatarKey);
+  const badgeSave = useMutation({
+    mutationFn: (b: string | null) => profileService.setBadge(b),
+    onSuccess: (updated) => qc.setQueryData(['me'], updated),
+    onError: (e) => showToast({ variant: 'error', title: errorMessage(e) }),
+  });
   const frameSave = useMutation({
     mutationFn: (f: string | null) => profileService.setFrame(f),
     onSuccess: (updated) => qc.setQueryData(['me'], updated),
@@ -106,6 +113,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     (it.kind === 'showBack' && settings.showBack === it.key) ||
     (it.kind === 'spyCard' && settings.spyCard === it.key) ||
     (it.kind === 'frame' && myFrame === it.key) ||
+    (it.kind === 'badge' && myBadge === it.key) ||
     (it.kind === 'bundle' && settings.appTheme === `pk_${it.key}`);
 
   const use = (it: StoreItem) => {
@@ -133,6 +141,9 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
       case 'frame':
         frameSave.mutate(on ? null : it.key);
         break;
+      case 'badge':
+        badgeSave.mutate(on ? null : it.key);
+        break;
       case 'bundle': {
         // A pack = every personal look of that pack at once (boards are picked when creating a game).
         const i = packOf(it.key);
@@ -150,14 +161,14 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const onTile = useCallback(
     (it: StoreItem) => (PERSONAL.includes(it.kind) && it.kind !== 'bundle' ? use(it) : setPreview(it)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [admin, settings.appTheme, settings.ticketSet, settings.celebration, settings.showBack, settings.spyCard, myFrame],
+    [admin, settings.appTheme, settings.ticketSet, settings.celebration, settings.showBack, settings.spyCard, myFrame, myBadge],
   );
   const nameOf = (it: StoreItem) => (i18n.language === 'te' ? it.nameTe : it.name) || itemName(t, it);
   const priceOf = (it: StoreItem) => ((it.salePrice ?? it.price) === 0 ? t('store.free') : `₹${it.salePrice ?? it.price}`);
 
   return (
     <Screen scroll title={t('store.title')}>
-      <LinearGradient colors={['#1A1033', '#3B1D6E', '#7A4A00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+      <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <View style={styles.heroIcon}>
           <Ionicons name="diamond" size={22} color="#3B1D00" />
         </View>
@@ -309,6 +320,8 @@ function itemName(t: (k: string) => string, it: StoreItem): string {
       return t(`premium.spyCards.${it.key}`);
     case 'frame':
       return t(`premium.frames.${FRAME_NAMES[it.key]}`);
+    case 'badge':
+      return t(`premium.badges.${it.key}`);
     case 'bundle':
       return t(`appTheme.pk_${it.key}`);
     default:
@@ -421,6 +434,8 @@ const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: numbe
           <FrameArt code={it.key} size={60} />
         </View>
       );
+    case 'badge':
+      return <BadgeArt code={it.key} w={w} h={h} />;
     case 'bundle':
       return <PackArt i={packOf(it.key)} w={w} />;
     default:
@@ -527,6 +542,22 @@ function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: numbe
 }
 
 /** A profile ring around my own photo. */
+/** A name badge as it shows in the game: my photo, my name and the badge pill under it. */
+function BadgeArt({ code, w, h, big = false }: { code: string; w: number; h: number; big?: boolean }) {
+  const me = useMe();
+  const { colors } = useThemeColors();
+  const key = splitAvatarKey(me.data?.avatarKey);
+  return (
+    <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center', gap: big ? 8 : 5 }}>
+      <Avatar avatarKey={key.frame ? `${key.avatar}|${key.frame}` : key.avatar} size={big ? 64 : 40} />
+      <T numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: big ? 16 : 12, color: big ? '#FFFFFF' : colors.text }}>
+        {me.data?.displayName ?? ''}
+      </T>
+      <NameBadge code={code} size={big ? 'md' : 'sm'} />
+    </View>
+  );
+}
+
 function FrameArt({ code, size }: { code: string; size: number }) {
   const me = useMe();
   return <Avatar avatarKey={`${splitAvatarKey(me.data?.avatarKey).avatar}|${code}`} size={size} />;
@@ -663,6 +694,8 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
             <FrameArt code={it.key} size={150} />
           </View>
         );
+      case 'badge':
+        return <BadgeArt code={it.key} w={big} h={150} big />;
       default:
         return null;
     }
@@ -673,7 +706,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
       <View style={styles.previewBack}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common.close')} />
         <View style={{ maxHeight: height - 60, alignSelf: 'center' }}>
-          <LinearGradient colors={['#2A1550', '#120624']} style={[styles.previewCard, { width: big + 28 }]}>
+          <LinearGradient colors={[heroGradient[2], heroGradient[0]]} style={[styles.previewCard, { width: big + 28 }]}>
             <Row gap={8} style={{ marginBottom: 12 }}>
               <T variant="h3" color="#FDE68A" style={{ flex: 1 }} numberOfLines={1}>
                 {name}
@@ -731,6 +764,8 @@ function previewHeight(kind: StoreKind, big: number, screenH: number): number {
       return 238;
     case 'frame':
       return 222;
+    case 'badge':
+      return 150;
     default:
       return 200;
   }

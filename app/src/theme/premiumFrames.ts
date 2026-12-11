@@ -99,8 +99,10 @@ export function frameXml(code: string, lite = false): string | null {
   return xml;
 }
 
-/** "a5|F01" → { avatar: 'a5', frame: 'F01' }. */
-export function splitAvatarKey(k: string | null | undefined): { avatar: string; frame: string | null } {
-  const [avatar, frame] = String(k ?? 'a1').split('|');
-  return { avatar: avatar || 'a1', frame: isPhotoFrame(frame) ? frame : null };
+/** "a5|F01|G03" → { avatar: 'a5', frame: 'F01', badge: 'G03' } (ring and name badge both optional). */
+export function splitAvatarKey(k: string | null | undefined): { avatar: string; frame: string | null; badge: string | null } {
+  const [avatar, ...rest] = String(k ?? 'a1').split('|');
+  const frame = rest.find((x) => x.startsWith('F')) ?? null;
+  const badge = rest.find((x) => /^G[0-9]{2}$/.test(x)) ?? null;
+  return { avatar: avatar || 'a1', frame: isPhotoFrame(frame) ? frame : null, badge };
 }

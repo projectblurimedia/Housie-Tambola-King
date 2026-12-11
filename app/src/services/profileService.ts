@@ -30,6 +30,11 @@ export const profileService = {
     return unwrap(await supabase.rpc('set_my_frame', { p_frame: frame })) as Me;
   },
 
+  /** Premium name badge beside my name (null = none); kept with the avatar so every phone sees it. */
+  async setBadge(badge: string | null): Promise<Me> {
+    return unwrap(await supabase.rpc('set_my_badge', { p_badge: badge })) as Me;
+  },
+
   /** Profile → Games / Prizes: every Housie room and party game I played, and every prize. */
   async gameHistory(): Promise<GameHistory> {
     return unwrap(await supabase.rpc('get_my_game_history')) as GameHistory;

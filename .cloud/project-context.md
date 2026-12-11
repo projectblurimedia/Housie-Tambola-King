@@ -1,6 +1,6 @@
 # Project Context (living memory)
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-11_
 
 ## Product
 **Housie Tambola King** — online Housie/Tambola for India (English + Telugu). Package `com.housietambolaking.app`. (Note: "King" titles exist on Play Store — check the listing name is accepted before publishing.)
@@ -167,6 +167,7 @@ _Last updated: 2026-12-09_
 - 2026-12-11 (app only): **dark mode follows the app theme** (page, cards, lines and muted text from the theme's own deep colours; before only light mode changed). Theme-pack celebrations timed to their sounds: Obsidian (Neon Strike hits 0.5 / 2.2 / 2.35 / 3.6 s), Brushed Steel (Coin Fountain 0.2 / 1.6 / 3.0 s — three steel-disc + spark fountains filling the card, sparks raining from the top), Phoenix (Grand Finale shells + finale); every pack scene is now exactly as long as its sound. Photo rings drawn 10 % smaller round the photo (Avatar RING_SCALE). Header pack shapes spread over the whole header on a jittered grid, a full shape-width clear of titles / buttons. Store: ticket previews are real 3 × 9 tickets (5 numbers a row, column ranges); Apply whole pack on its own full-width button (one line); the pack preview's celebration is a still picture until tapped and the look boxes are rasterised, so the list scrolls smoothly.
 - 2026-12-11 (app only): **Store pack preview no longer freezes** — the four pack boards are ready-made pictures (app/assets/store/pack_{snakes,chamma,biz,draw}_0–13.jpg, scripts/make-premium-catalog.cjs, data/storeImages PACK_BOARD_IMAGES) and the preview card is a plain View with the close backdrop as a sibling (a Pressable round the ScrollView took its touches, so it would not scroll). **Thinner profile rings**: the photo is drawn on top of the ring at 36 ring units (hole 31.5), covering the inner band (Avatar PHOTO_R, FRAMED_PHOTO 36 / 44.2); pack rings have a slimmer band and their rays / side shapes / glow pulled in. **Profile Store card** in the app theme's header colours with a few theme shapes and a gold light running round its edge (components/ShinyBorder: turning gradient behind the card, native driver).
 - 2026-12-11 (app only): pack shapes on small cards (HeaderStars few: Store card, Create Room banner, party cards, room settings, player card) = only a thin row of small shapes along the top, bottom and right edges, so the text stays readable; Store preview close = a glass tool button (36 px rounded square, like the Draw & Guess undo button).
+- 2026-12-11 (migration 20270131000001_name_badges, applied): **name badges** — the owner's 16 picks (G01 Housie King … G18 Superstar, theme/premiumBadges.ts, components/NameBadge = gradient pill with emoji + name) stored with the avatar (avatar_key "a5|F01|G03", _avatar_compose; set_my_badge — premium only, INVALID_BADGE; set_my_frame and update_my_profile keep it), shown beside the name in the players list + player card, Housie and party chat, the Profile card; Profile → Looks → Name badge (BadgePicker) and a Store tab **Name badges** (no more "coming next"). Small cards (HeaderStars few) draw no stars / pack shapes at all (the edge row covered the text); the Store "Premium looks" card and the preview window use the app theme's header colours.
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts
@@ -176,7 +177,7 @@ Admin web: mobile + password (temporary), admin 7093054784.
 ## Status
 | Area | State |
 |---|---|
-| DB (88 migrations, latest 20270130000001_premium_preview) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
+| DB (89 migrations, latest 20270131000001_name_badges) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
 | Edge Function send-sms-hook | Written; not deployed (phone OTP optional; guests use anonymous sign-in) |
 | App | typecheck clean, 24 unit tests; EAS project @projectblurimedia/housie-tambola-king; latest preview APK versionCode 5 (2026-11-19: PIN login, expo-audio, screen-orientation, blank native splash, new icon) via EAS (local keystore in app/credentials/, gitignored — back it up) |
 | Admin web | Live: https://housie-tambola-king-admin.vercel.app (Vercel account projectblurimedia@gmail.com) |

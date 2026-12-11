@@ -16,6 +16,7 @@ import { CoinIcon } from '@/components/CoinIcon';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { VoicePicker } from '@/components/VoicePicker';
 import { FRAME_NAMES, splitAvatarKey } from '@/theme/premiumFrames';
+import { NameBadge } from '@/components/NameBadge';
 import { LOOKS_TITLE, type LooksKind } from './LooksScreen';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { CrownArt, Rays, ShinyCrown } from '@/components/Wordmark';
@@ -178,7 +179,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   };
 
   const p = me.data;
-  const myFrame = splitAvatarKey(p?.avatarKey).frame;
+  const { frame: myFrame, badge: myBadge } = splitAvatarKey(p?.avatarKey);
   type Look = { which: LooksKind; icon: IconName; tint: [string, string]; value: string };
   const looks: Look[] = [
     { which: 'theme', icon: 'color-palette', tint: ['#8B5CF6', '#EC4899'], value: t(`appTheme.${settings.appTheme}`) },
@@ -186,6 +187,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
     ...(admin
       ? ([
           { which: 'frame', icon: 'person-circle', tint: ['#F59E0B', '#B45309'], value: myFrame ? t(`premium.frames.${FRAME_NAMES[myFrame]}`) : '' },
+          { which: 'badge', icon: 'ribbon', tint: ['#EC4899', '#7C3AED'], value: myBadge ? t(`premium.badges.${myBadge}`) : '' },
           { which: 'celebration', icon: 'sparkles', tint: ['#F43F5E', '#F97316'], value: settings.celebration ? t(`premium.celebrations.${settings.celebration}`) : '' },
           { which: 'showBack', icon: 'albums', tint: ['#10B981', '#0F766E'], value: settings.showBack ? t(`premium.showBacks.${settings.showBack}`) : '' },
           { which: 'spyCard', icon: 'eye', tint: ['#9F1239', '#4A0D2E'], value: settings.spyCard ? t(`premium.spyCards.${settings.spyCard}`) : '' },
@@ -228,6 +230,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           <T style={[styles.name, { color: colors.text }]} center numberOfLines={2}>
             {p?.displayName}
           </T>
+          <NameBadge avatarKey={p?.avatarKey} size="md" center />
           {phone ? (
             <Row gap={5} style={{ marginTop: 2 }}>
               <Ionicons name="call" size={12} color={colors.textMuted} />
