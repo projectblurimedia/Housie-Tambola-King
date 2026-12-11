@@ -683,8 +683,9 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
                   {price}
                 </T>
               </View>
-              <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={t('common.close')}>
-                <Ionicons name="close" size={24} color="#fff" />
+              {/* Glass tool-style button (like the Draw & Guess undo button). */}
+              <Pressable onPress={withTap(onClose)} hitSlop={8} accessibilityLabel={t('common.close')} style={({ pressed }) => [styles.closeBtn, pressed && { transform: [{ scale: 0.92 }], backgroundColor: 'rgba(255,255,255,0.24)' }]}>
+                <Ionicons name="close" size={20} color="#fff" />
               </Pressable>
             </Row>
             <View style={{ alignItems: 'center' }}>{body()}</View>
@@ -803,6 +804,7 @@ const styles = StyleSheet.create({
   packCount: { position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   packCountText: { fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 13, color: '#3B1D00' },
   packBox: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, padding: 8 },
+  closeBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.2)' },
   playBig: { position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
   useOne: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   useOneOn: { backgroundColor: '#16A34A' },
