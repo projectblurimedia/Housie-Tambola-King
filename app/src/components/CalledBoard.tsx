@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { fonts, useThemeColors } from '@/theme';
+import { fonts, useThemeColors, currentAppTheme } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 /** The 1–90 board (10 per row) with called numbers lit up. */
@@ -33,7 +33,9 @@ export const CalledBoard = memo(function CalledBoard({
                   cellWidth ? { flex: 0, width: cellWidth } : null,
                   {
                     height: cellSize,
-                    backgroundColor: isLast ? colors.pink : on ? colors.primary : colors.surfaceAlt,
+                    backgroundColor: isLast ? currentAppTheme().createCard[1] : on ? colors.primary : colors.surfaceAlt,
+                    borderWidth: 1,
+                    borderColor: isLast ? '#FDE68A' : on ? colors.primaryDark : colors.border,
                   },
                 ]}
               >

@@ -49,7 +49,9 @@ export function HowToPlayScreen() {
               </LinearGradient>
               {last ? null : <LinearGradient colors={[tint(i)[1], tint(i + 1)[0]]} style={styles.line} />}
             </View>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: tint(i)[1] }]}>
+            {/* A frame in the theme's own gradient round every step card. */}
+            <LinearGradient colors={tint(i)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.frame}>
+            <View style={[styles.card, { backgroundColor: colors.surface }]}>
               <Row gap={6}>
                 <View style={[styles.num, { backgroundColor: tint(i)[1] }]}>
                   <T variant="tiny" color="#fff" maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -64,6 +66,7 @@ export function HowToPlayScreen() {
                 {t(`howToPlay.s${n}`)}
               </T>
             </View>
+            </LinearGradient>
           </Row>
         );
       })}
@@ -74,6 +77,7 @@ export function HowToPlayScreen() {
 const styles = StyleSheet.create({
   dot: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center' },
   line: { width: 2, flex: 1, marginVertical: 4, borderRadius: 1 },
-  card: { flex: 1, borderWidth: 1.5, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
+  frame: { flex: 1, borderRadius: radius.lg + 2, padding: 2, marginBottom: spacing.md },
+  card: { flex: 1, borderRadius: radius.lg, padding: spacing.md },
   num: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 });

@@ -314,9 +314,11 @@ function CallerScreenInner({ navigation }: ScreenProps<'Caller'>) {
               </View>
 
               {/* Right: the board */}
-              <View style={[styles.boardCard, { width: boardWidth, backgroundColor: colors.surface, borderWidth: 2, borderColor: currentAppTheme().primaryLight }]}>
-                <CalledBoard called={calledSet} last={last} cellSize={cell} cellWidth={cellWidth} />
-              </View>
+              <LinearGradient colors={[currentAppTheme().createCard[0], currentAppTheme().primaryLight, currentAppTheme().joinCard[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.boardFrame, { width: boardWidth }]}>
+                <View style={[styles.boardCard, { backgroundColor: colors.surface }]}>
+                  <CalledBoard called={calledSet} last={last} cellSize={cell} cellWidth={cellWidth} />
+                </View>
+              </LinearGradient>
             </View>
 
             <Overlay visible={settingsOpen} onClose={() => setSettingsOpen(false)} maxHeight={height - 24} fill>
@@ -490,6 +492,8 @@ const styles = StyleSheet.create({
   },
   // Icon glyphs carry font padding on Android: drop it so the icon sits dead-centre.
   iconCentred: { includeFontPadding: false, textAlign: 'center', textAlignVertical: 'center' },
+  // the board sits in a frame of the app theme's colours
+  boardFrame: { borderRadius: BOARD_CELL_RADIUS + 9, padding: 3, elevation: 8 },
   boardCard: {
     // Card corners follow the cells' corners (cell radius + padding).
     borderRadius: BOARD_CELL_RADIUS + 6,

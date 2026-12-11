@@ -91,6 +91,19 @@ export function Layout() {
 
   useEffect(() => setDrawerOpen(false), [location.pathname]);
 
+  // A soft light follows the cursor over panels (CSS reads --mx / --my).
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest?.('.panel') as HTMLElement | null;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawerOpen(false);
     window.addEventListener('keydown', onKey);
@@ -122,6 +135,11 @@ export function Layout() {
 
   return (
     <div className={`shell${drawerOpen ? ' nav-open' : ''}${collapsed ? ' collapsed' : ''}`}>
+      <div className="sky" aria-hidden>
+        <i />
+        <i />
+        <i />
+      </div>
       <div className="scrim" onClick={() => setDrawerOpen(false)} aria-hidden />
       <aside className="sidebar" aria-label="Menu">
         <div className="sidebar-panel glass">

@@ -34,6 +34,11 @@ export function LoginPage() {
 
   return (
     <div className="center">
+      <div className="sky" aria-hidden>
+        <i />
+        <i />
+        <i />
+      </div>
       <div className="glass login-card">
         <div className="sidebar-brand">
           <span className="brand-mark">

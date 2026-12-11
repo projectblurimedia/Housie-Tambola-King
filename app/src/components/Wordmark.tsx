@@ -1,6 +1,6 @@
 import { Logo105 } from '@/components/LogoTitle';
 import { currentAppTheme, mixHex } from '@/theme';
-import { HeaderStars } from '@/components/HeaderStars';
+import { ThemeSymbols } from '@/components/ThemeSymbols';
 import { useSettingsStore } from '@/state/settingsStore';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -85,7 +85,16 @@ export function BingoBall({ n, size = 54, color = 'red', tint }: { n: number | s
  * crown on top and three little numbered bingo balls (7 red, 31 blue, 65 green) — a tiny
  * version of the logo.
  */
+/** The 7 · 31 · 65 balls in the app theme's own colours (opening scene, app icon). */
+export function themeBallTints(): [string, string, string] {
+  const th = currentAppTheme();
+  return [th.createCard[1], th.primary, th.joinCard[0]];
+}
+const ballShades = (c: string): [string, string, string] => [mixHex(c, '#FFFFFF', 0.55), c, mixHex(c, '#000000', 0.55)];
+
 export function AppIcon({ size = 46 }: { size?: number }) {
+  useSettingsStore((st) => st.appTheme);
+  const [t1, t2, t3] = themeBallTints().map(ballShades);
   const ball = (cx: number, n: number, light: string, mid: string, dark: string, key: string) => (
     <G key={key}>
       <Defs>
@@ -128,9 +137,9 @@ export function AppIcon({ size = 46 }: { size?: number }) {
         <CrownArt id="ic-cr" />
       </G>
       {/* Three balls */}
-      {ball(28, 7, '#FF9A9A', '#E11D2E', '#7F0A14', 'r')}
-      {ball(50, 31, '#9CCBFF', '#1D6BEB', '#0B2C7A', 'b')}
-      {ball(72, 65, '#A8F5A8', '#16A34A', '#0B4D22', 'g')}
+      {ball(28, 7, ...t1, 'r')}
+      {ball(50, 31, ...t2, 'b')}
+      {ball(72, 65, ...t3, 'g')}
     </Svg>
   );
 }
@@ -282,13 +291,21 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
   const { width, height } = useWindowDimensions();
   // Re-render when the saved theme arrives, so the balls and symbols follow it.
   useSettingsStore((st) => st.appTheme);
-  const th = currentAppTheme();
   // The three balls in the theme's own colours (owner, 2026-12-11).
-  const ballTints = [th.createCard[1], th.primary, th.joinCard[0]];
-  const crown = useRef(new Animated.Value(0)).current;
-  const title = useRef(new Animated.Value(0)).current;
-  const balls = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
-  const fade = useRef(new Animated.Value(1)).current;
+  const ballTints = themeBallTints();
+  // ONE timeline drives the whole opening on the native driver. It used to be a sequence of
+  // steps, and each next step is started from the JS thread — busy loading Home — so the
+  // opening sometimes stalled half-way (owner, 2026-12-11).
+  const tl = useRef(new Animated.Value(0)).current;
+  const TOTAL = 2700;
+  const at = (ms: number) => ms / TOTAL;
+  const crown = tl.interpolate({ inputRange: [0, at(380), at(520), at(640)], outputRange: [0, 1.04, 0.99, 1], extrapolate: 'clamp' });
+  const title = tl.interpolate({ inputRange: [at(150), at(600)], outputRange: [0, 1], extrapolate: 'clamp' });
+  const balls = [0, 1, 2].map((i) => {
+    const s0 = 600 + i * 110;
+    return tl.interpolate({ inputRange: [at(s0), at(s0 + 200), at(s0 + 300), at(s0 + 380)], outputRange: [0, 1.18, 0.95, 1], extrapolate: 'clamp' });
+  });
+  const fade = tl.interpolate({ inputRange: [at(2320), at(TOTAL)], outputRange: [1, 0], extrapolate: 'clamp' });
   const spin = useRef(new Animated.Value(0)).current;
   const glow = useRef(new Animated.Value(0)).current;
 
@@ -305,23 +322,22 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
       ]),
     );
     glowing.start();
-    Animated.sequence([
-      Animated.parallel([
-        Animated.spring(crown, { toValue: 1, friction: 5, tension: 70, useNativeDriver: true }),
-        Animated.timing(title, { toValue: 1, duration: 450, delay: 150, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      ]),
-      Animated.stagger(
-        110,
-        balls.map((b) => Animated.spring(b, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true })),
-      ),
-      Animated.delay(700),
-      Animated.timing(fade, { toValue: 0, duration: 380, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-    ]).start(() => onDone());
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      onDone();
+    };
+    Animated.timing(tl, { toValue: 1, duration: TOTAL, easing: Easing.linear, useNativeDriver: true }).start(finish);
+    // Never keep the app behind the opening, whatever happens.
+    const safety = setTimeout(finish, TOTAL + 1500);
     return () => {
+      clearTimeout(safety);
       turning.stop();
       glowing.stop();
     };
-  }, [ready, crown, title, balls, fade, spin, glow, onDone]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, tl, spin, glow, onDone]);
 
   return (
     <Animated.View
@@ -343,7 +359,7 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
       </Svg>
 
       {/* The theme's own symbols (a pack's hearts, kisses, crowns …; stars otherwise) twinkling all over, clear of the logo. */}
-      <HeaderStars dense top={36} avoid={(w, h) => [{ x1: w * 0.08, y1: h * 0.3, x2: w * 0.92, y2: h * 0.7 }]} />
+      <ThemeSymbols width={width} height={height} />
 
       <View style={[StyleSheet.absoluteFill, styles.center]}>
         <Animated.View
