@@ -736,7 +736,9 @@
     "NOT_IN_ROUND": "You are not playing this round.",
     "CLUE_TAKEN": "Someone already said that word — think of a better one.",
     "JOIN_APPROVAL_NEEDED": "This game is private — update the app to ask the host to join.",
-    "NAME_CHANGE_TOO_SOON": "You can change your name only once a day. Try again later."
+    "NAME_CHANGE_TOO_SOON": "You can change your name only once a day. Try again later.",
+    "INVALID_FRAME": "That ring is not available.",
+    "FORBIDDEN": "Premium looks open for admin accounts only for now."
   },
   "update": {
     "title": "Updating app…",
@@ -1653,6 +1655,28 @@
       "neonEye": "Neon Eye",
       "steelVault": "Steel Vault",
       "maharajaSeal": "Maharaja Seal"
+    },
+    "frameTitle": "Profile ring",
+    "frameHint": "A ring around your photo — everyone sees it in rooms, chat, player lists and winner cards. Tap it again to take it off.",
+    "frames": {
+      "goldCrown": "Gold Crown",
+      "flame": "Flame",
+      "diamond": "Diamond",
+      "starHalo": "Star Halo",
+      "iceCrown": "Ice Crown",
+      "galaxy": "Galaxy",
+      "roseGoldHeart": "Rose Gold Heart",
+      "sunRays": "Sun Rays",
+      "royalWings": "Royal Wings",
+      "goldenLaurel": "Golden Laurel",
+      "lotusBloom": "Lotus Bloom",
+      "rubyCrown": "Ruby Crown",
+      "emeraldCrown": "Emerald Crown",
+      "thunder": "Thunder",
+      "moonAndStars": "Moon & Stars",
+      "butterfly": "Butterfly",
+      "phoenix": "Phoenix",
+      "rainbowHalo": "Rainbow Halo"
     }
   },
   "store": {
@@ -1675,7 +1699,8 @@
       "showBack": "Show card backs",
       "spyCard": "Find the Spy cards",
       "biz": "Business boards",
-      "draw": "Draw & Guess papers"
+      "draw": "Draw & Guess papers",
+      "frame": "Profile rings"
     },
     "badge": {
       "new": "NEW",

@@ -25,6 +25,11 @@ export const profileService = {
     ) as Me;
   },
 
+  /** Premium profile ring around my photo (null = none); kept with the avatar so every phone sees it. */
+  async setFrame(frame: string | null): Promise<Me> {
+    return unwrap(await supabase.rpc('set_my_frame', { p_frame: frame })) as Me;
+  },
+
   /** Profile → Games / Prizes: every Housie room and party game I played, and every prize. */
   async gameHistory(): Promise<GameHistory> {
     return unwrap(await supabase.rpc('get_my_game_history')) as GameHistory;

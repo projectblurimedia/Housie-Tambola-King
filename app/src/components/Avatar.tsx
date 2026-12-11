@@ -1,6 +1,8 @@
 import React from 'react';
 import { Text, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { frameXml, splitAvatarKey } from '@/theme/premiumFrames';
 
 /** 50 built-in avatars (no uploads → no moderation needed). Keys a1…a50 match the server check; a1–a12 never change. */
 export const AVATARS: Record<string, { emoji: string; bg: string }> = {
@@ -58,24 +60,45 @@ export const AVATARS: Record<string, { emoji: string; bg: string }> = {
 
 export const AVATAR_KEYS = Object.keys(AVATARS);
 
+/** The ring's outer edge is 43.6 / 31.5 of the photo's radius, so a framed photo shrinks to keep the same box. */
+const FRAMED_PHOTO = 31.5 / 44.2;
+
+/**
+ * A player's photo. The key may carry a premium profile ring ("a5|F01"): it is drawn around the
+ * photo in the same box (ornaments such as crowns and wings reach a little outside it); avatars
+ * under 34 px get the ring alone.
+ */
 export function Avatar({ avatarKey, size = 40, ring }: { avatarKey: string; size?: number; ring?: string }) {
-  const a = AVATARS[avatarKey] ?? AVATARS.a1;
-  return (
+  const { avatar, frame } = splitAvatarKey(avatarKey);
+  const a = AVATARS[avatar] ?? AVATARS.a1;
+  const xml = frame ? frameXml(frame, size < 34) : null;
+  const photo = xml ? size * FRAMED_PHOTO : size;
+  const disc = (
     <View
       style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
+        width: photo,
+        height: photo,
+        borderRadius: photo / 2,
         backgroundColor: a.bg,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: ring ? 3 : 0,
+        borderWidth: ring && !xml ? 3 : 0,
         borderColor: ring,
       }}
     >
-      <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={{ fontSize: size * 0.55 }}>
+      <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={{ fontSize: photo * 0.55 }}>
         {a.emoji}
       </Text>
+    </View>
+  );
+  if (!xml) return disc;
+  const k = photo / 63;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {disc}
+      <View pointerEvents="none" style={{ position: 'absolute', left: size / 2 - 70 * k, top: size / 2 - 76 * k, width: 140 * k, height: 140 * k }}>
+        <SvgXml xml={xml} width={140 * k} height={140 * k} />
+      </View>
     </View>
   );
 }

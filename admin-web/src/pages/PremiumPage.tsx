@@ -64,7 +64,7 @@ const KINDS: { kind: string; title: string; where: string }[] = [
   { kind: 'spyCard', title: 'Find the Spy cards', where: 'The secret word card' },
   { kind: 'biz', title: 'Business boards', where: 'Board, middle drawing and its own dice, chosen on Create game' },
   { kind: 'draw', title: 'Draw & Guess paper & brushes', where: 'The canvas and how lines look, chosen on Create game' },
-  { kind: 'frame', title: 'Photo frames', where: 'Not drawn in the app yet' },
+  { kind: 'frame', title: 'Profile rings', where: 'Around the player\'s photo everywhere (rooms, chat, players, winner cards); Profile → Profile ring' },
   { kind: 'badge', title: 'Name badges', where: 'Not drawn in the app yet' },
   { kind: 'bundle', title: 'Packs', where: 'Bundles of looks' },
 ];

@@ -26,6 +26,11 @@ import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useMe } from '@/hooks/useMe';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { useSettingsStore } from '@/state/settingsStore';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { profileService } from '@/services/profileService';
+import { errorMessage } from '@/localization/errorMessages';
+import { Avatar } from '@/components/Avatar';
+import { FRAME_NAMES, splitAvatarKey } from '@/theme/premiumFrames';
 import { showToast } from '@/state/toastStore';
 import { withTap } from '@/services/sounds';
 import { APP_THEMES, fonts, spacing, useThemeColors, type AppThemeKey } from '@/theme';
@@ -43,12 +48,13 @@ const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']
   draw: 'brush',
   showBack: 'albums',
   spyCard: 'eye',
+  frame: 'person-circle',
 };
 /** Big drawings get two tiles a row; the rest three. */
 const WIDE: StoreKind[] = ['celebration', 'snakes', 'chamma', 'biz', 'draw'];
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
 /** Looks you use from your Profile (the rest are picked when creating a game). */
-const PERSONAL: StoreKind[] = ['theme', 'ticket', 'celebration', 'showBack', 'spyCard'];
+const PERSONAL: StoreKind[] = ['theme', 'frame', 'ticket', 'celebration', 'showBack', 'spyCard'];
 
 /** Shows 0, 1, 2 … n items over time, so a tab of big drawings never freezes the screen. */
 function useReveal(n: number, ready: boolean, every: number): number {
@@ -81,6 +87,13 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const [kind, setKind] = useState<StoreKind>('theme');
   const [preview, setPreview] = useState<StoreItem | null>(null);
   const settings = useSettingsStore();
+  const qc = useQueryClient();
+  const { frame: myFrame } = splitAvatarKey(me.data?.avatarKey);
+  const frameSave = useMutation({
+    mutationFn: (f: string | null) => profileService.setFrame(f),
+    onSuccess: (updated) => qc.setQueryData(['me'], updated),
+    onError: (e) => showToast({ variant: 'error', title: errorMessage(e) }),
+  });
 
   const byKind = useMemo(() => {
     const m = new Map<StoreKind, StoreItem[]>();
@@ -99,7 +112,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     (it.kind === 'ticket' && settings.ticketSet === it.key) ||
     (it.kind === 'celebration' && settings.celebration === it.key) ||
     (it.kind === 'showBack' && settings.showBack === it.key) ||
-    (it.kind === 'spyCard' && settings.spyCard === it.key);
+    (it.kind === 'spyCard' && settings.spyCard === it.key) ||
+    (it.kind === 'frame' && myFrame === it.key);
 
   const use = (it: StoreItem) => {
     if (!admin) {
@@ -123,6 +137,9 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
       case 'spyCard':
         settings.set({ spyCard: on ? null : it.key });
         break;
+      case 'frame':
+        frameSave.mutate(on ? null : it.key);
+        break;
       default:
         showToast({ variant: 'info', title: t('store.pickWhenCreating') });
     }
@@ -130,7 +147,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const onTile = useCallback(
     (it: StoreItem) => (PERSONAL.includes(it.kind) ? use(it) : setPreview(it)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [admin, settings.appTheme, settings.ticketSet, settings.celebration, settings.showBack, settings.spyCard],
+    [admin, settings.appTheme, settings.ticketSet, settings.celebration, settings.showBack, settings.spyCard, myFrame],
   );
   const nameOf = (it: StoreItem) => (i18n.language === 'te' ? it.nameTe : it.name) || itemName(t, it);
   const priceOf = (it: StoreItem) => ((it.salePrice ?? it.price) === 0 ? t('store.free') : `₹${it.salePrice ?? it.price}`);
@@ -285,6 +302,8 @@ function itemName(t: (k: string) => string, it: StoreItem): string {
       return t(`premium.showBacks.${it.key}`);
     case 'spyCard':
       return t(`premium.spyCards.${it.key}`);
+    case 'frame':
+      return t(`premium.frames.${FRAME_NAMES[it.key]}`);
     default:
       return it.code;
   }
@@ -389,10 +408,22 @@ const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: numbe
           <SpyCard kind={it.key} width={70} word="MANGO" />
         </View>
       );
+    case 'frame':
+      return (
+        <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
+          <FrameArt code={it.key} size={60} />
+        </View>
+      );
     default:
       return null;
   }
 });
+
+/** A profile ring around my own photo. */
+function FrameArt({ code, size }: { code: string; size: number }) {
+  const me = useMe();
+  return <Avatar avatarKey={`${splitAvatarKey(me.data?.avatarKey).avatar}|${code}`} size={size} />;
+}
 
 function TicketArt({ k, w, h, scale = 1 }: { k: string; w: number; h: number; scale?: number }) {
   const ts = isTicketSet(k) ? TICKET_SETS[k] : null;
@@ -495,6 +526,12 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
         return <CardBack kind={it.key} width={150} />;
       case 'spyCard':
         return <SpyCard kind={it.key} width={190} word="MANGO" />;
+      case 'frame':
+        return (
+          <View style={{ paddingVertical: 36 }}>
+            <FrameArt code={it.key} size={150} />
+          </View>
+        );
       default:
         return null;
     }

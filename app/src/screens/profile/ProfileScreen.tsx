@@ -17,6 +17,7 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { VoicePicker } from '@/components/VoicePicker';
 import { TicketStylePicker } from '@/components/TicketStylePicker';
 import { CelebrationPicker } from '@/components/CelebrationPicker';
+import { FramePicker } from '@/components/FramePicker';
 import { PremiumCardsPicker } from '@/components/PremiumCards';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { CrownArt, Rays, ShinyCrown } from '@/components/Wordmark';
@@ -322,6 +323,10 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
 
       {admin ? (
         <>
+          <Section icon="person-circle" title={t('premium.frameTitle')} />
+          <Card>
+            <FramePicker />
+          </Card>
           <Section icon="sparkles" title={t('premium.celebrationTitle')} />
           <Card>
             <CelebrationPicker />

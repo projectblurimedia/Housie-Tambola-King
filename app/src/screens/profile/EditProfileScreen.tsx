@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Avatar, AVATAR_KEYS } from '@/components/Avatar';
+import { splitAvatarKey } from '@/theme/premiumFrames';
 import { Button, Screen, Spacer, T, TextField } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
 import { profileService } from '@/services/profileService';
@@ -16,13 +17,14 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
   const { colors } = useThemeColors();
   const qc = useQueryClient();
   const me = useMe();
+  const myFrame = splitAvatarKey(me.data?.avatarKey).frame;
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState('a1');
 
   useEffect(() => {
     if (me.data) {
       setName(me.data.displayName);
-      setAvatar(me.data.avatarKey);
+      setAvatar(splitAvatarKey(me.data.avatarKey).avatar);
     }
   }, [me.data]);
 
@@ -44,7 +46,7 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
   return (
     <Screen scroll title={t('profile.edit')}>
       <View style={{ alignItems: 'center', marginVertical: spacing.lg }}>
-        <Avatar avatarKey={avatar} size={96} ring={colors.gold} />
+        <Avatar avatarKey={myFrame ? `${avatar}|${myFrame}` : avatar} size={96} ring={colors.gold} />
       </View>
       <TextField label={t('profile.displayName')} value={name} onChangeText={setName} maxLength={30} autoCapitalize="words" editable={!nameLocked} />
       <T variant="tiny" muted style={{ marginTop: -spacing.sm, marginBottom: spacing.md }}>

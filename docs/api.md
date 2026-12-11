@@ -13,6 +13,7 @@ Testing phase only: no proof of owning the number. Replace with SMS OTP before l
 |---|---|---|---|
 | `get_me` | – | profile + stats | `PROFILE_NOT_FOUND` |
 | `update_my_profile` | `p_display_name?, p_avatar_key? (a1…a50), p_language?` | `get_me` | `INVALID_DISPLAY_NAME`, `INVALID_AVATAR`, `NAME_CHANGE_TOO_SOON` (name once per 24 h) |
+| `set_my_frame` | `p_frame` (F01 … F32, null = none) | `get_me` | `FORBIDDEN` (admin only for now), `INVALID_FRAME` — the ring is stored with the avatar ("a5|F01"); every avatarKey a client receives may carry it, update_my_profile keeps it |
 | `delete_my_account` | – | – | – |
 | `phone_register` | `p_phone, p_name, p_pin (4 digits)` (anon) — new account, or sets the PIN of an old no-PIN account | `{email, password}` one-time sign-in credentials | `INVALID_PHONE`, `INVALID_DISPLAY_NAME`, `INVALID_PIN`, `PHONE_TAKEN`, `ACCOUNT_BANNED` |
 | `pin_login` | `p_phone, p_pin` (anon) | `{email, password}` or `{error: WRONG_PIN, attemptsLeft}` / `{error: PIN_LOCKED, lockedUntil}` / `{error: ACCOUNT_NOT_FOUND}` / `{error: PIN_NOT_SET}` (5 wrong → 15 min lock) | `INVALID_PHONE`, `INVALID_PIN`, `ACCOUNT_BANNED` |
@@ -132,4 +133,4 @@ Private channel `room:<roomId>` (members only, receive-only). Events: `call {gam
 | `admin_set_store_plan` | `p_code, p_name, p_price, p_perks, p_active` | — | `FORBIDDEN`, `INVALID_STORE_ITEM`, `NOT_FOUND` |
 | `admin_set_ad_settings` | `p_settings jsonb` (planned AdMob set-up) | — | `FORBIDDEN`, `INVALID_AD_SETTINGS` |
 
-store_items holds 141 built looks (owner's final list, 2026-12-10) (themes, ticket sets, celebrations, Snakes / Ashta Chamma / Business boards, Draw & Guess papers, Show backs, Spy cards; item_key = the app's key or look index) and 38 planned ones (frames, badges, packs; built = false).
+store_items holds 159 built looks (141 + 18 profile rings) (owner's final list, 2026-12-10) (themes, ticket sets, celebrations, Snakes / Ashta Chamma / Business boards, Draw & Guess papers, Show backs, Spy cards; item_key = the app's key or look index) and 38 planned ones (frames, badges, packs; built = false).

@@ -65,6 +65,7 @@ export { CHAMMA_LOOKS, sideColors } from '@/screens/party/parts/chammaLooks';
 export { designPawns } from '@/screens/party/parts/SnakesBoard';
 export { BIZ_LOOKS } from '@/screens/party/parts/bizLooks';
 export { cardBackXml, spyCardXml } from '@/theme/premiumCards';
+export { frameXml } from '@/theme/premiumFrames';
 export { STORE_ITEMS } from '@/data/storeCatalog';
 const svg = (el) => renderToStaticMarkup(el);
 export const strikeSvg = (kind, colors) => svg(React.createElement(StrikeMark, { kind, colors, size: 50 }));
@@ -177,6 +178,8 @@ const items = m.STORE_ITEMS.map((it) => {
     out.svg = m.cardBackXml(it.key);
   } else if (it.kind === 'spyCard') {
     out.svg = m.spyCardXml(it.key);
+  } else if (it.kind === 'frame') {
+    out.svg = m.frameXml(it.key).replace('<svg viewBox="0 0 140 140">', '<svg viewBox="0 0 140 140"><circle cx="70" cy="76" r="31.5" fill="#FDE68A"/><text x="70" y="86" text-anchor="middle" font-size="28">🦁</text>');
   }
   return out;
 });
