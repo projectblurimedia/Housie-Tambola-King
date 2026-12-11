@@ -442,7 +442,8 @@
     "each": "{{amount}} each",
     "you": "That's you! 🎉",
     "sharedNote": "🤝 Shared win",
-    "congrats": "CONGRATULATIONS!"
+    "congrats": "CONGRATULATIONS!",
+    "fullHouseRibbon": "★ FULL HOUSIE ★"
   },
   "results": {
     "title": "Game {{n}} results",
@@ -740,13 +741,18 @@
     "NAME_CHANGE_TOO_SOON": "You can change your name only once a day. Try again later.",
     "INVALID_FRAME": "That ring is not available.",
     "FORBIDDEN": "Premium looks open for admin accounts only for now.",
-    "INVALID_BADGE": "That badge is not available."
+    "INVALID_BADGE": "That badge is not available.",
+    "INVALID_CARD_BACK": "That card back is not available."
   },
   "update": {
     "title": "Updating app…",
     "message": "Downloading the latest version. This only takes a moment.",
     "completeTitle": "Update complete",
-    "completeMessage": "Restarting with the new version…"
+    "completeMessage": "Restarting with the new version…",
+    "offerTitle": "New update ready",
+    "offerMessage": "A new version of the app is ready. Update now? It takes a moment and the app restarts.",
+    "now": "Update now",
+    "later": "Later"
   },
   "voice": {
     "female": "Female",
@@ -1903,6 +1909,7 @@
     "packIncludes": "10 matching looks: app theme, profile ring, ticket, winner celebration, 4 game boards, Show card back and Spy card. Boards are picked when you create a game.",
     "applyPack": "Apply whole pack",
     "packApplied": "Pack applied: theme, ring, ticket, celebration and cards",
-    "packRemoved": "Pack removed — back to the normal looks"
+    "packRemoved": "Pack removed — back to the normal looks",
+    "gemsNote": "Prices are in gems · 1 gem = ₹1"
   }
 }

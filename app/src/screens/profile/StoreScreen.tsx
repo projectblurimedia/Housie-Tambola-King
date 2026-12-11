@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useReveal } from '@/hooks/useReveal';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { GemIcon } from '@/components/GemIcon';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -170,7 +171,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     [admin, settings.appTheme, settings.ticketSet, settings.celebration, settings.showBack, settings.spyCard, myFrame, myBadge],
   );
   const nameOf = (it: StoreItem) => (i18n.language === 'te' ? it.nameTe : it.name) || itemName(t, it);
-  const priceOf = (it: StoreItem) => ((it.salePrice ?? it.price) === 0 ? t('store.free') : `₹${it.salePrice ?? it.price}`);
+  // Gems, never rupees (owner, 2026-12-11: 1 gem = ₹1).
+  const priceOf = (it: StoreItem) => ((it.salePrice ?? it.price) === 0 ? t('store.free') : String(it.salePrice ?? it.price));
 
   return (
     <Screen scroll title={t('store.title')}>
@@ -183,6 +185,12 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           <T variant="tiny" color="rgba(255,255,255,0.85)">
             {admin ? t('store.adminNote') : t('store.comingSoonNote')}
           </T>
+          <Row gap={4} style={{ marginTop: 4 }}>
+            <GemIcon size={13} />
+            <T variant="tiny" color="#FDE68A" style={{ fontFamily: fonts.semibold }}>
+              {t('store.gemsNote')}
+            </T>
+          </Row>
         </View>
       </LinearGradient>
       {!admin && me.data ? (
@@ -289,10 +297,11 @@ const Tile = React.memo(function Tile({ it, w, on, ready, name, price, onPress, 
       <Row gap={4}>
         {it.salePrice != null ? (
           <T variant="tiny" muted style={{ textDecorationLine: 'line-through' }}>
-            ₹{it.price}
+            {it.price}
           </T>
         ) : null}
         <View style={styles.pricePill}>
+          {/^[0-9]+$/.test(price) ? <GemIcon size={12} /> : null}
           <T style={styles.priceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {price}
           </T>
@@ -723,6 +732,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
                 {name}
               </T>
               <View style={styles.pricePill}>
+                {/^[0-9]+$/.test(price) ? <GemIcon size={13} /> : null}
                 <T style={styles.priceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {price}
                 </T>
@@ -835,7 +845,7 @@ const styles = StyleSheet.create({
   badgeText: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 13, color: '#fff', letterSpacing: 0.6 },
   eye: { position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF', elevation: 3 },
   tick: { position: 'absolute', right: 6, bottom: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
-  pricePill: { backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 },
+  pricePill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 },
   priceText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 16, color: '#3B1D00' },
   miniCard: { flex: 1, height: 26, borderRadius: 6 },
   miniBar: { marginHorizontal: 6, height: 12, borderRadius: 4 },

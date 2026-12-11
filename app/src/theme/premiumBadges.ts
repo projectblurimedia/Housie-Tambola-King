@@ -28,12 +28,20 @@ const PACK_BADGE_EMOJI: Record<string, string> = {
   steel: '⚙️', blackrose: '🥀', diwali: '🪔', moon: '🌙', butterfly: '🦋', phoenix: '🔥', neon: '⚡',
 };
 export const packBadgeCode = (i: number) => `G${40 + i}`;
+/** Hand-made looks where the pack colours alone looked flat (owner, 2026-12-11: Wooden Classic). */
+const PACK_BADGE_LOOK: Record<string, Partial<NameBadgeSpec>> = {
+  wood: { emoji: '🪵', bg: ['#F3D9A4', '#B07A3E'], fg: '#3B1F0B', border: '#6B4416' },
+  steel: { bg: ['#F3F4F6', '#9CA3AF'], fg: '#111827', border: '#4B5563' },
+  royal: { bg: ['#2D2005', '#8A6508'], fg: '#FDE68A', border: '#F2CF63' },
+  moon: { bg: ['#0F1E3D', '#3730A3'], fg: '#FDE68A', border: '#C7D2FE' },
+};
 export const PACK_BADGES: NameBadgeSpec[] = THEME_PACKS.map((p, i) => ({
   code: packBadgeCode(i),
   emoji: PACK_BADGE_EMOJI[p.id] ?? '⭐',
-  bg: [p.hero[1], p.hero[2]],
-  fg: p.id === 'royal' || p.id === 'moon' ? '#FDE68A' : '#FFFFFF',
+  bg: [p.hero[1], p.hero[2]] as [string, string],
+  fg: '#FFFFFF',
   border: p.metal[1],
+  ...PACK_BADGE_LOOK[p.id],
 }));
 export const ALL_BADGES: NameBadgeSpec[] = [...NAME_BADGES, ...PACK_BADGES];
 

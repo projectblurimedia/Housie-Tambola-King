@@ -28,6 +28,21 @@ const GEAR = (() => {
   return d + 'ZM3.2 0A3.2 3.2 0 1 0-3.2 0A3.2 3.2 0 1 0 3.2 0Z';
 })();
 
+/** Crescent: the circle r 9 at (-1, 0) minus the circle r 7.4 at (3.4, -2.6). */
+const MOON = (() => {
+  const [x1, y1, r1, x2, y2, r2] = [-1, 0.6, 9, 3.4, -2.2, 7.4];
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const d = Math.hypot(dx, dy);
+  const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+  const h = Math.sqrt(r1 * r1 - a * a);
+  const mx = x1 + (a * dx) / d;
+  const my = y1 + (a * dy) / d;
+  const p = [mx + (h * dy) / d, my - (h * dx) / d];
+  const q = [mx - (h * dy) / d, my + (h * dx) / d];
+  return `M${f1(p[0])} ${f1(p[1])}A${r1} ${r1} 0 1 0 ${f1(q[0])} ${f1(q[1])}A${r2} ${r2} 0 0 1 ${f1(p[0])} ${f1(p[1])}Z`;
+})();
+
 /** Motif paths in a −10…10 box: main shape, light details (white), dark lines. */
 const M: Record<PackMotif, { d?: string; hi?: string; ln?: string; fl?: string; st?: string; extra?: (fill: string, dark: string) => string }> = {
   heart: { d: 'M0 8.6C-9.5 2.4-11.2-4.8-6.4-8.2C-3.4-10.2-0.6-8.6 0-5.6C0.6-8.6 3.4-10.2 6.4-8.2C11.2-4.8 9.5 2.4 0 8.6Z', hi: 'M-6.4-6.2C-4.6-7.6-3-7.2-2.2-6' },
@@ -41,18 +56,35 @@ const M: Record<PackMotif, { d?: string; hi?: string; ln?: string; fl?: string; 
   leaf: { d: 'M0-10.5C7.5-6.5 8.6 3 0 10.5C-8.6 3-7.5-6.5 0-10.5Z', ln: 'M0-9V10M0-3L4-6M0 1L4.6-2M0-3L-4-6M0 1L-4.6-2M0 5L4 2.6M0 5L-4 2.6' },
   cut: { d: 'M-10-3.2L-5.6-9H5.6L10-3.2L0 10.2Z', fl: 'M-10-3.2H10M-5.6-9L-2.8-3.2L0-9L2.8-3.2L5.6-9M-2.8-3.2L0 10.2L2.8-3.2M-10-3.2L0 10.2M10-3.2L0 10.2' },
   gear: { d: GEAR },
+  // A rich red garden rose (owner, 2026-12-11: the old one was not premium): green leaves, a deep
+  // red cup, a bright red bloom with a curled spiral heart and a soft pink highlight.
   rose: {
-    d: 'M0 8.6C-6.6 8.6-9.4 4-9.2-0.8C-9-4.6-7.2-7.8-4.6-9.4C-3.6-7.2-1.8-6.6 0-8.6C1.8-6.6 3.6-7.2 4.6-9.4C7.2-7.8 9-4.6 9.2-0.8C9.4 4 6.6 8.6 0 8.6Z',
-    ln: 'M0-6.4C-4.2-6.4-5.2-1.2-2.2 1C0.8 3.2 4.4 0.4 3.4-2.8C2.6-5.4-0.8-5.2-1-2.4M-6.8 0.4C-5.8 5.4 0 7.6 5.4 4.6M-8.6-3.6C-6.4-8.4 4-9.6 7.6-4',
-    hi: 'M-5.6-6.2C-3.6-8-1.2-8.4 0.8-8',
-    extra: () => '',
+    d: 'M-6.4-1.6C-7.4-6.4-3.8-9.8 0-9.6C3.8-9.8 7.4-6.4 6.4-1.6C4.4 0.6-4.4 0.6-6.4-1.6Z',
+    extra: () =>
+      '<path d="M-0.6 5.6C-4.6 9-9.4 8.2-10.4 4.4C-6.8 3-3.2 3.6-0.6 5.6Z" fill="#15803D" stroke="#052E16" stroke-width=".6"/>' +
+      '<path d="M0.6 5.6C4.6 9 9.4 8.2 10.4 4.4C6.8 3 3.2 3.6 0.6 5.6Z" fill="#166534" stroke="#052E16" stroke-width=".6"/>' +
+      '<path d="M-1.4 5.8C-4.4 6.8-7 6.2-8.6 4.8M1.4 5.8C4.4 6.8 7 6.2 8.6 4.8" fill="none" stroke="#4ADE80" stroke-width=".45" opacity=".8"/>' +
+      '<path d="M-7-4.6C-10.2-3.4-10.6 1.6-8 4.4C-6.6 2.4-6.2-0.6-7-4.6ZM7-4.6C10.2-3.4 10.6 1.6 8 4.4C6.6 2.4 6.2-0.6 7-4.6Z" fill="#881337" stroke="#4C0519" stroke-width=".6"/>' +
+      '<path d="M-7.6-2.4C-8.4 3.4-4.4 7.4 0 7.4C4.4 7.4 8.4 3.4 7.6-2.4C5.6-0.6 3-0.2 0-0.6C-3-0.2-5.6-0.6-7.6-2.4Z" fill="#9F1239" stroke="#4C0519" stroke-width=".7"/>' +
+      '<path d="M-5.4 0.6C-4.6 4.4-1.6 6.2 1.2 6.4C-0.6 4.8-1.2 2.6-0.6 0.2C-2.4 0.6-4 0.8-5.4 0.6Z" fill="#BE123C" opacity=".9"/>' +
+      '<path d="M-6.4-1.6C-7.4-6.4-3.8-9.8 0-9.6C3.8-9.8 7.4-6.4 6.4-1.6C4.4 0.6-4.4 0.6-6.4-1.6Z" fill="#E11D48" stroke="#4C0519" stroke-width=".7"/>' +
+      '<path d="M-4.2 2.6C-2.4 4.6 2.4 4.6 4.2 2.6M-6.4-1.6C-4-3.6-2.4-1 0-0.6C2.4-1 4-3.6 6.4-1.6" fill="none" stroke="#881337" stroke-width=".7"/>' +
+      '<path d="M0-6.8C-2.8-6.8-3.8-3.6-1.6-2.4C0.6-1.2 2.8-2.8 2.2-5C1.8-6.2 0.2-6.2-0.4-5.2" fill="none" stroke="#881337" stroke-width=".9" stroke-linecap="round"/>' +
+      '<path d="M-4.6-6.8C-3.4-8.4-1.6-9-0.2-9M-5.6 1.4C-4.6 3.4-3 4.6-1.4 5" fill="none" stroke="#FDA4AF" stroke-width=".8" opacity=".85" stroke-linecap="round"/>',
   },
   diya: {
     d: 'M-10.4 1.2C-9.2 8.6 9.2 8.6 10.4 1.2C4 3.6-4 3.6-10.4 1.2Z',
     ln: 'M-7 4.4C-2.4 5.8 2.4 5.8 7 4.4',
     extra: () => '<path d="M0-10.6C3.4-6.4 3.6-2.2 0 0.6C-3.6-2.2-3.4-6.4 0-10.6Z" fill="#fbbf24" stroke="#ea580c" stroke-width=".6"/><path d="M0-5.6C1.4-3.8 1.4-2 0-0.8C-1.4-2-1.4-3.8 0-5.6Z" fill="#fff7cf"/>',
   },
-  moon: { d: 'M2.6-10A10 10 0 1 0 2.6 10A7.8 7.8 0 1 1 2.6-10Z', hi: 'M-6.4-5.2C-7.6-2.4-7.6 1.6-6 4.6' },
+  // A smooth crescent with soft craters and a little four-point star beside it (owner, 2026-12-11).
+  moon: {
+    d: MOON,
+    hi: 'M-7.6-3.6C-8.6-0.6-8.2 3-6.2 5.6',
+    extra: (fill) =>
+      '<circle cx="-5.2" cy="2.4" r="1.1" fill="#000" opacity=".12"/><circle cx="-3.4" cy="6" r=".7" fill="#000" opacity=".12"/>' +
+      '<path d="M6.4-9.6L7.1-7.5L9.2-6.8L7.1-6.1L6.4-4L5.7-6.1L3.6-6.8L5.7-7.5Z" fill="' + fill + '" opacity=".95"/>',
+  },
   butterfly: {
     d: 'M0-2C-2.6-8.6-10-10.4-10.4-4.4C-10.6-0.4-5.4 1-1.2 0.2C-6 2.2-8.4 7-5.4 9.2C-2.4 10.6-0.4 5.6 0 2C0.4 5.6 2.4 10.6 5.4 9.2C8.4 7 6 2.2 1.2 0.2C5.4 1 10.6-0.4 10.4-4.4C10-10.4 2.6-8.6 0-2Z',
     ln: 'M0-3V7M0-3L-2-7M0-3L2-7',

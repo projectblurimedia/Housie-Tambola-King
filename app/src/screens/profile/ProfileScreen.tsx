@@ -75,7 +75,7 @@ function ChoiceTile({ active, onPress, children }: { active: boolean; onPress: (
           <Ionicons name="checkmark-circle" size={16} color="#FDE68A" style={styles.choiceTick} />
         </LinearGradient>
       ) : (
-        <View style={[styles.choice, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>{children}</View>
+        <View style={[styles.choice, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary + '40' }]}>{children}</View>
       )}
     </Pressable>
   );
@@ -254,7 +254,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
             <Pressable
               key={s.key}
               onPress={withTap(() => (s.key === 'coins' ? setCoinsOpen(true) : navigation.navigate('GameHistory', { mode: s.key as 'games' | 'prizes' })))}
-              style={({ pressed }) => [styles.stat, { backgroundColor: colors.surfaceAlt }, pressed && { transform: [{ scale: 0.96 }] }]}
+              style={({ pressed }) => [styles.stat, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary + '40' }, pressed && { transform: [{ scale: 0.96 }] }]}
             >
               {s.icon === 'coin' ? (
                 <CoinIcon size={30} />
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1.5,
   },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: spacing.md, paddingHorizontal: 4, borderRadius: radius.lg },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: spacing.md, paddingHorizontal: 4, borderRadius: radius.lg, borderWidth: 1 },
   statIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   choice: { alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: spacing.md, borderRadius: radius.lg, borderWidth: 1.5 },
   choiceTick: { position: 'absolute', right: 6, top: 6 },

@@ -8,7 +8,8 @@ import { useWinnerStore, PrizeWin } from '@/state/winnerStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useMe } from '@/hooks/useMe';
 import { pickSound, playPrizeSound, PrizeSound } from '@/services/sounds';
-import { fonts, goldGradient, radius, spacing } from '@/theme';
+import { currentAppTheme, fonts, goldGradient, mixHex, radius, spacing } from '@/theme';
+import { rgba } from '@/theme/themePacks';
 import { Avatar } from './Avatar';
 import { Confetti } from './Confetti';
 import { PatternTicket } from './PatternTicket';
@@ -48,7 +49,7 @@ function PopIn({ delay, children }: { delay: number; children: React.ReactNode }
  * Everyone who won on this number, one row per person with ALL their prizes together
  * ("Mani — Centre Column & Fast 5"), and what they get in total.
  */
-function WinnersList({ items, meId }: { items: PrizeWin[]; meId?: string }) {
+function WinnersList({ items, meId, plate, edge }: { items: PrizeWin[]; meId?: string; plate: string; edge: string }) {
   const { t } = useTranslation();
   const people = new Map<string, { winner: PrizeWin['winners'][number]; prizes: string[]; total: number; shared: boolean }>();
   items.forEach((item) => {
@@ -67,7 +68,7 @@ function WinnersList({ items, meId }: { items: PrizeWin[]; meId?: string }) {
     <View style={{ gap: spacing.sm, width: '100%', paddingHorizontal: 14 }}>
       {[...people.values()].map(({ winner, prizes, total, shared }, i) => (
         <PopIn key={winner.userId} delay={150 + i * 120}>
-          <View style={styles.winnerRow}>
+          <View style={[styles.winnerRow, { backgroundColor: plate, borderColor: edge }]}>
             <Avatar avatarKey={winner.avatarKey} size={46} ring="#FDE68A" />
             <View style={{ flex: 1 }}>
               <Text style={styles.name} numberOfLines={1}>
@@ -171,24 +172,49 @@ export function WinnerOverlay() {
   const multi = current.items.length > 1;
   const iWon = current.items.some((i) => i.winners.some((w) => w.userId === me.data?.id));
   const hasFullHouse = current.items.some((i) => i.prize === 'full_house');
-  // Same radial glow as the opening screen; Full Housie burns orange-gold.
-  const glow = hasFullHouse ? ['#FBBF24', '#EA580C', '#7C2D12', '#3B0A0A'] : ['#F0ABFC', '#A21CAF', '#4A044E', '#12041F'];
+  // Everything in the chosen app theme (owner, 2026-12-11). Lines / columns / fast: the theme's own
+  // metal frame and glow. Full Housie stands apart: a gold frame inside a ring of the theme's colours,
+  // a gold glow over the theme, the FULL HOUSIE ribbon and a bigger crown.
+  const th = currentAppTheme();
+  const look = hasFullHouse
+    ? {
+        glow: ['#FFE27A', '#F59E0B', mixHex(th.hero[2], '#7C2D12', 0.35), th.hero[0]],
+        frame: ['#FFF7CC', '#F5B700', '#FFE27A', '#B87400', '#FDE68A'],
+        ring: [th.createCard[0], th.primaryLight, th.joinCard[1], th.createCard[1]],
+        plate: rgba(mixHex(th.hero[0], '#1A0F00', 0.3), 0.86),
+        edge: 'rgba(253,230,138,0.85)',
+        rays: '#FDE68A',
+        title: '#FFD43B',
+        shadow: '#FFC400',
+      }
+    : {
+        glow: [mixHex(th.primaryLight, '#FFFFFF', 0.25), th.primary, th.hero[1], th.hero[0]],
+        frame: [mixHex(th.primaryLight, '#FFFFFF', 0.6), th.primaryLight, mixHex(th.primaryLight, '#FFFFFF', 0.35), th.primaryDark, th.primaryLight],
+        ring: null as string[] | null,
+        plate: rgba(th.hero[0], 0.84),
+        edge: rgba(mixHex(th.primaryLight, '#FFFFFF', 0.3), 0.8),
+        rays: mixHex(th.primaryLight, '#FFFFFF', 0.4),
+        title: mixHex(th.primaryLight, '#FFFFFF', 0.55),
+        shadow: th.primaryLight,
+      };
+  const glow = look.glow;
   const turn = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
   return (
     <Modal transparent visible animationType="fade" onRequestClose={dismiss} statusBarTranslucent>
       {/* Taps outside don't close it — only the ✕ (or the phone's back button). */}
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { backgroundColor: rgba(th.hero[0], 0.82) }]}>
         {/* Big golden rays turning slowly behind the card. */}
         <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
           <Animated.View style={[styles.bigRays, { opacity: card, transform: [{ rotate: turn }] }]}>
-            <Rays size={1100} color="#FDE68A" opacity={0.13} count={20} />
+            <Rays size={1100} color={look.rays} opacity={hasFullHouse ? 0.18 : 0.13} count={hasFullHouse ? 28 : 20} />
           </Animated.View>
         </View>
         <Confetti burstKey={`${current.id}:${itemsKey}`} />
         <Animated.View
           style={[
             styles.card,
+            { shadowColor: look.shadow },
             {
               opacity: card,
               transform: [
@@ -198,15 +224,22 @@ export function WinnerOverlay() {
             },
           ]}
         >
-          {/* Shiny gold frame. */}
+          {/* Full Housie: an outer ring in the theme's colours round the gold frame. */}
           <LinearGradient
-            colors={['#FFF7CC', '#F5B700', '#FFE27A', '#B87400', '#FDE68A']}
+            colors={(look.ring ?? ['transparent', 'transparent']) as [string, string, ...string[]]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.ringWrap, look.ring ? { padding: 4 } : { padding: 0 }]}
+          >
+          {/* Shiny frame: the theme's metal (gold for Full Housie). */}
+          <LinearGradient
+            colors={look.frame as [string, string, ...string[]]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.frame}
           >
             <View style={styles.inner}>
-              <Pressable onPress={dismiss} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel={t('common.close')}>
+              <Pressable onPress={dismiss} hitSlop={12} style={[styles.close, { backgroundColor: rgba(th.hero[0], 0.8), borderColor: look.edge }]} accessibilityRole="button" accessibilityLabel={t('common.close')}>
                 <Ionicons name="close" size={20} color="#fff" />
               </Pressable>
               <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
@@ -227,7 +260,7 @@ export function WinnerOverlay() {
                 </Animated.View>
               </View>
 
-              <View style={styles.content}>
+              <View style={[styles.content, hasFullHouse && { paddingTop: spacing.xl + 6 }]}>
                 <View style={styles.center}>
                   <Animated.View
                     pointerEvents="none"
@@ -236,21 +269,25 @@ export function WinnerOverlay() {
                     <Svg width={150} height={150}>
                       <Defs>
                         <RadialGradient id="trophyGlow" cx="50%" cy="50%" r="50%">
-                          <Stop offset="0" stopColor="#FFE27A" stopOpacity={0.95} />
-                          <Stop offset="0.55" stopColor="#FFB020" stopOpacity={0.3} />
-                          <Stop offset="1" stopColor="#FFB020" stopOpacity={0} />
+                          <Stop offset="0" stopColor={hasFullHouse ? '#FFE27A' : mixHex(th.primaryLight, '#FFFFFF', 0.5)} stopOpacity={0.95} />
+                          <Stop offset="0.55" stopColor={hasFullHouse ? '#FFB020' : th.primaryLight} stopOpacity={0.3} />
+                          <Stop offset="1" stopColor={hasFullHouse ? '#FFB020' : th.primaryLight} stopOpacity={0} />
                         </RadialGradient>
                       </Defs>
                       <Circle cx={75} cy={75} r={75} fill="url(#trophyGlow)" />
                     </Svg>
                   </Animated.View>
                   <Animated.Text
-                    style={[styles.trophy, { transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) }] }]}
+                    style={[styles.trophy, hasFullHouse && { fontSize: 84 }, { transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) }] }]}
                   >
                     {hasFullHouse ? '👑' : '🏆'}
                   </Animated.Text>
                 </View>
-                <Text style={[styles.title, iWon && styles.titleCongrats]} numberOfLines={1} adjustsFontSizeToFit>
+                <Text
+                  style={[styles.title, { color: look.title, textShadowColor: look.shadow }, hasFullHouse && styles.titleFull, iWon && styles.titleCongrats]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
                   {iWon ? t('winner.congrats') : t('winner.title')}
                 </Text>
                 {/* Many winners on one number (lines + columns by different players): the list
@@ -262,7 +299,7 @@ export function WinnerOverlay() {
                   nestedScrollEnabled
                   contentContainerStyle={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.md }}
                 >
-                  <WinnersList items={current.items} meId={me.data?.id} />
+                  <WinnersList items={current.items} meId={me.data?.id} plate={look.plate} edge={look.edge} />
                   <View style={styles.patterns}>
                     {current.items.map((item) => (
                       <View key={item.prize} style={{ alignItems: 'center', gap: 4 }}>
@@ -310,6 +347,16 @@ export function WinnerOverlay() {
               />
             </Animated.View>
           </LinearGradient>
+          </LinearGradient>
+          {hasFullHouse ? (
+            <View style={styles.ribbonWrap} pointerEvents="none">
+              <LinearGradient colors={['#FFF7CC', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.ribbon}>
+                <Text style={[styles.ribbonText, { color: th.hero[0] }]} numberOfLines={1}>
+                  {t('winner.fullHouseRibbon')}
+                </Text>
+              </LinearGradient>
+            </View>
+          ) : null}
         </Animated.View>
         {/* My premium celebration plays over the card when I won (admin preview for now). */}
         {iWon && isCelebration(celebration) ? <Celebration kind={celebration} playKey={current.id} /> : null}
@@ -341,7 +388,12 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 0 },
   },
+  ringWrap: { borderRadius: radius.xl + 8 },
   frame: { borderRadius: radius.xl + 4, padding: 4, overflow: 'hidden' },
+  ribbonWrap: { position: 'absolute', top: -16, left: 0, right: 0, alignItems: 'center' },
+  ribbon: { paddingHorizontal: 22, paddingVertical: 6, borderRadius: 999, borderWidth: 1.5, borderColor: '#FFF7CC', elevation: 8 },
+  ribbonText: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 18, letterSpacing: 2, includeFontPadding: false },
+  titleFull: { fontSize: 42 },
   inner: { borderRadius: radius.xl, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,248,204,0.7)' },
   innerRaysWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center' },
   innerRays: { width: 900, height: 900, marginTop: -390 },

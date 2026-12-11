@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
-import { fonts, goldGradient, heroGradient, radius, spacing, typography, useThemeColors } from '@/theme';
+import { fonts, goldGradient, goldMetal, heroGradient, primaryButtonStops, radius, spacing, typography, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -233,16 +233,27 @@ export function Button({
   if (variant === 'gold') {
     return (
       <Pressable onPress={withTap(onPress)} disabled={isDisabled} style={({ pressed }) => [base, pressed && styles.pressed, style]}>
-        <LinearGradient colors={goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+        {/* Polished gold with a top gloss (owner, 2026-12-11: the flat gold read as yellow). */}
+        <LinearGradient colors={goldMetal} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+          <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.btnGloss} />
+          {content}
+        </LinearGradient>
+      </Pressable>
+    );
+  }
+  if (variant === 'primary') {
+    // The theme's own gradient with a soft gloss (a pack can give its own metal / wood sweep).
+    return (
+      <Pressable onPress={withTap(onPress)} disabled={isDisabled} style={({ pressed }) => [base, pressed && styles.pressed, style]}>
+        <LinearGradient colors={primaryButtonStops() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+          <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.btnGloss} />
           {content}
         </LinearGradient>
       </Pressable>
     );
   }
   const bg =
-    variant === 'primary'
-      ? colors.primary
-      : variant === 'danger'
+    variant === 'danger'
         ? colors.error
         : variant === 'secondary'
           ? colors.surfaceAlt
@@ -622,6 +633,7 @@ const styles = StyleSheet.create({
   },
   buttonSmall: { paddingVertical: 8, paddingHorizontal: spacing.md, minHeight: 36 },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.9 },
+  btnGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
   iconButton: { padding: 4, minWidth: 40, alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg },
   input: { borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: spacing.md, height: 52, fontSize: 16 },

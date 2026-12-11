@@ -86,6 +86,9 @@ THEME_PACKS.forEach((p, i) => {
 });
 
 export const isCardBack = (k: string | null | undefined): k is string => !!k && CARD_BACKS.some((c) => c.key === k);
+/** Store code of a card back key (sent to the server) and back again. */
+export const cardBackCode = (k: string | null | undefined) => CARD_BACKS.find((c) => c.key === k)?.code ?? null;
+export const cardBackKey = (code: string | null | undefined) => (code ? (CARD_BACKS.find((c) => c.code === code)?.key ?? null) : null);
 export const isSpyCard = (k: string | null | undefined): k is string => !!k && SPY_CARDS.some((c) => c.key === k);
 
 const cache = new Map<string, string>();

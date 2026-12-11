@@ -31,7 +31,7 @@ import { playStrikeSound } from '@/services/sounds';
 import { ClaimCheck, useClaimCheckStore } from '@/state/claimCheckStore';
 import { Button } from '@/components/ui';
 import { isPrizeComplete, prizeCompletedAt, prizeNumbers, remainingFor } from '@/game/engine/ticket';
-import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import { currentAppTheme, fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import type { Me, RoomState, Ticket } from '@/types/api';
 import { StandingsList } from './StandingsList';
 import { GameSettingsSheet } from './GameSettingsSheet';
@@ -282,6 +282,11 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
       roomService.shareTickets(
         game.id,
         Object.fromEntries(state.myTickets.map((tk, i) => [tk.id, [...struckSets[i]]])),
+        // My ticket look goes with the picture, so everyone sees my tickets as I see them.
+        (() => {
+          const st = useSettingsStore.getState();
+          return { set: st.ticketSet ?? null, theme: st.ticketTheme ?? null, strike: st.strikeColor ?? null, shape: st.ticketShape ?? null };
+        })(),
       ),
     onSuccess: (msg) => {
       appendChat(qc, room.id, msg);
@@ -650,9 +655,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(236,72,153,0.35)',
     borderWidth: 1.5,
-    borderColor: 'rgba(253,230,138,0.6)',
+    borderColor: 'rgba(253,230,138,0.75)',
+    overflow: 'hidden',
   },
   bell: { fontSize: 34 },
   joinStrip: { marginHorizontal: spacing.md, marginTop: spacing.sm, borderWidth: 1, borderRadius: radius.lg, padding: spacing.sm, gap: spacing.sm },
@@ -815,6 +820,13 @@ function ClaimHeader({ state, me, serverNow }: { state: RoomState; me: Me; serve
         { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] }) }] },
       ]}
     >
+      {/* The app theme's own card colours (owner, 2026-12-11: everything in the chosen theme). */}
+      <LinearGradient
+        colors={[currentAppTheme().hero[1], currentAppTheme().createCard[0], currentAppTheme().createCard[1]]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[StyleSheet.absoluteFill, { borderRadius: radius.lg }]}
+      />
       <Row gap={spacing.sm}>
         <Animated.Text
           style={[styles.bell, { transform: [{ rotate: bell.interpolate({ inputRange: [-1, 1], outputRange: ['-16deg', '16deg'] }) }] }]}

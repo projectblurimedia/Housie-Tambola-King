@@ -22,7 +22,7 @@ import { createNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContai
 import { installCrashReporting, setCurrentScreen } from '@/services/crashReporter';
 import type { RootStackParamList } from '@/navigation/types';
 import { codeFromLink } from '@/constants/config';
-import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
 import { IS_CONFIGURED } from '@/constants/config';
@@ -32,11 +32,16 @@ import { WinnerOverlay } from '@/components/WinnerOverlay';
 import { OfflineWatch } from '@/components/OfflineWatch';
 import { setMusicPlaying } from '@/services/sounds';
 import { UpdateOverlay } from '@/components/UpdateOverlay';
+import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { LaunchIntro } from '@/components/Wordmark';
 import { Screen, T } from '@/components/ui';
 import { useSessionStore } from '@/state/sessionStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useMe } from '@/hooks/useMe';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { profileService } from '@/services/profileService';
+import { cardBackCode } from '@/theme/premiumCards';
+import { splitAvatarKey } from '@/theme/premiumFrames';
 import { registerForPush } from '@/services/pushService';
 import { hideNavigationBar } from '@/services/systemBars';
 import { toAppError } from '@/services/errors';
@@ -95,6 +100,31 @@ function MusicController({ route }: { route?: string }) {
   return null;
 }
 
+/**
+ * Looks other players see (owner, 2026-12-11): my Show card back lives with my avatar on the server,
+ * so the Show table draws every player's own back. Saved whenever my pick changes (premium only;
+ * clearing is always allowed).
+ */
+function LooksSync() {
+  const showBack = useSettingsStore((s) => s.showBack);
+  const premium = useIsAdmin();
+  const me = useMe();
+  const qc = useQueryClient();
+  const busy = useRef(false);
+  const want = premium ? cardBackCode(showBack) : null;
+  const have = me.data ? splitAvatarKey(me.data.avatarKey).back : undefined;
+  useEffect(() => {
+    if (have === undefined || have === want || busy.current) return;
+    busy.current = true;
+    profileService
+      .setCardBack(want)
+      .then((next) => qc.setQueryData(['me'], next))
+      .catch(() => undefined)
+      .finally(() => (busy.current = false));
+  }, [have, want, qc]);
+  return null;
+}
+
 /** Gates that need the signed-in profile: banned accounts see only a notice. */
 function SessionGate() {
   const { t } = useTranslation();
@@ -144,6 +174,7 @@ function NotConfigured() {
 }
 
 export default function App() {
+  const { t } = useTranslation();
   const [fontsLoaded, fontError] = useFonts({
     Poppins_400Regular,
     Poppins_500Medium,
@@ -215,13 +246,18 @@ export default function App() {
     SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined);
   }, [colors.background]);
 
-  // OTA updates (EAS Update), same as NearbyU: checked on launch, when the app returns to
-  // the foreground and every 5 minutes. A found update downloads behind a full-screen
-  // progress overlay, then the app restarts into it. expo-updates gives no byte progress,
+  // OTA updates (EAS Update): checked on launch, when the app returns to the foreground and every
+  // 5 minutes. A found update is OFFERED (owner, 2026-12-11: never auto-update): Update now downloads
+  // it behind a full-screen progress overlay and restarts; Later keeps this version and the offer
+  // comes back the next time the app is opened / brought back. expo-updates gives no byte progress,
   // so the bar is a simulated ramp (5% → 88%) snapped to 100% when the update is ready.
   // Game state lives on the server and strikes are persisted, so a restart mid-game is safe.
   const { isUpdateAvailable, isUpdatePending, isDownloading, availableUpdate } = Updates.useUpdates();
   const [showUpdateOverlay, setShowUpdateOverlay] = useState(false);
+  /** Update found and offered (Update now / Later). */
+  const [offerUpdate, setOfferUpdate] = useState(false);
+  /** Bumped when the app comes back, so an update declined earlier is offered again. */
+  const [askTick, setAskTick] = useState(0);
   const [downloadProgress, setDownloadProgress] = useState(0);
   // Logo intro when the app opens (once per launch).
   const [introDone, setIntroDone] = useState(false);
@@ -246,14 +282,12 @@ export default function App() {
       .catch(() => null)
       .then((applied) => {
         if (cancelled || applied === id) return;
-        setShowUpdateOverlay(true);
-        setDownloadProgress(0.05);
-        Updates.fetchUpdateAsync().catch(() => setShowUpdateOverlay(false));
+        setOfferUpdate(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [isUpdateAvailable, availableUpdate?.updateId]);
+  }, [isUpdateAvailable, availableUpdate?.updateId, askTick]);
 
   // Simulated ramp; it only ever moves forward (a second download event can't reset it to 5%).
   useEffect(() => {
@@ -275,6 +309,15 @@ export default function App() {
     return () => clearTimeout(timeout);
   }, [isUpdatePending, showUpdateOverlay]);
 
+  const startUpdate = useCallback(() => {
+    setOfferUpdate(false);
+    setShowUpdateOverlay(true);
+    setDownloadProgress(0.05);
+    Updates.fetchUpdateAsync().catch(() => setShowUpdateOverlay(false));
+  }, []);
+  // Later: not again in this visit; asked again when the app is opened / brought back.
+  const laterUpdate = useCallback(() => setOfferUpdate(false), []);
+
   const checkForUpdate = useCallback(async () => {
     // Never while an update is already downloading / about to restart.
     if (__DEV__ || !Updates.isEnabled || overlayRef.current) return;
@@ -288,7 +331,12 @@ export default function App() {
   useEffect(() => {
     checkForUpdate();
     const sub = AppState.addEventListener('change', (status) => {
-      if (appStateRef.current !== 'active' && status === 'active') checkForUpdate();
+      if (appStateRef.current !== 'active' && status === 'active') {
+        // Back in the app: a declined update is offered again.
+        handledUpdateId.current = null;
+        setAskTick((n) => n + 1);
+        checkForUpdate();
+      }
       appStateRef.current = status;
     });
     const interval = setInterval(() => {
@@ -341,7 +389,21 @@ export default function App() {
         <ToastHost />
         <OfflineWatch />
         <MusicController route={introDone ? routeName : undefined} />
+        {IS_CONFIGURED && sessionReady ? <LooksSync /> : null}
         {showUpdateOverlay ? <UpdateOverlay progress={downloadProgress} /> : null}
+        {introDone ? (
+          <ConfirmModal
+            visible={offerUpdate && !showUpdateOverlay}
+            icon="cloud-download"
+            gradient={BRAND_GRADIENT}
+            title={t('update.offerTitle')}
+            message={t('update.offerMessage')}
+            confirmLabel={t('update.now')}
+            cancelLabel={t('update.later')}
+            onConfirm={startUpdate}
+            onCancel={laterUpdate}
+          />
+        ) : null}
         {introDone ? null : <LaunchIntro onDone={finishIntro} ready />}
       </QueryClientProvider>
     </SafeAreaProvider>

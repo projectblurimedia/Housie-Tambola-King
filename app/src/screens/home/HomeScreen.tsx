@@ -42,7 +42,7 @@ export function BigAction({
   icon: IconName;
   title: string;
   desc: string;
-  colors: readonly [string, string];
+  colors: readonly string[];
   onPress: () => void;
   delay: number;
 }) {
@@ -67,7 +67,7 @@ export function BigAction({
         onPress={withTap(onPress)}
         style={({ pressed }) => [styles.qaTile, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
       >
-        <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.qaGradient}>
+        <LinearGradient colors={colors as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.qaGradient}>
           {/* Owner, 2026-12-01: richer cards in the app theme — soft light orb, top gloss, stars. */}
           <View pointerEvents="none" style={styles.qaOrb} />
           <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.26)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.qaGloss} />
@@ -563,7 +563,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             icon="add-circle"
             title={t('home.createRoom')}
             desc={t('home.createRoomDesc')}
-            colors={appTheme.createCard}
+            colors={appTheme.createStops ?? appTheme.createCard}
             delay={0}
             onPress={() => navigation.navigate('CreateRoom')}
           />
@@ -572,7 +572,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             title={t('home.joinRoom')}
             desc={t('home.joinRoomDesc')}
             // Designed per theme: always different from Create, always in the theme (owner, 2026-12-01).
-            colors={appTheme.joinCard}
+            colors={appTheme.joinStops ?? appTheme.joinCard}
             delay={120}
             onPress={() => navigation.navigate('JoinRoom')}
           />

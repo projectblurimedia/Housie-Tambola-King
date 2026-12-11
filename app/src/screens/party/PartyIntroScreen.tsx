@@ -28,6 +28,8 @@ import { RulesModal } from './parts/RulesModal';
 import { MiniBoard } from './parts/SnakesBoard';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { BOARD_DESIGNS, PREMIUM_DESIGN_FROM, designTile } from './parts/snakesThemes';
+import { THEME_PACKS, PACK_BIZ_FROM, PACK_CHAMMA_FROM, PACK_DRAW_FROM, PACK_SNAKES_FROM } from '@/theme/themePacks';
+import { useSettingsStore } from '@/state/settingsStore';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { PremiumLabel } from '@/components/PremiumLabel';
 import { ChammaLookThumb, LookPicker, PREMIUM_CHAMMA_FROM } from './parts/LookPicker';
@@ -252,8 +254,15 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const [amount, setAmount] = useState('10');
   const [boardNo, setBoardNo] = useState(SNL_PER_LEVEL); // medium, board 1
   const level = snlLevelOf(boardNo);
-  const [design, setDesign] = useState(0);
   const admin = useIsAdmin();
+  // My applied theme pack's boards are picked by default (owner, 2026-12-11), so the game is played
+  // on them and every player sees them (the board is saved on the game).
+  const packIdx = (() => {
+    const key = useSettingsStore.getState().appTheme;
+    if (!admin || !key.startsWith('pk_')) return -1;
+    return THEME_PACKS.findIndex((p) => `pk_${p.id}` === key);
+  })();
+  const [design, setDesign] = useState(packIdx >= 0 ? PACK_SNAKES_FROM + packIdx : 0);
   const [pictures, setPictures] = useState(true);
   const opened = useAfterOpen();
   const { width: screenW } = useWindowDimensions();
@@ -266,10 +275,10 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
     needCut: true,
   });
   /** Ashta Chamma board look (premium looks: admin preview). */
-  const [chammaLookNo, setChammaLookNo] = useState(0);
+  const [chammaLookNo, setChammaLookNo] = useState(packIdx >= 0 ? PACK_CHAMMA_FROM + packIdx : 0);
   /** Business board look and Draw & Guess paper (premium looks: admin preview). */
-  const [bizLookNo, setBizLookNo] = useState(0);
-  const [drawLookNo, setDrawLookNo] = useState(0);
+  const [bizLookNo, setBizLookNo] = useState(packIdx >= 0 ? PACK_BIZ_FROM + packIdx : 0);
+  const [drawLookNo, setDrawLookNo] = useState(packIdx >= 0 ? PACK_DRAW_FROM + packIdx : 0);
   const [code, setCode] = useState('');
   // Public by default, like Housie rooms.
   const [isPublic, setIsPublic] = useState(true);

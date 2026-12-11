@@ -126,7 +126,12 @@ export interface ChatMessage {
   /** Deleted for everyone (body is null then). */
   deleted?: boolean;
   /** kind 'tickets': the shared tickets (numbers from the server, struck numbers from the player). */
-  data?: { gameNo: number; tickets: { serial: number; cells: number[]; marks: number[] }[] } | null;
+  data?: {
+    gameNo: number;
+    tickets: { serial: number; cells: number[]; marks: number[] }[];
+    /** The sender's ticket look (set / theme / strike / shape). */
+    look?: { set?: string | null; theme?: string | null; strike?: string | null; shape?: string | null } | null;
+  } | null;
   /** The message this one replies to. */
   replyTo?: ChatReplyTo | null;
 }

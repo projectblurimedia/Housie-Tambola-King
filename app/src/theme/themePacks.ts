@@ -44,6 +44,9 @@ export interface ThemePack {
   draw: { paper: [string] | [string, string]; ink: string; deco?: 'grid' | 'stars' | 'dust'; decoColor?: string; grad?: string[]; glow?: boolean; glitter?: string };
   /** The celebration's sound (one of the existing celebration sounds). */
   sound: string;
+  /** Home Create / Join cards, hand-tuned per pack (owner, 2026-12-11: the made-up ones looked off);
+   *  stops = a richer metal / wood sweep for the big cards; button = primary buttons. */
+  cards: { create: [string, string]; join: [string, string]; createStops?: string[]; joinStops?: string[]; button?: string[] };
 }
 
 const GOLDM: ThemePack['metal'] = ['#fff7cf', '#f5b700', '#8a5a00', '#ffe27a', '#6b3a00'];
@@ -61,6 +64,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'dots',
     draw: { paper: ['#FFF5F7'], ink: '#C2183B', glitter: '#FF7A96' },
     sound: 'N-VL1',
+    cards: { create: ['#9B1030', '#FF2D55'], join: ['#6D0019', '#C2183B'] },
   },
   {
     id: 'kisses', code: 'PK02', mot: 'lips', dark: false,
@@ -74,6 +78,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'inlay',
     draw: { paper: ['#FFF7FA', '#FDE7F0'], ink: '#E11D74', glitter: '#F6CBB7' },
     sound: 'N-VL2',
+    cards: { create: ['#C2185B', '#F472B6'], join: ['#831843', '#DB2777'] },
   },
   {
     id: 'royal', code: 'PK03', mot: 'crown', dark: false,
@@ -87,6 +92,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'inlay',
     draw: { paper: ['#FFFDF3'], ink: '#B45309', grad: ['#FDE68A', '#D97706', '#FDE68A'] },
     sound: 'W07-A',
+    cards: { create: ['#8A5A00', '#D4A017'], join: ['#2D2005', '#8A6508'], createStops: ['#6B4A08', '#B8860B', '#F2CF63', '#C4951C', '#6B4A08'], joinStops: ['#1A1205', '#3D2C06', '#8A6508', '#3D2C06', '#1A1205'], button: ['#E9C25A', '#B8860B', '#7A5400'] },
   },
   {
     id: 'ice', code: 'PK04', mot: 'snow', dark: false,
@@ -100,6 +106,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'dots',
     draw: { paper: ['#0C4A6E', '#082F49'], ink: '#E0F2FE', glow: true, glitter: '#BAE6FD' },
     sound: 'W15-A',
+    cards: { create: ['#0369A1', '#38BDF8'], join: ['#0C4A6E', '#0284C7'] },
   },
   {
     id: 'galaxy', code: 'PK05', mot: 'star', dark: true,
@@ -113,6 +120,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'dots',
     draw: { paper: ['#4C1D95', '#0B0326'], ink: '#F0ABFC', deco: 'stars', decoColor: '#FFFFFF', glow: true },
     sound: 'N-GX2',
+    cards: { create: ['#6D28D9', '#C026D3'], join: ['#1E1B4B', '#4F46E5'] },
   },
   {
     id: 'wood', code: 'PK06', mot: 'leaf', dark: false,
@@ -126,6 +134,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'inlay',
     draw: { paper: ['#E9D2A6'], ink: '#3B1F0B' },
     sound: 'rosePetals',
+    cards: { create: ['#6B4416', '#B45309'], join: ['#3B1F0B', '#8B5A2B'], createStops: ['#5A3412', '#8B5A2B', '#B07A3E', '#8B5A2B', '#5A3412'], joinStops: ['#2E1607', '#4A2511', '#6B4416', '#4A2511'], button: ['#B07A3E', '#8B5A2B', '#4A2511'] },
   },
   {
     id: 'obsidian', code: 'PK07', mot: 'cut', dark: true,
@@ -139,6 +148,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'inlay',
     draw: { paper: ['#151027', '#05040B'], ink: '#67E8F9', glow: true, glitter: '#A78BFA' },
     sound: 'W06-C',
+    cards: { create: ['#1E1B4B', '#6D28D9'], join: ['#05040B', '#2A1748'] },
   },
   {
     id: 'steel', code: 'PK08', mot: 'gear', dark: false,
@@ -152,6 +162,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'dots',
     draw: { paper: ['#1F2937'], ink: '#F8FAFC', deco: 'grid', decoColor: '#4B5563' },
     sound: 'W02-B',
+    cards: { create: ['#374151', '#9CA3AF'], join: ['#111827', '#4B5563'], createStops: ['#2B3038', '#6B7280', '#C9CED6', '#7B828C', '#2B3038'], joinStops: ['#0B0F16', '#1F2937', '#4B5563', '#1F2937', '#0B0F16'], button: ['#9CA3AF', '#4B5563', '#1F2937'] },
   },
   {
     id: 'blackrose', code: 'PK09', mot: 'rose', dark: true,
@@ -165,6 +176,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'inlay',
     draw: { paper: ['#2A0610', '#08020A'], ink: '#FB7185', glow: true, grad: ['#FECDD3', '#E11D48', '#9F1239'] },
     sound: 'W03-B',
+    cards: { create: ['#7F1D1D', '#E11D48'], join: ['#2A0610', '#7F1D1D'] },
   },
   {
     id: 'diwali', code: 'PK10', mot: 'diya', dark: false,
@@ -178,11 +190,13 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'kolam',
     draw: { paper: ['#1F0702', '#3B0D02'], ink: '#FBBF24', glow: true, glitter: '#FDE68A' },
     sound: 'W04-B',
+    cards: { create: ['#C2410C', '#F59E0B'], join: ['#5A1A02', '#B45309'] },
   },
   {
     id: 'moon', code: 'PK11', mot: 'moon', dark: true,
     hero: ['#020617', '#0f1e3d', '#1e3a8a'], acc: '#fde68a', acc2: '#c7d2fe', ink: '#e0e7ff',
-    metal: ['#fffbea', '#fde68a', '#a16207', '#fef3c7', '#713f12'], paper: ['#071026', '#0c1a38'],
+    // Moonlit silver-blue (owner, 2026-12-11: the gold ring did not match the night-blue theme).
+    metal: ['#F8FAFF', '#C7D2FE', '#3B4C8F', '#E0E7FF', '#1E2A5A'], paper: ['#071026', '#0c1a38'],
     app: { primary: '#1E3A8A', primaryDark: '#0F1E3D', primaryLight: '#C7D2FE', page: '#EEF2FF', pageAlt: '#E0E7FF', pageBorder: '#C7D2FE' },
     ticket: { frame: ['#FEF3C7', '#FDE68A', '#1E3A8A', '#0F1E3D'], paper: '#071026', cell: '#0C1A38', cellBorder: '#1E3A8A', ink: '#E0E7FF', blankCell: '#030817', line: '#FDE68A', mark: 'moon', markColors: ['#FDE68A', '#A16207'] },
     snakes: { tiles: ['#0C1A38', '#0F1E3D', '#132652', '#071026'], grout: '#FDE68A', numC: '#E0E7FF', top: '#FDE68A', topIcon: '🌙', icons: ['🌙', '⭐', '🌟', '🦉', '🌌', '☁️', '🌠', '🔭', '🛌', '🌛', '✨', '🏮', '🐺', '🌑'], snake: 'neon', ladder: 'gold' },
@@ -191,6 +205,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'dots',
     draw: { paper: ['#1E3A8A', '#020617'], ink: '#FDE68A', deco: 'stars', decoColor: '#FFFFFF', glow: true },
     sound: 'W10-C',
+    cards: { create: ['#1E3A8A', '#4C6EDB'], join: ['#0F1E3D', '#3730A3'], createStops: ['#172B66', '#1E3A8A', '#4C6EDB', '#7C93E8'], joinStops: ['#071026', '#0F1E3D', '#312E81', '#4338CA'] },
   },
   {
     id: 'butterfly', code: 'PK12', mot: 'butterfly', dark: false,
@@ -204,6 +219,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'dots',
     draw: { paper: ['#FEFAFF', '#F8E8FF'], ink: '#A21CAF', glitter: '#F0ABFC' },
     sound: 'W16-B',
+    cards: { create: ['#C026D3', '#DB2777'], join: ['#6B21A8', '#A21CAF'] },
   },
   {
     id: 'phoenix', code: 'PK13', mot: 'flame', dark: false,
@@ -217,6 +233,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'kolam',
     draw: { paper: ['#0C0A09'], ink: '#F97316', grad: ['#FDE047', '#F97316', '#DC2626'], glow: true },
     sound: 'W01-A',
+    cards: { create: ['#DC2626', '#F59E0B'], join: ['#7C1D06', '#EA580C'] },
   },
   {
     id: 'neon', code: 'PK14', mot: 'bolt', dark: true,
@@ -230,6 +247,7 @@ export const THEME_PACKS: ThemePack[] = [
     chammaDeco: 'dots',
     draw: { paper: ['#0B0B1A'], ink: '#22D3EE', glow: true },
     sound: 'W06-B',
+    cards: { create: ['#0E7490', '#22D3EE'], join: ['#86198F', '#C026D3'] },
   },
 ];
 

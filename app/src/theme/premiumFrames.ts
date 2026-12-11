@@ -100,9 +100,11 @@ export function frameXml(code: string, lite = false): string | null {
 }
 
 /** "a5|F01|G03" → { avatar: 'a5', frame: 'F01', badge: 'G03' } (ring and name badge both optional). */
-export function splitAvatarKey(k: string | null | undefined): { avatar: string; frame: string | null; badge: string | null } {
+export function splitAvatarKey(k: string | null | undefined): { avatar: string; frame: string | null; badge: string | null; back: string | null } {
   const [avatar, ...rest] = String(k ?? 'a1').split('|');
   const frame = rest.find((x) => x.startsWith('F')) ?? null;
   const badge = rest.find((x) => /^G[0-9]{2}$/.test(x)) ?? null;
-  return { avatar: avatar || 'a1', frame: isPhotoFrame(frame) ? frame : null, badge };
+  // Show card back's store code (K.. or a pack's PK..), after a B.
+  const back = rest.find((x) => /^B(K|PK)[0-9]{2}$/.test(x))?.slice(1) ?? null;
+  return { avatar: avatar || 'a1', frame: isPhotoFrame(frame) ? frame : null, badge, back };
 }

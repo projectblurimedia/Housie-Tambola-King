@@ -36,7 +36,7 @@ export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 
       for (let c = 0; c < cols; c++) {
         const x = (c + 0.2 + R() * 0.6) * cw;
         const y = (r + 0.2 + R() * 0.6) * rh;
-        const size = (pack ? 9 : 6) + R() * (pack ? 8 : 6);
+        const size = (pack ? 7 : 5) + R() * (pack ? 5 : 5);
         body[i % GROUPS] += motif(mot, x, y, size, cols3[i % cols3.length], dark, 0.5 + R() * 0.4);
         i++;
       }

@@ -238,8 +238,12 @@ export const roomService = {
   },
 
   /** Camera: a picture of my tickets in this game to the room chat (marks = struck numbers per ticket id). */
-  async shareTickets(gameId: string, marks: Record<string, number[]>): Promise<ChatMessage> {
-    return unwrap(await supabase.rpc('share_tickets', { p_game: gameId, p_marks: marks })) as ChatMessage;
+  async shareTickets(
+    gameId: string,
+    marks: Record<string, number[]>,
+    look: { set: string | null; theme: string | null; strike: string | null; shape: string | null },
+  ): Promise<ChatMessage> {
+    return unwrap(await supabase.rpc('share_tickets', { p_game: gameId, p_marks: marks, p_look: look })) as ChatMessage;
   },
 
   async setSpeed(roomId: string, seconds: number): Promise<void> {

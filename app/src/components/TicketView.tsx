@@ -25,6 +25,16 @@ interface Props {
   /** Prize names won with this ticket, shown as a ribbon. */
   badge?: string;
   compact?: boolean;
+  /** Someone else's ticket look (a ticket picture shared in chat): drawn in THEIR style, not mine. */
+  look?: TicketLook | null;
+}
+
+/** A player's ticket look, as sent with shared ticket pictures. */
+export interface TicketLook {
+  set?: string | null;
+  theme?: string | null;
+  strike?: string | null;
+  shape?: string | null;
 }
 
 type Strike = (typeof STRIKE_COLORS)[keyof typeof STRIKE_COLORS];
@@ -227,14 +237,19 @@ export const TicketView = memo(function TicketView({
   label,
   badge,
   compact,
+  look,
 }: Props) {
-  const setKey = useSettingsStore((s) => s.ticketSet);
+  const mySet = useSettingsStore((s) => s.ticketSet);
+  const myTheme = useSettingsStore((s) => s.ticketTheme);
+  const myStrike = useSettingsStore((s) => s.strikeColor);
+  const myShape = useSettingsStore((s) => s.ticketShape);
+  const setKey = look ? (look.set ?? null) : mySet;
   const ticketSet = isTicketSet(setKey) ? TICKET_SETS[setKey] : null;
   const mark = ticketSet ? { kind: ticketSet.mark, colors: ticketSet.markColors } : undefined;
   const freeTheme =
     TICKET_THEMES[
       toPalette(
-        useSettingsStore((s) => s.ticketTheme),
+        (look ? (look.theme ?? undefined) : myTheme),
         'purple',
       )
     ];
@@ -242,7 +257,7 @@ export const TicketView = memo(function TicketView({
   const strike =
     STRIKE_COLORS[
       toPalette(
-        useSettingsStore((s) => s.strikeColor),
+        (look ? (look.strike ?? undefined) : myStrike),
         'purple',
       )
     ];
@@ -253,7 +268,7 @@ export const TicketView = memo(function TicketView({
         'purple',
       )
     ];
-  const shape = useSettingsStore((s) => s.ticketShape) ?? 'round';
+  const shape = (look ? look.shape : myShape) ?? 'round';
   const corner = shape === 'box' ? 4 : shape === 'soft' ? 11 : 999;
   // Numbers fit their circle at any screen width / display zoom (and ignore the phone's font
   // size — the circle can't grow): about half the circle, never bigger than the design size.

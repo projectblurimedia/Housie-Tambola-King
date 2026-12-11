@@ -86,10 +86,8 @@ export function BingoBall({ n, size = 54, color = 'red', tint }: { n: number | s
  * version of the logo.
  */
 /** The 7 · 31 · 65 balls in the app theme's own colours (opening scene, app icon). */
-export function themeBallTints(): [string, string, string] {
-  const th = currentAppTheme();
-  return [th.createCard[1], th.primary, th.joinCard[0]];
-}
+export { themeBallTints } from '@/theme/ballTints';
+import { themeBallTints } from '@/theme/ballTints';
 const ballShades = (c: string): [string, string, string] => [mixHex(c, '#FFFFFF', 0.55), c, mixHex(c, '#000000', 0.55)];
 
 export function AppIcon({ size = 46 }: { size?: number }) {
@@ -350,12 +348,21 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
         <Defs>
           <SvgGradient id="glow" x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={currentAppTheme().hero[0]} />
-            <Stop offset="0.5" stopColor={currentAppTheme().hero[1]} />
-            <Stop offset="1" stopColor={currentAppTheme().hero[2]} />
+            <Stop offset="0.45" stopColor={currentAppTheme().hero[1]} />
+            <Stop offset="0.8" stopColor={currentAppTheme().hero[2]} />
+            <Stop offset="1" stopColor={currentAppTheme().createCard[0]} />
+          </SvgGradient>
+          {/* Soft beams of the theme's light colour crossing the page. */}
+          <SvgGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={currentAppTheme().primaryLight} stopOpacity={0} />
+            <Stop offset="0.5" stopColor={currentAppTheme().primaryLight} stopOpacity={0.16} />
+            <Stop offset="1" stopColor={currentAppTheme().primaryLight} stopOpacity={0} />
           </SvgGradient>
         </Defs>
         <Rect x={0} y={0} width={width} height={height} fill="url(#glow)" />
-        <Rect x={0} y={0} width={width} height={height} fill="#000000" opacity={0.18} />
+        <Rect x={-width * 0.2} y={height * 0.18} width={width * 1.4} height={height * 0.16} fill="url(#beam)" transform={`rotate(-24 ${width / 2} ${height * 0.26})`} />
+        <Rect x={-width * 0.2} y={height * 0.66} width={width * 1.4} height={height * 0.12} fill="url(#beam)" transform={`rotate(-24 ${width / 2} ${height * 0.72})`} />
+        <Rect x={0} y={0} width={width} height={height} fill="#000000" opacity={0.08} />
       </Svg>
 
       {/* The theme's own symbols (a pack's hearts, kisses, crowns …; stars otherwise) twinkling all over, clear of the logo. */}
@@ -365,7 +372,7 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
         <Animated.View
           style={[styles.rays, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}
         >
-          <Rays size={1000} />
+          <Rays size={1000} color={currentAppTheme().ray} />
         </Animated.View>
       </View>
 

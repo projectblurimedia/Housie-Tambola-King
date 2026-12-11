@@ -182,7 +182,7 @@ function Preview({ item }: { item: StoreItem }) {
 /* ---------- one item card ---------- */
 
 const priceOf = (i: StoreItem) => i.salePrice ?? i.price;
-const priceText = (n: number) => (n === 0 ? 'Free' : `₹${n}`);
+const priceText = (n: number) => (n === 0 ? 'Free' : `💎 ${n}`); // gems (1 gem = ₹1), never rupees in the Store
 
 function ItemCard({ item, onEdit }: { item: StoreItem; onEdit: () => void }) {
   const shown = priceOf(item);
@@ -202,7 +202,7 @@ function ItemCard({ item, onEdit }: { item: StoreItem; onEdit: () => void }) {
         <div className="store-foot">
           <span className="store-code">{item.code}</span>
           <span className="store-price">
-            {item.salePrice != null ? <s>₹{item.price}</s> : null}
+            {item.salePrice != null ? <s>💎 {item.price}</s> : null}
             <span className="price-pill">{priceText(shown)}</span>
           </span>
         </div>
@@ -289,7 +289,7 @@ function EditDialog({ item, onClose, onSaved }: { item: StoreItem; onClose: () =
             <div className="sd-pricecard">
               <span className="muted">Players see</span>
               <span className="store-price big">
-                {draft.salePrice != null ? <s>₹{draft.price}</s> : null}
+                {draft.salePrice != null ? <s>💎 {draft.price}</s> : null}
                 <span className="price-pill">{priceText(priceOf(draft))}</span>
               </span>
             </div>
@@ -314,14 +314,14 @@ function EditDialog({ item, onClose, onSaved }: { item: StoreItem; onClose: () =
                 <label className="field">
                   Price
                   <span className="sd-money">
-                    <i>₹</i>
+                    <i>💎</i>
                     <input type="number" inputMode="numeric" min={0} value={draft.price} onChange={(e) => setDraft({ ...draft, price: num(e.target.value) })} />
                   </span>
                 </label>
                 <label className="field">
                   Sale price
                   <span className="sd-money">
-                    <i>₹</i>
+                    <i>💎</i>
                     <input
                       type="number"
                       inputMode="numeric"
@@ -528,7 +528,7 @@ function BulkPrice({ onApply }: { onApply: (price: number) => void }) {
   return (
     <div className="store-bulk">
       <span className="sd-money">
-        <i>₹</i>
+        <i>💎</i>
         <input type="number" min={0} placeholder="Price for all" value={v} onChange={(e) => setV(e.target.value)} />
       </span>
       <button className="btn ghost small" disabled={v === ''} onClick={() => onApply(Math.round(Number(v)))}>

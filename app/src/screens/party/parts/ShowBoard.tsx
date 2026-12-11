@@ -12,7 +12,8 @@ import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { CardBack } from '@/components/PremiumCards';
 import { useSettingsStore } from '@/state/settingsStore';
-import { isCardBack } from '@/theme/premiumCards';
+import { cardBackKey, isCardBack } from '@/theme/premiumCards';
+import { splitAvatarKey } from '@/theme/premiumFrames';
 import { showItem } from './CategoryPicker';
 import { RoundBar } from './PartyCommon';
 import { GoldFrame, ShineSweep } from './Premium';
@@ -354,11 +355,15 @@ export function ShowBoard({
                   </View>
                 </LinearGradient>
               </View>
-              {g.phase === 'pass' && !out && p.picked && cardBack ? (
-                <View style={styles.backCard} pointerEvents="none">
-                  <CardBack kind={cardBack} width={22} />
-                </View>
-              ) : null}
+              {/* Each player's OWN card back (owner, 2026-12-11), from their avatar; mine from my pick. */}
+              {(() => {
+                const back = isMe ? cardBack : cardBackKey(splitAvatarKey(p.avatarKey).back);
+                return g.phase === 'pass' && !out && p.picked && back ? (
+                  <View style={styles.backCard} pointerEvents="none">
+                    <CardBack kind={back} width={22} />
+                  </View>
+                ) : null;
+              })()}
               {g.phase === 'pass' && !out && p.picked ? (
                 <View style={[styles.badge, { backgroundColor: colors.success }]}>
                   <Ionicons name="checkmark" size={11} color="#fff" />

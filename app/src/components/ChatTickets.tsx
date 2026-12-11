@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TicketView } from '@/components/TicketView';
+import { TicketView, type TicketLook } from '@/components/TicketView';
 import { T } from '@/components/ui';
 import { fonts, heroGradient, radius, spacing } from '@/theme';
 import type { ChatMessage } from '@/types/api';
@@ -20,13 +20,15 @@ export function ChatTickets({ data, name }: { data: Shot; name: string }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  // Drawn in the SENDER's ticket look (owner, 2026-12-11); older pictures without one: a plain look.
+  const look: TicketLook = data.look ?? { set: null, theme: 'purple', strike: 'purple', shape: 'round' };
   const tickets = useMemo(() => data.tickets.map((tk) => ({ ...tk, marked: new Set(tk.marks) })), [data.tickets]);
   return (
     <>
       <Pressable onPress={() => setOpen(true)} style={styles.shot} accessibilityLabel={t('chat.ticketsOf', { name, game: data.gameNo })}>
         <View pointerEvents="none" style={{ gap: 4 }}>
           {tickets.map((tk) => (
-            <TicketView key={tk.serial} cells={tk.cells} marked={tk.marked} label={`#${tk.serial}`} compact />
+            <TicketView key={tk.serial} cells={tk.cells} marked={tk.marked} label={`#${tk.serial}`} compact look={look} />
           ))}
         </View>
         <View style={styles.zoom}>
@@ -46,7 +48,7 @@ export function ChatTickets({ data, name }: { data: Shot; name: string }) {
           </LinearGradient>
           <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.md, paddingBottom: insets.bottom + spacing.xl }}>
             {tickets.map((tk) => (
-              <TicketView key={tk.serial} cells={tk.cells} marked={tk.marked} label={`#${tk.serial}`} />
+              <TicketView key={tk.serial} cells={tk.cells} marked={tk.marked} label={`#${tk.serial}`} look={look} />
             ))}
           </ScrollView>
         </View>

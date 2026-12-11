@@ -102,6 +102,11 @@ export interface AppTheme {
   /** Home Create Room / Join Room cards. */
   createCard: [string, string];
   joinCard: [string, string];
+  /** Richer sweeps for the big Home cards (metal / wood packs). */
+  createStops?: string[];
+  joinStops?: string[];
+  /** Primary button gradient (default: made from primary). */
+  button?: string[];
 }
 const BASE_THEMES: Record<(typeof FREE_THEMES)[number] | (typeof PREMIUM_THEMES)[number], AppTheme> = {
   velvet: { code: '33', hero: ['#0F0518', '#3B0764', '#701A75'], primary: '#86198F', primaryDark: '#4A044E', primaryLight: '#E879F9', page: '#FDF4FF', pageAlt: '#F5E8FB', pageBorder: '#EBD5F2', create: ['#F5B700', '#B45309'], join: ['#A21CAF', '#701A75'], ray: '#FDE68A', stars: true, goldLine: true, createCard: ['#701A75', '#A21CAF'], joinCard: ['#6D28D9', '#86198F'] },
@@ -139,12 +144,17 @@ const PACK_THEMES = Object.fromEntries(
       hero: p.hero,
       ...p.app,
       create: [p.acc, p.hero[1]],
-      join: [p.hero[2], p.hero[1]],
+      // Accent tiles / badges / presets: the pack's own hand-tuned card pair (its deep hero pair was too
+      // dark on the Create Room page, e.g. Moonlight).
+      join: p.cards.create,
       ray: p.acc2,
       stars: true,
       goldLine: true,
-      createCard: [p.acc, p.hero[2]],
-      joinCard: [p.hero[1], p.hero[2]],
+      createCard: p.cards.create,
+      joinCard: p.cards.join,
+      createStops: p.cards.createStops,
+      joinStops: p.cards.joinStops,
+      button: p.cards.button,
     } satisfies AppTheme,
   ]),
 ) as Record<`pk_${PackId}`, AppTheme>;
@@ -183,10 +193,12 @@ export function applyAppTheme(key: AppThemeKey | undefined) {
   lightColors.border = t.pageBorder;
   // Dark mode follows the theme too (it stayed one fixed purple-black for every theme): the page,
   // cards and lines are the theme's own deep colours, dark enough for white text.
-  darkColors.background = mixHex('#04030A', t.hero[1], 0.3);
-  darkColors.surface = mixHex('#0A0812', t.hero[1], 0.48);
-  darkColors.surfaceAlt = mixHex('#110D1C', t.hero[2], 0.42);
-  darkColors.border = mixHex('#17121F', t.hero[2], 0.5);
+  // From the theme's DEEP colour only (owner, 2026-12-11: mixing in a bright one, e.g. Butterfly
+  // Garden's pink, made the tiles and cards a muddy pink-brown).
+  darkColors.background = mixHex('#04030A', t.hero[1], 0.28);
+  darkColors.surface = mixHex('#0A0812', t.hero[1], 0.4);
+  darkColors.surfaceAlt = mixHex('#110D1C', t.hero[1], 0.5);
+  darkColors.border = mixHex('#17121F', t.primary, 0.45);
   darkColors.textMuted = mixHex('#A8A3B8', t.primaryLight, 0.25);
 }
 
@@ -198,5 +210,10 @@ export function mixHex(a: string, b: string, t: number): string {
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 export const goldGradient = ['#FDE68A', '#F5B700', '#D97706'] as const;
+/** Polished gold for gold buttons (owner, 2026-12-11: the flat gold read as yellow). */
+export const goldMetal = ['#FFF1B8', '#E9B637', '#B7801A', '#E8C25A', '#9A6408'] as const;
+/** The primary button's gradient in the current theme. */
+export const primaryButtonStops = (): string[] =>
+  current.button ?? [mixHex(current.primary, current.primaryLight, 0.35), current.primary, mixHex(current.primary, current.primaryDark, 0.45)];
 
 applyAppTheme(DEFAULT_APP_THEME);

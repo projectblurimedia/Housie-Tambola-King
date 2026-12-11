@@ -422,9 +422,21 @@ export function PrizeSetupModal({
 /** "Same prize for every line / column": the text left, a round check on the right. */
 function SameRow({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
   const { colors } = useThemeColors();
+  const down = useRef<{ x: number; y: number; at: number } | null>(null);
   return (
+    // Counted on release even when the press got cancelled (owner, 2026-12-11): with the keyboard
+    // open the sheet re-lays out / the list is still scrolling to the focused box, which cancelled
+    // the tap, so it only worked after the keyboard closed. A finger that moved = a scroll, ignored.
     <Pressable
-      onPress={withTap(onPress)}
+      onPressIn={(e) => (down.current = { y: e.nativeEvent.pageY, x: e.nativeEvent.pageX, at: Date.now() })}
+      onPressOut={(e) => {
+        const d = down.current;
+        down.current = null;
+        if (!d) return;
+        const moved = Math.hypot(e.nativeEvent.pageX - d.x, e.nativeEvent.pageY - d.y);
+        if (moved < 12 && Date.now() - d.at < 900) withTap(onPress)?.();
+      }}
+      hitSlop={6}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
       style={({ pressed }) => [styles.sameRow, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary + '14' : colors.surfaceAlt }, pressed && { opacity: 0.85 }]}

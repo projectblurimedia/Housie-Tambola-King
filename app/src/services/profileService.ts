@@ -35,6 +35,11 @@ export const profileService = {
     return unwrap(await supabase.rpc('set_my_badge', { p_badge: badge })) as Me;
   },
 
+  /** My Show card back, kept with my avatar so every player sees it (store code K.. / PK.., null = none). */
+  async setCardBack(code: string | null): Promise<Me> {
+    return unwrap(await supabase.rpc('set_my_card_back', { p_code: code })) as Me;
+  },
+
   /** Profile → Games / Prizes: every Housie room and party game I played, and every prize. */
   async gameHistory(): Promise<GameHistory> {
     return unwrap(await supabase.rpc('get_my_game_history')) as GameHistory;

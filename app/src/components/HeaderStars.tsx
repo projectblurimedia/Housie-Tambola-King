@@ -160,16 +160,19 @@ export function HeaderStars({
     const cols = [pack.acc, pack.acc2, pack.metal[1]];
     const rects = [...boxes, ...(avoid ? avoid(w, h) : [])];
     const y0 = Math.max(4, top - 6);
-    const cell = dense ? 30 : 36;
+    // Smaller shapes, spread wider (owner, 2026-12-11: they were too big).
+    const cell = dense ? 26 : 30;
     const body: [string, string] = ['', ''];
     let seed = 7;
     const R = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
     let n = 0;
-    for (let y = y0 + cell * 0.4; y < h - 4; y += cell * 0.72) {
+    for (let y = y0 + cell * 0.4; y < h - 4; y += cell * 0.8) {
       for (let x = (n % 2 ? cell / 2 : 0) + cell * 0.35; x < w - 4; x += cell) {
         const px = x + (R() - 0.5) * cell * 0.55;
         const py = y + (R() - 0.5) * cell * 0.4;
-        const sz = 6 + R() * 5;
+        const sz = 4.5 + R() * 3;
+        // a quarter of the spots left empty, so the shapes read as scattered, not as a wallpaper
+        if (R() < 0.25) continue;
         const pad = sz * 0.9 + 3;
         // keep the status-bar clock / battery corners clear
         if (top > 12 && py < top && (px < w * 0.28 || px > w * 0.72)) continue;
