@@ -36,6 +36,9 @@ import { withTap } from '@/services/sounds';
 import { APP_THEMES, fonts, spacing, useThemeColors, type AppThemeKey } from '@/theme';
 import { TICKET_SETS, isTicketSet } from '@/theme/premiumTickets';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { PACK_BIZ_FROM, PACK_CHAMMA_FROM, PACK_DRAW_FROM, PACK_SNAKES_FROM, THEME_PACKS, packCelebration, packFrameCode, packKey, type ThemePack } from '@/theme/themePacks';
+import { MiniBoard } from '@/screens/party/parts/SnakesBoard';
+import { SNL_BOARDS } from '@/game/engine/board';
 import type { ScreenProps } from '@/navigation/types';
 
 const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']> = {
@@ -49,12 +52,14 @@ const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']
   showBack: 'albums',
   spyCard: 'eye',
   frame: 'person-circle',
+  bundle: 'gift',
 };
+const packOf = (key: string) => THEME_PACKS.findIndex((p) => p.id === key);
 /** Big drawings get two tiles a row; the rest three. */
-const WIDE: StoreKind[] = ['celebration', 'snakes', 'chamma', 'biz', 'draw'];
+const WIDE: StoreKind[] = ['bundle', 'celebration', 'snakes', 'chamma', 'biz', 'draw'];
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
 /** Looks you use from your Profile (the rest are picked when creating a game). */
-const PERSONAL: StoreKind[] = ['theme', 'frame', 'ticket', 'celebration', 'showBack', 'spyCard'];
+const PERSONAL: StoreKind[] = ['bundle', 'theme', 'frame', 'ticket', 'celebration', 'showBack', 'spyCard'];
 
 /** Shows 0, 1, 2 … n items over time, so a tab of big drawings never freezes the screen. */
 function useReveal(n: number, ready: boolean, every: number): number {
@@ -84,7 +89,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const { width } = useWindowDimensions();
   const store = useQuery({ queryKey: ['store'], queryFn: storeService.list, placeholderData: storeService.defaults() });
   const data = store.data ?? storeService.defaults();
-  const [kind, setKind] = useState<StoreKind>('theme');
+  const [kind, setKind] = useState<StoreKind>('bundle');
   const [preview, setPreview] = useState<StoreItem | null>(null);
   const settings = useSettingsStore();
   const qc = useQueryClient();
@@ -113,7 +118,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     (it.kind === 'celebration' && settings.celebration === it.key) ||
     (it.kind === 'showBack' && settings.showBack === it.key) ||
     (it.kind === 'spyCard' && settings.spyCard === it.key) ||
-    (it.kind === 'frame' && myFrame === it.key);
+    (it.kind === 'frame' && myFrame === it.key) ||
+    (it.kind === 'bundle' && settings.appTheme === `pk_${it.key}`);
 
   const use = (it: StoreItem) => {
     if (!admin) {
@@ -140,12 +146,22 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
       case 'frame':
         frameSave.mutate(on ? null : it.key);
         break;
+      case 'bundle': {
+        // A pack = every personal look of that pack at once (boards are picked when creating a game).
+        const i = packOf(it.key);
+        const p = THEME_PACKS[i];
+        if (!p) break;
+        settings.set(on ? { appTheme: 'velvet', ticketSet: null, celebration: null, showBack: null, spyCard: null } : { appTheme: packKey(p) as AppThemeKey, ticketSet: packKey(p), celebration: packCelebration(p), showBack: packKey(p), spyCard: packKey(p) });
+        frameSave.mutate(on ? null : packFrameCode(i));
+        showToast({ variant: 'success', title: on ? t('store.packRemoved') : t('store.packApplied') });
+        break;
+      }
       default:
         showToast({ variant: 'info', title: t('store.pickWhenCreating') });
     }
   };
   const onTile = useCallback(
-    (it: StoreItem) => (PERSONAL.includes(it.kind) ? use(it) : setPreview(it)),
+    (it: StoreItem) => (PERSONAL.includes(it.kind) && it.kind !== 'bundle' ? use(it) : setPreview(it)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [admin, settings.appTheme, settings.ticketSet, settings.celebration, settings.showBack, settings.spyCard, myFrame],
   );
@@ -280,7 +296,7 @@ const Tile = React.memo(function Tile({ it, w, on, ready, name, price, onPress, 
   );
 });
 
-const artHeight = (k: StoreKind, w: number) => (k === 'snakes' ? w + 34 : k === 'chamma' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? 120 : 96);
+const artHeight = (k: StoreKind, w: number) => (k === 'snakes' ? w + 34 : k === 'chamma' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? 120 : k === 'bundle' ? PACK_H : 96);
 
 function itemName(t: (k: string) => string, it: StoreItem): string {
   switch (it.kind) {
@@ -304,6 +320,8 @@ function itemName(t: (k: string) => string, it: StoreItem): string {
       return t(`premium.spyCards.${it.key}`);
     case 'frame':
       return t(`premium.frames.${FRAME_NAMES[it.key]}`);
+    case 'bundle':
+      return t(`appTheme.pk_${it.key}`);
     default:
       return it.code;
   }
@@ -414,10 +432,72 @@ const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: numbe
           <FrameArt code={it.key} size={60} />
         </View>
       );
+    case 'bundle':
+      return <PackArt i={packOf(it.key)} w={w} />;
     default:
       return null;
   }
 });
+
+/** A theme pack tile: the pack's header colours with its ring, ticket and card back on top. */
+function PackArt({ i, w }: { i: number; w: number }) {
+  const p = THEME_PACKS[i];
+  if (!p) return null;
+  const key = packKey(p);
+  return (
+    <LinearGradient colors={p.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: w, height: PACK_H, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={[styles.packGlow, { backgroundColor: p.acc }]} />
+      <Row gap={4} style={{ alignItems: 'center' }}>
+        <CardBack kind={key} width={30} />
+        <FrameArt code={packFrameCode(i)} size={52} />
+        <SpyCard kind={key} width={34} word="MANGO" />
+      </Row>
+      <View style={{ marginTop: 2 }}>
+        <TicketArt k={key} w={w - 12} h={50} scale={0.62} />
+      </View>
+      <View style={styles.packCount}>
+        <T style={styles.packCountText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+          10
+        </T>
+        <Ionicons name="layers" size={10} color="#3B1D00" />
+      </View>
+    </LinearGradient>
+  );
+}
+const PACK_H = 128;
+
+/** Everything in a pack, each look labelled (pack preview window). */
+function PackContents({ i, w, play }: { i: number; w: number; play: number }) {
+  const { t } = useTranslation();
+  const p = THEME_PACKS[i];
+  if (!p) return null;
+  const key = packKey(p);
+  const half = Math.floor((w - 8) / 2);
+  const cel = packCelebration(p) as CelebrationKey;
+  const box = (label: string, child: React.ReactNode, full?: boolean) => (
+    <View style={[styles.packBox, { width: full ? w : half }]}>
+      <View style={{ alignItems: 'center', justifyContent: 'center', minHeight: 70 }}>{child}</View>
+      <T style={styles.kitLabel} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+        {label.toUpperCase()}
+      </T>
+    </View>
+  );
+  const thumb = half - 24;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, width: w }}>
+      {box(t('store.kinds.celebration'), isCelebration(cel) ? <WinnerMock kind={cel} w={w - 16} play={play} /> : null, true)}
+      {box(t('store.kinds.theme'), <ItemArt it={{ code: '', kind: 'theme', key, price: 0, salePrice: null, badge: null }} w={thumb} />)}
+      {box(t('store.kinds.frame'), <FrameArt code={packFrameCode(i)} size={84} />)}
+      {box(t('store.kinds.ticket'), <TicketArt k={key} w={w - 16} h={96} scale={1.25} />, true)}
+      {box(t('store.kinds.showBack'), <CardBack kind={key} width={62} />)}
+      {box(t('store.kinds.spyCard'), <SpyCard kind={key} width={80} word="MANGO" />)}
+      {box(t('store.kinds.snakes'), <MiniBoard design={PACK_SNAKES_FROM + i} board={SNL_BOARDS[5]} size={thumb} />)}
+      {box(t('store.kinds.chamma'), <ChammaLookThumb index={PACK_CHAMMA_FROM + i} size={thumb} />)}
+      {box(t('store.kinds.biz'), <BizMapPreview id="world" size={thumb} lookNo={PACK_BIZ_FROM + i} />)}
+      {box(t('store.kinds.draw'), <DrawLookThumb index={PACK_DRAW_FROM + i} size={thumb} />)}
+    </View>
+  );
+}
 
 /** A profile ring around my own photo. */
 function FrameArt({ code, size }: { code: string; size: number }) {
@@ -477,6 +557,15 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
   const body = () => {
     if (!it || !drawn) return <ActivityIndicator color="#F5B700" style={{ marginVertical: 60 }} />;
     switch (it.kind) {
+      case 'bundle':
+        return (
+          <ScrollView style={{ maxHeight: height - 230 }} showsVerticalScrollIndicator={false}>
+            <T variant="tiny" color="rgba(255,255,255,0.8)" center style={{ marginBottom: 8 }}>
+              {t('store.packIncludes')}
+            </T>
+            <PackContents i={packOf(it.key)} w={big} play={play} />
+          </ScrollView>
+        );
       case 'celebration':
         return isCelebration(it.key) ? <WinnerMock kind={it.key} w={big} play={play} /> : null;
       case 'snakes': {
@@ -557,9 +646,9 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose }: { it: 
             </Row>
             <View style={{ alignItems: 'center' }}>{body()}</View>
             <Row gap={8} style={{ marginTop: 14 }}>
-              {it?.kind === 'celebration' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ flex: 1 }} /> : null}
+              {it?.kind === 'celebration' || it?.kind === 'bundle' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ flex: 1 }} /> : null}
               {personal ? (
-                <Button title={inUse ? t('store.inUse') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" onPress={onUse} style={{ flex: 1 }} />
+                <Button title={inUse ? t('store.inUse') : it?.kind === 'bundle' ? t('store.applyPack') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" onPress={onUse} style={{ flex: 1 }} />
               ) : (
                 <T variant="tiny" color="rgba(255,255,255,0.75)" center style={{ flex: 1 }}>
                   {canUse ? t('store.pickWhenCreating') : t('store.comingSoonToast')}
@@ -637,6 +726,10 @@ const styles = StyleSheet.create({
   previewBack: { flex: 1, backgroundColor: 'rgba(10,4,24,0.85)', alignItems: 'center', justifyContent: 'center', padding: 14 },
   previewCard: { borderRadius: 20, padding: 14, borderWidth: 1.5, borderColor: '#F5C542', minWidth: 280 },
   kit: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 14, alignSelf: 'stretch' },
+  packGlow: { position: 'absolute', width: 120, height: 120, borderRadius: 60, opacity: 0.22 },
+  packCount: { position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
+  packCountText: { fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 13, color: '#3B1D00' },
+  packBox: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, padding: 8 },
   kitLabel: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 14, letterSpacing: 1.2, color: '#FDE68A' },
   mockPlate: { borderRadius: 16, padding: 2.5, minWidth: '70%' },
   mockInner: { borderRadius: 14, backgroundColor: 'rgba(26,10,48,0.92)', paddingVertical: 10, paddingHorizontal: 16, alignItems: 'center' },

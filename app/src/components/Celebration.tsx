@@ -1086,7 +1086,7 @@ function Explosion({ t, color, cx, cy, R }: { t: Animated.AnimatedInterpolation<
 
 /* ── public API: the owner's final list ── */
 /** Every celebration in the final list, grouped like the gallery (store / picker order). Rose Petals = the first set's W03. */
-export const CELEBRATION_KEYS = ['W01-A', 'W01-C', 'W02-B', 'W03-B', 'rosePetals', 'W04-B', 'W05-A', 'W05-B', 'W06-B', 'W06-C', 'W07-A', 'N-PK3', 'W09-B', 'W09-C', 'N-GX2', 'W10-C', 'N-TR1', 'N-VL1', 'N-VL2', 'N-VL3', 'W13-A', 'W14-A', 'W14-B', 'W14-C', 'W15-A', 'W16-A', 'W16-B'] as const;
+export const CELEBRATION_KEYS = ['W01-A', 'W01-C', 'W02-B', 'W03-B', 'rosePetals', 'W04-B', 'W05-A', 'W05-B', 'W06-B', 'W06-C', 'W07-A', 'N-PK3', 'W09-B', 'W09-C', 'N-GX2', 'W10-C', 'N-TR1', 'N-VL1', 'N-VL2', 'N-VL3', 'W13-A', 'W14-A', 'W14-B', 'W14-C', 'W15-A', 'W16-A', 'W16-B', 'PK-hearts', 'PK-kisses', 'PK-royal', 'PK-ice', 'PK-galaxy', 'PK-wood', 'PK-obsidian', 'PK-steel', 'PK-blackrose', 'PK-diwali', 'PK-moon', 'PK-butterfly', 'PK-phoenix', 'PK-neon'] as const;
 export type CelebrationKey = (typeof CELEBRATION_KEYS)[number];
 const KEYSET = new Set<string>(CELEBRATION_KEYS);
 export const isCelebration = (k: string | null | undefined): k is CelebrationKey => !!k && KEYSET.has(k);

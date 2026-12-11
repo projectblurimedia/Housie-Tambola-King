@@ -4,6 +4,8 @@
  * is only the look — the snakes and ladders positions come from the board layout (level + 1 of 5).
  */
 
+import { THEME_PACKS } from '@/theme/themePacks';
+
 export type SnakeStyle = 'bands' | 'dots' | 'python' | 'cute' | 'neon';
 export type LadderStyle = 'rope' | 'rainbow' | 'gold' | 'candy' | 'white';
 
@@ -77,6 +79,24 @@ export const BOARD_DESIGNS: BoardDesign[] = [
   { key: 'iceKingdom', frame: '#0C4A6E', edge: '#BAE6FD', tiles: { mode: 'mixed', pal: ['#F0F9FF', '#E0F2FE', '#DBEAFE', '#ECFEFF'] }, grout: '#7DD3FC', numC: '#075985', badge: '#FFFFFF', badgeLine: '#38BDF8', top: '#BAE6FD', topIcon: '🏰', icons: ICE, snake: 'bands', ladder: 'white', pawns: ['#1D4ED8', '#7C3AED', '#DB2777', '#0F766E', '#B91C1C', '#0F172A'] },
   { key: 'lavaWorld', frame: '#7F1D1D', edge: '#F97316', tiles: { mode: 'mixed', pal: ['#292524', '#1C1917', '#44403C'] }, grout: '#EA580C', numC: '#FDBA74', badge: 'rgba(28,25,23,0.85)', badgeLine: '#F97316', top: '#F97316', topIcon: '🌋', icons: LAVA, snake: 'neon', ladder: 'gold', pawns: ['#F97316', '#FACC15', '#EF4444', '#F8FAFC', '#FB7185', '#FDE68A'] },
   { key: 'rainbowKingdom', frame: '#7C3AED', edge: '#FDE68A', tiles: { mode: 'mixed', pal: ['#FCA5A5', '#FDBA74', '#FDE68A', '#BBF7D0', '#BAE6FD', '#C4B5FD'] }, grout: '#FFFFFF', gap: 1.2, rx: 4, numC: '#1E1B4B', badge: '#FFFFFF', top: '#FDE68A', topIcon: '🌈', icons: KIDS, snake: 'cute', ladder: 'rainbow', pawns: ['#DC2626', '#2563EB', '#16A34A', '#7C3AED', '#EA580C', '#DB2777'] },
+  // Theme packs (PACK_SNAKES_FROM + i): the pack's squares, pictures, snakes, ladders, pawns and die.
+  ...THEME_PACKS.map((p): BoardDesign => ({
+    key: `pk_${p.id}`,
+    frame: p.dark ? p.hero[0] : p.hero[1],
+    edge: p.metal[1],
+    tiles: { mode: 'mixed', pal: p.snakes.tiles },
+    grout: p.snakes.grout,
+    bevel: !p.dark,
+    numC: p.snakes.numC,
+    badge: p.dark ? 'rgba(0,0,0,0.55)' : '#FFFFFF',
+    badgeLine: p.metal[1],
+    top: p.snakes.top,
+    topIcon: p.snakes.topIcon,
+    icons: p.snakes.icons,
+    snake: p.snakes.snake,
+    ladder: p.snakes.ladder,
+    pawns: p.pawns,
+  })),
 ];
 
 /** Snake colours per style — every snake on a board gets its own. */

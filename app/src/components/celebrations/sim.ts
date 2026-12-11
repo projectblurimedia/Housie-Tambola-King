@@ -387,6 +387,120 @@ def('N-TR1', 6.5, ['#0b0703', '#2a1806'], '#ffb020', 3.6, (ev) => {
   });
 });
 
+/* ── Theme packs (owner, 2026-12-11): one scene per pack, in the pack's colours ── */
+const fall = (S: Sys, k: Kind, cols: string[], s: number, v: number, extra: Partial<P> = {}) =>
+  S.add({ k, x: S.R() * S.W, y: -10 * S.u, vy: (v + S.R() * v * 0.6) * S.u, s: (s + S.R() * s * 0.6) * S.u, c: cols[(S.R() * cols.length) | 0], life: 4, ph: S.R() * 6, ...extra });
+// Hearts Valentine: three heart-shaped bursts, then hearts drift down.
+def('PK-hearts', 5.5, ['#1f000b', '#6d0019'], '#ff2d55', 1.9, (ev, d) => {
+  [0.4, 1.6, 2.8].forEach((t, i) => at(ev, t, (S) => {
+    burst(S, S.W / 2, S.H * 0.45, { k: 'heart', shape: 'heart', cols: ['#ff2d55', '#ffc2cf', '#c2183b'], n: 34, sp: 120 + i * 20, drag: 0.5, grav: 30, life: 1.8, s: 5.5, fo: 0.6 });
+    S.add({ k: 'ring', x: S.W / 2, y: S.H * 0.45, s: 160 * S.u, g0: 0.1, g1: 1, c: '#ffc2cf', life: 0.7, fi: 0.01 });
+    if (i === 2) S.setFlash(0.25, '#ffd0da');
+  }));
+  d.loop = (S, t, dt) => { if (t > 0.8) S.emit('h', 9, dt, () => fall(S, 'heart', ['#ff2d55', '#ff7a96', '#ffc2cf'], 4, 55, { flip: 3, wob: 16 * S.u, wf: 2 })); };
+});
+// Kisses Valentine: kisses pop all over with little hearts, then a big burst.
+def('PK-kisses', 5.5, ['#3b0326', '#9d174d'], '#f472b6', 3.2, (ev, d) => {
+  KISSES.slice(0, 7).forEach(([tt, x, y]) => at(ev, tt * 0.8, (S) => {
+    burst(S, x * S.W, y * S.H, { k: 'heart', cols: ['#e11d74', '#fbcfe8', '#f6cbb7'], n: 9, sp: 95, grav: 40, drag: 0.5, life: 1.2, s: 4.5, ring: false });
+    spark(S, x * S.W, y * S.H, '#ffd1de', 26, 0.4);
+  }));
+  at(ev, 3.0, (S) => { S.setFlash(0.3, '#fbcfe8'); burst(S, S.W / 2, S.H / 2, { k: 'heart', cols: ['#e11d74', '#f472b6', '#fbcfe8', '#f6cbb7'], n: 34, sp: 210, drag: 0.45, grav: 80, life: 2.2, s: 6, spin: 3, flip: 3 }); });
+  d.loop = (S, _t, dt) => S.emit('g', 10, dt, () => fall(S, 'glit', ['#fbcfe8', '#f6cbb7', '#fff'], 1.6, 40, { tw: 10 }));
+});
+// Royal Gold: coins fountain up twice, a crown of gold stars bursts, gold rain.
+def('PK-royal', 5.5, ['#0a0702', '#2d2005'], '#f5b700', 1.4, (ev, d) => {
+  [0.2, 2.0].forEach((t) => at(ev, t, (S) => {
+    const u = S.u, R = S.R;
+    for (let i = 0; i < 28; i++) { const a = -Math.PI / 2 + (R() - 0.5) * 1.2, v = (260 + R() * 150) * u; S.add({ k: 'coin', x: S.W / 2, y: S.H + 10 * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ay: 380 * u, s: (7 + R() * 5) * u, c: GOLD[i % 4], life: 2.6, flip: 10, ph: R() * 6 }); }
+  }));
+  at(ev, 1.2, (S) => { S.setFlash(0.3, '#fff1b0'); S.setShake(5 * S.u); burst(S, S.W / 2, S.H * 0.4, { k: 'star5', shape: 'star', cols: GOLD, n: 40, sp: 170, grav: 60, life: 2, s: 5, spin: 6 }); });
+  d.loop = (S, _t, dt) => S.emit('g', 30, dt, () => fall(S, 'glit', GOLD, 1.6, 60, { tw: 8 }));
+});
+// Frozen Ice: snow falls, an ice-shard burst with a cold flash, then a sparkling ring.
+def('PK-ice', 5.5, ['#020f1f', '#0c4a6e'], '#38bdf8', 1.6, (ev, d) => {
+  at(ev, 1.2, (S) => {
+    S.setFlash(0.45, '#e0f2fe'); S.setShake(5 * S.u);
+    burst(S, S.W / 2, S.H * 0.45, { k: 'gem', cols: ['#e0f2fe', '#bae6fd', '#ffffff', '#38bdf8'], n: 40, sp: 200, grav: 120, drag: 0.4, life: 2, s: 5, spin: 6 });
+    for (let r = 0; r < 3; r++) S.add({ k: 'ring', x: S.W / 2, y: S.H * 0.45, s: (90 + r * 50) * S.u, g0: 0.05, g1: 1, c: ['#ffffff', '#bae6fd', '#38bdf8'][r], life: 0.7 + r * 0.15, fi: 0.01 });
+  });
+  at(ev, 3.0, (S) => burst(S, S.W / 2, S.H * 0.45, { k: 'star5', shape: 'ring', cols: ['#ffffff', '#e0f2fe'], n: 24, sp: 120, grav: 20, life: 1.6, s: 4, spin: 3 }));
+  d.loop = (S, _t, dt) => S.emit('s', 16, dt, () => fall(S, 'star5', ['#ffffff', '#e0f2fe', '#bae6fd'], 2.4, 40, { wob: 20 * S.u, wf: 1.5, vr: 1 }));
+});
+// Galaxy: a turning star spiral, a starburst, shooting stars.
+def('PK-galaxy', 6, ['#03010b', '#2e1065'], '#c084fc', 2.6, (ev, d) => {
+  at(ev, 2.4, (S) => { S.setFlash(0.5, '#f5d0fe'); burst(S, S.W / 2, S.H / 2, { k: 'star5', cols: ['#f0abfc', '#c084fc', '#ffffff', '#f472b6'], n: 36, sp: 190, grav: 0, drag: 0.5, life: 2.2, s: 4.5, spin: 4 }); burst(S, S.W / 2, S.H / 2, { k: 'streak', cols: ['#fff', '#cfe3ff', '#f0abfc'], n: 40, sp: 210, grav: 0, life: 1.1, s: 2, ring: false }); });
+  [1.0, 3.2, 4.4].forEach((t, i) => at(ev, t, (S) => { const u = S.u; S.add({ k: 'star5', x: S.W * (0.9 - i * 0.2), y: S.H * 0.08, vx: -S.W * 0.55, vy: S.H * 0.3, s: 6 * u, c: '#ffffff', life: 1, vr: 4, trail: 60, tc: '#f0abfc', fo: 0.9 }); }));
+  d.loop = (S, t, dt) => { if (t < 2.4) S.emit('sp', 40, dt, () => { const arm = S.R() < 0.5 ? 0 : Math.PI, r = (10 + S.R() * 120) * S.u, a = arm + r * 0.035 + t * 1.6; S.add({ k: 'glit', x: S.W / 2 + Math.cos(a) * r, y: S.H / 2 + Math.sin(a) * r * 0.6, s: (1.2 + S.R() * 1.6) * S.u, c: ['#f0abfc', '#c084fc', '#ffffff', '#93c5fd'][(S.R() * 4) | 0], life: 1.2, tw: 10 }); }); };
+});
+// Wooden Classic: autumn leaves blow in on two gusts and drift down.
+def('PK-wood', 6, ['#1a0d04', '#4a2511'], '#c8963e', 1.8, (ev, d) => {
+  [0.3, 2.2].forEach((t) => at(ev, t, (S) => burst(S, S.W * 0.15, S.H * 0.3, { k: 'petal', cols: ['#b45309', '#d97706', '#92400e', '#ca8a04', '#c2410c'], n: 30, sp: 220, drag: 0.4, grav: 50, life: 3.4, s: 7, spin: 4, flip: 4, ring: false })));
+  d.loop = (S, _t, dt) => S.emit('l', 10, dt, () => fall(S, 'petal', ['#b45309', '#d97706', '#92400e', '#ca8a04'], 5, 45, { flip: 4, vr: 2, wob: 30 * S.u, wf: 1.6 }));
+});
+// Obsidian Glass: the glass cracks with a flash, shards fly, sparkles stay.
+def('PK-obsidian', 5.5, ['#020206', '#0f0b1e'], '#a78bfa', 1.0, (ev, d) => {
+  at(ev, 0.8, (S) => {
+    S.setFlash(0.7, '#e0e7ff'); S.setShake(9 * S.u);
+    burst(S, S.W / 2, S.H * 0.46, { k: 'gem', cols: ['#a78bfa', '#67e8f9', '#e0e7ff', '#7c3aed'], n: 50, sp: 240, grav: 150, drag: 0.35, life: 2.2, s: 5.5, spin: 8 });
+    burst(S, S.W / 2, S.H * 0.46, { k: 'streak', cols: ['#fff', '#67e8f9', '#a78bfa'], n: 40, sp: 230, grav: 20, life: 0.9, s: 2, ring: false });
+    for (let r = 0; r < 3; r++) S.add({ k: 'ring', x: S.W / 2, y: S.H * 0.46, s: (100 + r * 45) * S.u, g0: 0.05, g1: 1, c: ['#67e8f9', '#a78bfa', '#e0e7ff'][r], life: 0.7 + r * 0.15, fi: 0.01 });
+  });
+  at(ev, 2.6, (S) => burst(S, S.W / 2, S.H * 0.46, { k: 'gem', shape: 'ring', cols: ['#67e8f9', '#a78bfa'], n: 20, sp: 110, grav: 30, life: 1.6, s: 4.5, spin: 4 }));
+  d.loop = (S, _t, dt) => S.emit('g', 14, dt, () => S.add({ k: 'glit', x: S.R() * S.W, y: S.R() * S.H, s: 2.2 * S.u, c: S.R() < 0.5 ? '#67e8f9' : '#a78bfa', life: 0.8, tw: 14 }));
+});
+// Brushed Steel: a grinder's spark shower from both top corners, steel discs bounce.
+def('PK-steel', 5.5, ['#090b0e', '#1f2937'], '#f59e0b', 2.0, (ev, d) => {
+  at(ev, 1.8, (S) => { S.setShake(5 * S.u); const u = S.u; for (let i = 0; i < 18; i++) S.add({ k: 'coin', x: S.W / 2 + (S.R() - 0.5) * 60 * u, y: -20 * u, vx: (S.R() - 0.5) * 120 * u, vy: (60 + S.R() * 80) * u, ay: 420 * u, s: (8 + S.R() * 5) * u, c: ['#e5e7eb', '#a1a7b0', '#d1d5db'][i % 3], life: 3, flip: 6, floor: S.H * 0.9, bnc: 0.4 }); });
+  d.loop = (S, _t, dt) => ([[0.08, 1], [0.92, -1]] as const).forEach(([x, dir]) => S.emit('s' + dir, 60, dt, () => { const a = Math.PI / 2 + dir * (-0.9 + S.R() * 0.7), v = (180 + S.R() * 220) * S.u; S.add({ k: 'spark', x: x * S.W, y: S.H * 0.1, vx: Math.cos(a) * v * dir * -1, vy: Math.sin(a) * v * 0.4, ay: 520 * S.u, s: 1.6 * S.u, c: S.R() < 0.6 ? '#fbbf24' : '#fff7ed', life: 0.9, trail: 0 }); }));
+});
+// Black Rose: a rose bursts into petals, dark red petals fall.
+def('PK-blackrose', 6, ['#050003', '#2a0610'], '#e11d48', 1.5, (ev, d) => {
+  at(ev, 1.2, (S) => { S.setFlash(0.25, '#fecdd3'); burst(S, S.W / 2, S.H * 0.45, { k: 'petal', cols: ['#e11d48', '#9f1239', '#fb7185', '#7f1d1d'], n: 60, sp: 160, drag: 0.4, grav: 50, life: 3.4, s: 7, spin: 4, flip: 4, fo: 0.8 }); burst(S, S.W / 2, S.H * 0.45, { k: 'glit', cols: ['#f5b700', '#ffe27a'], n: 20, sp: 120, life: 1.2, s: 2.2, ring: false }); });
+  d.loop = (S, _t, dt) => S.emit('p', 8, dt, () => fall(S, 'petal', ['#e11d48', '#9f1239', '#7f1d1d'], 5, 40, { flip: 4, vr: 2, wob: 24 * S.u, wf: 1.4 }));
+});
+// Diwali Lights: rockets climb and burst in festival gold, a gold shower.
+def('PK-diwali', 5.5, ['#1a0500', '#5a1a02'], '#f59e0b', 2.2, (ev, d) => {
+  ([[0.1, 0.25, 0.3], [0.6, 0.75, 0.26], [1.1, 0.5, 0.36], [1.6, 0.3, 0.45], [2.1, 0.7, 0.42]] as const).forEach(([t, x, y], i) => launch(ev, t, x, y, 0.7, [['#fbbf24', '#f59e0b', '#fff7cf'], ['#ef4444', '#fbbf24', '#fff'], ['#22c55e', '#fde68a', '#fff'], ['#ec4899', '#fbbf24', '#fff'], ['#fde68a', '#f97316', '#fff']][i]));
+  d.loop = (S, t, dt) => { if (t > 1) S.emit('g', 20, dt, () => fall(S, 'glit', GOLD, 1.8, 50, { tw: 9 })); };
+});
+// Moonlight: shooting stars cross the night, a soft gold star burst, stars drift down.
+def('PK-moon', 6, ['#020617', '#0f1e3d'], '#fde68a', 2.4, (ev, d) => {
+  [0.3, 1.2, 2.1].forEach((t, i) => at(ev, t, (S) => { const u = S.u; S.add({ k: 'star5', x: -20 * u, y: S.H * (0.12 + i * 0.1), vx: S.W * 0.75, vy: S.H * 0.18, s: 9 * u, c: '#fff3b0', life: 1.5, vr: 3, trail: 70, tc: '#fde68a', fo: 0.95 }); }));
+  at(ev, 2.3, (S) => { S.setFlash(0.3, '#fef3c7'); burst(S, S.W / 2, S.H * 0.42, { k: 'star5', cols: ['#fde68a', '#fffbea', '#c7d2fe'], n: 30, sp: 140, grav: 60, drag: 0.5, life: 2.4, s: 5, spin: 3 }); });
+  d.loop = (S, t, dt) => { if (t > 2.3) S.emit('s', 12, dt, () => fall(S, 'star5', ['#fde68a', '#ffffff', '#c7d2fe'], 3, 45, { vr: 2 })); };
+});
+// Butterfly Garden: butterflies burst from the middle and flutter across.
+def('PK-butterfly', 6, ['#1a0b2e', '#6b21a8'], '#f0abfc', 1.6, (ev) => {
+  const W2 = ['#f0abfc', '#c026d3', '#fbcfe8', '#a78bfa', '#fde68a'];
+  at(ev, 0.5, (S) => {
+    const u = S.u;
+    for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, v = (90 + S.R() * 60) * u; S.add({ k: 'fly', x: S.W / 2, y: S.H / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 0.8, s: (8 + S.R() * 5) * u, c: W2[i % 5], life: 3.6, wob: 30 * u, wf: 4, ph: S.R() * 6, fl: 24, rot: a + Math.PI / 2, trail: 3, tc: W2[i % 5] }); }
+    S.setFlash(0.25, '#fbcfe8');
+  });
+  for (let i = 0; i < 6; i++) at(ev, 2.2 + i * 0.45, (S) => { const u = S.u, dir = i % 2 ? -1 : 1; S.add({ k: 'fly', x: dir > 0 ? -20 * u : S.W + 20 * u, y: S.H * (0.2 + ((i * 0.37) % 1) * 0.6), vx: dir * 90 * u * (S.W / 300 / u), s: (10 + S.R() * 4) * u, c: W2[i % 5], life: 3.4, wob: 50 * u, wf: 3, ph: S.R() * 6, fl: 20, trail: 4, tc: W2[i % 5], rot: dir * 0.25 }); });
+});
+// Phoenix Fire: fire bursts climb, a blaze flash, embers rise.
+def('PK-phoenix', 5.5, ['#120200', '#7c1d06'], '#f97316', 2.4, (ev, d) => {
+  ([[0.5, 0.3, 0.35], [1.2, 0.7, 0.3], [1.9, 0.5, 0.42]] as const).forEach(([t, x, y]) => {
+    at(ev, t - 0.5, (S) => rise(S, x * S.W, y * S.H, 0.5, '#fde047'));
+    at(ev, t, (S) => burst(S, x * S.W, y * S.H, { cols: ['#fde047', '#f97316', '#dc2626', '#fff7ed'], n: 70, sp: 140, trail: 1 }));
+  });
+  at(ev, 2.6, (S) => { S.setFlash(0.5, '#fed7aa'); S.setShake(8 * S.u); burst(S, S.W / 2, S.H * 0.5, { k: 'spark', shape: 'star', cols: ['#fde047', '#f97316', '#fff'], n: 90, sp: 200, trail: 1.2 }); });
+  d.loop = (S, _t, dt) => S.emit('e', 26, dt, () => S.add({ k: 'spark', x: S.R() * S.W, y: S.H + 5, vy: -(60 + S.R() * 90) * S.u, s: (1.4 + S.R() * 1.4) * S.u, c: ['#fde047', '#f97316', '#ef4444'][(S.R() * 3) | 0], life: 3, wob: 14 * S.u, wf: 2, ph: S.R() * 6 }));
+});
+// Neon: lightning bolts strike in cyan and magenta with neon rings.
+def('PK-neon', 5, ['#02010a', '#1a0533'], '#22d3ee', 1.8, (ev, d) => {
+  ([[0.4, 0.3], [1.3, 0.7], [2.2, 0.5], [3.1, 0.35], [3.3, 0.65]] as const).forEach(([t, x], i) => at(ev, t, (S) => {
+    const gx = x * S.W, gy = S.H * 0.55, c = i % 2 ? '#f0abfc' : '#22d3ee';
+    S.add({ k: 'bolt', x: 0, y: 0, s: 1, pts: boltPts(S.R, gx, 0, gx, gy, 10, 30 * S.u), c, life: 0.4, fi: 0.01, fo: 0.35 });
+    S.setFlash(0.4, c); S.setShake(5 * S.u);
+    for (let r = 0; r < 3; r++) S.add({ k: 'ring', x: gx, y: gy, s: (60 + r * 40) * S.u, g0: 0.05, g1: 1, c: ['#22d3ee', '#f0abfc', '#a5f3fc'][r], life: 0.7 + r * 0.15, fi: 0.01 });
+    burst(S, gx, gy, { k: 'glit', cols: ['#22d3ee', '#f0abfc', '#fff'], n: 26, sp: 140, grav: 120, life: 1.3, s: 2.4, ring: false });
+  }));
+  d.loop = (S, _t, dt) => S.emit('n', 10, dt, () => fall(S, 'glit', ['#22d3ee', '#f0abfc'], 1.8, 50, { tw: 10 }));
+});
+
 export const SCENE_BY_CODE: Record<string, Scene> = Object.fromEntries(SCENES.map((s) => [s.code, s]));
 export const SCENE_CODES = SCENES.map((s) => s.code);
 

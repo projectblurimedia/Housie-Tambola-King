@@ -1,4 +1,5 @@
 import type { TicketTheme } from './ticketThemes';
+import { THEME_PACKS } from './themePacks';
 
 /**
  * Premium ticket sets (owner's final list 2026-12-10, docs/premium/picks-round2.md): each ticket comes with its
@@ -6,7 +7,7 @@ import type { TicketTheme } from './ticketThemes';
  */
 export type MarkKind =
   | 'coin' | 'snow' | 'star' | 'heart' | 'petal' | 'gem' | 'sparkle' | 'crown'
-  | 'rose' | 'butterfly' | 'diya' | 'eye' | 'flame' | 'pearl' | 'moon' | 'planet' | 'kiss';
+  | 'rose' | 'butterfly' | 'diya' | 'eye' | 'flame' | 'pearl' | 'moon' | 'planet' | 'kiss' | 'leaf' | 'gear' | 'bolt';
 
 export interface TicketSet {
   /** Design id from the gallery (T01 …). */
@@ -35,7 +36,7 @@ const look = (frame: [string, string, ...string[]], paper: string, cell: string,
   brand: a(line, 0.55),
 });
 
-export const TICKET_SETS = {
+const BASE_SETS = {
   sweetKiss: { code: 'TK03', theme: look(['#FFD1DC', '#E8A598', '#B76E79', '#F9A8D4'], '#FFF0F5', '#FFFFFF', '#F9C2D3', '#9D174D', '#FCE4EC', '#DB2777'), mark: 'kiss', markColors: ['#D1003F', '#7A0026'] },
   iceCrystal: { code: 'T11', theme: look(['#E0F2FE', '#7DD3FC', '#0EA5E9'], '#F0F9FF', '#FFFFFF', '#BAE6FD', '#075985', '#DBEFFC', '#0284C7'), mark: 'snow', markColors: ['#0284C7', '#0369A1'] },
   valentine: { code: 'T13', theme: look(['#FB7185', '#F43F5E', '#BE123C'], '#FFF1F2', '#FFFFFF', '#FECDD3', '#9F1239', '#FFD5DC', '#E11D48'), mark: 'heart', markColors: ['#E11D48', '#9F1239'] },
@@ -56,6 +57,15 @@ export const TICKET_SETS = {
   nebula: { code: 'T60', theme: look(['#EC4899', '#7C3AED', '#2E1065', '#3B82F6'], '#FDF4FF', '#FFFFFF', '#F5D0FE', '#581C87', '#F3E8FF', '#7E22CE'), mark: 'planet', markColors: ['#A855F7', '#F472B6'] },
 } satisfies Record<string, TicketSet>;
 
-export type TicketSetKey = keyof typeof TICKET_SETS;
+/** Theme packs: each pack's ticket with its own strike (key pk_<pack>). */
+const PACK_TICKETS: Record<string, TicketSet> = Object.fromEntries(
+  THEME_PACKS.map((p) => {
+    const k = p.ticket;
+    return [`pk_${p.id}`, { code: p.code, theme: look(k.frame as [string, string, ...string[]], k.paper, k.cell, k.cellBorder, k.ink, k.blankCell, k.line), mark: k.mark as MarkKind, markColors: k.markColors }];
+  }),
+);
+export const TICKET_SETS: Record<string, TicketSet> = { ...BASE_SETS, ...PACK_TICKETS };
+
+export type TicketSetKey = string;
 export const TICKET_SET_KEYS = Object.keys(TICKET_SETS) as TicketSetKey[];
 export const isTicketSet = (k: string | null | undefined): k is TicketSetKey => !!k && k in TICKET_SETS;

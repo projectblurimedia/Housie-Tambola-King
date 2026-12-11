@@ -13,7 +13,7 @@ Testing phase only: no proof of owning the number. Replace with SMS OTP before l
 |---|---|---|---|
 | `get_me` | – | profile + stats | `PROFILE_NOT_FOUND` |
 | `update_my_profile` | `p_display_name?, p_avatar_key? (a1…a50), p_language?` | `get_me` | `INVALID_DISPLAY_NAME`, `INVALID_AVATAR`, `NAME_CHANGE_TOO_SOON` (name once per 24 h) |
-| `set_my_frame` | `p_frame` (F01 … F32, null = none) | `get_me` | `FORBIDDEN` (admin only for now), `INVALID_FRAME` — the ring is stored with the avatar ("a5|F01"); every avatarKey a client receives may carry it, update_my_profile keeps it |
+| `set_my_frame` | `p_frame` (F01 … F32, theme-pack rings F40–F53, null = none) | `get_me` | `FORBIDDEN` (admin only for now), `INVALID_FRAME` — the ring is stored with the avatar ("a5|F01"); every avatarKey a client receives may carry it, update_my_profile keeps it |
 | `delete_my_account` | – | – | – |
 | `phone_register` | `p_phone, p_name, p_pin (4 digits)` (anon) — new account, or sets the PIN of an old no-PIN account | `{email, password}` one-time sign-in credentials | `INVALID_PHONE`, `INVALID_DISPLAY_NAME`, `INVALID_PIN`, `PHONE_TAKEN`, `ACCOUNT_BANNED` |
 | `pin_login` | `p_phone, p_pin` (anon) | `{email, password}` or `{error: WRONG_PIN, attemptsLeft}` / `{error: PIN_LOCKED, lockedUntil}` / `{error: ACCOUNT_NOT_FOUND}` / `{error: PIN_NOT_SET}` (5 wrong → 15 min lock) | `INVALID_PHONE`, `INVALID_PIN`, `ACCOUNT_BANNED` |
@@ -69,7 +69,7 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 
 | RPC | Args | Returns | Errors |
 |---|---|---|---|
-| `create_party` | `p_kind, p_rounds (3–20; board games 1), p_entry (0–10,000 coins), p_options (Snakes & Ladders: {board 0–14: easy 0–4, medium 5–9, hard 10–14; theme 0–8 board design (9–19 premium, admin only); icons true/false pictures in squares}; any game: {stake: 'amount', amount ₹} = ₹ Amount, score only (entry forced to 0); Ashta Chamma: {start enter·board, safe corners·straight, teams, needCut, look 0–10 (1–10 premium, admin only)}; Business also look 0–12 (premium boards B06–B17, admin only); Draw & Guess also look 0–10 (premium papers / brushes, admin only))` | `{id, code}` | `INVALID_PARTY_KIND`, `INVALID_ROUNDS`, `INVALID_ENTRY`, `NOT_ENOUGH_COINS`, `TOO_MANY_OPEN_PARTIES` (3) |
+| `create_party` | `p_kind, p_rounds (3–20; board games 1), p_entry (0–10,000 coins), p_options (Snakes & Ladders: {board 0–14: easy 0–4, medium 5–9, hard 10–14; theme 0–8 board design (9–19 premium, 20–33 theme-pack boards, admin only); icons true/false pictures in squares}; any game: {stake: 'amount', amount ₹} = ₹ Amount, score only (entry forced to 0); Ashta Chamma: {start enter·board, safe corners·straight, teams, needCut, look 0–24 (1–10 premium, 11–24 theme packs, admin only)}; Business also look 0–30 (premium boards 1–16, theme packs 17–30, admin only); Draw & Guess also look 0–24 (premium papers 1–10, theme packs 11–24, admin only))` | `{id, code}` | `INVALID_PARTY_KIND`, `INVALID_ROUNDS`, `INVALID_ENTRY`, `NOT_ENOUGH_COINS`, `TOO_MANY_OPEN_PARTIES` (3) |
 | `chamma_move_group` | `p_game, p_pawn, p_count` (1 = one pawn; n = n pawns from that square together / bring n in on an 8) | — | `NOT_NOW`, `NOT_YOUR_TURN`, `INVALID_PAWN`, `INVALID_MOVE` |
 | `join_party` | `p_code` | `{id, status: member/pending, kind}` — public game = in at once; private = a request the host answers (lobby only) | `PARTY_NOT_FOUND`, `PARTY_STARTED`, `PARTY_FULL`, `NOT_ENOUGH_COINS` |
 | `join_party_by_code` | `p_code` | party id — older apps; a private game raises `JOIN_APPROVAL_NEEDED` | as join_party + `JOIN_APPROVAL_NEEDED` |
@@ -133,4 +133,4 @@ Private channel `room:<roomId>` (members only, receive-only). Events: `call {gam
 | `admin_set_store_plan` | `p_code, p_name, p_price, p_perks, p_active` | — | `FORBIDDEN`, `INVALID_STORE_ITEM`, `NOT_FOUND` |
 | `admin_set_ad_settings` | `p_settings jsonb` (planned AdMob set-up) | — | `FORBIDDEN`, `INVALID_AD_SETTINGS` |
 
-store_items holds 159 built looks (141 + 18 profile rings) (owner's final list, 2026-12-10) (themes, ticket sets, celebrations, Snakes / Ashta Chamma / Business boards, Draw & Guess papers, Show backs, Spy cards; item_key = the app's key or look index) and 38 planned ones (frames, badges, packs; built = false).
+store_items holds 159 built looks (141 + 18 profile rings) (owner's final list, 2026-12-10) + 14 theme packs (kind bundle PK01–PK14, item_key = pack id; 2026-12-11) + their 14 rings F40–F53 (active = false: only sold inside the pack) (themes, ticket sets, celebrations, Snakes / Ashta Chamma / Business boards, Draw & Guess papers, Show backs, Spy cards; item_key = the app's key or look index) and 38 planned ones (frames, badges, packs; built = false).

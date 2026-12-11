@@ -147,6 +147,28 @@ function Mark({ kind, c }: { kind: MarkKind; c: [string, string] }) {
           <Ellipse cx={19} cy={18} rx={5} ry={3.5} fill="#fff" opacity={0.85} />
         </G>
       );
+    case 'leaf':
+      return (
+        <G>
+          <Path d="M25 4C40 12 42 31 25 46C8 31 10 12 25 4Z" fill={m} opacity={0.94} stroke={d} strokeWidth={1.4} />
+          <Path d="M25 7V45M25 19L33 13M25 27L34 21M25 19L17 13M25 27L16 21M25 35L33 30M25 35L17 30" stroke={d} strokeWidth={1.3} fill="none" opacity={0.75} />
+        </G>
+      );
+    case 'gear':
+      return (
+        <G>
+          <Path d="" fill={m} opacity={0.94} stroke={d} strokeWidth={1.2} strokeLinejoin="round" />
+          <Circle cx={25} cy={25} r={6.5} fill={d} />
+          <Circle cx={25} cy={25} r={3} fill="#fff" opacity={0.6} />
+        </G>
+      );
+    case 'bolt':
+      return (
+        <G>
+          <Path d="M30 3L11 27H22L18 47L39 20H28L33 3Z" fill={d} opacity={0.35} transform="translate(1.5 1.5)" />
+          <Path d="M30 3L11 27H22L18 47L39 20H28L33 3Z" fill={m} stroke="#fff" strokeWidth={1.2} strokeLinejoin="round" />
+        </G>
+      );
     case 'moon':
       return <Path d="M31 8a17 17 0 1 0 11 27A14 14 0 0 1 31 8z" fill={m} opacity={0.94} stroke={d} strokeWidth={1.5} />;
     case 'planet':

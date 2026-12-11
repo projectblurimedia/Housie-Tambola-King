@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
+import { THEME_PACKS } from '@/theme/themePacks';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 
 /**
@@ -46,6 +47,8 @@ export const DIE_SKINS: DieSkin[] = [
   /* 17 Ice Kingdom */ { face: ['#FFFFFF', '#E0F2FE'], edge: '#BAE6FD', border: '#38BDF8', pip: 'diamond', pipColor: '#0284C7' },
   /* 18 Lava World */ { face: ['#292524', '#1C1917'], edge: '#0C0A09', border: '#F97316', pip: 'glow', pipColor: '#F97316' },
   /* 19 Rainbow Kingdom */ { face: ['#FFFFFF', '#F5F3FF'], edge: '#DDD6FE', pip: 'dot', pipColor: '#7C3AED', pipColors: ['#EF4444', '#F97316', '#EAB308', '#22C55E', '#3B82F6', '#A855F7'], shine: true },
+  // Theme packs (20 + i): the pack's own die.
+  ...THEME_PACKS.map((p): DieSkin => ({ ...p.die })),
 ];
 export const skinFor = (design?: number) => DIE_SKINS[Math.max(0, Math.min(DIE_SKINS.length - 1, design ?? 0))];
 

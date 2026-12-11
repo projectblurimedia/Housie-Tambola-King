@@ -1,3 +1,5 @@
+import { THEME_PACKS, type PackId } from './themePacks';
+
 /**
  * Tambola palette: deep purple + marigold gold; the exact purples come from the chosen app theme. Brand colors stay constant;
  * only surfaces/text change between light and dark (same model as NearbyU).
@@ -79,7 +81,7 @@ export const darkColors: ThemeColors = {
 export const FREE_THEMES = ['velvet', 'mystic', 'amethyst', 'cosmicRose', 'blackAmethyst'] as const;
 /** Premium themes (owner's picks 2026-12-10, docs/premium/picks.txt) — shown to the admin only until the store opens. */
 export const PREMIUM_THEMES = ['royalGold', 'diwaliNight', 'roseGold', 'emeraldPalace', 'sunsetMehndi', 'oceanPearl', 'sandalwood', 'sakura', 'midnightSapphire', 'rubyNight', 'lavenderDream', 'goldenHour', 'cyberPurple', 'chocolateTruffle', 'monsoon', 'indigoSilk', 'blackDiamond', 'cherryCola', 'galaxySwirl'] as const;
-export type AppThemeKey = (typeof FREE_THEMES)[number] | (typeof PREMIUM_THEMES)[number];
+export type AppThemeKey = (typeof FREE_THEMES)[number] | (typeof PREMIUM_THEMES)[number] | `pk_${PackId}`;
 export interface AppTheme {
   code: string;
   hero: [string, string, string];
@@ -101,7 +103,7 @@ export interface AppTheme {
   createCard: [string, string];
   joinCard: [string, string];
 }
-export const APP_THEMES: Record<AppThemeKey, AppTheme> = {
+const BASE_THEMES: Record<(typeof FREE_THEMES)[number] | (typeof PREMIUM_THEMES)[number], AppTheme> = {
   velvet: { code: '33', hero: ['#0F0518', '#3B0764', '#701A75'], primary: '#86198F', primaryDark: '#4A044E', primaryLight: '#E879F9', page: '#FDF4FF', pageAlt: '#F5E8FB', pageBorder: '#EBD5F2', create: ['#F5B700', '#B45309'], join: ['#A21CAF', '#701A75'], ray: '#FDE68A', stars: true, goldLine: true, createCard: ['#701A75', '#A21CAF'], joinCard: ['#6D28D9', '#86198F'] },
   mystic: { code: '40', hero: ['#1E1B4B', '#581C87', '#9D174D'], primary: '#7E22CE', primaryDark: '#3B0764', primaryLight: '#C084FC', page: '#FAF5FF', pageAlt: '#F1E8FC', pageBorder: '#E5D6F7', create: ['#F5B700', '#B45309'], join: ['#BE185D', '#581C87'], ray: '#FDE68A', stars: true, createCard: ['#9D174D', '#DB2777'], joinCard: ['#3730A3', '#7E22CE'] },
   amethyst: { code: '50', hero: ['#0F0518', '#2E1065', '#6D28D9'], primary: '#6D28D9', primaryDark: '#2E1065', primaryLight: '#A78BFA', page: '#F5F3FF', pageAlt: '#ECE8FD', pageBorder: '#DDD6FE', create: ['#FDE68A', '#D97706'], join: ['#6D28D9', '#2E1065'], ray: '#FDE68A', stars: true, createCard: ['#6D28D9', '#C026D3'], joinCard: ['#312E81', '#7C3AED'] },
@@ -127,6 +129,27 @@ export const APP_THEMES: Record<AppThemeKey, AppTheme> = {
   cherryCola: { code: 'A27', premium: true, hero: ['#2B050C', '#7F1D1D', '#BE123C'], primary: '#BE123C', primaryDark: '#7F1D1D', primaryLight: '#FDA4AF', page: '#FFF1F2', pageAlt: '#FFE4E6', pageBorder: '#FECDD3', create: ['#F5B700', '#B45309'], join: ['#E11D48', '#7F1D1D'], ray: '#FECDD3', stars: true, goldLine: true, createCard: ['#E11D48', '#FB7185'], joinCard: ['#7F1D1D', '#DC2626'] },
   galaxySwirl: { code: 'A29', premium: true, hero: ['#0B0326', '#3B0764', '#1D4ED8'], primary: '#7C3AED', primaryDark: '#3B0764', primaryLight: '#A78BFA', page: '#F5F3FF', pageAlt: '#EDE9FE', pageBorder: '#DDD6FE', create: ['#F5B700', '#B45309'], join: ['#7C3AED', '#4C1D95'], ray: '#FDE68A', stars: true, goldLine: true, createCard: ['#7C3AED', '#3B82F6'], joinCard: ['#4C1D95', '#DB2777'] },
 };
+/** Theme packs (owner, 2026-12-11): each pack's app theme, made from its palette. */
+const PACK_THEMES = Object.fromEntries(
+  THEME_PACKS.map((p) => [
+    `pk_${p.id}`,
+    {
+      code: p.code,
+      premium: true,
+      hero: p.hero,
+      ...p.app,
+      create: [p.acc, p.hero[1]],
+      join: [p.hero[2], p.hero[1]],
+      ray: p.acc2,
+      stars: true,
+      goldLine: true,
+      createCard: [p.acc, p.hero[2]],
+      joinCard: [p.hero[1], p.hero[2]],
+    } satisfies AppTheme,
+  ]),
+) as Record<`pk_${PackId}`, AppTheme>;
+export const PACK_THEME_KEYS = Object.keys(PACK_THEMES) as `pk_${PackId}`[];
+export const APP_THEMES: Record<AppThemeKey, AppTheme> = { ...BASE_THEMES, ...PACK_THEMES };
 export const DEFAULT_APP_THEME: AppThemeKey = 'velvet';
 
 /** Headers across the app — follows the chosen app theme (filled in by applyAppTheme). */

@@ -274,6 +274,8 @@ const CELEBRATION_SOURCES: Record<string, number> = {
   'N-GX2': require('../../assets/sounds/cel_N-GX2.wav'),
   'N-TR1': require('../../assets/sounds/cel_N-TR1.wav'),
 };
+// Theme packs (2026-12-11) reuse the sound of the closest celebration.
+for (const [pack, src] of Object.entries({"hearts":"N-VL1","kisses":"N-VL2","royal":"W07-A","ice":"W15-A","galaxy":"N-GX2","wood":"rosePetals","obsidian":"W06-C","steel":"W02-B","blackrose":"W03-B","diwali":"W04-B","moon":"W10-C","butterfly":"W16-B","phoenix":"W01-A","neon":"W06-B"})) CELEBRATION_SOURCES[`PK-${pack}`] = CELEBRATION_SOURCES[src];
 const celebrationPlayers: Record<string, Player> = {};
 let celebrationPlaying: Player | null = null;
 

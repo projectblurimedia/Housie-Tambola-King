@@ -1,0 +1,250 @@
+/**
+ * Theme packs (owner's 14 picks, 2026-12-11, from the packs gallery): one topic per pack, and every
+ * look of the pack is made from the same palette + motif — app theme, profile ring, ticket with its
+ * strike, winner celebration, Snakes & Ladders / Ashta Chamma / Business / Draw & Guess boards, Show
+ * card back and Spy card. The Store sells a pack as a whole (store_items kind 'bundle', PK01…PK14);
+ * admin accounts can apply it now, everyone else sees "Coming soon".
+ *
+ * Index rule (keep stable — the server stores the board numbers in party_games.options):
+ * pack i → Snakes design PACK_SNAKES_FROM + i, Ashta Chamma look PACK_CHAMMA_FROM + i,
+ * Business look PACK_BIZ_FROM + i, Draw look PACK_DRAW_FROM + i, profile ring F(40 + i).
+ */
+
+export type PackId =
+  | 'hearts' | 'kisses' | 'royal' | 'ice' | 'galaxy' | 'wood' | 'obsidian'
+  | 'steel' | 'blackrose' | 'diwali' | 'moon' | 'butterfly' | 'phoenix' | 'neon';
+
+export type PackMotif = 'heart' | 'lips' | 'crown' | 'snow' | 'star' | 'leaf' | 'cut' | 'gear' | 'rose' | 'diya' | 'moon' | 'butterfly' | 'flame' | 'bolt';
+
+export interface ThemePack {
+  id: PackId;
+  /** Store code (store_items, kind 'bundle'). */
+  code: string;
+  mot: PackMotif;
+  dark: boolean;
+  hero: [string, string, string];
+  acc: string;
+  acc2: string;
+  ink: string;
+  /** Polished metal: light, main, deep, highlight, darkest. */
+  metal: [string, string, string, string, string];
+  paper: [string, string];
+  /** App surfaces for the app theme. */
+  app: { primary: string; primaryDark: string; primaryLight: string; page: string; pageAlt: string; pageBorder: string };
+  /** Ticket: frame gradient, paper, number cell + border, ink, blank cell, line colour; strike mark + colours. */
+  ticket: { frame: string[]; paper: string; cell: string; cellBorder: string; ink: string; blankCell: string; line: string; mark: string; markColors: [string, string] };
+  /** Snakes & Ladders: square colours, pictures, snakes / ladders style and the six pawns. */
+  snakes: { tiles: string[]; grout: string; numC: string; top: string; topIcon: string; icons: string[]; snake: 'bands' | 'dots' | 'python' | 'cute' | 'neon'; ladder: 'rope' | 'rainbow' | 'gold' | 'candy' | 'white' };
+  pawns: [string, string, string, string, string, string];
+  /** Board die: face gradient, edge, border, pip look. */
+  die: { face: [string, string]; edge: string; border?: string; pip: 'dot' | 'flower' | 'diamond' | 'sparkle' | 'drop' | 'glow'; pipColor: string; oneColor?: string; shine?: boolean };
+  /** Ashta Chamma decoration. */
+  chammaDeco: 'none' | 'inlay' | 'dots' | 'kolam';
+  /** Draw & Guess paper extras. */
+  draw: { paper: [string] | [string, string]; ink: string; deco?: 'grid' | 'stars' | 'dust'; decoColor?: string; grad?: string[]; glow?: boolean; glitter?: string };
+  /** The celebration's sound (one of the existing celebration sounds). */
+  sound: string;
+}
+
+const GOLDM: ThemePack['metal'] = ['#fff7cf', '#f5b700', '#8a5a00', '#ffe27a', '#6b3a00'];
+
+export const THEME_PACKS: ThemePack[] = [
+  {
+    id: 'hearts', code: 'PK01', mot: 'heart', dark: false,
+    hero: ['#1f000b', '#6d0019', '#c2183b'], acc: '#ff2d55', acc2: '#ffc2cf', ink: '#5c0016',
+    metal: ['#fff0f3', '#ff7a96', '#9b1030', '#ffd0da', '#6d0019'], paper: ['#fff5f7', '#ffe4ea'],
+    app: { primary: '#C2183B', primaryDark: '#6D0019', primaryLight: '#FF7A96', page: '#FFF1F3', pageAlt: '#FFE4EA', pageBorder: '#FFD0DA' },
+    ticket: { frame: ['#FF7A96', '#C2183B', '#6D0019'], paper: '#FFF5F7', cell: '#FFFFFF', cellBorder: '#FFD0DA', ink: '#5C0016', blankCell: '#FFE4EA', line: '#C2183B', mark: 'heart', markColors: ['#E11D48', '#9B1030'] },
+    snakes: { tiles: ['#FFE4EA', '#FFD0DA', '#FFF0F3', '#FFC2CF', '#FFDDE5'], grout: '#C2183B', numC: '#5C0016', top: '#FFC2CF', topIcon: '💖', icons: ['❤️', '💖', '💘', '💝', '🌹', '💌', '💗', '🥰', '💞', '🍫', '🎀', '💓', '🧸', '🌷'], snake: 'dots', ladder: 'candy' },
+    pawns: ['#E11D48', '#7C3AED', '#F59E0B', '#0EA5E9', '#16A34A', '#EC4899'],
+    die: { face: ['#FFF0F3', '#FFD0DA'], edge: '#FF7A96', border: '#C2183B', pip: 'dot', pipColor: '#C2183B', oneColor: '#FF2D55', shine: true },
+    chammaDeco: 'dots',
+    draw: { paper: ['#FFF5F7'], ink: '#C2183B', glitter: '#FF7A96' },
+    sound: 'N-VL1',
+  },
+  {
+    id: 'kisses', code: 'PK02', mot: 'lips', dark: false,
+    hero: ['#3b0326', '#9d174d', '#f472b6'], acc: '#e11d74', acc2: '#fbcfe8', ink: '#831843',
+    metal: ['#fff1ea', '#f6cbb7', '#b76e79', '#fbd5c5', '#7f3b45'], paper: ['#fff7fa', '#fde7f0'],
+    app: { primary: '#BE185D', primaryDark: '#831843', primaryLight: '#F9A8D4', page: '#FFF0F6', pageAlt: '#FDE7F0', pageBorder: '#FBCFE8' },
+    ticket: { frame: ['#FBD5C5', '#E11D74', '#9D174D', '#F6CBB7'], paper: '#FFF7FA', cell: '#FFFFFF', cellBorder: '#FBCFE8', ink: '#831843', blankCell: '#FDE7F0', line: '#DB2777', mark: 'kiss', markColors: ['#D1003F', '#7A0026'] },
+    snakes: { tiles: ['#FDE7F0', '#FBCFE8', '#FFF1EA', '#FBD5C5', '#FCE7F3'], grout: '#B76E79', numC: '#831843', top: '#FBCFE8', topIcon: '💋', icons: ['💋', '💄', '💕', '🌸', '💌', '🎀', '💐', '🌷', '💗', '🥂', '💍', '🦢', '🍓', '🩷'], snake: 'dots', ladder: 'gold' },
+    pawns: ['#E11D74', '#B76E79', '#7C3AED', '#0EA5E9', '#F59E0B', '#16A34A'],
+    die: { face: ['#FFF7FA', '#FBD5C5'], edge: '#F6CBB7', border: '#B76E79', pip: 'dot', pipColor: '#E11D74', oneColor: '#9D174D', shine: true },
+    chammaDeco: 'inlay',
+    draw: { paper: ['#FFF7FA', '#FDE7F0'], ink: '#E11D74', glitter: '#F6CBB7' },
+    sound: 'N-VL2',
+  },
+  {
+    id: 'royal', code: 'PK03', mot: 'crown', dark: false,
+    hero: ['#0a0702', '#2d2005', '#6b4d06'], acc: '#f5b700', acc2: '#fde68a', ink: '#5a2e00',
+    metal: GOLDM, paper: ['#fffdf3', '#fdf3d4'],
+    app: { primary: '#A16207', primaryDark: '#2D2005', primaryLight: '#FACC15', page: '#FFFBEB', pageAlt: '#FDF3D4', pageBorder: '#FDE68A' },
+    ticket: { frame: ['#FFF7CF', '#F5B700', '#8A5A00', '#FFE27A'], paper: '#FFFDF3', cell: '#FFFFFF', cellBorder: '#FDE68A', ink: '#5A2E00', blankCell: '#FDF3D4', line: '#B45309', mark: 'crown', markColors: ['#F5B700', '#7A4A00'] },
+    snakes: { tiles: ['#FFFDF3', '#FDF3D4', '#FEF3C7', '#FFF8DE'], grout: '#D4AF37', numC: '#5A2E00', top: '#FDE68A', topIcon: '👑', icons: ['👑', '💎', '🏰', '🗝️', '⚜️', '🏺', '🐘', '🦚', '🪙', '🏆', '🦁', '🎺', '🛕', '💰'], snake: 'python', ladder: 'gold' },
+    pawns: ['#B91C1C', '#1D4ED8', '#047857', '#7E22CE', '#0F172A', '#EA580C'],
+    die: { face: ['#FFF7CF', '#F5D06F'], edge: '#B8860B', border: '#8A5A00', pip: 'diamond', pipColor: '#7A4A00' },
+    chammaDeco: 'inlay',
+    draw: { paper: ['#FFFDF3'], ink: '#B45309', grad: ['#FDE68A', '#D97706', '#FDE68A'] },
+    sound: 'W07-A',
+  },
+  {
+    id: 'ice', code: 'PK04', mot: 'snow', dark: false,
+    hero: ['#020f1f', '#0c4a6e', '#38bdf8'], acc: '#0ea5e9', acc2: '#e0f2fe', ink: '#0c4a6e',
+    metal: ['#ffffff', '#bae6fd', '#0369a1', '#e0f2fe', '#075985'], paper: ['#f7fcff', '#e3f3fd'],
+    app: { primary: '#0369A1', primaryDark: '#0C4A6E', primaryLight: '#7DD3FC', page: '#F0F9FF', pageAlt: '#E3F3FD', pageBorder: '#BAE6FD' },
+    ticket: { frame: ['#FFFFFF', '#BAE6FD', '#0369A1'], paper: '#F7FCFF', cell: '#FFFFFF', cellBorder: '#BAE6FD', ink: '#0C4A6E', blankCell: '#E3F3FD', line: '#0284C7', mark: 'snow', markColors: ['#0EA5E9', '#075985'] },
+    snakes: { tiles: ['#F7FCFF', '#E0F2FE', '#DBEAFE', '#ECFEFF', '#E3F3FD'], grout: '#7DD3FC', numC: '#075985', top: '#BAE6FD', topIcon: '❄️', icons: ['❄️', '⛄', '🐧', '🐻‍❄️', '🏔️', '🧊', '☃️', '🌨️', '🦌', '⛸️', '🦊', '🎿', '🌟', '🦭'], snake: 'bands', ladder: 'white' },
+    pawns: ['#1D4ED8', '#7C3AED', '#DB2777', '#0F766E', '#EA580C', '#0F172A'],
+    die: { face: ['#FFFFFF', '#E0F2FE'], edge: '#BAE6FD', border: '#38BDF8', pip: 'diamond', pipColor: '#0284C7' },
+    chammaDeco: 'dots',
+    draw: { paper: ['#0C4A6E', '#082F49'], ink: '#E0F2FE', glow: true, glitter: '#BAE6FD' },
+    sound: 'W15-A',
+  },
+  {
+    id: 'galaxy', code: 'PK05', mot: 'star', dark: true,
+    hero: ['#03010b', '#2e1065', '#7c3aed'], acc: '#c084fc', acc2: '#f0abfc', ink: '#ede9fe',
+    metal: ['#f5d0fe', '#a855f7', '#1e1b4b', '#f472b6', '#312e81'], paper: ['#140b30', '#1e1145'],
+    app: { primary: '#7C3AED', primaryDark: '#2E1065', primaryLight: '#C084FC', page: '#F5F3FF', pageAlt: '#EDE9FE', pageBorder: '#DDD6FE' },
+    ticket: { frame: ['#F0ABFC', '#7C3AED', '#1E1B4B', '#3B82F6'], paper: '#140B30', cell: '#1E1145', cellBorder: '#7C3AED', ink: '#F5D0FE', blankCell: '#0B0620', line: '#A855F7', mark: 'star', markColors: ['#F0ABFC', '#7C3AED'] },
+    snakes: { tiles: ['#1E1B4B', '#2E1065', '#312E81', '#1E1145'], grout: '#7C3AED', numC: '#F5D0FE', top: '#F0ABFC', topIcon: '🪐', icons: ['🚀', '🪐', '🌙', '⭐', '☄️', '🛸', '👽', '🌌', '🛰️', '🌠', '🌍', '🔭', '✨', '🌑'], snake: 'neon', ladder: 'gold' },
+    pawns: ['#F0ABFC', '#22D3EE', '#FDE68A', '#A3E635', '#FB923C', '#F472B6'],
+    die: { face: ['#2E1065', '#1E1B4B'], edge: '#140B30', border: '#C084FC', pip: 'sparkle', pipColor: '#F0ABFC' },
+    chammaDeco: 'dots',
+    draw: { paper: ['#4C1D95', '#0B0326'], ink: '#F0ABFC', deco: 'stars', decoColor: '#FFFFFF', glow: true },
+    sound: 'N-GX2',
+  },
+  {
+    id: 'wood', code: 'PK06', mot: 'leaf', dark: false,
+    hero: ['#1a0d04', '#4a2511', '#8b5a2b'], acc: '#b45309', acc2: '#f3d9a4', ink: '#3b1f0b',
+    metal: ['#fde8b0', '#c8963e', '#6b4416', '#e9c77e', '#4a2e0c'], paper: ['#f6e7c8', '#ead39f'],
+    app: { primary: '#92400E', primaryDark: '#4A2511', primaryLight: '#E9C77E', page: '#FDF6EC', pageAlt: '#F6E7C8', pageBorder: '#EAD39F' },
+    ticket: { frame: ['#E9C77E', '#8B5A2B', '#4A2511'], paper: '#F6E7C8', cell: '#FFF8E8', cellBorder: '#D6B07A', ink: '#3B1F0B', blankCell: '#EAD39F', line: '#8B5A2B', mark: 'leaf', markColors: ['#B45309', '#4A2511'] },
+    snakes: { tiles: ['#E9C77E', '#D6B07A', '#C8963E', '#F3D9A4', '#DDB97F'], grout: '#6B4416', numC: '#3B1F0B', top: '#F3D9A4', topIcon: '🌳', icons: ['🍁', '🍂', '🌰', '🦉', '🐿️', '🌳', '🪵', '🍄', '🦔', '🌲', '🦌', '🪺', '🍃', '🐻'], snake: 'python', ladder: 'rope' },
+    pawns: ['#B91C1C', '#1D4ED8', '#15803D', '#CA8A04', '#7E22CE', '#0F172A'],
+    die: { face: ['#F6E7C8', '#E9C77E'], edge: '#C8963E', border: '#6B4416', pip: 'dot', pipColor: '#4A2511', oneColor: '#B91C1C', shine: true },
+    chammaDeco: 'inlay',
+    draw: { paper: ['#E9D2A6'], ink: '#3B1F0B' },
+    sound: 'rosePetals',
+  },
+  {
+    id: 'obsidian', code: 'PK07', mot: 'cut', dark: true,
+    hero: ['#020206', '#0f0b1e', '#2a1748'], acc: '#a78bfa', acc2: '#67e8f9', ink: '#ede9fe',
+    metal: ['#e0e7ff', '#a78bfa', '#1e1b4b', '#67e8f9', '#0f0a24'], paper: ['#0b0816', '#151027'],
+    app: { primary: '#6D28D9', primaryDark: '#0F0B1E', primaryLight: '#A78BFA', page: '#F5F3FF', pageAlt: '#EDE9FE', pageBorder: '#DDD6FE' },
+    ticket: { frame: ['#67E8F9', '#A78BFA', '#1E1B4B', '#0F0A24'], paper: '#0B0816', cell: '#151027', cellBorder: '#4C1D95', ink: '#E0E7FF', blankCell: '#05040B', line: '#A78BFA', mark: 'gem', markColors: ['#A78BFA', '#67E8F9'] },
+    snakes: { tiles: ['#0B0816', '#151027', '#1E1B4B', '#120C24'], grout: '#67E8F9', numC: '#E0E7FF', top: '#A78BFA', topIcon: '💎', icons: ['💎', '🔮', '🪩', '✨', '🌌', '🖤', '🦇', '🌑', '⚡', '🗝️', '🧿', '🪐', '💜', '🌀'], snake: 'neon', ladder: 'white' },
+    pawns: ['#67E8F9', '#A78BFA', '#F472B6', '#A3E635', '#FDE68A', '#FB923C'],
+    die: { face: ['#1E1B4B', '#0B0816'], edge: '#05040B', border: '#67E8F9', pip: 'glow', pipColor: '#A78BFA' },
+    chammaDeco: 'inlay',
+    draw: { paper: ['#151027', '#05040B'], ink: '#67E8F9', glow: true, glitter: '#A78BFA' },
+    sound: 'W06-C',
+  },
+  {
+    id: 'steel', code: 'PK08', mot: 'gear', dark: false,
+    hero: ['#090b0e', '#1f2937', '#4b5563'], acc: '#f59e0b', acc2: '#d1d5db', ink: '#111827',
+    metal: ['#f9fafb', '#a1a7b0', '#374151', '#e5e7eb', '#1f2937'], paper: ['#eceef1', '#dadde2'],
+    app: { primary: '#374151', primaryDark: '#111827', primaryLight: '#D1D5DB', page: '#F3F4F6', pageAlt: '#E5E7EB', pageBorder: '#D1D5DB' },
+    ticket: { frame: ['#F9FAFB', '#A1A7B0', '#374151'], paper: '#ECEEF1', cell: '#FFFFFF', cellBorder: '#C3C8CF', ink: '#111827', blankCell: '#DADDE2', line: '#4B5563', mark: 'gear', markColors: ['#6B7280', '#1F2937'] },
+    snakes: { tiles: ['#E5E7EB', '#D1D5DB', '#F3F4F6', '#CBD5E1'], grout: '#374151', numC: '#111827', top: '#F59E0B', topIcon: '⚙️', icons: ['⚙️', '🔩', '🔧', '🛠️', '⛓️', '🏭', '🚂', '🤖', '🔋', '🧲', '🏗️', '🚀', '⚒️', '🛞'], snake: 'bands', ladder: 'white' },
+    pawns: ['#F59E0B', '#DC2626', '#2563EB', '#16A34A', '#7C3AED', '#0F172A'],
+    die: { face: ['#F9FAFB', '#D1D5DB'], edge: '#A1A7B0', border: '#374151', pip: 'dot', pipColor: '#1F2937', oneColor: '#F59E0B', shine: true },
+    chammaDeco: 'dots',
+    draw: { paper: ['#1F2937'], ink: '#F8FAFC', deco: 'grid', decoColor: '#4B5563' },
+    sound: 'W02-B',
+  },
+  {
+    id: 'blackrose', code: 'PK09', mot: 'rose', dark: true,
+    hero: ['#050003', '#2a0610', '#7f1d1d'], acc: '#e11d48', acc2: '#fecdd3', ink: '#ffe4e6',
+    metal: GOLDM, paper: ['#120509', '#1d0810'],
+    app: { primary: '#BE123C', primaryDark: '#2A0610', primaryLight: '#FDA4AF', page: '#FFF1F2', pageAlt: '#FFE4E6', pageBorder: '#FECDD3' },
+    ticket: { frame: ['#FFE27A', '#B8860B', '#2A0610', '#F5B700'], paper: '#120509', cell: '#1D0810', cellBorder: '#7F1D1D', ink: '#FFE4E6', blankCell: '#08020A', line: '#E11D48', mark: 'rose', markColors: ['#E11D48', '#FECDD3'] },
+    snakes: { tiles: ['#1D0810', '#2A0610', '#3B0A1A', '#120509'], grout: '#D4AF37', numC: '#FECDD3', top: '#F5B700', topIcon: '🌹', icons: ['🌹', '🥀', '🖤', '🕯️', '🗝️', '🦇', '💍', '🍷', '🌙', '🕊️', '🎻', '💌', '🦋', '🌑'], snake: 'neon', ladder: 'gold' },
+    pawns: ['#E11D48', '#F5B700', '#FECDD3', '#A78BFA', '#22D3EE', '#F8FAFC'],
+    die: { face: ['#2A0610', '#120509'], edge: '#050003', border: '#F5B700', pip: 'diamond', pipColor: '#E11D48' },
+    chammaDeco: 'inlay',
+    draw: { paper: ['#2A0610', '#08020A'], ink: '#FB7185', glow: true, grad: ['#FECDD3', '#E11D48', '#9F1239'] },
+    sound: 'W03-B',
+  },
+  {
+    id: 'diwali', code: 'PK10', mot: 'diya', dark: false,
+    hero: ['#1a0500', '#5a1a02', '#b45309'], acc: '#f59e0b', acc2: '#fde68a', ink: '#451a03',
+    metal: GOLDM, paper: ['#fffaf0', '#fdecc8'],
+    app: { primary: '#C2410C', primaryDark: '#5A1A02', primaryLight: '#FDBA74', page: '#FFF8EB', pageAlt: '#FDECC8', pageBorder: '#FED7AA' },
+    ticket: { frame: ['#FFE27A', '#F59E0B', '#B45309', '#5A1A02'], paper: '#FFFAF0', cell: '#FFFFFF', cellBorder: '#FED7AA', ink: '#451A03', blankCell: '#FDECC8', line: '#C2410C', mark: 'diya', markColors: ['#F97316', '#B45309'] },
+    snakes: { tiles: ['#FDE68A', '#FED7AA', '#FBCFE8', '#FFFAF0', '#FDBA74'], grout: '#B45309', numC: '#451A03', top: '#F59E0B', topIcon: '🪔', icons: ['🪔', '🎆', '🎇', '🪅', '🍬', '🌼', '🪷', '✨', '🕯️', '🎊', '🥭', '🌺', '🍯', '🎉'], snake: 'dots', ladder: 'gold' },
+    pawns: ['#DC2626', '#16A34A', '#2563EB', '#9333EA', '#F59E0B', '#DB2777'],
+    die: { face: ['#FFFAF0', '#FDE68A'], edge: '#F59E0B', border: '#B45309', pip: 'sparkle', pipColor: '#C2410C' },
+    chammaDeco: 'kolam',
+    draw: { paper: ['#1F0702', '#3B0D02'], ink: '#FBBF24', glow: true, glitter: '#FDE68A' },
+    sound: 'W04-B',
+  },
+  {
+    id: 'moon', code: 'PK11', mot: 'moon', dark: true,
+    hero: ['#020617', '#0f1e3d', '#1e3a8a'], acc: '#fde68a', acc2: '#c7d2fe', ink: '#e0e7ff',
+    metal: ['#fffbea', '#fde68a', '#a16207', '#fef3c7', '#713f12'], paper: ['#071026', '#0c1a38'],
+    app: { primary: '#1E3A8A', primaryDark: '#0F1E3D', primaryLight: '#C7D2FE', page: '#EEF2FF', pageAlt: '#E0E7FF', pageBorder: '#C7D2FE' },
+    ticket: { frame: ['#FEF3C7', '#FDE68A', '#1E3A8A', '#0F1E3D'], paper: '#071026', cell: '#0C1A38', cellBorder: '#1E3A8A', ink: '#E0E7FF', blankCell: '#030817', line: '#FDE68A', mark: 'moon', markColors: ['#FDE68A', '#A16207'] },
+    snakes: { tiles: ['#0C1A38', '#0F1E3D', '#132652', '#071026'], grout: '#FDE68A', numC: '#E0E7FF', top: '#FDE68A', topIcon: '🌙', icons: ['🌙', '⭐', '🌟', '🦉', '🌌', '☁️', '🌠', '🔭', '🛌', '🌛', '✨', '🏮', '🐺', '🌑'], snake: 'neon', ladder: 'gold' },
+    pawns: ['#FDE68A', '#C7D2FE', '#F472B6', '#67E8F9', '#A3E635', '#FB923C'],
+    die: { face: ['#0F1E3D', '#071026'], edge: '#030817', border: '#FDE68A', pip: 'sparkle', pipColor: '#FDE68A' },
+    chammaDeco: 'dots',
+    draw: { paper: ['#1E3A8A', '#020617'], ink: '#FDE68A', deco: 'stars', decoColor: '#FFFFFF', glow: true },
+    sound: 'W10-C',
+  },
+  {
+    id: 'butterfly', code: 'PK12', mot: 'butterfly', dark: false,
+    hero: ['#1a0b2e', '#6b21a8', '#db2777'], acc: '#c026d3', acc2: '#fbcfe8', ink: '#4a044e',
+    metal: ['#fff1fb', '#f0abfc', '#86198f', '#fbcfe8', '#581c87'], paper: ['#fefaff', '#f8e8ff'],
+    app: { primary: '#A21CAF', primaryDark: '#4A044E', primaryLight: '#F0ABFC', page: '#FDF4FF', pageAlt: '#F8E8FF', pageBorder: '#F5D0FE' },
+    ticket: { frame: ['#FBCFE8', '#C026D3', '#6B21A8'], paper: '#FEFAFF', cell: '#FFFFFF', cellBorder: '#F0ABFC', ink: '#4A044E', blankCell: '#F8E8FF', line: '#A21CAF', mark: 'butterfly', markColors: ['#DB2777', '#6B21A8'] },
+    snakes: { tiles: ['#FDF4FF', '#F5D0FE', '#FBCFE8', '#E9D5FF', '#FAE8FF'], grout: '#A21CAF', numC: '#4A044E', top: '#F0ABFC', topIcon: '🦋', icons: ['🦋', '🌸', '🌷', '🌺', '🐝', '🌼', '🍀', '🐞', '🌻', '🪻', '🌿', '🐛', '💐', '🪷'], snake: 'cute', ladder: 'rainbow' },
+    pawns: ['#C026D3', '#2563EB', '#F59E0B', '#16A34A', '#DC2626', '#0EA5E9'],
+    die: { face: ['#FEFAFF', '#F5D0FE'], edge: '#F0ABFC', border: '#A21CAF', pip: 'flower', pipColor: '#C026D3', oneColor: '#DB2777' },
+    chammaDeco: 'dots',
+    draw: { paper: ['#FEFAFF', '#F8E8FF'], ink: '#A21CAF', glitter: '#F0ABFC' },
+    sound: 'W16-B',
+  },
+  {
+    id: 'phoenix', code: 'PK13', mot: 'flame', dark: false,
+    hero: ['#120200', '#7c1d06', '#ea580c'], acc: '#f97316', acc2: '#fde047', ink: '#431407',
+    metal: GOLDM, paper: ['#fffaf3', '#ffedd5'],
+    app: { primary: '#C2410C', primaryDark: '#7C1D06', primaryLight: '#FDBA74', page: '#FFF7ED', pageAlt: '#FFEDD5', pageBorder: '#FED7AA' },
+    ticket: { frame: ['#FDE047', '#F97316', '#7C1D06'], paper: '#FFFAF3', cell: '#FFFFFF', cellBorder: '#FED7AA', ink: '#431407', blankCell: '#FFEDD5', line: '#EA580C', mark: 'flame', markColors: ['#F97316', '#FDE047'] },
+    snakes: { tiles: ['#FFEDD5', '#FED7AA', '#FDBA74', '#FFF7ED', '#FDE68A'], grout: '#C2410C', numC: '#431407', top: '#F97316', topIcon: '🔥', icons: ['🔥', '🐦‍🔥', '🌋', '☀️', '🌶️', '⚡', '🧨', '🐉', '🌅', '☄️', '🦅', '🕯️', '🎇', '💥'], snake: 'bands', ladder: 'gold' },
+    pawns: ['#DC2626', '#F59E0B', '#2563EB', '#16A34A', '#7C3AED', '#0F172A'],
+    die: { face: ['#FFF7ED', '#FED7AA'], edge: '#FDBA74', border: '#C2410C', pip: 'glow', pipColor: '#EA580C' },
+    chammaDeco: 'kolam',
+    draw: { paper: ['#0C0A09'], ink: '#F97316', grad: ['#FDE047', '#F97316', '#DC2626'], glow: true },
+    sound: 'W01-A',
+  },
+  {
+    id: 'neon', code: 'PK14', mot: 'bolt', dark: true,
+    hero: ['#02010a', '#0b0520', '#1a0533'], acc: '#22d3ee', acc2: '#f0abfc', ink: '#e2e8f0',
+    metal: ['#a5f3fc', '#22d3ee', '#0e7490', '#f0abfc', '#a21caf'], paper: ['#05030f', '#0c0822'],
+    app: { primary: '#0E7490', primaryDark: '#0B0520', primaryLight: '#67E8F9', page: '#ECFEFF', pageAlt: '#CFFAFE', pageBorder: '#A5F3FC' },
+    ticket: { frame: ['#22D3EE', '#A21CAF', '#05030F', '#F0ABFC'], paper: '#05030F', cell: '#0C0822', cellBorder: '#22D3EE', ink: '#A5F3FC', blankCell: '#02010A', line: '#22D3EE', mark: 'bolt', markColors: ['#22D3EE', '#F0ABFC'] },
+    snakes: { tiles: ['#0B0B1A', '#16162B', '#111127', '#0C0822'], grout: '#22D3EE', numC: '#67E8F9', top: '#F0ABFC', topIcon: '⚡', icons: ['⚡', '🎮', '🕹️', '💿', '🎧', '👾', '🛸', '🎵', '🪩', '🎯', '💫', '🔮', '🌃', '🏎️'], snake: 'neon', ladder: 'white' },
+    pawns: ['#22D3EE', '#F472B6', '#A3E635', '#FACC15', '#A78BFA', '#FB923C'],
+    die: { face: ['#16162B', '#0B0B1A'], edge: '#05050C', border: '#22D3EE', pip: 'glow', pipColor: '#F0ABFC' },
+    chammaDeco: 'dots',
+    draw: { paper: ['#0B0B1A'], ink: '#22D3EE', glow: true },
+    sound: 'W06-B',
+  },
+];
+
+/** First index of the pack boards in each board list (after the earlier premium looks). */
+export const PACK_SNAKES_FROM = 20;
+export const PACK_CHAMMA_FROM = 11;
+export const PACK_BIZ_FROM = 17;
+export const PACK_DRAW_FROM = 11;
+export const packFrameCode = (i: number) => `F${40 + i}`;
+export const packKey = (p: ThemePack) => `pk_${p.id}`;
+export const packCelebration = (p: ThemePack) => `PK-${p.id}`;
+export const packByCode = (code: string) => THEME_PACKS.find((p) => p.code === code) ?? null;
+
+/** "#rrggbb" + alpha → rgba(). */
+export function rgba(hex: string, a: number) {
+  const n = parseInt(hex.slice(1, 7), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}

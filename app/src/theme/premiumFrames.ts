@@ -1,4 +1,6 @@
 // @ts-nocheck — drawing helpers ported 1:1 from the owner's design gallery (plain JS); the exports below are typed.
+import { THEME_PACKS, packFrameCode } from './themePacks';
+import { packRingXml } from './packArt';
 // Premium profile rings (photo frames F…, owner's picks): a metal ring with its own ornament drawn
 // around the player's photo. The ring is stored with the avatar ("a5|F01"), so every phone shows it.
 let UID = 0;
@@ -60,6 +62,8 @@ export const PHOTO_FRAMES: { key: string; code: string; spec: any }[] = [
   { key: 'F31', code: 'F31', spec: {"ring":["#fde68a","#f97316","#991b1b","#f59e0b","#7f1d1d"],"o":["#fef3c7","#f97316","#991b1b"],"orn":"phoenix","glow":"rgba(220,38,38,.6)"} }, // Phoenix
   { key: 'F32', code: 'F32', spec: {"ring":["#ef4444","#f97316","#facc15","#22c55e","#3b82f6","#a855f7"],"o":["#fff","#fff","#fff"],"orn":"rainbow","glow":"rgba(255,255,255,.4)"} }, // Rainbow Halo
 ];
+// Theme packs: rings F40… (drawn by theme/packArt).
+THEME_PACKS.forEach((p, i) => PHOTO_FRAMES.push({ key: packFrameCode(i), code: packFrameCode(i), spec: { pack: i } }));
 export const FRAME_NAMES: Record<string, string> = {
   F01: 'goldCrown',
   F03: 'flame',
@@ -79,6 +83,7 @@ export const FRAME_NAMES: Record<string, string> = {
   F29: 'butterfly',
   F31: 'phoenix',
   F32: 'rainbowHalo',
+  ...Object.fromEntries(THEME_PACKS.map((p, i) => [packFrameCode(i), `pk_${p.id}`])),
 };
 export const isPhotoFrame = (k: string | null | undefined): k is string => !!k && PHOTO_FRAMES.some((f) => f.code === k);
 
@@ -89,7 +94,7 @@ export function frameXml(code: string, lite = false): string | null {
   if (hit) return hit;
   const f = PHOTO_FRAMES.find((x) => x.code === code);
   if (!f) return null;
-  const xml = frameSvg(f.spec, 'fr' + ck, lite);
+  const xml = f.spec.pack != null ? packRingXml(f.spec.pack, lite) : frameSvg(f.spec, 'fr' + ck, lite);
   cache.set(ck, xml);
   return xml;
 }

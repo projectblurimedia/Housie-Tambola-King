@@ -4,6 +4,9 @@
 // (docs/premium/gallery.html; generator in the session scratchpad). Each returns an SVG string drawn
 // with SvgXml. Admin preview for now.
 
+import { THEME_PACKS } from './themePacks';
+import { packCardBackXml, packSpyXml, packSpyWord } from './packArt';
+
 const stp=cs=>cs.map((c,i)=>`<stop offset="${(i/(cs.length-1)).toFixed(3)}" stop-color="${c}"/>`).join('');
 const LG=(id,cs,x2=1,y2=1)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stp(cs)}</linearGradient>`;
 const f1=n=>n.toFixed(1);
@@ -76,6 +79,12 @@ export const SPY_CARDS: { key: string; code: string; spec: SpyCardSpec }[] = [
   { key: 'maharajaSeal', code: 'P10', spec: {"t":"royal","bg":["#9f1239","#4c0519"],"bd":"#fcd34d","wc":"#fde68a","wy":100} },
 ];
 
+// Theme packs: each pack's card back and spy card (drawn by theme/packArt).
+THEME_PACKS.forEach((p, i) => {
+  CARD_BACKS.push({ key: `pk_${p.id}`, code: p.code, spec: { pack: i } as unknown as CardBackSpec });
+  SPY_CARDS.push({ key: `pk_${p.id}`, code: p.code, spec: { pack: i } as unknown as SpyCardSpec });
+});
+
 export const isCardBack = (k: string | null | undefined): k is string => !!k && CARD_BACKS.some((c) => c.key === k);
 export const isSpyCard = (k: string | null | undefined): k is string => !!k && SPY_CARDS.some((c) => c.key === k);
 
@@ -86,6 +95,7 @@ export function cardBackXml(key: string): string {
   const hit = cache.get('k' + key);
   if (hit) return hit;
   const p: any = CARD_BACKS.find((c) => c.key === key)!.spec;
+  if (p.pack != null) return packCardBackXml(p.pack);
   const id = 'k' + key;
   const xml = `<svg viewBox="-1 -1 81 117"><defs>${LG(id + 'b', p.bg)}<clipPath id="${id}c"><rect width="78" height="112" rx="8"/></clipPath></defs><rect x="1" y="3" width="78" height="112" rx="8" fill="#000" opacity=".35"/><rect width="78" height="112" rx="8" fill="url(#${id}b)" stroke="${p.acc}" stroke-width="1.4"/><g clip-path="url(#${id}c)" opacity="${p.po || 0.28}">${(PAT as any)[p.pat](p.pc || p.acc)}</g><rect x="5" y="5" width="68" height="102" rx="5.5" fill="none" stroke="${p.acc}" stroke-width="1.5"/><rect x="8" y="8" width="62" height="96" rx="4" fill="none" stroke="${p.acc}" stroke-width=".6"/>${[[8, 8], [70, 8], [8, 104], [70, 104]].map(([x, y]) => `<path d="M${x} ${y - 4}L${x + 4} ${y}L${x} ${y + 4}L${x - 4} ${y}Z" fill="${p.acc}"/>`).join('')}<circle cx="39" cy="56" r="18" fill="${p.med}" stroke="${p.acc}" stroke-width="1.6"/><circle cx="39" cy="56" r="14.5" fill="none" stroke="${p.acc}" stroke-width=".6"/><g transform="translate(39 56)">${(EMB as any)[p.em](p.med, p.ec || p.acc)}</g><path d="M2 8Q4 2 12 2H40Q20 20 2 40Z" fill="#fff" opacity=".1"/></svg>`;
   cache.set('k' + key, xml);
@@ -97,6 +107,7 @@ export function spyCardXml(key: string): string {
   const hit = cache.get('p' + key);
   if (hit) return hit;
   const p: any = SPY_CARDS.find((c) => c.key === key)!.spec;
+  if (p.pack != null) return packSpyXml(p.pack);
   const id = 'p' + key;
   let art = '';
    const base=`<rect x="10" y="14" width="100" height="128" rx="10" fill="url(#${id}b)" stroke="${p.bd}" stroke-width="2"/>`;
@@ -120,6 +131,7 @@ export function spyCardXml(key: string): string {
 
 /** Where the word sits on a spy card (share of the card height from the top) and its colour. */
 export function spyWordStyle(key: string): { top: number; color: string; glow?: string } {
-  const p = SPY_CARDS.find((c) => c.key === key)!.spec;
+  const p = SPY_CARDS.find((c) => c.key === key)!.spec as any;
+  if (p.pack != null) return packSpyWord(p.pack);
   return { top: ((p.wy ?? 92) - 8) / 140, color: p.wc, glow: p.wglow };
 }

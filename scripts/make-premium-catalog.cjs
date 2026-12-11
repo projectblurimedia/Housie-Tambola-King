@@ -67,6 +67,7 @@ export { BIZ_LOOKS } from '@/screens/party/parts/bizLooks';
 export { cardBackXml, spyCardXml } from '@/theme/premiumCards';
 export { frameXml } from '@/theme/premiumFrames';
 export { STORE_ITEMS } from '@/data/storeCatalog';
+export { THEME_PACKS } from '@/theme/themePacks';
 const svg = (el) => renderToStaticMarkup(el);
 export const strikeSvg = (kind, colors) => svg(React.createElement(StrikeMark, { kind, colors, size: 50 }));
 export const celebSvg = (kind) => {
@@ -178,6 +179,12 @@ const items = m.STORE_ITEMS.map((it) => {
     out.svg = m.cardBackXml(it.key);
   } else if (it.kind === 'spyCard') {
     out.svg = m.spyCardXml(it.key);
+  } else if (it.kind === 'bundle') {
+    // A theme pack: its ring around the lion on the pack's header colours.
+    const i = m.THEME_PACKS.findIndex((p) => p.id === it.key);
+    const p = m.THEME_PACKS[i];
+    out.theme = { hero: p.hero, page: p.app.page, pageBorder: p.app.pageBorder, createCard: [p.acc, p.hero[2]], joinCard: [p.hero[1], p.hero[2]], ray: p.acc2, primary: p.app.primary };
+    out.svg = m.frameXml('F' + (40 + i)).replace('<svg viewBox="0 0 140 140">', '<svg viewBox="0 0 140 140"><rect width="140" height="140" fill="' + p.hero[1] + '"/><circle cx="70" cy="76" r="31.5" fill="#FDE68A"/><text x="70" y="86" text-anchor="middle" font-size="28">🦁</text>');
   } else if (it.kind === 'frame') {
     out.svg = m.frameXml(it.key).replace('<svg viewBox="0 0 140 140">', '<svg viewBox="0 0 140 140"><circle cx="70" cy="76" r="31.5" fill="#FDE68A"/><text x="70" y="86" text-anchor="middle" font-size="28">🦁</text>');
   }

@@ -1,7 +1,7 @@
 // Every premium look in the app with its store code and default price (₹). The live prices, sale
 // prices, badges and on/off come from the server (store_items, edited in the admin site); these
 // defaults are used until they load. Generated once from the premium modules — keep codes stable.
-export type StoreKind = 'theme' | 'ticket' | 'celebration' | 'snakes' | 'chamma' | 'showBack' | 'spyCard' | 'biz' | 'draw' | 'frame';
+export type StoreKind = 'theme' | 'ticket' | 'celebration' | 'snakes' | 'chamma' | 'showBack' | 'spyCard' | 'biz' | 'draw' | 'frame' | 'bundle';
 export interface StoreDefault {
   code: string;
   kind: StoreKind;
@@ -10,6 +10,21 @@ export interface StoreDefault {
   price: number;
 }
 export const STORE_ITEMS: StoreDefault[] = [
+  // Theme packs (2026-12-11): key = pack id (theme/themePacks.ts); every look of the pack at once.
+  { code: 'PK01', kind: 'bundle', key: 'hearts', price: 199 },
+  { code: 'PK02', kind: 'bundle', key: 'kisses', price: 199 },
+  { code: 'PK03', kind: 'bundle', key: 'royal', price: 199 },
+  { code: 'PK04', kind: 'bundle', key: 'ice', price: 199 },
+  { code: 'PK05', kind: 'bundle', key: 'galaxy', price: 199 },
+  { code: 'PK06', kind: 'bundle', key: 'wood', price: 199 },
+  { code: 'PK07', kind: 'bundle', key: 'obsidian', price: 199 },
+  { code: 'PK08', kind: 'bundle', key: 'steel', price: 199 },
+  { code: 'PK09', kind: 'bundle', key: 'blackrose', price: 199 },
+  { code: 'PK10', kind: 'bundle', key: 'diwali', price: 199 },
+  { code: 'PK11', kind: 'bundle', key: 'moon', price: 199 },
+  { code: 'PK12', kind: 'bundle', key: 'butterfly', price: 199 },
+  { code: 'PK13', kind: 'bundle', key: 'phoenix', price: 199 },
+  { code: 'PK14', kind: 'bundle', key: 'neon', price: 199 },
   { code: 'A01', kind: 'theme', key: 'royalGold', price: 49 },
   { code: 'A02', kind: 'theme', key: 'diwaliNight', price: 49 },
   { code: 'A04', kind: 'theme', key: 'roseGold', price: 49 },
@@ -170,4 +185,4 @@ export const STORE_ITEMS: StoreDefault[] = [
   { code: 'R12', kind: 'draw', key: '9', price: 29 },
   { code: 'R14', kind: 'draw', key: '10', price: 29 },
 ];
-export const STORE_KINDS: StoreKind[] = ['theme', 'frame', 'ticket', 'celebration', 'snakes', 'chamma', 'biz', 'draw', 'showBack', 'spyCard'];
+export const STORE_KINDS: StoreKind[] = ['bundle', 'theme', 'frame', 'ticket', 'celebration', 'snakes', 'chamma', 'biz', 'draw', 'showBack', 'spyCard'];

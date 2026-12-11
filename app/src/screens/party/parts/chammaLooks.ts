@@ -1,5 +1,6 @@
 import { CHAMMA_COLORS } from '@/game/engine/board';
 import { pawnSet } from './BoardBits';
+import { THEME_PACKS, rgba } from '@/theme/themePacks';
 /**
  * Ashta Chamma board looks. 0 = the free walnut board; 1–10 = the premium boards C01–C10
  * (admin preview for now — the server keeps everyone else on 0). Purely visual.
@@ -42,6 +43,22 @@ export const CHAMMA_LOOKS: ChammaLook[] = [
   { key: 'ivory', bg: '#0C0A09', border: '#FEF3C7', sq: ['#FFFBEB', '#FEF3C7'], safe: ['#FDE68A', '#FCD34D'], home: ['#FDE68A', '#B45309'], x: '#1C1917', petal: '#1C1917', petalFill: 'rgba(254,243,199,0.9)', deco: 'inlay', decoColor: '#FEF3C7', swatch: ['#FFFBEB', '#1C1917'], pawns: ['#DC2626', '#16A34A', '#2563EB', '#CA8A04'] },
   { key: 'sandstone', bg: '#78350F', border: '#FED7AA', sq: ['#FED7AA', '#FDBA74'], safe: ['#FDBA74', '#FB923C'], home: ['#FFF7ED', '#F59E0B'], x: '#7C2D12', petal: '#7C2D12', petalFill: 'rgba(254,215,170,0.9)', deco: 'dots', decoColor: '#7C2D12', swatch: ['#FED7AA', '#C2410C'], pawns: ['#BE123C', '#15803D', '#1E40AF', '#6D28D9'] },
   { key: 'neon', bg: '#05050C', border: '#22D3EE', sq: ['#16162B', '#0B0B1A'], safe: ['#1E1B4B', '#16162B'], home: ['#22D3EE', '#1E1B4B'], x: '#22D3EE', petal: '#F472B6', petalFill: 'rgba(30,27,75,0.9)', deco: 'dots', decoColor: '#F472B6', swatch: ['#1E1B4B', '#05050C'], pawns: ['#F472B6', '#A3E635', '#22D3EE', '#FACC15'] },
+  // Theme packs (PACK_CHAMMA_FROM + i).
+  ...THEME_PACKS.map((p): ChammaLook => ({
+    key: `pk_${p.id}`,
+    bg: p.hero[0],
+    border: p.metal[1],
+    sq: p.dark ? [p.hero[1], p.hero[0]] : [p.paper[0], p.paper[1]],
+    safe: p.dark ? [p.hero[2], p.hero[1]] : [p.metal[3], p.metal[1]],
+    home: [p.metal[0], p.metal[1]],
+    x: p.dark ? p.metal[1] : p.metal[2],
+    petal: p.dark ? p.metal[1] : p.metal[2],
+    petalFill: rgba(p.dark ? p.hero[1] : p.paper[0], 0.9),
+    deco: p.chammaDeco,
+    decoColor: p.dark ? p.metal[1] : p.metal[2],
+    swatch: [p.dark ? p.hero[1] : p.paper[1], p.hero[0]],
+    pawns: [p.pawns[0], p.pawns[1], p.pawns[2], p.pawns[3]],
+  })),
 ];
 
 export const PREMIUM_CHAMMA_FROM = 1;
