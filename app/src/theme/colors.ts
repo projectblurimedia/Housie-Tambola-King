@@ -181,6 +181,21 @@ export function applyAppTheme(key: AppThemeKey | undefined) {
   lightColors.background = t.page;
   lightColors.surfaceAlt = t.pageAlt;
   lightColors.border = t.pageBorder;
+  // Dark mode follows the theme too (it stayed one fixed purple-black for every theme): the page,
+  // cards and lines are the theme's own deep colours, dark enough for white text.
+  darkColors.background = mixHex('#04030A', t.hero[1], 0.3);
+  darkColors.surface = mixHex('#0A0812', t.hero[1], 0.48);
+  darkColors.surfaceAlt = mixHex('#110D1C', t.hero[2], 0.42);
+  darkColors.border = mixHex('#17121F', t.hero[2], 0.5);
+  darkColors.textMuted = mixHex('#A8A3B8', t.primaryLight, 0.25);
+}
+
+/** a → b by t (0–1), as #RRGGBB. */
+function mixHex(a: string, b: string, t: number): string {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const A = p(a);
+  const B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 export const goldGradient = ['#FDE68A', '#F5B700', '#D97706'] as const;
 

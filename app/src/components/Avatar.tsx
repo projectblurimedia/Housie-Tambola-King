@@ -79,6 +79,8 @@ const FRAMED_PHOTO = 31.5 / 44.2;
  * photo in the same box (ornaments such as crowns and wings reach a little outside it); avatars
  * under 34 px get the ring alone.
  */
+const RING_SCALE = 0.9;
+
 export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }: { avatarKey: string; size?: number; ring?: string }) {
   const { avatar, frame } = splitAvatarKey(avatarKey);
   const a = AVATARS[avatar] ?? AVATARS.a1;
@@ -103,7 +105,9 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
     </View>
   );
   if (!xml) return disc;
-  const k = photo / 63;
+  // The ring is drawn 10 % smaller round the photo centre (owner, 2026-12-11: rings reached too far out);
+  // its inner edge then just overlaps the photo rim instead of leaving a gap.
+  const k = (photo / 63) * RING_SCALE;
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       {disc}

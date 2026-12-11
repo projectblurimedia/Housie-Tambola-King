@@ -152,22 +152,37 @@ export function HeaderStars({
       .map(({ px, py, r }) => ({ x: px as string | number, y: py as string | number, r }));
   }, [few, size, top, boxes, avoid, dense]);
 
-  // Pack motifs: one SVG per twinkle group, built once per layout (not per frame).
+  // Pack motifs: spread over the whole header on a jittered grid (not the star spots), each kept a full
+  // motif-width away from every title / button, one SVG per twinkle group, built once per layout.
   const motifXml = useMemo(() => {
     if (!pack || !size.w || !size.h) return null;
+    const { w, h } = size;
     const cols = [pack.acc, pack.acc2, pack.metal[1]];
-    return [0, 1].map((g) => {
-      const body = spots
-        .filter((_, i) => i % 2 === g)
-        .map((sp, i) => {
-          const x = typeof sp.x === 'number' ? sp.x : (parseFloat(sp.x) / 100) * size.w;
-          const y = typeof sp.y === 'number' ? sp.y : (parseFloat(sp.y) / 100) * size.h;
-          return motif(pack.mot, x, y, 5 + sp.r * 2.6, cols[(i + g) % cols.length], pack.metal[4], 0.95);
-        })
-        .join('');
-      return `<svg width="${size.w}" height="${size.h}" viewBox="0 0 ${size.w} ${size.h}">${body}</svg>`;
-    });
-  }, [pack, spots, size.w, size.h]);
+    const rects = [...boxes, ...(avoid ? avoid(w, h) : [])];
+    const y0 = few ? 0 : Math.max(4, top - 6);
+    const cell = few ? 30 : dense ? 30 : 36;
+    const body: [string, string] = ['', ''];
+    let seed = 7;
+    const R = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    let n = 0;
+    for (let y = y0 + cell * 0.4; y < h - 4; y += cell * 0.72) {
+      for (let x = (n % 2 ? cell / 2 : 0) + cell * 0.35; x < w - 4; x += cell) {
+        const px = x + (R() - 0.5) * cell * 0.55;
+        const py = y + (R() - 0.5) * cell * 0.4;
+        const sz = 6 + R() * 5;
+        const pad = sz * 0.9 + 3;
+        // keep the status-bar clock / battery corners clear
+        if (top > 12 && py < top && (px < w * 0.28 || px > w * 0.72)) continue;
+        if (py > h - 3 || px < 3 || px > w - 3) continue;
+        if (rects.some((r) => px > r.x1 - pad && px < r.x2 + pad && py > r.y1 - pad && py < r.y2 + pad)) continue;
+        const g = (Math.round(px / cell) + n) % 2;
+        const piece = motif(pack.mot, px, py, sz, cols[(Math.round(px) + n) % cols.length], pack.metal[4], 0.55 + R() * 0.4);
+        body[g] += piece;
+      }
+      n++;
+    }
+    return [0, 1].map((g) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body[g]}</svg>`);
+  }, [pack, boxes, avoid, size, top, few, dense]);
 
   return (
     <View

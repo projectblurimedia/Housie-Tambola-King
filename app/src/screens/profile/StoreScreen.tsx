@@ -463,6 +463,7 @@ function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: numbe
   const p = THEME_PACKS[i];
   // The ten looks appear one after another (each board is a big drawing) — never all in one frame.
   const shown = useReveal(10, true, 110, 3);
+  const [playing, setPlaying] = useState(0);
   if (!p) return null;
   const key = packKey(p);
   const half = Math.floor((w - 8) / 2);
@@ -471,10 +472,29 @@ function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: numbe
   const one = (kind: StoreKind, k: string): StoreItem => ({ code: `${p.code}-${kind}`, kind, key: k, price: 0, salePrice: null, badge: null });
   type Box = { label: string; h: number; full?: boolean; item?: StoreItem; draw: () => React.ReactNode };
   const boxes: Box[] = [
-    { label: t('store.kinds.celebration'), h: 300, full: true, item: one('celebration', cel), draw: () => (isCelebration(cel) ? <WinnerMock kind={cel} w={w - 16} play={play} /> : null) },
+    {
+      label: t('store.kinds.celebration'),
+      h: 300,
+      full: true,
+      item: one('celebration', cel),
+      // A still picture until tapped (a celebration playing inside the scrolling list made it stutter).
+      draw: () =>
+        !isCelebration(cel) ? null : playing ? (
+          <Pressable onPress={() => setPlaying(Date.now())}>
+            <WinnerMock kind={cel} w={w - 16} play={playing} />
+          </Pressable>
+        ) : (
+          <Pressable onPress={withTap(() => setPlaying(Date.now()))} style={{ width: w - 16, height: 300, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+            <SnapSvg id={`cel-big-${cel}`} w={w - 16} h={300} render={(ref) => <CelebrationPoster kind={cel} width={w - 16} height={300} svgRef={ref} />} />
+            <View style={styles.playBig}>
+              <Ionicons name="play" size={26} color="#3B1D00" />
+            </View>
+          </Pressable>
+        ),
+    },
     { label: t('store.kinds.theme'), h: 96, item: one('theme', key), draw: () => <ItemArt it={one('theme', key)} w={thumb} /> },
     { label: t('store.kinds.frame'), h: 96, item: one('frame', packFrameCode(i)), draw: () => <FrameArt code={packFrameCode(i)} size={84} /> },
-    { label: t('store.kinds.ticket'), h: 96, full: true, item: one('ticket', key), draw: () => <TicketArt k={key} w={w - 16} h={96} scale={1.25} /> },
+    { label: t('store.kinds.ticket'), h: 124, full: true, item: one('ticket', key), draw: () => <TicketArt k={key} w={w - 16} h={96} scale={1.25} /> },
     { label: t('store.kinds.showBack'), h: 96, item: one('showBack', key), draw: () => <CardBack kind={key} width={62} /> },
     { label: t('store.kinds.spyCard'), h: 112, item: one('spyCard', key), draw: () => <SpyCard kind={key} width={80} word="MANGO" /> },
     { label: t('store.kinds.snakes'), h: thumb, draw: () => <MiniBoard design={PACK_SNAKES_FROM + i} board={SNL_BOARDS[5]} size={thumb} /> },
@@ -487,7 +507,7 @@ function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: numbe
       {boxes.map((b, n) => {
         const on = !!b.item && isOn(b.item);
         return (
-          <View key={n} style={[styles.packBox, { width: b.full ? w : half }]}>
+          <View key={n} style={[styles.packBox, { width: b.full ? w : half }]} renderToHardwareTextureAndroid={!(n === 0 && playing)} shouldRasterizeIOS={!(n === 0 && playing)}>
             {/* Fixed size from the start, so nothing jumps when the drawing arrives. */}
             <View style={{ alignItems: 'center', justifyContent: 'center', height: b.h }}>{n < shown ? b.draw() : <ActivityIndicator color="#F5B700" />}</View>
             <T style={styles.kitLabel} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
@@ -514,24 +534,33 @@ function FrameArt({ code, size }: { code: string; size: number }) {
   return <Avatar avatarKey={`${splitAvatarKey(me.data?.avatarKey).avatar}|${code}`} size={size} />;
 }
 
-function TicketArt({ k, w, h, scale = 1 }: { k: string; w: number; h: number; scale?: number }) {
+/** A real Housie ticket: 3 rows × 9 columns, 5 numbers a row, columns 1–9 … 80–90 (two numbers struck). */
+const SAMPLE_TICKET = [
+  [4, 0, 23, 0, 45, 0, 61, 0, 82],
+  [0, 12, 0, 37, 0, 58, 0, 74, 88],
+  [9, 0, 28, 0, 49, 0, 66, 79, 0],
+];
+const SAMPLE_STRUCK = new Set([23, 58, 79]);
+function TicketArt({ k, w, h }: { k: string; w: number; h: number; scale?: number }) {
   const ts = isTicketSet(k) ? TICKET_SETS[k] : null;
   if (!ts) return null;
-  const c = 17 * scale;
+  const frame = Math.max(2, w * 0.018);
+  const gap = Math.max(1, w * 0.008);
+  const c = Math.floor((w - frame * 4 - gap * 8) / 9);
   return (
     <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
-      <LinearGradient colors={ts.theme.frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 4 * scale, borderRadius: 10 * scale }}>
-        <View style={{ backgroundColor: ts.theme.paper, borderRadius: 7 * scale, padding: 4 * scale, gap: 3 * scale }}>
-          {[[7, 0, 31, 47], [0, 18, 0, 65], [9, 0, 52, 0]].map((row, r) => (
-            <Row key={r} gap={3 * scale}>
+      <LinearGradient colors={ts.theme.frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: frame, borderRadius: frame * 2.5 }}>
+        <View style={{ backgroundColor: ts.theme.paper, borderRadius: frame * 1.8, padding: frame, gap }}>
+          {SAMPLE_TICKET.map((row, r) => (
+            <Row key={r} gap={gap}>
               {row.map((n, i) => (
                 <View key={i} style={[styles.cell, { width: c, height: c, borderRadius: c / 2 }, n ? { backgroundColor: ts.theme.cell, borderColor: ts.theme.cellBorder } : { backgroundColor: ts.theme.blankCell, borderColor: 'transparent' }]}>
                   {n ? (
-                    <T style={[styles.cellNum, { color: ts.theme.ink, fontSize: 8 * scale, lineHeight: 11 * scale }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    <T style={[styles.cellNum, { color: ts.theme.ink, fontSize: c * 0.46, lineHeight: c * 0.62 }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                       {n}
                     </T>
                   ) : null}
-                  {n === 31 || n === 65 ? (
+                  {SAMPLE_STRUCK.has(n) ? (
                     <View style={StyleSheet.absoluteFill}>
                       <StrikeMark kind={ts.mark} colors={ts.markColors} />
                     </View>
@@ -574,7 +603,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
     switch (it.kind) {
       case 'bundle':
         return (
-          <ScrollView style={{ height: previewHeight('bundle', big, height) }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ height: previewHeight('bundle', big, height) }} showsVerticalScrollIndicator={false} removeClippedSubviews>
             <T variant="tiny" color="rgba(255,255,255,0.8)" center style={{ marginBottom: 8 }}>
               {t('store.packIncludes')}
             </T>
@@ -661,7 +690,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
             </Row>
             <View style={{ alignItems: 'center' }}>{body()}</View>
             <Row gap={8} style={{ marginTop: 14 }}>
-              {it?.kind === 'celebration' || it?.kind === 'bundle' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ flex: 1 }} /> : null}
+              {it?.kind === 'celebration' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ flex: 1 }} /> : null}
               {personal ? (
                 <Button title={inUse ? t('store.inUse') : it?.kind === 'bundle' ? t('store.applyPack') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" onPress={onUse} style={{ flex: 1 }} />
               ) : (
@@ -775,6 +804,7 @@ const styles = StyleSheet.create({
   packCount: { position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   packCountText: { fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 13, color: '#3B1D00' },
   packBox: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, padding: 8 },
+  playBig: { position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
   useOne: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   useOneOn: { backgroundColor: '#16A34A' },
   useOneText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 15, color: '#3B1D00' },
