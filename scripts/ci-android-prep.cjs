@@ -21,8 +21,8 @@ if (!s.includes("storeFile file('upload.jks')")) {
   s = s.replace('    signingConfigs {\n        debug {', release);
   const before = s;
   s = s.replace(
-    /(release \{\n(?:[^\n]*\n){0,3}?)\s*signingConfig signingConfigs\.debug/,
-    '$1            signingConfig signingConfigs.release',
+    /(release \{\n(?:[^\n]*\n){0,6}?)\s*signingConfig(\s*=\s*|\s+)signingConfigs\.debug/,
+    '$1            signingConfig$2signingConfigs.release',
   );
   if (s === before) throw new Error('release signingConfig line not found');
 }
