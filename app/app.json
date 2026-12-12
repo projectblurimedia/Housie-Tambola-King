@@ -3,7 +3,7 @@
     "name": "Housie Tambola King",
     "slug": "housie-tambola-king",
     "scheme": "housietambolaking",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.housietambolaking.app",
-      "versionCode": 7,
+      "versionCode": 8,
       "adaptiveIcon": {
         "backgroundColor": "#4C1D95",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -119,7 +119,7 @@
       [
         "expo-play-games-services",
         {
-          "appId": "PLAY_GAMES_APP_ID"
+          "appId": "996792715721"
         }
       ]
     ],
