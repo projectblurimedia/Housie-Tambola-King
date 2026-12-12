@@ -1,5 +1,5 @@
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
-import { accentGradient } from '@/theme';
+import { accentGradient, themeTints } from '@/theme';
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -137,7 +137,7 @@ export function GameSettingsSheet({
 
           <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: spacing.md, gap: spacing.md }} showsVerticalScrollIndicator={false}>
             {/* Owner, 2026-12-09: every player picks how their own tickets are struck + the hint. */}
-            <Section icon="finger-print" tint={['#DB2777', '#9333EA']} title={t('game.strikeTitle')}>
+            <Section icon="finger-print" tint={themeTints()[0]} title={t('game.strikeTitle')}>
               <Row gap={spacing.sm}>
                 {(['manual', 'auto'] as const).map((m) => {
                   const on = strikeMode === m;
@@ -189,7 +189,7 @@ export function GameSettingsSheet({
             </Section>
 
             {isHost ? (
-              <Section icon="speedometer" tint={['#F59E0B', '#D97706']} title={t('game.speedTitle')} note={t('game.speedNote')}>
+              <Section icon="speedometer" tint={themeTints()[2]} title={t('game.speedTitle')} note={t('game.speedNote')}>
                 <View style={styles.grid}>
                   {SPEEDS.map((s) => {
                     const active = current === s;
@@ -256,7 +256,7 @@ export function GameSettingsSheet({
               ) : null}
             </Section>
 
-            <Section icon="phone-portrait" tint={['#0891B2', '#2563EB']} title={t('game.thisPhone')}>
+            <Section icon="phone-portrait" tint={themeTints()[1]} title={t('game.thisPhone')}>
               <SettingToggle icon="musical-notes" label={t('profile.sounds')} value={sounds} onChange={(v) => set({ sounds: v })} />
               <SettingToggle icon="radio-button-on" label={t('profile.strikeSound')} value={strikeSound} onChange={(v) => set({ strikeSound: v })} />
               <SettingToggle icon="pulse" label={t('profile.haptics')} value={haptics} onChange={(v) => set({ haptics: v })} />

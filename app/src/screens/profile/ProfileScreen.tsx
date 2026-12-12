@@ -1,4 +1,4 @@
-import { accentGradient, currentAppTheme, heroGradient } from '@/theme';
+import { accentGradient, currentAppTheme, heroGradient, themeTints } from '@/theme';
 import { ShinyBorder } from '@/components/ShinyBorder';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { withTap } from '@/services/sounds';
@@ -232,16 +232,17 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   const p = me.data;
   const { frame: myFrame, badge: myBadge } = splitAvatarKey(p?.avatarKey);
   type Look = { which: LooksKind; icon: IconName; tint: [string, string]; value: string };
+  const tints = themeTints();
   const looks: Look[] = [
-    { which: 'theme', icon: 'color-palette', tint: ['#8B5CF6', '#EC4899'], value: t(`appTheme.${settings.appTheme}`) },
-    { which: 'ticket', icon: 'grid', tint: ['#0EA5E9', '#6366F1'], value: settings.ticketSet ? t(`premium.tickets.${settings.ticketSet}`) : '' },
+    { which: 'theme', icon: 'color-palette', tint: tints[0], value: t(`appTheme.${settings.appTheme}`) },
+    { which: 'ticket', icon: 'grid', tint: tints[1], value: settings.ticketSet ? t(`premium.tickets.${settings.ticketSet}`) : '' },
     ...(admin
       ? ([
-          { which: 'frame', icon: 'person-circle', tint: ['#F59E0B', '#B45309'], value: myFrame ? t(`premium.frames.${FRAME_NAMES[myFrame]}`) : '' },
-          { which: 'badge', icon: 'ribbon', tint: ['#EC4899', '#7C3AED'], value: myBadge ? t(`premium.badges.${myBadge}`) : '' },
-          { which: 'celebration', icon: 'sparkles', tint: ['#F43F5E', '#F97316'], value: settings.celebration ? t(`premium.celebrations.${settings.celebration}`) : '' },
-          { which: 'showBack', icon: 'albums', tint: ['#10B981', '#0F766E'], value: settings.showBack ? t(`premium.showBacks.${settings.showBack}`) : '' },
-          { which: 'spyCard', icon: 'eye', tint: ['#9F1239', '#4A0D2E'], value: settings.spyCard ? t(`premium.spyCards.${settings.spyCard}`) : '' },
+          { which: 'frame', icon: 'person-circle', tint: tints[2], value: myFrame ? t(`premium.frames.${FRAME_NAMES[myFrame]}`) : '' },
+          { which: 'badge', icon: 'ribbon', tint: tints[3], value: myBadge ? t(`premium.badges.${myBadge}`) : '' },
+          { which: 'celebration', icon: 'sparkles', tint: tints[4], value: settings.celebration ? t(`premium.celebrations.${settings.celebration}`) : '' },
+          { which: 'showBack', icon: 'albums', tint: tints[5], value: settings.showBack ? t(`premium.showBacks.${settings.showBack}`) : '' },
+          { which: 'spyCard', icon: 'eye', tint: tints[0], value: settings.spyCard ? t(`premium.spyCards.${settings.spyCard}`) : '' },
         ] as Look[])
       : []),
   ];
@@ -450,7 +451,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       {/* The caller's voice: a matching card that opens the voice list. */}
       <Pressable onPress={withTap(() => setVoicesOpen((v) => !v))} style={({ pressed }) => [{ marginTop: spacing.sm }, pressed && { transform: [{ scale: 0.98 }] }]}>
         <View style={[styles.voiceCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <LinearGradient colors={['#F59E0B', '#EA580C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.voiceIcon}>
+          <LinearGradient colors={tints[2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.voiceIcon}>
             <Ionicons name="mic" size={20} color="#fff" />
           </LinearGradient>
           <T style={[styles.voiceTitle, { color: colors.text }]} numberOfLines={1}>
@@ -468,15 +469,15 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
 
       <Section icon="help-buoy" title={t('profile.help')} />
       <Card style={{ paddingVertical: spacing.xs }}>
-        <LinkRow icon="book" label={t('profile.howToPlay')} tint={TINT.help} onPress={() => navigation.navigate('HowToPlay')} />
-        <LinkRow icon="mail" label={t('profile.support')} tint={TINT.support} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
-        <LinkRow icon="document-text" label={t('profile.terms')} tint={TINT.terms} onPress={() => Linking.openURL(TERMS_URL)} />
-        <LinkRow icon="lock-closed" label={t('profile.privacy')} tint={TINT.privacy} onPress={() => Linking.openURL(PRIVACY_URL)} />
+        <LinkRow icon="book" label={t('profile.howToPlay')} tint={tints[0][1]} onPress={() => navigation.navigate('HowToPlay')} />
+        <LinkRow icon="mail" label={t('profile.support')} tint={tints[1][1]} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+        <LinkRow icon="document-text" label={t('profile.terms')} tint={tints[5][1]} onPress={() => Linking.openURL(TERMS_URL)} />
+        <LinkRow icon="lock-closed" label={t('profile.privacy')} tint={tints[3][1]} onPress={() => Linking.openURL(PRIVACY_URL)} />
       </Card>
 
       <Section icon="person-circle" title={t('profile.account')} />
       <Card style={{ paddingVertical: spacing.xs }}>
-        <LinkRow icon="create" label={t('profile.edit')} tint={TINT.edit} onPress={() => navigation.navigate('EditProfile')} />
+        <LinkRow icon="create" label={t('profile.edit')} tint={tints[2][1]} onPress={() => navigation.navigate('EditProfile')} />
         <GoogleRow />
         <LinkRow icon="ban" label={t('moderation.blockedList')} tint={TINT.blocked} onPress={openBlockedList} />
         <LinkRow icon="log-out" label={t('profile.logout')} onPress={() => setConfirm('logout')} danger />

@@ -12,7 +12,7 @@ import { roomService } from '@/services/roomService';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import { LinearGradient } from 'expo-linear-gradient';
-import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import { fonts, heroGradient, radius, spacing, themeTints, useThemeColors } from '@/theme';
 import { claimRule, ClaimRule, HintMode, RoomState, RoomVisibility } from '@/types/api';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
@@ -358,7 +358,7 @@ export function RoomSettingsCard({ state, isHost }: { state: RoomState; isHost: 
         ) : null}
       </LinearGradient>
       <View style={[styles.grid, { padding: spacing.md }]}>
-        {rule === 'normal' ? <SummaryItem icon="hourglass" tint={['#818CF8', '#4338CA']} label={t('create.checkTime')} value={time} /> : null}
+        {rule === 'normal' ? <SummaryItem icon="hourglass" tint={themeTints()[0]} label={t('create.checkTime')} value={time} /> : null}
         {rule === 'normal' ? (
           <SummaryItem
             icon="time"
@@ -373,18 +373,18 @@ export function RoomSettingsCard({ state, isHost }: { state: RoomState; isHost: 
           label={t('create.stakeTitle')}
           value={room.stakeMode === 'free' ? t('create.stake_free') : `${t(`create.stake_${room.stakeMode}`)} · ${formatRupees(room.ticketPrice)}`}
         />
-        <SummaryItem icon="layers" tint={['#F472B6', '#DB2777']} label={t('create.maxTickets')} value={String(room.maxTickets ?? 3)} />
-        <SummaryItem icon="people" tint={['#60A5FA', '#2563EB']} label={t('create.maxPlayers')} value={String(room.maxPlayers)} />
+        <SummaryItem icon="layers" tint={themeTints()[1]} label={t('create.maxTickets')} value={String(room.maxTickets ?? 3)} />
+        <SummaryItem icon="people" tint={themeTints()[2]} label={t('create.maxPlayers')} value={String(room.maxPlayers)} />
         <SummaryItem
           icon={room.visibility === 'public' ? 'earth' : 'lock-closed'}
-          tint={['#2DD4BF', '#0D9488']}
+          tint={themeTints()[3]}
           label={t('create.visibility')}
           value={t(`visibility.${room.visibility}`)}
         />
-        <SummaryItem icon="chatbubbles" tint={['#C084FC', '#9333EA']} label={t('create.chat')} value={room.chatEnabled ? t('common.on') : t('common.off')} />
-        <SummaryItem icon="timer-outline" tint={['#22D3EE', '#0891B2']} label={t('game.speedTitle')} value={t('common.seconds', { count: room.callIntervalSeconds })} />
+        <SummaryItem icon="chatbubbles" tint={themeTints()[4]} label={t('create.chat')} value={room.chatEnabled ? t('common.on') : t('common.off')} />
+        <SummaryItem icon="timer-outline" tint={themeTints()[5]} label={t('game.speedTitle')} value={t('common.seconds', { count: room.callIntervalSeconds })} />
         {room.kind === 'series' ? (
-          <SummaryItem icon="albums" tint={['#A78BFA', '#6D28D9']} label={t('create.seriesGames')} value={room.seriesLength > 0 ? String(room.seriesLength) : t('create.noLimit')} />
+          <SummaryItem icon="albums" tint={themeTints()[0]} label={t('create.seriesGames')} value={room.seriesLength > 0 ? String(room.seriesLength) : t('create.noLimit')} />
         ) : null}
       </View>
       {/* This player's own settings (strike mode + auto hint), changed from the game settings. */}

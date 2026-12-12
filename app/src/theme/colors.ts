@@ -217,3 +217,19 @@ export const primaryButtonStops = (): string[] =>
   current.button ?? [mixHex(current.primary, current.primaryLight, 0.35), current.primary, mixHex(current.primary, current.primaryDark, 0.45)];
 
 applyAppTheme(DEFAULT_APP_THEME);
+
+/**
+ * Icon-circle colours from the app theme (owner, 2026-12-12: settings icons must follow the theme):
+ * card pairs, accent, header and primary shades — read at render time, so a theme change recolours them.
+ */
+export function themeTints(): [string, string][] {
+  const th = currentAppTheme();
+  return [
+    [th.createCard[0], th.createCard[1]],
+    [th.joinCard[0], th.joinCard[1]],
+    [accentStops[0], accentStops[1]],
+    [th.primaryLight, th.primary],
+    [th.hero[1], th.hero[2]],
+    [th.primary, th.primaryDark],
+  ];
+}

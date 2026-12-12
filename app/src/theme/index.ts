@@ -1,4 +1,4 @@
-export { lightColors, darkColors, heroGradient, accentGradient, seriesGradient, goldGradient, goldMetal, primaryButtonStops, APP_THEMES, FREE_THEMES, PREMIUM_THEMES, PACK_THEME_KEYS, DEFAULT_APP_THEME, applyAppTheme, currentAppTheme, mixHex } from './colors';
+export { lightColors, darkColors, heroGradient, accentGradient, themeTints, seriesGradient, goldGradient, goldMetal, primaryButtonStops, APP_THEMES, FREE_THEMES, PREMIUM_THEMES, PACK_THEME_KEYS, DEFAULT_APP_THEME, applyAppTheme, currentAppTheme, mixHex } from './colors';
 export type { AppTheme, AppThemeKey } from './colors';
 export type { ThemeColors } from './colors';
 export { fonts, typography } from './typography';
