@@ -179,6 +179,7 @@ _Last updated: 2026-12-11_
 - 2026-12-12 (app + admin-web): **Aurex icon = owner's pick R4** — minted gold coin (beaded rim, antique-gold sunburst face), gold lotus holding a ruby, heavy gold AX with a dark edge; app components/AurexIcon.tsx and admin-web/src/components/AurexIcon.tsx draw the same thing (Store prices, Profile Aurex tile + window, admin Store prices / price boxes).
 - 2026-12-12 (app only): **play Coin icon = owner's pick T2** (CoinIcon: silver rim, gold centre, bold C — plain so it never looks like the gold Aurex coin), used everywhere coins show. Profile card: Edit = square pencil (square-edit-outline) in a 40 px glass button with a light border; stats = two pairs of glossy gradient tiles (Games theme accent + Prizes amber, Coins silver slate + Aurex wine), each with its icon in a glass circle, the number, label and ›.
 - 2026-12-12 (app only): Profile stat tiles in the app theme (Games accent pair, Prizes createCard, Coins joinCard, Aurex header colours inside a ShinyBorder like the Store card); Coins / Aurex show the coin itself at 44 px with no circle behind it.
+- 2026-12-12 (app only): Profile Games / Prizes tiles = the plain card look of the language / theme tiles (surfaceAlt, primary border, gradient icon circle); Coins / Aurex stay in theme colours. **Header gold line glows with a theme pack** (HeaderStars GoldLine → ShinyGoldLine: pulsing soft glow under the line and a white light running along it, native driver); other themes keep the plain line.
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts

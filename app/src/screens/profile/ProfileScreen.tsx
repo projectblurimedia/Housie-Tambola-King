@@ -266,6 +266,25 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
                 >
                   {(() => {
                     const coinLike = s.icon === 'coin' || s.icon === 'aurex';
+                    // Games + Prizes: the plain card look of the language / theme tiles (owner, 2026-12-12).
+                    if (!coinLike) {
+                      return (
+                        <View style={[styles.stat, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary + '40' }]}>
+                          <LinearGradient colors={s.icon === 'trophy' ? ['#FFE27A', '#E9A400'] : accentGradient} style={styles.statIcon}>
+                            <Ionicons name={s.icon as IconName} size={20} color={s.icon === 'trophy' ? '#3B1D00' : '#fff'} />
+                          </LinearGradient>
+                          <View style={{ flex: 1 }}>
+                            <T style={[styles.statValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+                              {s.value}
+                            </T>
+                            <T variant="tiny" muted numberOfLines={1}>
+                              {s.label}
+                            </T>
+                          </View>
+                          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                        </View>
+                      );
+                    }
                     const tile = (
                       <LinearGradient colors={statLook(s.key)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.stat, s.key === 'aurex' && styles.statInShine]}>
                         <View style={styles.statGloss} pointerEvents="none" />
