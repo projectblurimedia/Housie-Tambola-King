@@ -1,4 +1,4 @@
-import { accentGradient, heroGradient } from '@/theme';
+import { accentGradient, currentAppTheme, heroGradient } from '@/theme';
 import { ShinyBorder } from '@/components/ShinyBorder';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { withTap } from '@/services/sounds';
@@ -264,27 +264,40 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
                   onPress={withTap(() => (s.key === 'coins' ? setCoinsOpen(true) : s.key === 'aurex' ? setAurexOpen(true) : navigation.navigate('GameHistory', { mode: s.key as 'games' | 'prizes' })))}
                   style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.96 }] }]}
                 >
-                  <LinearGradient colors={STAT_LOOK[s.key] ?? accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stat}>
-                    <View style={styles.statGloss} pointerEvents="none" />
-                    <View style={styles.statIcon}>
-                      {s.icon === 'aurex' ? (
-                        <AurexIcon size={30} />
-                      ) : s.icon === 'coin' ? (
-                        <CoinIcon size={30} />
-                      ) : (
-                        <Ionicons name={s.icon} size={20} color={s.icon === 'trophy' ? '#FDE68A' : '#fff'} />
-                      )}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <T style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-                        {s.value}
-                      </T>
-                      <T variant="tiny" color="rgba(255,255,255,0.85)" numberOfLines={1}>
-                        {s.label}
-                      </T>
-                    </View>
-                    <Ionicons name="chevron-forward" size={16} color="rgba(255,255,255,0.75)" />
-                  </LinearGradient>
+                  {(() => {
+                    const coinLike = s.icon === 'coin' || s.icon === 'aurex';
+                    const tile = (
+                      <LinearGradient colors={statLook(s.key)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.stat, s.key === 'aurex' && styles.statInShine]}>
+                        <View style={styles.statGloss} pointerEvents="none" />
+                        {/* Coins and Aurex: the coin itself, bigger, with no circle behind it (it hid the coin). */}
+                        {s.icon === 'aurex' ? (
+                          <AurexIcon size={44} />
+                        ) : s.icon === 'coin' ? (
+                          <CoinIcon size={44} />
+                        ) : (
+                          <View style={styles.statIcon}>
+                            <Ionicons name={s.icon} size={20} color={s.icon === 'trophy' ? '#FDE68A' : '#fff'} />
+                          </View>
+                        )}
+                        <View style={{ flex: 1, marginLeft: coinLike ? -2 : 0 }}>
+                          <T style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+                            {s.value}
+                          </T>
+                          <T variant="tiny" color="rgba(255,255,255,0.85)" numberOfLines={1}>
+                            {s.label}
+                          </T>
+                        </View>
+                        <Ionicons name="chevron-forward" size={16} color="rgba(255,255,255,0.75)" />
+                      </LinearGradient>
+                    );
+                    return s.key === 'aurex' ? (
+                      <ShinyBorder radius={radius.lg} width={2}>
+                        {tile}
+                      </ShinyBorder>
+                    ) : (
+                      tile
+                    );
+                  })()}
                 </Pressable>
               ))}
             </Row>
@@ -412,12 +425,15 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   );
 }
 
-// Stat tile colours: games in the theme, prizes amber gold, coins silver slate (like the coin), Aurex wine + gold.
-const STAT_LOOK: Record<string, readonly [string, string, ...string[]]> = {
-  prizes: ['#F59E0B', '#B45309'],
-  coins: ['#64748B', '#1E293B'],
-  aurex: ['#7A1F3D', '#2A0A1C'],
-};
+// Stat tiles in the app theme's own colours (owner, 2026-12-12): games = accent pair, prizes = the Create card,
+// coins = the Join card, Aurex = the header colours with a shiny gold edge (like the Store card).
+function statLook(key: string): readonly [string, string, ...string[]] {
+  const th = currentAppTheme();
+  if (key === 'prizes') return [th.createCard[0], th.createCard[1]];
+  if (key === 'coins') return [th.joinCard[0], th.joinCard[1]];
+  if (key === 'aurex') return [heroGradient[0], heroGradient[1], heroGradient[2]];
+  return [accentGradient[0], accentGradient[1]];
+}
 
 const styles = StyleSheet.create({
   storeCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 15.5 },
@@ -445,6 +461,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.4)',
   },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' },
+  statInShine: { borderWidth: 0, borderRadius: radius.lg - 2, paddingVertical: 10 },
   statGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: '48%', backgroundColor: 'rgba(255,255,255,0.12)' },
   statIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   statValue: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, color: '#fff' },
