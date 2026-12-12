@@ -109,10 +109,13 @@ export function AdsPage() {
   const num = (v: string, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v) || 0)));
   return (
     <>
-      <PlannedNote>
-        Ads come with the next app build (AdMob). Never during a live game, number calling, check rounds or winner cards. Remove-ads and
-        Premium players see no banners, full-screen ads or sponsored cards; rewarded ads stay (players choose them).
-      </PlannedNote>
+      <div className="panel" style={{ marginBottom: 16, fontSize: 14, lineHeight: 1.5 }}>
+        <strong>Live from app version 1.2.0.</strong> Ads never show during a live game, number calling, check rounds or winner cards.
+        Banners: Home bottom, My rooms, Join Room, party game pages. Full-screen: between games (limits below). Rewarded coins are
+        given by the server only when AdMob confirms the ad was watched — set this <em>server-side verification</em> URL on the
+        coins_reward unit in AdMob:{' '}
+        <code style={{ userSelect: 'all' }}>https://lpquvqgguvwfmualfkkl.supabase.co/functions/v1/admob-ssv</code>
+      </div>
 
       <div className="panel" style={{ marginBottom: 16, display: 'grid', gap: 12 }}>
         <label className="row" style={{ gap: 8 }}>

@@ -49,6 +49,8 @@ import { PrizeSetupModal } from './parts/PrizeSetupModal';
 import { ResultsCard } from './parts/ResultsCard';
 import { StandingsList } from './parts/StandingsList';
 import { TicketPicker } from './parts/TicketPicker';
+import { NotifyButton } from '@/components/NotifyButton';
+import { afterGame } from '@/services/ads';
 import { GameCodeCard } from '@/components/GameCodeCard';
 
 const NO_STRIKES = new Set<number>();
@@ -355,6 +357,14 @@ function LobbyPanel({
   const iAmReady = readySet.has(me.id);
   const nameOf = (m: { userId: string; name: string }) => (m.userId === me.id ? t('common.you') : m.name.split(' ')[0]);
 
+  // Between games (owner's ad plan): maybe a full-screen ad once the results are up — never in a game.
+  const prevGame = state.previousGameId;
+  useEffect(() => {
+    if (!prevGame) return;
+    const id = setTimeout(() => afterGame(prevGame), 4000);
+    return () => clearTimeout(id);
+  }, [prevGame]);
+
   const savePrizes = useMutation({
     mutationFn: async (amounts: Partial<Record<PrizeType, number>>) => {
       await roomService.setPrizeAmounts(game.id, amounts);
@@ -494,6 +504,7 @@ function LobbyPanel({
                 <NameBadge avatarKey={m.avatarKey} size="xs" />
               </View>
               {status ? <Pill label={status.label} color={status.color} style={styles.rowPill} /> : null}
+              {isHost && m.userId !== me.id && notReady.some((x) => x.userId === m.userId) ? <NotifyButton roomId={room.id} userId={m.userId} name={m.name.split(' ')[0]} /> : null}
               {isHost && m.userId !== me.id ? (
                 <Pressable
                   onPress={() => setRemoving({ userId: m.userId, name: m.name })}

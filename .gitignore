@@ -26,6 +26,9 @@ app/android/
 *.mobileprovision
 credentials/
 credentials.json
+# Firebase config: the repo is public — CI writes it from the GOOGLE_SERVICES_JSON secret
+app/google-services.json
+*firebase-adminsdk*.json
 
 # Logs / OS / editor
 *.log

@@ -28,6 +28,8 @@ import { IconButton, Row, T } from '@/components/ui';
 import { appendChat, chatKey } from '@/hooks/useRoom';
 import { roomService } from '@/services/roomService';
 import { errorMessage } from '@/localization/errorMessages';
+import { ModActions } from '@/components/ModActions';
+import { useModerationStore } from '@/state/moderationStore';
 import { useChatStore } from '@/state/chatStore';
 import { TYPING_MS, useChatLiveStore } from '@/state/chatLiveStore';
 import { showToast } from '@/state/toastStore';
@@ -51,7 +53,8 @@ export function useChatUnread(roomId: string, meId: string): number {
   const chat = useChat(roomId);
   const muted = useChatStore((s) => s.muted);
   const lastSeen = useChatStore((s) => s.lastSeen[roomId] ?? 0);
-  return (chat.data ?? []).filter((m) => ((m.kind ?? 'user') === 'user' || m.kind === 'tickets') && !m.deleted && !muted[m.userId] && m.id > lastSeen && m.userId !== meId)
+  const blocked = useModerationStore((s) => s.blocked);
+  return (chat.data ?? []).filter((m) => ((m.kind ?? 'user') === 'user' || m.kind === 'tickets') && !m.deleted && !muted[m.userId] && !blocked[m.userId] && m.id > lastSeen && m.userId !== meId)
     .length;
 }
 
@@ -229,6 +232,8 @@ export function RoomChat({
 
   // ── Messages, reads, typing ──
   const chat = useChat(roomId);
+  const blocked = useModerationStore((s) => s.blocked);
+  const [shown, setShown] = useState<Record<number, true>>({});
   const visible = useMemo(() => (chat.data ?? []).filter((m) => !muted[m.userId]), [chat.data, muted]);
   // Drawn bottom-up: newest first in the data, so it opens at the latest message.
   const bottomUp = useMemo(() => [...visible].reverse(), [visible]);
@@ -395,6 +400,7 @@ export function RoomChat({
                 const mine = item.userId === meId;
                 const seen = mine ? seenBy(item.id) : [];
                 const allSeen = mine && others.length > 0 && seen.length >= others.length;
+                const hidden = !mine && !!blocked[item.userId] && !shown[item.id];
                 return (
                   <SwipeReply onReply={() => startReply(item)} disabled={readOnly || item.deleted}>
                   <Pressable
@@ -420,8 +426,17 @@ export function RoomChat({
                           <NameBadge avatarKey={item.avatarKey} size="xs" />
                         </View>
                       )}
-                      {item.replyTo && !item.deleted ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
-                      {item.deleted ? (
+                      {item.replyTo && !item.deleted && !hidden ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
+                      {hidden ? (
+                        <Pressable onPress={() => setShown((x) => ({ ...x, [item.id]: true }))} hitSlop={6}>
+                          <Row gap={5}>
+                            <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
+                            <T variant="small" color={colors.textMuted} style={{ fontStyle: 'italic' }}>
+                              {t('moderation.hiddenMessage')}
+                            </T>
+                          </Row>
+                        </Pressable>
+                      ) : item.deleted ? (
                         <Row gap={4}>
                           <Ionicons name="ban" size={13} color={mine ? 'rgba(255,255,255,0.7)' : colors.textMuted} />
                           <T variant="small" color={mine ? 'rgba(255,255,255,0.75)' : colors.textMuted} style={{ fontStyle: 'italic' }}>
@@ -533,6 +548,9 @@ export function RoomChat({
                     {t('chat.reply')}
                   </T>
                 </Pressable>
+              ) : null}
+              {picked.userId !== meId && picked.userId ? (
+                <ModActions target={{ kind: 'room_chat', targetId: picked.userId, name: picked.name, avatarKey: picked.avatarKey, messageId: picked.id }} onBefore={() => setPicked(null)} />
               ) : null}
               {picked.userId === meId ? (
                 <View style={{ gap: 6 }}>

@@ -11,6 +11,7 @@ import { PlayerDetailPage, PlayersPage } from '@/pages/PlayersPage';
 import { RoomsPage } from '@/pages/GamesPage';
 import { AuditPage, SettingsPage } from '@/pages/ConfigPages';
 import { CrashesPage } from '@/pages/CrashesPage';
+import { ReportsPage } from '@/pages/ReportsPage';
 import { PremiumPage } from '@/pages/PremiumPage';
 import { AdsPage, PlansPage } from '@/pages/MonetisePages';
 
@@ -31,6 +32,7 @@ const router = createBrowserRouter([
       { path: 'settings', element: <SettingsPage /> },
       { path: 'audit', element: <AuditPage /> },
       { path: 'crashes', element: <CrashesPage /> },
+      { path: 'reports', element: <ReportsPage /> },
       { path: 'store', element: <PremiumPage /> },
       { path: 'premium', element: <Navigate to="/store" replace /> },
       { path: 'plans', element: <PlansPage /> },

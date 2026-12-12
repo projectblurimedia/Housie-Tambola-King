@@ -4,7 +4,7 @@ name: android-aab
 # Download: the run's page → Artifacts → housie-aab-<run number>.
 # Secrets (Settings → Secrets and variables → Actions): ANDROID_KEYSTORE_BASE64,
 # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD,
-# EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY.
+# EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY, GOOGLE_SERVICES_JSON (Firebase file, for notifications).
 on:
   workflow_dispatch:
   push:
@@ -32,6 +32,14 @@ jobs:
         run: |
           test -n "$URL" && test -n "$KEY" || { echo "Supabase secrets missing"; exit 1; }
           printf 'EXPO_PUBLIC_SUPABASE_URL=%s\nEXPO_PUBLIC_SUPABASE_ANON_KEY=%s\n' "$URL" "$KEY" > .env
+
+      - name: Firebase config (google-services.json)
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          test -n "$GS" || { echo "GOOGLE_SERVICES_JSON secret missing"; exit 1; }
+          printf "%s" "$GS" > google-services.json
+          node -e "JSON.parse(require('fs').readFileSync('google-services.json','utf8'))"
 
       - run: npx expo prebuild --platform android --no-install
       - run: node ../scripts/ci-android-prep.cjs

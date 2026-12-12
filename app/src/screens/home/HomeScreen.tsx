@@ -27,6 +27,7 @@ import { showToast } from '@/state/toastStore';
 import { APP_NAME } from '@/constants/config';
 import { accentGradient, currentAppTheme, fonts, heroGradient, radius, seriesGradient, spacing, useThemeColors } from '@/theme';
 import type { MyRoomSummary, PublicRoomSummary } from '@/types/api';
+import { AdBanner } from '@/components/AdBanner';
 import type { ScreenProps } from '@/navigation/types';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -462,6 +463,7 @@ export function MyRoomsScreen({ navigation }: ScreenProps<'MyRooms'>) {
           <MyRoomRow key={r.id} room={r} onPress={() => openMyRoom(navigation, r)} />
         ))}
       </ScrollView>
+      <AdBanner placement="lists_banner" />
     </View>
   );
 }
@@ -665,6 +667,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         <MyRoomsStack rooms={myRooms.data ?? []} onSeeAll={() => navigation.navigate('MyRooms')} onOpen={(r) => openMyRoom(navigation, r)} />
       </ScrollView>
       </PullToRefresh>
+      <AdBanner placement="home_banner" />
       <ConfirmModal
         visible={confirmRoom !== null}
         icon="enter-outline"

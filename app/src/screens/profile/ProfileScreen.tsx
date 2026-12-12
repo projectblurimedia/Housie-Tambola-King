@@ -3,7 +3,7 @@ import { ShinyBorder } from '@/components/ShinyBorder';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { withTap } from '@/services/sounds';
 import { SoundSwitches } from '@/components/SoundSwitches';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -32,6 +32,9 @@ import { showToast } from '@/state/toastStore';
 import { ThemeMode, useSettingsStore } from '@/state/settingsStore';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/constants/config';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
+import { openBlockedList } from '@/state/moderationStore';
+import { useWalletStore } from '@/state/walletStore';
+import { refreshWallet } from '@/services/billing';
 import type { ScreenProps } from '@/navigation/types';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -48,6 +51,7 @@ const TINT = {
   support: '#0EA5E9',
   terms: '#64748B',
   privacy: '#10B981',
+  blocked: '#DC2626',
 };
 
 const LANGS: [SupportedLanguage, string, string][] = [
@@ -197,18 +201,22 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   ];
   const [coinsOpen, setCoinsOpen] = useState(false);
   const [aurexOpen, setAurexOpen] = useState(false);
+  const aurexBal = useWalletStore((w) => w.aurex);
+  useEffect(() => {
+    refreshWallet().catch(() => undefined);
+  }, [aurexOpen]);
   const phone = p?.phone ? `+${p.phone.slice(0, 2)} ${p.phone.slice(2, 7)} ${p.phone.slice(7)}` : '';
   const stats: { key: string; icon: IconName | 'coin' | 'aurex'; value: string; label: string }[] = [
     { key: 'games', icon: 'game-controller', value: String(p?.gamesPlayed ?? 0), label: t('profile.gamesPlayed') },
     { key: 'prizes', icon: 'trophy', value: String(p?.prizesWon ?? 0), label: t('profile.prizesWon') },
     { key: 'coins', icon: 'coin', value: Number(p?.coins ?? 0).toLocaleString('en-IN'), label: t('coins.title') },
-    { key: 'aurex', icon: 'aurex', value: '0', label: t('aurex.title') },
+    { key: 'aurex', icon: 'aurex', value: aurexBal.toLocaleString('en-IN'), label: t('aurex.title') },
   ];
 
   return (
     <Screen scroll title={t('profile.title')}>
       <CoinsModal visible={coinsOpen} coins={Number(p?.coins ?? 0)} onClose={() => setCoinsOpen(false)} />
-      <CoinsModal aurex visible={aurexOpen} coins={0} onClose={() => setAurexOpen(false)} />
+      <CoinsModal aurex visible={aurexOpen} coins={aurexBal} onClose={() => setAurexOpen(false)} />
       {/* Profile card: a gradient cover with soft rays, the gold-ringed photo overlapping it,
           name + phone, an Edit button, then three stat tiles (games, prizes, coins). */}
       <View style={[styles.profileCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -423,6 +431,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       <Section icon="person-circle" title={t('profile.account')} />
       <Card style={{ paddingVertical: spacing.xs }}>
         <LinkRow icon="create" label={t('profile.edit')} tint={TINT.edit} onPress={() => navigation.navigate('EditProfile')} />
+        <LinkRow icon="ban" label={t('moderation.blockedList')} tint={TINT.blocked} onPress={openBlockedList} />
         <LinkRow icon="log-out" label={t('profile.logout')} onPress={() => setConfirm('logout')} danger />
         <LinkRow icon="trash" label={t('profile.deleteAccount')} onPress={() => setConfirm('delete')} danger />
       </Card>

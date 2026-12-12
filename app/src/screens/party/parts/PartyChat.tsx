@@ -1,5 +1,7 @@
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ModActions } from '@/components/ModActions';
+import { useModerationStore } from '@/state/moderationStore';
 import { Animated, BackHandler, Easing, FlatList, Keyboard, PanResponder, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -121,9 +123,11 @@ export function PartyChat({
     }
   };
 
+  const blocked = useModerationStore((s) => s.blocked);
+  const [shown, setShown] = useState<Record<number, true>>({});
   const messages = chat.data ?? [];
   const newest = messages.length ? messages[messages.length - 1].id : 0;
-  const unread = useMemo(() => messages.filter((m) => m.id > seenId && m.userId !== meId).length, [messages, seenId, meId]);
+  const unread = useMemo(() => messages.filter((m) => m.id > seenId && m.userId !== meId && !m.deleted && !blocked[m.userId]).length, [messages, seenId, meId, blocked]);
   useEffect(() => onUnread?.(open ? 0 : unread), [open, unread, onUnread]);
   const reversed = useMemo(() => [...messages].reverse(), [messages]);
 
@@ -287,6 +291,7 @@ export function PartyChat({
                 const mine = item.userId === meId;
                 const seen = mine ? seenBy(item.id) : [];
                 const allSeen = mine && others.length > 0 && seen.length >= others.length;
+                const hidden = !mine && !!blocked[item.userId] && !shown[item.id];
                 return (
                   <SwipeReply onReply={() => startReply(item)} disabled={item.deleted}>
                   <Pressable onLongPress={() => !item.deleted && setPicked(item)} delayLongPress={300} style={{ flexDirection: 'row', gap: 6, justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end' }}>
@@ -300,8 +305,17 @@ export function PartyChat({
                           <NameBadge avatarKey={item.avatarKey} size="xs" />
                         </View>
                       )}
-                      {item.replyTo && !item.deleted ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
-                      {item.deleted ? (
+                      {item.replyTo && !item.deleted && !hidden ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
+                      {hidden ? (
+                        <Pressable onPress={() => setShown((x) => ({ ...x, [item.id]: true }))} hitSlop={6}>
+                          <Row gap={5}>
+                            <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
+                            <T variant="small" color={colors.textMuted} style={{ fontStyle: 'italic' }}>
+                              {t('moderation.hiddenMessage')}
+                            </T>
+                          </Row>
+                        </Pressable>
+                      ) : item.deleted ? (
                         <Row gap={4}>
                           <Ionicons name="ban" size={13} color={mine ? 'rgba(255,255,255,0.7)' : colors.textMuted} />
                           <T variant="small" color={mine ? 'rgba(255,255,255,0.75)' : colors.textMuted} style={{ fontStyle: 'italic' }}>
@@ -390,6 +404,9 @@ export function PartyChat({
                   {t('chat.reply')}
                 </T>
               </Pressable>
+              {picked.userId !== meId && picked.userId ? (
+                <ModActions target={{ kind: 'party_chat', targetId: picked.userId, name: picked.name, avatarKey: picked.avatarKey, messageId: picked.id }} onBefore={() => setPicked(null)} />
+              ) : null}
               {picked.userId === meId ? (
                 <View style={{ gap: 6 }}>
                   <Row gap={8}>

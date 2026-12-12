@@ -45,6 +45,7 @@ import { ChoiceTile } from '@/screens/room/CreateRoomScreen';
 import { Avatar } from '@/components/Avatar';
 import { Rays } from '@/components/Wordmark';
 import { GOLD_EDGE } from './parts/Premium';
+import { AdBanner } from '@/components/AdBanner';
 import { ChoiceCard, DropCard, DropScope, OptionGrid, OptionSection, RuleCard, StepCard } from './parts/CreateOptions';
 
 const COIN_PRESETS = [50, 100, 250, 500, 1000];
@@ -961,6 +962,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
 
           {/* Your games — Housie's My rooms: the latest in front, two peeking behind, See all = the full list. */}
           <PartyGamesStack kind={kind} games={myGames} onSeeAll={() => navigation.navigate('PartyGames', { kind })} onOpen={(g) => (g.id ? navigation.navigate('Party', { partyId: g.id, kind: g.kind }) : undefined)} />
+          <AdBanner placement="lists_banner" />
         </>
       ) : null}
 

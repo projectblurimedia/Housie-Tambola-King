@@ -438,3 +438,6 @@ enabled = true
 # signature itself.
 [functions.send-sms-hook]
 verify_jwt = false
+
+[functions.admob-ssv]
+verify_jwt = false

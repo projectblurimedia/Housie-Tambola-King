@@ -8,6 +8,7 @@ import {
   faChartPie,
   faClockRotateLeft,
   faDice,
+  faFlag,
   faCrown,
   faGem,
   faRectangleAd,
@@ -35,6 +36,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     title: 'Game',
     items: [
       { to: '/players', label: 'Players', sub: 'Search, ban and manage players', icon: faUsers, gradient: 'linear-gradient(135deg,#db2777,#f472b6)' },
+      { to: '/reports', label: 'Reports', sub: 'Chat and player reports — warn, mute or ban', icon: faFlag, gradient: 'linear-gradient(135deg,#b91c1c,#f87171)' },
       { to: '/rooms', label: 'Rooms', sub: 'Normal and series rooms', icon: faDice, gradient: 'linear-gradient(135deg,#ea580c,#f5b700)' },
     ],
   },

@@ -137,3 +137,33 @@ Private channel `room:<roomId>` (members only, receive-only). Events: `call {gam
 | `admin_set_ad_settings` | `p_settings jsonb` (planned AdMob set-up) | — | `FORBIDDEN`, `INVALID_AD_SETTINGS` |
 
 store_items holds 159 built looks (141 + 18 profile rings) (owner's final list, 2026-12-10) + 14 theme packs (kind bundle PK01–PK14, item_key = pack id; 2026-12-11) + their 14 rings F40–F53 (active = false: only sold inside the pack) (themes, ticket sets, celebrations, Snakes / Ashta Chamma / Business boards, Draw & Guess papers, Show backs, Spy cards; item_key = the app's key or look index) and 38 planned ones (frames, badges, packs; built = false).
+
+
+## Report & block (migration 20270204000001_report_block)
+
+| RPC | Params | Returns | Errors |
+|---|---|---|---|
+| `report_content` | `p_kind` room_chat · party_chat · player, `p_message` (chat id), `p_target` (player), `p_reason` abuse · sexual · spam · cheating · other, `p_note` ≤ 300 | `{ok, duplicate}` | `TOO_MANY_REPORTS` (20 a day), `MESSAGE_NOT_FOUND`, `PLAYER_NOT_FOUND`, `CANNOT_REPORT_SELF`, `INVALID_REPORT`, `NOT_IN_ROOM` |
+| `block_user` / `unblock_user` | `p_user` | — | `CANNOT_BLOCK_SELF`, `PLAYER_NOT_FOUND`, `TOO_MANY_BLOCKS` (500) |
+| `my_blocks` | — | `[{userId, name, avatarKey, at}]` | — |
+| `my_moderation` / `ack_warning` | — | `{warning, warnedAt, chatMutedUntil}` | — |
+| `admin_list_reports` | `p_status` open · all, `p_limit` | `{openCount, reports[]}` (reporter, target with phone, ban / mute state, report counts, room / game) | `FORBIDDEN` |
+| `admin_resolve_report` | `p_id`, `p_action` dismiss · delete · warn · mute24 · mute7 · mute_forever · unmute · ban, `p_message` | — | `FORBIDDEN`, `REPORT_NOT_FOUND`, `INVALID_ACTION` |
+
+Chat inserts (chat_messages user / tickets, party_chat) raise `CHAT_MUTED` while profiles.chat_muted_until is in the future. 3 different reporters on one player within 24 h mute their chat for 24 h automatically. A ban (admin_set_ban or a report) ends every session of that account; `_require_player` and `pin_login` refuse it (`ACCOUNT_BANNED`), and the app signs out on that code. Closed reports are purged after 365 days (cron purge-old-reports).
+
+
+## Aurex, notify, ads (migration 20270205000001_aurex_notify_ads, app 1.2.0)
+
+| RPC / function | Params | Returns | Errors |
+|---|---|---|---|
+| `my_wallet` | — | `{aurex, owned[{code, kind, key}], packs[{productId, aurex, bonus, price}]}` | — |
+| `buy_store_item` | `p_code` | `{owned, already?, aurex}` | `ITEM_NOT_FOUND`, `NOT_ENOUGH_AUREX` |
+| `admin_adjust_aurex` | `p_user, p_delta, p_note` | `{aurex}` | `FORBIDDEN`, `INVALID_AMOUNT`, `PROFILE_NOT_FOUND` |
+| `prepare_notify` | `p_room, p_user` (host only) | `{targetId, kind tickets·ready, title, body, data}` in the player's language | `NOT_HOST`, `PLAYER_NOT_FOUND`, `NOTHING_TO_NOTIFY`, `NOTIFY_TOO_SOON` (1 a minute per player, 60 an hour per host) |
+| `get_ad_config` | — | `{enabled, testMode, units{key:{unitId,on}}, interstitial, rewarded{perDay, coins[], today, next}}` | — |
+| Edge `notify-player` (POST, JWT) | `{roomId, userId}` | `{sent, reason}` — runs prepare_notify as the host, sends FCM to the player's devices, drops dead tokens | as prepare_notify |
+| Edge `verify-purchase` (POST, JWT) | `{productId, purchaseToken}` | `{credited, added, aurex}` or `{pending}` — Play Developer API check, account check (obfuscatedExternalAccountId = user id), `_credit_play_purchase` once per token, server consume | `PLAY_NOT_LINKED`, `PURCHASE_NOT_FOUND`, `PURCHASE_NOT_PAID`, `PURCHASE_OTHER_ACCOUNT`, `UNKNOWN_PRODUCT` |
+| Edge `admob-ssv` (GET, public) | AdMob's signed callback | verifies the ECDSA signature against AdMob's keys, then `_reward_ad` (daily limit, once per transaction) | — |
+
+Internal (service role only): `_credit_play_purchase`, `_refund_play_purchase`, `_reward_ad`. Secret `GOOGLE_SERVICE_ACCOUNT` (Firebase admin key) signs FCM and Play API calls. Aurex packs: aurex_100 (100), aurex_250 (250 + 25), aurex_550 (550 + 75), aurex_1200 (1200 + 200) — product IDs must exist in Play Console.

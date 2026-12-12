@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { CoinIcon } from '@/components/CoinIcon';
 import { AurexIcon } from '@/components/AurexIcon';
 import { Rays } from '@/components/Wordmark';
+import { AurexShop } from '@/components/AurexShop';
+import { RewardedCoins } from '@/components/RewardedCoins';
 import { Button, Row, T } from '@/components/ui';
 import { fonts, heroGradient, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
@@ -38,6 +40,19 @@ export function CoinsModal({ visible, coins, onClose, aurex = false }: { visible
         { icon: 'trophy', text: t('coins.useWin') },
         { icon: 'shield-checkmark', text: t('coins.noMoney') },
       ];
+  const soonCard = (
+    <View style={styles.soon}>
+      <Row gap={8}>
+        <Ionicons name="add-circle" size={20} color="#3B1D00" />
+        <T style={styles.soonTitle}>{aurex ? t('aurex.buy') : t('coins.addMore')}</T>
+      </Row>
+      <View style={styles.soonPill}>
+        <T variant="tiny" color="#FDE68A" style={{ fontFamily: fonts.bold, letterSpacing: 1 }}>
+          {t('coins.comingSoon').toUpperCase()}
+        </T>
+      </View>
+    </View>
+  );
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.back} onPress={onClose}>
@@ -72,17 +87,7 @@ export function CoinsModal({ visible, coins, onClose, aurex = false }: { visible
                     </Row>
                   ))}
                 </View>
-                <View style={styles.soon}>
-                  <Row gap={8}>
-                    <Ionicons name="add-circle" size={20} color="#3B1D00" />
-                    <T style={styles.soonTitle}>{aurex ? t('aurex.buy') : t('coins.addMore')}</T>
-                  </Row>
-                  <View style={styles.soonPill}>
-                    <T variant="tiny" color="#FDE68A" style={{ fontFamily: fonts.bold, letterSpacing: 1 }}>
-                      {t('coins.comingSoon').toUpperCase()}
-                    </T>
-                  </View>
-                </View>
+                {aurex ? <AurexShop onNone={soonCard} /> : <RewardedCoins fallback={soonCard} />}
                 <View style={{ alignSelf: 'stretch', marginTop: spacing.md }}>
                   <Button title={t('common.ok')} onPress={onClose} />
                 </View>

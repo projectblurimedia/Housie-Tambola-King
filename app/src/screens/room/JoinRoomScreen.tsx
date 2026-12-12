@@ -15,6 +15,7 @@ import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import { fonts, spacing, useThemeColors } from '@/theme';
 import type { PublicRoomSummary } from '@/types/api';
+import { AdBanner } from '@/components/AdBanner';
 import type { ScreenProps } from '@/navigation/types';
 
 export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
@@ -163,6 +164,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
         )}
       />
       </PullToRefresh>
+      <AdBanner placement="lists_banner" />
       <ConfirmModal
         visible={confirmRoom !== null}
         icon="enter-outline"

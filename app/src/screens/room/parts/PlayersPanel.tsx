@@ -8,6 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { NameBadge } from '@/components/NameBadge';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { ModActions } from '@/components/ModActions';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { Button, Card, IconButton, Row, Spacer, T } from '@/components/ui';
 import { roomKey } from '@/hooks/useRoom';
@@ -208,6 +209,11 @@ function PlayerCard({
                     {t('room.makeHostTip')}
                   </T>
                 </>
+              ) : null}
+              {!isMe ? (
+                <View style={{ alignSelf: 'stretch', marginTop: spacing.sm }}>
+                  <ModActions compact target={{ kind: 'player', targetId: member.userId, name: member.name, avatarKey: member.avatarKey }} onBefore={onClose} />
+                </View>
               ) : null}
             </View>
           ) : null}

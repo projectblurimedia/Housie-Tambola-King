@@ -22,7 +22,7 @@ import { createNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContai
 import { installCrashReporting, setCurrentScreen } from '@/services/crashReporter';
 import type { RootStackParamList } from '@/navigation/types';
 import { codeFromLink } from '@/constants/config';
-import { QueryClient, QueryClientProvider, focusManager, useQueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider, focusManager, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
 import { IS_CONFIGURED } from '@/constants/config';
@@ -30,6 +30,7 @@ import { RootNavigator } from '@/navigation/RootNavigator';
 import { ToastHost } from '@/components/ToastHost';
 import { WinnerOverlay } from '@/components/WinnerOverlay';
 import { OfflineWatch } from '@/components/OfflineWatch';
+import { ModerationHost, handleBanned } from '@/components/ModerationHost';
 import { setMusicPlaying } from '@/services/sounds';
 import { UpdateOverlay } from '@/components/UpdateOverlay';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
@@ -42,7 +43,9 @@ import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { profileService } from '@/services/profileService';
 import { cardBackCode } from '@/theme/premiumCards';
 import { splitAvatarKey } from '@/theme/premiumFrames';
-import { registerForPush } from '@/services/pushService';
+import { registerForPush, roomFromNotification } from '@/services/pushService';
+import { startAds } from '@/services/ads';
+import { connectBilling, refreshWallet } from '@/services/billing';
 import { hideNavigationBar } from '@/services/systemBars';
 import { toAppError } from '@/services/errors';
 import { useThemeColors } from '@/theme';
@@ -68,7 +71,10 @@ installCrashReporting();
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
 const trackScreen = () => setCurrentScreen(navigationRef.getCurrentRoute()?.name);
 
+// A banned account is signed out the moment any request says so (sessions are also ended on the server).
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: (e) => void handleBanned(e) }),
+  mutationCache: new MutationCache({ onError: (e) => void handleBanned(e) }),
   defaultOptions: {
     queries: {
       retry: (count, err) => count < 2 && toAppError(err).code === 'NETWORK_ERROR',
@@ -137,7 +143,13 @@ function SessionGate() {
   }, [me.data?.language, setLanguage]);
 
   useEffect(() => {
-    if (session) registerForPush();
+    if (!session) return;
+    registerForPush();
+    // Ads settings + consent, and any Play purchase left unfinished last time (build 1.2.0+).
+    startAds().catch(() => undefined);
+    connectBilling()
+      .then((ok) => (ok ? refreshWallet() : undefined))
+      .catch(() => undefined);
   }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (session && me.data?.isBanned) {
@@ -204,6 +216,30 @@ export default function App() {
     });
     return () => sub.remove();
   }, []);
+  // A tapped reminder (host Notify) opens that room — also when it started the app.
+  const [pushRoom, setPushRoom] = useState<string | null>(null);
+  useEffect(() => {
+    const last = Notifications.getLastNotificationResponse();
+    const first = roomFromNotification(last);
+    if (first) setPushRoom(first);
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+      const id = roomFromNotification(r);
+      if (id) setPushRoom(id);
+    });
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (!pushRoom || !session || !navReady) return;
+    const id = setTimeout(() => {
+      if (navigationRef.isReady()) {
+        navigationRef.navigate('Room', { roomId: pushRoom });
+        setPushRoom(null);
+        Notifications.clearLastNotificationResponse?.();
+      }
+    }, 400);
+    return () => clearTimeout(id);
+  }, [pushRoom, session, navReady]);
+
   useEffect(() => {
     if (!linkCode || !session || !navReady) return;
     // Let the logged-in screens mount first (the navigator switches stacks on login).
@@ -388,6 +424,7 @@ export default function App() {
         <WinnerOverlay />
         <ToastHost />
         <OfflineWatch />
+        {IS_CONFIGURED && sessionReady ? <ModerationHost /> : null}
         <MusicController route={introDone ? routeName : undefined} />
         {IS_CONFIGURED && sessionReady ? <LooksSync /> : null}
         {showUpdateOverlay ? <UpdateOverlay progress={downloadProgress} /> : null}

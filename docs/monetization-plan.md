@@ -1,4 +1,4 @@
-# Monetisation plan (saved 2026-12-10 — NOT built yet)
+# Monetisation plan (saved 2026-12-10; built for app 1.2.0 on 2026-12-12 — see .cloud/project-context.md)
 
 Owner's rule: **nothing here is built, released or updated until the Play review has passed and
 the owner says "go".** Then everything below goes into ONE native build (Google sign-in + Play
