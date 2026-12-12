@@ -71,7 +71,18 @@
     "agreePrefix": "By continuing you agree to the",
     "termsLink": "Terms",
     "and": "and",
-    "privacyLink": "Privacy Policy"
+    "privacyLink": "Privacy Policy",
+    "googleTitle": "Welcome to Housie Tambola King",
+    "googleSub": "Sign in with your Google account to play with friends and family.",
+    "googleContinue": "Continue with Google",
+    "googleWaiting": "Waiting for Google…",
+    "useMobile": "Use mobile number & PIN",
+    "mobileOldHint": "Already playing with a mobile number? Sign in with it here, then link Google in Profile → Account.",
+    "googleAccount": "Google account",
+    "googleLinkHint": "Not linked — tap to sign in with Google from now on",
+    "googleLinkedShort": "Linked",
+    "googleLinked": "Google account linked. You can now sign in with Google.",
+    "googleLinkedTo": "Signed in with Google: {{email}}"
   },
   "home": {
     "greeting": "Namaste, {{name}}!",
@@ -764,7 +775,9 @@
     "PURCHASE_OTHER_ACCOUNT": "This purchase belongs to another account.",
     "UNKNOWN_PRODUCT": "This pack is not available.",
     "BILLING_UNAVAILABLE": "Update the app from Google Play to buy Aurex.",
-    "INVALID_REQUEST": "Something went wrong. Please try again."
+    "INVALID_REQUEST": "Something went wrong. Please try again.",
+    "GOOGLE_SIGNIN_FAILED": "Google sign-in did not finish. Please try again.",
+    "GOOGLE_ALREADY_LINKED": "This Google account is already used by another player."
   },
   "update": {
     "title": "Updating app…",

@@ -22,6 +22,7 @@ import { createNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContai
 import { installCrashReporting, setCurrentScreen } from '@/services/crashReporter';
 import type { RootStackParamList } from '@/navigation/types';
 import { codeFromLink } from '@/constants/config';
+import { AUTH_REDIRECT, handleAuthUrl } from '@/services/googleAuth';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider, focusManager, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
@@ -209,8 +210,18 @@ export default function App() {
   const [linkCode, setLinkCode] = useState<string | null>(null);
   const [navReady, setNavReady] = useState(false);
   useEffect(() => {
-    Linking.getInitialURL().then((url) => setLinkCode((c) => c ?? codeFromLink(url ?? null))).catch(() => undefined);
+    Linking.getInitialURL()
+      .then(async (url) => {
+        if (await handleAuthUrl(url ?? null)) return;
+        setLinkCode((c) => c ?? codeFromLink(url ?? null));
+      })
+      .catch(() => undefined);
     const sub = Linking.addEventListener('url', ({ url }) => {
+      // Google sign-in coming back from the browser.
+      if (url.startsWith(AUTH_REDIRECT)) {
+        handleAuthUrl(url).catch(() => undefined);
+        return;
+      }
       const code = codeFromLink(url);
       if (code) setLinkCode(code);
     });

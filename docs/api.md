@@ -173,3 +173,7 @@ Internal (service role only): `_credit_play_purchase`, `_refund_play_purchase`, 
 `play-refund-check` (pg_cron, every 3 h at :15) calls `_run_play_refund_check()`, which POSTs to the Edge Function **play-refunds** with header `x-cron-key` (Vault secret `play_refund_cron_key` = function secret `PLAY_REFUND_CRON_KEY`). The function lists Google Play voided purchases of the last 30 days (`purchases/voidedpurchases`, in-app only) and calls `_refund_play_purchase(p_token)` (service role) for each still-credited one. Returns `{success, voided, refunded}`.
 
 `_refund_play_purchase(p_token)` → `{done, taken, looks[], unpaid}`: idempotent; takes the pack's Aurex back up to the balance, then removes looks bought with Aurex (newest first) until the refund is covered; a removed look worth more than was still owed returns the difference as Aurex (ledger reason `refund`).
+
+
+### Google sign-in (Supabase Auth, no RPC)
+App: `supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: 'housietambolaking://auth-callback', skipBrowserRedirect: true } })` (PKCE) → open the URL → the callback brings `?code` → `exchangeCodeForSession(code)`. Linking Google to a mobile + PIN account: `supabase.auth.linkIdentity` with the same options (manual linking ON). Callback errors: banned → `ACCOUNT_BANNED`, identity_already_exists → `GOOGLE_ALREADY_LINKED`, else `GOOGLE_SIGNIN_FAILED`. Server: new Google users get their Google name and `is_guest = false`; `profiles.is_banned` keeps `auth.users.banned_until` in step (trigger `profiles_sync_auth_ban`).

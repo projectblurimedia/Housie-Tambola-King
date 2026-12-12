@@ -14,6 +14,8 @@ import { toAppError } from '@/services/errors';
 import { showToast } from '@/state/toastStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/constants/config';
+import { GoogleButton } from '@/components/GoogleButton';
+import { startGoogle, useGoogleAuth } from '@/services/googleAuth';
 import { fonts, goldGradient, heroGradient, radius, spacing } from '@/theme';
 
 // Same three balls as the logo and the opening screen; the middle one is the big one.
@@ -126,6 +128,16 @@ export function WelcomeScreen() {
   const tab = useRef(new Animated.Value(0)).current;
   const [tabWidth, setTabWidth] = useState(0);
 
+  // Google is the main way in (owner, 2026-12-12); mobile + PIN stays for older accounts.
+  const [showMobile, setShowMobile] = useState(false);
+  const googleBusy = useGoogleAuth((s) => s.busy === 'signin');
+  const googleError = useGoogleAuth((s) => s.error);
+  useEffect(() => {
+    if (!googleError) return;
+    showToast({ variant: 'error', title: t(`errors.${googleError}`, { defaultValue: t('errors.GOOGLE_SIGNIN_FAILED') }) });
+    useGoogleAuth.setState({ error: null });
+  }, [googleError, t]);
+
   const phoneOk = normalizeIndianMobile(mobile) !== null;
   const nameOk = name.trim().length >= 2;
 
@@ -220,6 +232,33 @@ export function WelcomeScreen() {
             <Wordmark size="large" subtitle={t('app.taglineShort')} />
 
             <View style={styles.card}>
+              <T variant="h2" color="#fff" center>
+                {t('auth.googleTitle')}
+              </T>
+              <T variant="small" color="rgba(255,255,255,0.8)" center style={{ marginTop: 4, marginBottom: spacing.md }}>
+                {t('auth.googleSub')}
+              </T>
+              <GoogleButton
+                title={googleBusy ? t('auth.googleWaiting') : t('auth.googleContinue')}
+                loading={googleBusy}
+                onPress={() => startGoogle('signin', language)}
+              />
+              <Pressable onPress={() => setShowMobile((v) => !v)} style={styles.orRow} hitSlop={8} accessibilityRole="button">
+                <View style={styles.orLine} />
+                <View style={styles.orPill}>
+                  <Ionicons name="phone-portrait-outline" size={14} color="#FDE68A" />
+                  <T variant="smallBold" color="#FDE68A">
+                    {t('auth.useMobile')}
+                  </T>
+                  <Ionicons name={showMobile ? 'chevron-up' : 'chevron-down'} size={14} color="#FDE68A" />
+                </View>
+                <View style={styles.orLine} />
+              </Pressable>
+              {showMobile ? (
+                <>
+              <T variant="tiny" color="rgba(255,255,255,0.7)" center style={{ marginBottom: spacing.sm }}>
+                {t('auth.mobileOldHint')}
+              </T>
               {/* Login | New player, with a sliding gold pill. */}
               <View style={styles.tabs} onLayout={(e) => setTabWidth((e.nativeEvent.layout.width - 8) / 2)}>
                 {tabWidth > 0 ? (
@@ -375,6 +414,8 @@ export function WelcomeScreen() {
                   ) : null}
                 </StepIn>
               )}
+                </>
+              ) : null}
             </View>
 
             <T variant="tiny" center color="rgba(255,255,255,0.7)" style={{ marginTop: spacing.md }}>
@@ -427,6 +468,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     height: 52,
     ...centeredInput,
+  },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.lg, marginBottom: spacing.sm },
+  orLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.22)' },
+  orPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(253,230,138,0.45)',
+    backgroundColor: 'rgba(0,0,0,0.18)',
   },
   linkBtn: { alignSelf: 'center', marginTop: spacing.md, padding: 4 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', marginTop: spacing.md },

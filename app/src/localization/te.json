@@ -71,7 +71,18 @@
     "agreePrefix": "కొనసాగడం ద్వారా మీరు",
     "termsLink": "నిబంధనలు",
     "and": "మరియు",
-    "privacyLink": "గోప్యతా విధానం"
+    "privacyLink": "గోప్యతా విధానం",
+    "googleTitle": "హౌసీ తంబోలా కింగ్‌కు స్వాగతం",
+    "googleSub": "స్నేహితులు, కుటుంబంతో ఆడటానికి మీ Google ఖాతాతో లాగిన్ అవ్వండి.",
+    "googleContinue": "Google తో కొనసాగండి",
+    "googleWaiting": "Google కోసం ఎదురుచూస్తోంది…",
+    "useMobile": "మొబైల్ నంబర్ & PIN వాడండి",
+    "mobileOldHint": "ఇప్పటికే మొబైల్ నంబర్‌తో ఆడుతున్నారా? ఇక్కడ దానితో లాగిన్ అయి, ప్రొఫైల్ → ఖాతాలో Google ని లింక్ చేయండి.",
+    "googleAccount": "Google ఖాతా",
+    "googleLinkHint": "లింక్ కాలేదు — ఇకపై Google తో లాగిన్ అవ్వడానికి నొక్కండి",
+    "googleLinkedShort": "లింక్ అయింది",
+    "googleLinked": "Google ఖాతా లింక్ అయింది. ఇకపై Google తో లాగిన్ అవ్వచ్చు.",
+    "googleLinkedTo": "Google తో లాగిన్: {{email}}"
   },
   "home": {
     "greeting": "నమస్తే, {{name}}!",
@@ -764,7 +775,9 @@
     "PURCHASE_OTHER_ACCOUNT": "ఈ కొనుగోలు వేరే ఖాతాది.",
     "UNKNOWN_PRODUCT": "ఈ ప్యాక్ అందుబాటులో లేదు.",
     "BILLING_UNAVAILABLE": "Aurex కొనడానికి Google Play నుండి యాప్‌ను అప్‌డేట్ చేయండి.",
-    "INVALID_REQUEST": "ఏదో తప్పు జరిగింది. మళ్ళీ ప్రయత్నించండి."
+    "INVALID_REQUEST": "ఏదో తప్పు జరిగింది. మళ్ళీ ప్రయత్నించండి.",
+    "GOOGLE_SIGNIN_FAILED": "Google లాగిన్ పూర్తి కాలేదు. మళ్లీ ప్రయత్నించండి.",
+    "GOOGLE_ALREADY_LINKED": "ఈ Google ఖాతాను ఇప్పటికే వేరే ఆటగాడు వాడుతున్నారు."
   },
   "update": {
     "title": "యాప్ అప్‌డేట్ అవుతోంది…",

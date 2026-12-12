@@ -10,6 +10,8 @@ export const supabase = createClient(SUPABASE_URL || 'https://placeholder.supaba
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // Google sign-in returns a one-time code to housietambolaking://auth-callback (services/googleAuth).
+    flowType: 'pkce',
   },
   realtime: { params: { eventsPerSecond: 20 } },
 });

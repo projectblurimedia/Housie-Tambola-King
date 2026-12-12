@@ -4,7 +4,9 @@ import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { withTap } from '@/services/sounds';
 import { SoundSwitches } from '@/components/SoundSwitches';
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { GoogleG } from '@/components/GoogleButton';
+import { linkedGoogleEmail, startGoogle, useGoogleAuth } from '@/services/googleAuth';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -124,6 +126,50 @@ function LinkRow({ icon, label, onPress, tint, danger }: { icon: IconName; label
         {label}
       </T>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+/**
+ * Google account row: shows the linked Gmail, or links Google to this (mobile + PIN) account so
+ * the player can sign in with Google from now on.
+ */
+function GoogleRow() {
+  const { t } = useTranslation();
+  const { colors } = useThemeColors();
+  const language = useSettingsStore((s) => s.language);
+  const busy = useGoogleAuth((s) => s.busy === 'link');
+  const linkedTick = useGoogleAuth((s) => s.linked);
+  const [email, setEmail] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    linkedGoogleEmail()
+      .then((e) => live && setEmail(e))
+      .catch(() => live && setEmail(null));
+    return () => {
+      live = false;
+    };
+  }, [linkedTick]);
+  useEffect(() => {
+    if (linkedTick > 0) showToast({ variant: 'success', title: t('auth.googleLinked') });
+  }, [linkedTick, t]);
+  const linked = email !== null && email !== undefined;
+  return (
+    <Pressable
+      onPress={() => (linked ? showToast({ variant: 'info', title: t('auth.googleLinkedTo', { email: email || 'Google' }) }) : startGoogle('link', language))}
+      disabled={busy || email === undefined}
+      style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.7 }]}
+    >
+      <View style={[styles.settingIcon, { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border }]}>
+        {busy ? <ActivityIndicator size="small" color="#4285F4" /> : <GoogleG size={17} />}
+      </View>
+      <View style={{ flex: 1 }}>
+        <T variant="bodyMedium">{t('auth.googleAccount')}</T>
+        <T variant="tiny" muted numberOfLines={1}>
+          {email === undefined ? ' ' : linked ? email || t('auth.googleLinkedShort') : t('auth.googleLinkHint')}
+        </T>
+      </View>
+      {linked ? <Ionicons name="checkmark-circle" size={20} color={colors.success} /> : <Ionicons name="link" size={18} color={colors.primary} />}
     </Pressable>
   );
 }
@@ -431,6 +477,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       <Section icon="person-circle" title={t('profile.account')} />
       <Card style={{ paddingVertical: spacing.xs }}>
         <LinkRow icon="create" label={t('profile.edit')} tint={TINT.edit} onPress={() => navigation.navigate('EditProfile')} />
+        <GoogleRow />
         <LinkRow icon="ban" label={t('moderation.blockedList')} tint={TINT.blocked} onPress={openBlockedList} />
         <LinkRow icon="log-out" label={t('profile.logout')} onPress={() => setConfirm('logout')} danger />
         <LinkRow icon="trash" label={t('profile.deleteAccount')} onPress={() => setConfirm('delete')} danger />
