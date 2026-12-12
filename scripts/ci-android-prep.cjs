@@ -40,4 +40,8 @@ if (!x.includes('UPDATES_CONFIGURATION_REQUEST_HEADERS_KEY')) {
 }
 fs.writeFileSync(m, x);
 
+// Play Games needs the real app id from Play Console (app.json expo-play-games-services appId).
+const strings = fs.readFileSync('android/app/src/main/res/values/strings.xml', 'utf8');
+if (/play_games_app_id[^>]*>(PLAY_GAMES_APP_ID|0+)</.test(strings)) throw new Error('Play Games app id missing in app.json');
+
 console.log('release signing: upload.jks | OTA channel: production');

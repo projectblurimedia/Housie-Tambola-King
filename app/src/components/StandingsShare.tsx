@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { PixelRatio, View } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,18 @@ const TOP = 150;
 const BOTTOM = 54;
 const MAX_ROWS = 15;
 const SCALE = 3;
+/** Phone-shaped picture (9 : 16, 1080 × 1920 px) — taller only when there are many players. */
+const MIN_H = Math.round((W * 16) / 9);
+/** toDataURL captures the view at its own pixel size: sized in dp so the PNG is exactly 1080 px wide. */
+const PX = PixelRatio.get();
+
+/** Picture height and where the header / rows start (extra room is shared above and below the rows). */
+function layout(n: number) {
+  const content = TOP + n * ROW + BOTTOM;
+  const H = Math.max(content, MIN_H);
+  const spare = H - content;
+  return { H, head: Math.round(spare * 0.3), rows: TOP + Math.round(spare * 0.5) };
+}
 const RANK: [string, string][] = [
   ['#FFF1A8', '#D4A017'],
   ['#F1F5F9', '#94A3B8'],
@@ -70,7 +82,6 @@ export function useStandingsShare(roomId: string, title: string, subtitle?: stri
 
   useEffect(() => {
     if (!rows) return;
-    const h = TOP + rows.length * ROW + BOTTOM;
     // Give the off-screen drawing a moment to lay out before taking the picture.
     const id = setTimeout(() => {
       const node = svg.current as unknown as { toDataURL?: (cb: (b64: string) => void, o?: object) => void } | null;
@@ -84,16 +95,16 @@ export function useStandingsShare(roomId: string, title: string, subtitle?: stri
             .catch(() => showToast({ variant: 'error', title: t('standings.shareFailed') }))
             .finally(() => setRows(null));
         },
-        { width: W * SCALE, height: h * SCALE },
       );
     }, 150);
     return () => clearTimeout(id);
   }, [rows, t]);
 
   const games = rows ? Math.max(...rows.map((r) => r.games)) : 0;
+  const L = layout(rows?.length ?? 0);
   const element = rows ? (
-    <View pointerEvents="none" style={{ position: 'absolute', left: -4000, top: 0, opacity: 0 }}>
-      <Svg ref={svg} width={W} height={TOP + rows.length * ROW + BOTTOM}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: -6000, top: 0, opacity: 0 }}>
+      <Svg ref={svg} width={(W * SCALE) / PX} height={(L.H * SCALE) / PX} viewBox={`0 0 ${W} ${L.H}`}>
         <Defs>
           <SvgGradient id="bg" x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor="#1E1B4B" />
@@ -106,22 +117,23 @@ export function useStandingsShare(roomId: string, title: string, subtitle?: stri
             <Stop offset="1" stopColor="#B45309" />
           </SvgGradient>
         </Defs>
-        <Rect x={0} y={0} width={W} height={TOP + rows.length * ROW + BOTTOM} fill="url(#bg)" />
-        <Rect x={5} y={5} width={W - 10} height={TOP + rows.length * ROW + BOTTOM - 10} rx={22} fill="none" stroke="url(#gold)" strokeWidth={2.5} />
-        <SvgText x={W / 2} y={36} fill="#FDE68A" fontSize={11} fontWeight="700" letterSpacing={3} textAnchor="middle">
+        <Rect x={0} y={0} width={W} height={L.H} fill="url(#bg)" />
+        <Rect x={5} y={5} width={W - 10} height={L.H - 10} rx={22} fill="none" stroke="url(#gold)" strokeWidth={2.5} />
+        <Rect x={11} y={11} width={W - 22} height={L.H - 22} rx={18} fill="none" stroke="rgba(245,183,0,0.25)" strokeWidth={1} />
+        <SvgText x={W / 2} y={L.head + 36} fill="#FDE68A" fontSize={11} fontWeight="700" letterSpacing={3} textAnchor="middle">
           HOUSIE TAMBOLA KING
         </SvgText>
-        <SvgText x={W / 2} y={74} fill="url(#gold)" fontSize={30} fontWeight="900" letterSpacing={2} textAnchor="middle">
+        <SvgText x={W / 2} y={L.head + 74} fill="url(#gold)" fontSize={30} fontWeight="900" letterSpacing={2} textAnchor="middle">
           {t('standings.shareTitle').toUpperCase()}
         </SvgText>
-        <SvgText x={W / 2} y={102} fill="#FFFFFF" fontSize={17} fontWeight="700" textAnchor="middle">
+        <SvgText x={W / 2} y={L.head + 102} fill="#FFFFFF" fontSize={17} fontWeight="700" textAnchor="middle">
           {clip(title, 30)}
         </SvgText>
-        <SvgText x={W / 2} y={124} fill="rgba(255,255,255,0.7)" fontSize={12} textAnchor="middle">
+        <SvgText x={W / 2} y={L.head + 124} fill="rgba(255,255,255,0.7)" fontSize={12} textAnchor="middle">
           {subtitle ?? t('standings.games', { count: games })}
         </SvgText>
         {rows.map((r, i) => {
-          const y = TOP + i * ROW;
+          const y = L.rows + i * ROW;
           const ring = RANK[i];
           const net = Number(r.net);
           return (
@@ -145,7 +157,7 @@ export function useStandingsShare(roomId: string, title: string, subtitle?: stri
             </React.Fragment>
           );
         })}
-        <SvgText x={W / 2} y={TOP + rows.length * ROW + 24} fill="rgba(253,230,138,0.85)" fontSize={11} fontWeight="700" textAnchor="middle">
+        <SvgText x={W / 2} y={L.H - 28} fill="rgba(253,230,138,0.85)" fontSize={11} fontWeight="700" textAnchor="middle">
           {t('standings.shareFooter')}
         </SvgText>
       </Svg>

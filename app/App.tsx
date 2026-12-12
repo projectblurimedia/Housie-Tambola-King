@@ -23,6 +23,7 @@ import { installCrashReporting, setCurrentScreen } from '@/services/crashReporte
 import type { RootStackParamList } from '@/navigation/types';
 import { codeFromLink } from '@/constants/config';
 import { AUTH_REDIRECT, handleAuthUrl } from '@/services/googleAuth';
+import { playGamesWelcome } from '@/services/playGames';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider, focusManager, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
@@ -227,6 +228,12 @@ export default function App() {
     });
     return () => sub.remove();
   }, []);
+  // Play Games "Welcome back" banner once the app is on screen (new builds only).
+  useEffect(() => {
+    if (!navReady) return;
+    const id = setTimeout(() => void playGamesWelcome(), 1200);
+    return () => clearTimeout(id);
+  }, [navReady]);
   // A tapped reminder (host Notify) opens that room — also when it started the app.
   const [pushRoom, setPushRoom] = useState<string | null>(null);
   useEffect(() => {

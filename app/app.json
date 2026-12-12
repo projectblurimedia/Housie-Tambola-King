@@ -35,7 +35,29 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "housie-tambola-king-admin.vercel.app",
+              "pathPrefix": "/join/"
+            },
+            {
+              "scheme": "https",
+              "host": "housie-tambola-king-admin.vercel.app",
+              "pathPrefix": "/play/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -86,6 +108,18 @@
           "androidAppId": "ca-app-pub-6323984638407793~1277610886",
           "iosAppId": "ca-app-pub-3940256099942544~1458002511",
           "delayAppMeasurementInit": true
+        }
+      ],
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.996792715721-2nug5e49dmeutdvjiorsltsihn13pgfr"
+        }
+      ],
+      [
+        "expo-play-games-services",
+        {
+          "appId": "PLAY_GAMES_APP_ID"
         }
       ]
     ],

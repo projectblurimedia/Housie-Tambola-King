@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { AppError, toAppError } from './errors';
+import { signOutGoogle } from './googleAuth';
 
 /** Indian mobile → 10 digits, or null if invalid. */
 export function normalizeIndianMobile(input: string): string | null {
@@ -54,6 +55,7 @@ export const authService = {
   },
 
   async signOut(): Promise<void> {
+    await signOutGoogle();
     const { error } = await supabase.auth.signOut();
     if (error) throw toAppError(error);
   },
@@ -61,6 +63,7 @@ export const authService = {
   async deleteAccount(): Promise<void> {
     const { error } = await supabase.rpc('delete_my_account');
     if (error) throw toAppError(error);
+    await signOutGoogle();
     await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
   },
 };

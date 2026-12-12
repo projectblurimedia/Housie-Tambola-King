@@ -1,7 +1,78 @@
-import { AppState, Linking } from 'react-native';
+import { AppState, Linking, TurboModuleRegistry } from 'react-native';
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase';
 import { toAppError } from './errors';
+
+/** Google's Web client (Supabase Auth checks the ID token against it). Public, not a secret. */
+const WEB_CLIENT_ID = '996792715721-2nug5e49dmeutdvjiorsltsihn13pgfr.apps.googleusercontent.com';
+
+/** Builds from 1.2.1 have Google's own account sheet (no browser). Older ones use the browser. */
+const hasNativeGoogle = () => TurboModuleRegistry.get('RNGoogleSignin') != null;
+
+let configured = false;
+async function nativeGoogle() {
+  const lib = await import('@react-native-google-signin/google-signin');
+  if (!configured) {
+    lib.GoogleSignin.configure({ webClientId: WEB_CLIENT_ID });
+    configured = true;
+  }
+  return lib;
+}
+
+/** In-app Google account sheet → ID token → Supabase session (or link to the signed-in account). */
+async function startNative(mode: Mode): Promise<void> {
+  const { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } = await nativeGoogle();
+  try {
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    // Always offer the account choice (a previous Google sign-in on this phone would be reused silently).
+    await GoogleSignin.signOut().catch(() => undefined);
+    const res = await GoogleSignin.signIn();
+    if (!isSuccessResponse(res) || !res.data.idToken) {
+      finish(null);
+      return;
+    }
+    const token = res.data.idToken;
+    const { error } =
+      mode === 'signin'
+        ? await supabase.auth.signInWithIdToken({ provider: 'google', token })
+        : await supabase.auth.linkIdentity({ provider: 'google', token });
+    if (error) {
+      const text = `${(error as { code?: string }).code ?? ''} ${error.message}`;
+      finish(/banned/i.test(text) ? 'ACCOUNT_BANNED' : /identity_already_exists|already.*linked|already.*exists/i.test(text) ? 'GOOGLE_ALREADY_LINKED' : 'GOOGLE_SIGNIN_FAILED');
+      return;
+    }
+    await afterSuccess(mode);
+  } catch (e) {
+    if (isErrorWithCode(e) && (e.code === statusCodes.SIGN_IN_CANCELLED || e.code === statusCodes.IN_PROGRESS)) {
+      finish(null);
+      return;
+    }
+    finish('GOOGLE_SIGNIN_FAILED');
+  }
+}
+
+/** Forget the Google account on this phone when the player logs out (next sign-in asks again). */
+export async function signOutGoogle(): Promise<void> {
+  if (!hasNativeGoogle()) return;
+  try {
+    const { GoogleSignin } = await nativeGoogle();
+    await GoogleSignin.signOut();
+  } catch {
+    // nothing to forget
+  }
+}
+
+async function afterSuccess(mode: Mode) {
+  if (mode === 'signin') {
+    await supabase.rpc('update_my_profile', { p_language: language }).then(
+      () => undefined,
+      () => undefined,
+    );
+  } else {
+    useGoogleAuth.setState((s) => ({ linked: s.linked + 1 }));
+  }
+  finish(null);
+}
 
 /**
  * Google sign-in (owner, 2026-12-12) through the browser, so it works on every installed build
@@ -37,6 +108,10 @@ export async function startGoogle(mode: Mode, lang: string): Promise<void> {
   language = lang;
   callbackSeen = false;
   useGoogleAuth.setState({ busy: mode, error: null });
+  if (hasNativeGoogle()) {
+    await startNative(mode);
+    return;
+  }
   const options = { redirectTo: AUTH_REDIRECT, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } };
   try {
     const { data, error } =
@@ -94,15 +169,7 @@ export async function handleAuthUrl(url: string | null): Promise<boolean> {
     finish(/banned/i.test(error.message) ? 'ACCOUNT_BANNED' : 'GOOGLE_SIGNIN_FAILED');
     return true;
   }
-  if (mode === 'signin') {
-    await supabase.rpc('update_my_profile', { p_language: language }).then(
-      () => undefined,
-      () => undefined,
-    );
-  } else {
-    useGoogleAuth.setState((s) => ({ linked: s.linked + 1 }));
-  }
-  finish(null);
+  await afterSuccess(mode);
   return true;
 }
 
