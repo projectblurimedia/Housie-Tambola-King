@@ -5,7 +5,8 @@ import { useSettingsStore } from '@/state/settingsStore';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { THEME_PACKS } from '@/theme/themePacks';
+import { THEME_PACKS, type PackMotif } from '@/theme/themePacks';
+import { BALL_SHAPES, packMotifFor } from '@/theme/ballShapes';
 import { motif } from '@/theme/packArt';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
@@ -30,7 +31,69 @@ const BALL_COLORS: Record<string, [string, string, string]> = {
 /** Number size on a BingoBall: a bit smaller for two digits so they fit the white face. */
 const ballFont = (n: number | string, size: number) => size * (String(n).length > 1 ? 0.3 : 0.36);
 
-export function BingoBall({ n, size = 54, color = 'red', tint }: { n: number | string; size?: number; color?: keyof typeof BALL_COLORS; tint?: string }) {
+/** A ball in a theme pack's symbol shape (heart, lips, crown …): the body lit like a ball, a gold-ringed white disc with the number. */
+function SymbolBall({ n, size, tint, mot }: { n: number | string; size: number; tint: string; mot: PackMotif }) {
+  const sh = BALL_SHAPES[mot];
+  const [cx, cy, r] = sh.face;
+  const id = `sb-${mot}-${tint.slice(1)}`;
+  const light = mixHex(tint, '#FFFFFF', 0.6);
+  const dark = mixHex(tint, '#000000', 0.55);
+  const k = size / 26; // px per shape unit (viewBox −13…13)
+  const font = Math.min(r * 2 * k * (String(n).length > 1 ? 0.6 : 0.78), size * 0.3);
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="-13 -13 26 26">
+        <Defs>
+          <RadialGradient id={id} cx="36%" cy="30%" r="75%">
+            <Stop offset="0" stopColor={light} />
+            <Stop offset="0.5" stopColor={tint} />
+            <Stop offset="1" stopColor={dark} />
+          </RadialGradient>
+          <SvgGradient id={`${id}-g`} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FFF1A8" />
+            <Stop offset="0.5" stopColor="#F5B700" />
+            <Stop offset="1" stopColor="#B87400" />
+          </SvgGradient>
+        </Defs>
+        {/* soft shadow, gold edge, lit body */}
+        <Path d={sh.d} fill="#000000" opacity={0.25} transform="translate(0.6 1)" />
+        <Path d={sh.d} fill={`url(#${id})`} stroke={`url(#${id}-g)`} strokeWidth={0.9} strokeLinejoin="round" />
+        <Path d={sh.d} fill="none" stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={0.35} strokeLinejoin="round" transform="translate(-0.3 -0.4)" />
+        <Circle cx={cx} cy={cy} r={r + 0.9} fill={`url(#${id}-g)`} />
+        <Circle cx={cx} cy={cy} r={r} fill="#FFFFFF" />
+        <Ellipse cx={cx - r * 0.35} cy={cy - r * 0.45} rx={r * 0.45} ry={r * 0.22} fill="#FFFFFF" opacity={0.9} />
+        <Ellipse cx={-5} cy={-7} rx={3} ry={1.3} fill="#FFFFFF" opacity={0.3} transform="rotate(-30 -5 -7)" />
+      </Svg>
+      {sh.extra ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <SvgXml xml={`<svg viewBox="-13 -13 26 26">${sh.extra}</svg>`} width={size} height={size} />
+        </View>
+      ) : null}
+      <Text
+        maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
+        numberOfLines={1}
+        style={{
+          position: 'absolute',
+          left: (cx + 13) * k - r * k,
+          top: (cy + 13) * k - font / 2,
+          width: r * 2 * k,
+          fontFamily: GAME,
+          fontSize: font,
+          lineHeight: font,
+          transform: [{ translateY: font * 0.153 }],
+          textAlign: 'center',
+          color: '#0B1026',
+          includeFontPadding: false,
+        }}
+      >
+        {n}
+      </Text>
+    </View>
+  );
+}
+
+export function BingoBall({ n, size = 54, color = 'red', tint, mot }: { n: number | string; size?: number; color?: keyof typeof BALL_COLORS; tint?: string; mot?: PackMotif | null }) {
+  if (mot && tint) return <SymbolBall n={n} size={size} tint={tint} mot={mot} />;
   // tint = any colour (the app theme's); the sphere's light / dark sides are mixed from it
   const [light, mid, dark] = tint ? [mixHex(tint, '#FFFFFF', 0.55), tint, mixHex(tint, '#000000', 0.55)] : BALL_COLORS[color];
   const id = `ball-${tint ? tint.slice(1) : color}`;
@@ -96,22 +159,49 @@ const ballShades = (c: string): [string, string, string] => [mixHex(c, '#FFFFFF'
 export function AppIcon({ size = 46 }: { size?: number }) {
   useSettingsStore((st) => st.appTheme);
   const [t1, t2, t3] = themeBallTints().map(ballShades);
-  const ball = (cx: number, n: number, light: string, mid: string, dark: string, key: string) => (
-    <G key={key}>
-      <Defs>
-        <RadialGradient id={`ic-${key}`} cx="38%" cy="34%" r="72%">
-          <Stop offset="0" stopColor={light} />
-          <Stop offset="0.5" stopColor={mid} />
-          <Stop offset="1" stopColor={dark} />
-        </RadialGradient>
-      </Defs>
-      <Circle cx={cx} cy={74} r={11} fill={`url(#ic-${key})`} />
-      <Circle cx={cx} cy={74} r={6.8} fill="#FFFFFF" />
-      <SvgText x={cx} y={77.2} textAnchor="middle" fontSize={n > 9 ? 7.2 : 8.6} fontWeight="bold" fill="#111827">
-        {n}
-      </SvgText>
-    </G>
-  );
+  const mot = packMotifFor(useSettingsStore.getState().appTheme);
+  const ball = (cx: number, n: number, light: string, mid: string, dark: string, key: string) =>
+    mot ? (
+      // a theme pack: the ball takes the pack's symbol shape, like the opening (owner, 2026-12-12)
+      <G key={key}>
+        <Defs>
+          <RadialGradient id={`ic-${key}`} cx="36%" cy="30%" r="75%">
+            <Stop offset="0" stopColor={light} />
+            <Stop offset="0.5" stopColor={mid} />
+            <Stop offset="1" stopColor={dark} />
+          </RadialGradient>
+        </Defs>
+        <G transform={`translate(${cx} 73) scale(1.05)`}>
+          <Path d={BALL_SHAPES[mot].d} fill={`url(#ic-${key})`} stroke="#F5B700" strokeWidth={0.9} strokeLinejoin="round" />
+          <Circle cx={BALL_SHAPES[mot].face[0]} cy={BALL_SHAPES[mot].face[1]} r={BALL_SHAPES[mot].face[2]} fill="#FFFFFF" stroke="#F5B700" strokeWidth={0.7} />
+          <SvgText
+            x={BALL_SHAPES[mot].face[0]}
+            y={BALL_SHAPES[mot].face[1] + BALL_SHAPES[mot].face[2] * 0.42}
+            textAnchor="middle"
+            fontSize={BALL_SHAPES[mot].face[2] * (n > 9 ? 1.05 : 1.3)}
+            fontWeight="bold"
+            fill="#111827"
+          >
+            {n}
+          </SvgText>
+        </G>
+      </G>
+    ) : (
+      <G key={key}>
+        <Defs>
+          <RadialGradient id={`ic-${key}`} cx="38%" cy="34%" r="72%">
+            <Stop offset="0" stopColor={light} />
+            <Stop offset="0.5" stopColor={mid} />
+            <Stop offset="1" stopColor={dark} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={cx} cy={74} r={11} fill={`url(#ic-${key})`} />
+        <Circle cx={cx} cy={74} r={6.8} fill="#FFFFFF" />
+        <SvgText x={cx} y={77.2} textAnchor="middle" fontSize={n > 9 ? 7.2 : 8.6} fontWeight="bold" fill="#111827">
+          {n}
+        </SvgText>
+      </G>
+    );
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
       <Defs>
@@ -208,13 +298,7 @@ export function CrownArt({ id, jewels = true }: { id: string; jewels?: boolean }
       {/* Shadow */}
       <Path d="M14 74 L8 26 L38 50 L60 12 L82 50 L112 26 L106 74 Z" fill="#0F172A" opacity={0.35} transform="translate(0 4)" />
       {/* Body */}
-      <Path
-        d="M14 74 L8 26 L38 50 L60 12 L82 50 L112 26 L106 74 Z"
-        fill={`url(#${id}-metal)`}
-        stroke="#8A5A00"
-        strokeWidth={2.2}
-        strokeLinejoin="round"
-      />
+      <Path d="M14 74 L8 26 L38 50 L60 12 L82 50 L112 26 L106 74 Z" fill={`url(#${id}-metal)`} stroke="#8A5A00" strokeWidth={2.2} strokeLinejoin="round" />
       {/* Highlights on the spikes */}
       <Path d="M16 66 L12 34 L30 50" stroke="#FFFFFF" strokeOpacity={0.7} strokeWidth={2.4} fill="none" strokeLinecap="round" />
       <Path d="M52 44 L60 24" stroke="#FFFFFF" strokeOpacity={0.75} strokeWidth={2.4} strokeLinecap="round" />
@@ -259,12 +343,7 @@ export function Wordmark({ size = 'large', subtitle, extra }: { size?: 'large' |
     <View style={[styles.row, large && { justifyContent: 'center' }]}>
       <AppIcon size={large ? 52 : 48} />
       <View style={{ flexShrink: 1 }}>
-        <Text
-          style={[styles.line, { fontSize: font, lineHeight: font * 1.25 }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-        >
+        <Text style={[styles.line, { fontSize: font, lineHeight: font * 1.25 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           Housie Tambola <Text style={styles.king}>King</Text>
         </Text>
         {/* e.g. "Hi, Manikanta 👋" — right under the title, beside the icon. */}
@@ -317,7 +396,7 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
   // The three balls in the theme's own colours (owner, 2026-12-11).
   const ballTints = themeBallTints();
   const appThemeKey = useSettingsStore.getState().appTheme;
-  const packMot = THEME_PACKS.find((p) => `pk_${p.id}` === appThemeKey)?.mot ?? null;
+  const packMot = packMotifFor(appThemeKey);
   const decos = React.useMemo(() => ballTints.map((c) => ballDeco(c, packMot)), [ballTints.join(), packMot]);
   // ONE timeline drives the whole opening on the native driver. It used to be a sequence of
   // steps, and each next step is started from the JS thread — busy loading Home — so the
@@ -325,26 +404,59 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
   const tl = useRef(new Animated.Value(0)).current;
   const TOTAL = 2700;
   const at = (ms: number) => ms / TOTAL;
-  const crown = tl.interpolate({ inputRange: [0, at(380), at(520), at(640)], outputRange: [0, 1.04, 0.99, 1], extrapolate: 'clamp' });
-  const title = tl.interpolate({ inputRange: [at(150), at(600)], outputRange: [0, 1], extrapolate: 'clamp' });
+  const crown = tl.interpolate({
+    inputRange: [0, at(380), at(520), at(640)],
+    outputRange: [0, 1.04, 0.99, 1],
+    extrapolate: 'clamp',
+  });
+  const title = tl.interpolate({
+    inputRange: [at(150), at(600)],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
   const balls = [0, 1, 2].map((i) => {
     const s0 = 600 + i * 110;
-    return tl.interpolate({ inputRange: [at(s0), at(s0 + 200), at(s0 + 300), at(s0 + 380)], outputRange: [0, 1.18, 0.95, 1], extrapolate: 'clamp' });
+    return tl.interpolate({
+      inputRange: [at(s0), at(s0 + 200), at(s0 + 300), at(s0 + 380)],
+      outputRange: [0, 1.18, 0.95, 1],
+      extrapolate: 'clamp',
+    });
   });
-  const fade = tl.interpolate({ inputRange: [at(2320), at(TOTAL)], outputRange: [1, 0], extrapolate: 'clamp' });
+  const fade = tl.interpolate({
+    inputRange: [at(2320), at(TOTAL)],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  });
   const spin = useRef(new Animated.Value(0)).current;
   const glow = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     // Before the fonts / session are in, only the still background shows (it replaces the splash).
     if (!ready) return;
-    const turning = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 14000, easing: Easing.linear, useNativeDriver: true }));
+    const turning = Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: 14000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
     turning.start();
     // The crown keeps glowing softly once it lands.
     const glowing = Animated.loop(
       Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(glow, {
+          toValue: 1,
+          duration: 700,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(glow, {
+          toValue: 0,
+          duration: 700,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
       ]),
     );
     glowing.start();
@@ -354,7 +466,12 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
       finished = true;
       onDone();
     };
-    Animated.timing(tl, { toValue: 1, duration: TOTAL, easing: Easing.linear, useNativeDriver: true }).start(finish);
+    Animated.timing(tl, {
+      toValue: 1,
+      duration: TOTAL,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start(finish);
     // Never keep the app behind the opening, whatever happens.
     const safety = setTimeout(finish, TOTAL + 1500);
     return () => {
@@ -362,12 +479,20 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
       turning.stop();
       glowing.stop();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, tl, spin, glow, onDone]);
 
   return (
     <Animated.View
-      style={[StyleSheet.absoluteFill, { opacity: fade, zIndex: 100, elevation: 100, backgroundColor: currentAppTheme().hero[1] }]}
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          opacity: fade,
+          zIndex: 100,
+          elevation: 100,
+          backgroundColor: currentAppTheme().hero[1],
+        },
+      ]}
       pointerEvents="none"
     >
       {/* The theme's header colours across the whole page (diagonal, like the headers — no round
@@ -390,7 +515,19 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
 
       <View style={[StyleSheet.absoluteFill, styles.center]}>
         <Animated.View
-          style={[styles.rays, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}
+          style={[
+            styles.rays,
+            {
+              transform: [
+                {
+                  rotate: spin.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ['0deg', '360deg'],
+                  }),
+                },
+              ],
+            },
+          ]}
         >
           <Rays size={1000} color={currentAppTheme().ray} />
         </Animated.View>
@@ -398,11 +535,29 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
 
       <View style={[StyleSheet.absoluteFill, styles.center]}>
         <Animated.View
-          style={{ opacity: crown, transform: [{ translateY: crown.interpolate({ inputRange: [0, 1], outputRange: [-60, 0] }) }] }}
+          style={{
+            opacity: crown,
+            transform: [
+              {
+                translateY: crown.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [-60, 0],
+                }),
+              },
+            ],
+          }}
         >
           <Animated.View
             pointerEvents="none"
-            style={[styles.crownGlow, { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.85] }) }]}
+            style={[
+              styles.crownGlow,
+              {
+                opacity: glow.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0.25, 0.85],
+                }),
+              },
+            ]}
           >
             <Svg width={230} height={230}>
               <Defs>
@@ -415,7 +570,18 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
               <Circle cx={115} cy={115} r={115} fill="url(#crownGlow)" />
             </Svg>
           </Animated.View>
-          <Animated.View style={{ transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
+          <Animated.View
+            style={{
+              transform: [
+                {
+                  scale: glow.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [1, 1.05],
+                  }),
+                },
+              ],
+            }}
+          >
             <ShinyCrown width={150} />
           </Animated.View>
         </Animated.View>
@@ -425,7 +591,14 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
             // Close under the crown (the logo drawing has its own top margin).
             marginTop: -8,
             opacity: title,
-            transform: [{ translateY: title.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }],
+            transform: [
+              {
+                translateY: title.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [16, 0],
+                }),
+              },
+            ],
           }}
         >
           {ready ? (
@@ -443,11 +616,47 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
               [65, 'green'],
             ] as const
           ).map(([n, c], i) => (
-            <Animated.View key={n} style={{ transform: [{ scale: balls[i] }, { translateY: i === 1 ? -10 : 0 }] }}>
-              <BingoBall n={n} size={62} color={c} tint={ballTints[i]} />
-              <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: i === 1 ? ['0deg', '-360deg'] : ['0deg', '360deg'] }) }] }]}>
-                <SvgXml xml={decos[i]} width={62} height={62} />
-              </Animated.View>
+            <Animated.View
+              key={n}
+              style={{
+                transform: [
+                  { scale: balls[i] },
+                  { translateY: i === 1 ? -10 : 0 },
+                  // a pack's symbol balls sway gently (the round ones turn their symbol ring instead)
+                  ...(packMot
+                    ? [
+                        {
+                          rotate: glow.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: i % 2 ? ['6deg', '-6deg'] : ['-6deg', '6deg'],
+                          }),
+                        },
+                      ]
+                    : []),
+                ],
+              }}
+            >
+              <BingoBall n={n} size={packMot ? 70 : 62} color={c} tint={ballTints[i]} mot={packMot} />
+              {packMot ? null : (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    StyleSheet.absoluteFill,
+                    {
+                      transform: [
+                        {
+                          rotate: spin.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: i === 1 ? ['0deg', '-360deg'] : ['0deg', '360deg'],
+                          }),
+                        },
+                      ],
+                    },
+                  ]}
+                >
+                  <SvgXml xml={decos[i]} width={62} height={62} />
+                </Animated.View>
+              )}
             </Animated.View>
           ))}
         </View>
@@ -469,7 +678,13 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   king: { color: '#FFD43B' },
-  subtitle: { fontFamily: 'Poppins_600SemiBold', fontSize: 14, color: 'rgba(255,255,255,0.9)', includeFontPadding: false, marginTop: 2 },
+  subtitle: {
+    fontFamily: 'Poppins_600SemiBold',
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.9)',
+    includeFontPadding: false,
+    marginTop: 2,
+  },
   rays: { position: 'absolute', width: 1000, height: 1000 },
   introTop: {
     fontFamily: GAME,
@@ -491,6 +706,12 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 18,
   },
-  crownGlow: { position: 'absolute', left: -40, top: -60, width: 230, height: 230 },
+  crownGlow: {
+    position: 'absolute',
+    left: -40,
+    top: -60,
+    width: 230,
+    height: 230,
+  },
   ballsRow: { flexDirection: 'row', gap: 12, marginTop: 22 },
 });
