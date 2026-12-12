@@ -723,3 +723,7 @@ tbody tr:nth-child(n + 6) { animation-delay: 0.15s; }
 @media (prefers-reduced-motion: reduce) {
   .panel:hover, .grid > *, .store-grid > *, tbody tr, .nav-item, .nav-item.active .nav-icon, .topbar::after, .topbar-icon, .topbar-title h1, .stat .value, .sky i, .sidebar-brand::before, .content { animation: none !important; }
 }
+
+/* Aurex price: number + the gold Aurex coin */
+.ax-price { display: inline-flex; align-items: center; gap: 4px; }
+.sd-money i { display: inline-flex; align-items: center; }
