@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.housietambolaking.app",
+      "sha256_cert_fingerprints": [
+        "08:1B:7D:3E:A6:8B:19:32:73:E3:6D:BF:39:AB:F5:51:53:B4:73:96:69:98:A7:E3:24:13:23:9B:73:49:23:6F",
+        "AA:11:0A:0C:BF:FD:C0:44:1C:98:60:17:FF:CA:18:D8:17:11:AD:9C:3E:36:02:24:73:E4:FC:B7:8B:BC:5E:D0",
+        "0A:C2:B4:55:E6:1C:23:DB:95:D0:A6:5F:6A:02:46:91:DD:A8:11:97:F1:45:8F:C2:97:F4:C7:36:FA:8C:73:F3"
+      ]
+    }
+  }
+]
