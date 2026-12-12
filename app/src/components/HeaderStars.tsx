@@ -222,9 +222,7 @@ export function HeaderStars({
 
 /** The thin gold line along the bottom of every header (owner, 2026-12-01). */
 export function GoldLine() {
-  // With a theme pack the line glows and a light runs along it, like the Store card's edge (owner, 2026-12-12).
-  const packOn = useSettingsStore((st) => st.appTheme.startsWith('pk_'));
-  const line = (
+  return (
     <LinearGradient
       pointerEvents="none"
       colors={['rgba(253,230,138,0)', '#FDE68A', '#F5B700', '#FDE68A', 'rgba(253,230,138,0)']}
@@ -232,63 +230,6 @@ export function GoldLine() {
       end={{ x: 1, y: 0 }}
       style={{ position: 'absolute', left: '10%', right: '10%', bottom: 0, height: 2, borderRadius: 1 }}
     />
-  );
-  if (!packOn) return line;
-  return <ShinyGoldLine />;
-}
-
-function ShinyGoldLine() {
-  const [w, setW] = useState(0);
-  const run = useRef(new Animated.Value(0)).current;
-  const pulse = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const a = Animated.loop(Animated.timing(run, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.quad), useNativeDriver: true }));
-    const p = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 1300, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 1300, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    a.start();
-    p.start();
-    return () => {
-      a.stop();
-      p.stop();
-    };
-  }, [run, pulse]);
-  const sweep = Math.max(40, w * 0.22);
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: '8%', right: '8%', bottom: 0, height: 8, overflow: 'hidden' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {/* soft glow under the line */}
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0.95] }) }]}>
-        <LinearGradient
-          colors={['rgba(245,183,0,0)', 'rgba(253,230,138,0.55)', 'rgba(245,183,0,0.75)', 'rgba(253,230,138,0.55)', 'rgba(245,183,0,0)']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 7, borderRadius: 4 }}
-        />
-      </Animated.View>
-      <LinearGradient
-        colors={['rgba(253,230,138,0)', '#FDE68A', '#F5B700', '#FDE68A', 'rgba(253,230,138,0)']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 2.5, borderRadius: 1.25 }}
-      />
-      {w > 0 ? (
-        <Animated.View
-          style={{
-            position: 'absolute',
-            bottom: -1,
-            left: 0,
-            width: sweep,
-            height: 4.5,
-            transform: [{ translateX: run.interpolate({ inputRange: [0, 1], outputRange: [-sweep, w] }) }],
-          }}
-        >
-          <LinearGradient colors={['rgba(255,255,255,0)', '#FFFFFF', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1, borderRadius: 2 }} />
-        </Animated.View>
-      ) : null}
-    </View>
   );
 }
 

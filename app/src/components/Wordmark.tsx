@@ -4,6 +4,9 @@ import { ThemeSymbols } from '@/components/ThemeSymbols';
 import { useSettingsStore } from '@/state/settingsStore';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import { THEME_PACKS } from '@/theme/themePacks';
+import { motif } from '@/theme/packArt';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
@@ -285,12 +288,37 @@ export function Wordmark({ size = 'large', subtitle, extra }: { size?: 'large' |
  * purple outside), a glossy gold crown, the title in a clean bold font, and glossy 7 · 31 · 65
  * balls bouncing in — then it fades into the app.
  */
+/**
+ * The opening balls' theme dress (owner, 2026-12-12): a gold ring round the white face, a fine gold
+ * edge, and the theme's own symbols (a pack's hearts / kisses / crowns …, sparkles otherwise) set
+ * round the coloured band — drawn once as SVG text, turned slowly on the native driver.
+ */
+function ballDeco(tint: string, mot: string | null): string {
+  const light = mixHex(tint, '#FFFFFF', 0.78);
+  const dark = mixHex(tint, '#000000', 0.6);
+  let marks = '';
+  for (let i = 0; i < 6; i++) {
+    const t = (i / 6) * Math.PI * 2 - Math.PI / 2;
+    const x = 50 + 39 * Math.cos(t);
+    const y = 50 + 39 * Math.sin(t);
+    if (mot) marks += motif(mot as Parameters<typeof motif>[0], x, y, 12, light, dark, 0.95);
+    else {
+      const r = 4.6;
+      marks += `<path d="M${x} ${y - r} Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y} Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r} Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y} Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r}Z" fill="#FFFFFF" opacity="0.9"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="#F5C542" stroke-width="1.6" opacity="0.85"/><circle cx="50" cy="50" r="30.6" fill="none" stroke="#B87A0A" stroke-width="3"/><circle cx="50" cy="50" r="30.6" fill="none" stroke="#FDE68A" stroke-width="1.4"/>${marks}</svg>`;
+}
+
 export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; ready?: boolean }) {
   const { width, height } = useWindowDimensions();
   // Re-render when the saved theme arrives, so the balls and symbols follow it.
   useSettingsStore((st) => st.appTheme);
   // The three balls in the theme's own colours (owner, 2026-12-11).
   const ballTints = themeBallTints();
+  const appThemeKey = useSettingsStore.getState().appTheme;
+  const packMot = THEME_PACKS.find((p) => `pk_${p.id}` === appThemeKey)?.mot ?? null;
+  const decos = React.useMemo(() => ballTints.map((c) => ballDeco(c, packMot)), [ballTints.join(), packMot]);
   // ONE timeline drives the whole opening on the native driver. It used to be a sequence of
   // steps, and each next step is started from the JS thread — busy loading Home — so the
   // opening sometimes stalled half-way (owner, 2026-12-11).
@@ -417,6 +445,9 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
           ).map(([n, c], i) => (
             <Animated.View key={n} style={{ transform: [{ scale: balls[i] }, { translateY: i === 1 ? -10 : 0 }] }}>
               <BingoBall n={n} size={62} color={c} tint={ballTints[i]} />
+              <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: i === 1 ? ['0deg', '-360deg'] : ['0deg', '360deg'] }) }] }]}>
+                <SvgXml xml={decos[i]} width={62} height={62} />
+              </Animated.View>
             </Animated.View>
           ))}
         </View>

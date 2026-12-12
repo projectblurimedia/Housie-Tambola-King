@@ -445,12 +445,11 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
 }
 
 // Stat tiles in the app theme's own colours (owner, 2026-12-12): games = accent pair, prizes = the Create card,
-// coins = the Join card, Aurex = the header colours with a shiny gold edge (like the Store card).
+// coins + Aurex = the header colours (Aurex with a shiny gold edge (like the Store card).
 function statLook(key: string): readonly [string, string, ...string[]] {
   const th = currentAppTheme();
   if (key === 'prizes') return [th.createCard[0], th.createCard[1]];
-  if (key === 'coins') return [th.joinCard[0], th.joinCard[1]];
-  if (key === 'aurex') return [heroGradient[0], heroGradient[1], heroGradient[2]];
+  if (key === 'coins' || key === 'aurex') return [heroGradient[0], heroGradient[1], heroGradient[2]];
   return [accentGradient[0], accentGradient[1]];
 }
 
