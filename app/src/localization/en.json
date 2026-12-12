@@ -1909,7 +1909,14 @@
     "packIncludes": "10 matching looks: app theme, profile ring, ticket, winner celebration, 4 game boards, Show card back and Spy card. Boards are picked when you create a game.",
     "applyPack": "Apply whole pack",
     "packApplied": "Pack applied: theme, ring, ticket, celebration and cards",
-    "packRemoved": "Pack removed — back to the normal looks",
-    "aurexNote": "Prices are in Aurex (AX) · 1 AX = ₹1"
+    "packRemoved": "Pack removed — back to the normal looks"
+  },
+  "aurex": {
+    "title": "Aurex",
+    "yours": "Your Aurex",
+    "what": "Aurex (AX) is the Store's own currency for premium looks.",
+    "looks": "Use it for theme packs, tickets, rings, badges and boards.",
+    "noWin": "Looks only — nothing that helps you win.",
+    "buy": "Get Aurex"
   }
 }

@@ -352,16 +352,8 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
             <Stop offset="0.8" stopColor={currentAppTheme().hero[2]} />
             <Stop offset="1" stopColor={currentAppTheme().createCard[0]} />
           </SvgGradient>
-          {/* Soft beams of the theme's light colour crossing the page. */}
-          <SvgGradient id="beam" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={currentAppTheme().primaryLight} stopOpacity={0} />
-            <Stop offset="0.5" stopColor={currentAppTheme().primaryLight} stopOpacity={0.16} />
-            <Stop offset="1" stopColor={currentAppTheme().primaryLight} stopOpacity={0} />
-          </SvgGradient>
         </Defs>
         <Rect x={0} y={0} width={width} height={height} fill="url(#glow)" />
-        <Rect x={-width * 0.2} y={height * 0.18} width={width * 1.4} height={height * 0.16} fill="url(#beam)" transform={`rotate(-24 ${width / 2} ${height * 0.26})`} />
-        <Rect x={-width * 0.2} y={height * 0.66} width={width * 1.4} height={height * 0.12} fill="url(#beam)" transform={`rotate(-24 ${width / 2} ${height * 0.72})`} />
         <Rect x={0} y={0} width={width} height={height} fill="#000000" opacity={0.08} />
       </Svg>
 

@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { CoinIcon } from '@/components/CoinIcon';
+import { AurexIcon } from '@/components/AurexIcon';
 import { Rays } from '@/components/Wordmark';
 import { Button, Row, T } from '@/components/ui';
 import { fonts, heroGradient, spacing } from '@/theme';
@@ -13,7 +14,7 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
  * Profile → Coins (owner, 2026-12-08): my play coins, what they are for, and "Add more coins —
  * coming soon". Coins have no money value; buying coins is not built.
  */
-export function CoinsModal({ visible, coins, onClose }: { visible: boolean; coins: number; onClose: () => void }) {
+export function CoinsModal({ visible, coins, onClose, aurex = false }: { visible: boolean; coins: number; onClose: () => void; aurex?: boolean }) {
   const { t } = useTranslation();
   const pop = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
@@ -25,11 +26,18 @@ export function CoinsModal({ visible, coins, onClose }: { visible: boolean; coin
     loop.start();
     return () => loop.stop();
   }, [visible, pop, spin]);
-  const rows: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }[] = [
-    { icon: 'game-controller', text: t('coins.useRooms') },
-    { icon: 'trophy', text: t('coins.useWin') },
-    { icon: 'shield-checkmark', text: t('coins.noMoney') },
-  ];
+  // aurex: the same window for the Store currency (owner, 2026-12-12) — balance, what it is for, coming soon.
+  const rows: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }[] = aurex
+    ? [
+        { icon: 'diamond', text: t('aurex.what') },
+        { icon: 'color-palette', text: t('aurex.looks') },
+        { icon: 'shield-checkmark', text: t('aurex.noWin') },
+      ]
+    : [
+        { icon: 'game-controller', text: t('coins.useRooms') },
+        { icon: 'trophy', text: t('coins.useWin') },
+        { icon: 'shield-checkmark', text: t('coins.noMoney') },
+      ];
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.back} onPress={onClose}>
@@ -45,12 +53,12 @@ export function CoinsModal({ visible, coins, onClose }: { visible: boolean; coin
                 <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityLabel={t('common.close')}>
                   <Ionicons name="close" size={18} color="#fff" />
                 </Pressable>
-                <CoinIcon size={76} />
+                {aurex ? <AurexIcon size={76} /> : <CoinIcon size={76} />}
                 <T style={styles.amount} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {coins.toLocaleString('en-IN')}
                 </T>
                 <T variant="small" color="rgba(255,255,255,0.8)">
-                  {t('coins.yourCoins')}
+                  {aurex ? t('aurex.yours') : t('coins.yourCoins')}
                 </T>
                 <View style={styles.list}>
                   {rows.map((r) => (
@@ -67,7 +75,7 @@ export function CoinsModal({ visible, coins, onClose }: { visible: boolean; coin
                 <View style={styles.soon}>
                   <Row gap={8}>
                     <Ionicons name="add-circle" size={20} color="#3B1D00" />
-                    <T style={styles.soonTitle}>{t('coins.addMore')}</T>
+                    <T style={styles.soonTitle}>{aurex ? t('aurex.buy') : t('coins.addMore')}</T>
                   </Row>
                   <View style={styles.soonPill}>
                     <T variant="tiny" color="#FDE68A" style={{ fontFamily: fonts.bold, letterSpacing: 1 }}>

@@ -185,12 +185,6 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           <T variant="tiny" color="rgba(255,255,255,0.85)">
             {admin ? t('store.adminNote') : t('store.comingSoonNote')}
           </T>
-          <Row gap={4} style={{ marginTop: 4 }}>
-            <AurexIcon size={13} />
-            <T variant="tiny" color="#FDE68A" style={{ fontFamily: fonts.semibold }}>
-              {t('store.aurexNote')}
-            </T>
-          </Row>
         </View>
       </LinearGradient>
       {!admin && me.data ? (

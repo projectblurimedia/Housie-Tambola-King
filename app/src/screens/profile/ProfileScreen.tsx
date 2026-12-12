@@ -23,6 +23,7 @@ import { CrownArt, Rays, ShinyCrown } from '@/components/Wordmark';
 import { Card, Row, Screen, T, Toggle } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
 import { CoinsModal } from '@/components/CoinsModal';
+import { AurexIcon } from '@/components/AurexIcon';
 import { authService } from '@/services/authService';
 import { profileService } from '@/services/profileService';
 import { errorMessage } from '@/localization/errorMessages';
@@ -195,16 +196,19 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       : []),
   ];
   const [coinsOpen, setCoinsOpen] = useState(false);
+  const [aurexOpen, setAurexOpen] = useState(false);
   const phone = p?.phone ? `+${p.phone.slice(0, 2)} ${p.phone.slice(2, 7)} ${p.phone.slice(7)}` : '';
-  const stats: { key: string; icon: IconName | 'coin'; value: string; label: string }[] = [
+  const stats: { key: string; icon: IconName | 'coin' | 'aurex'; value: string; label: string }[] = [
     { key: 'games', icon: 'game-controller', value: String(p?.gamesPlayed ?? 0), label: t('profile.gamesPlayed') },
     { key: 'prizes', icon: 'trophy', value: String(p?.prizesWon ?? 0), label: t('profile.prizesWon') },
     { key: 'coins', icon: 'coin', value: Number(p?.coins ?? 0).toLocaleString('en-IN'), label: t('coins.title') },
+    { key: 'aurex', icon: 'aurex', value: '0', label: t('aurex.title') },
   ];
 
   return (
     <Screen scroll title={t('profile.title')}>
       <CoinsModal visible={coinsOpen} coins={Number(p?.coins ?? 0)} onClose={() => setCoinsOpen(false)} />
+      <CoinsModal aurex visible={aurexOpen} coins={0} onClose={() => setAurexOpen(false)} />
       {/* Profile card: a gradient cover with soft rays, the gold-ringed photo overlapping it,
           name + phone, an Edit button, then three stat tiles (games, prizes, coins). */}
       <View style={[styles.profileCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -218,6 +222,15 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           <View style={styles.coverCrown} pointerEvents="none">
             <ShinyCrown width={58} id="pf-cr" />
           </View>
+          {/* Edit = a glass tool button top-right of the cover (owner, 2026-12-12). */}
+          <Pressable
+            onPress={withTap(() => navigation.navigate('EditProfile'))}
+            hitSlop={8}
+            accessibilityLabel={t('profile.edit')}
+            style={({ pressed }) => [styles.editBtn, pressed && { transform: [{ scale: 0.92 }], backgroundColor: 'rgba(255,255,255,0.28)' }]}
+          >
+            <Ionicons name="pencil" size={17} color="#fff" />
+          </Pressable>
         </LinearGradient>
         <View style={styles.avatarWrap}>
           <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400', '#FFE27A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
@@ -239,24 +252,17 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
               </T>
             </Row>
           ) : null}
-          <Pressable
-            onPress={() => navigation.navigate('EditProfile')}
-            style={({ pressed }) => [styles.editBtn, { borderColor: colors.primary }, pressed && { opacity: 0.7 }]}
-          >
-            <Ionicons name="pencil" size={13} color={colors.primary} />
-            <T variant="smallBold" color={colors.primary}>
-              {t('profile.edit')}
-            </T>
-          </Pressable>
         </View>
         <Row gap={spacing.sm} style={{ padding: spacing.md }}>
           {stats.map((s) => (
             <Pressable
               key={s.key}
-              onPress={withTap(() => (s.key === 'coins' ? setCoinsOpen(true) : navigation.navigate('GameHistory', { mode: s.key as 'games' | 'prizes' })))}
+              onPress={withTap(() => (s.key === 'coins' ? setCoinsOpen(true) : s.key === 'aurex' ? setAurexOpen(true) : navigation.navigate('GameHistory', { mode: s.key as 'games' | 'prizes' })))}
               style={({ pressed }) => [styles.stat, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary + '40' }, pressed && { transform: [{ scale: 0.96 }] }]}
             >
-              {s.icon === 'coin' ? (
+              {s.icon === 'aurex' ? (
+                <AurexIcon size={30} />
+              ) : s.icon === 'coin' ? (
                 <CoinIcon size={30} />
               ) : (
                 <LinearGradient colors={s.icon === 'trophy' ? ['#FFE27A', '#E9A400'] : accentGradient} style={styles.statIcon}>
@@ -408,14 +414,17 @@ const styles = StyleSheet.create({
   ringGap: { padding: 3, borderRadius: 56 },
   name: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 30, marginTop: spacing.sm },
   editBtn: {
-    flexDirection: 'row',
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     alignItems: 'center',
-    gap: 6,
-    marginTop: spacing.sm,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
   },
   stat: { flex: 1, alignItems: 'center', paddingVertical: spacing.md, paddingHorizontal: 4, borderRadius: radius.lg, borderWidth: 1 },
   statIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
