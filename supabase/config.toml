@@ -441,3 +441,6 @@ verify_jwt = false
 
 [functions.admob-ssv]
 verify_jwt = false
+
+[functions.play-refunds]
+verify_jwt = false

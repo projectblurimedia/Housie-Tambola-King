@@ -167,3 +167,9 @@ Chat inserts (chat_messages user / tickets, party_chat) raise `CHAT_MUTED` while
 | Edge `admob-ssv` (GET, public) | AdMob's signed callback | verifies the ECDSA signature against AdMob's keys, then `_reward_ad` (daily limit, once per transaction) | — |
 
 Internal (service role only): `_credit_play_purchase`, `_refund_play_purchase`, `_reward_ad`. Secret `GOOGLE_SERVICE_ACCOUNT` (Firebase admin key) signs FCM and Play API calls. Aurex packs: aurex_100 (100), aurex_250 (250 + 25), aurex_550 (550 + 75), aurex_1200 (1200 + 200) — product IDs must exist in Play Console.
+
+
+### Play refunds (play-refunds, cron)
+`play-refund-check` (pg_cron, every 3 h at :15) calls `_run_play_refund_check()`, which POSTs to the Edge Function **play-refunds** with header `x-cron-key` (Vault secret `play_refund_cron_key` = function secret `PLAY_REFUND_CRON_KEY`). The function lists Google Play voided purchases of the last 30 days (`purchases/voidedpurchases`, in-app only) and calls `_refund_play_purchase(p_token)` (service role) for each still-credited one. Returns `{success, voided, refunded}`.
+
+`_refund_play_purchase(p_token)` → `{done, taken, looks[], unpaid}`: idempotent; takes the pack's Aurex back up to the balance, then removes looks bought with Aurex (newest first) until the refund is covered; a removed look worth more than was still owed returns the difference as Aurex (ledger reason `refund`).
