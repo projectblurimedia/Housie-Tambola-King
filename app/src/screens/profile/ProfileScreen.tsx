@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Svg from 'react-native-svg';
@@ -229,7 +229,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
             accessibilityLabel={t('profile.edit')}
             style={({ pressed }) => [styles.editBtn, pressed && { transform: [{ scale: 0.92 }], backgroundColor: 'rgba(255,255,255,0.28)' }]}
           >
-            <Ionicons name="pencil" size={17} color="#fff" />
+            <MaterialCommunityIcons name="square-edit-outline" size={20} color="#fff" />
           </Pressable>
         </LinearGradient>
         <View style={styles.avatarWrap}>
@@ -253,32 +253,43 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
             </Row>
           ) : null}
         </View>
-        <Row gap={spacing.sm} style={{ padding: spacing.md }}>
-          {stats.map((s) => (
-            <Pressable
-              key={s.key}
-              onPress={withTap(() => (s.key === 'coins' ? setCoinsOpen(true) : s.key === 'aurex' ? setAurexOpen(true) : navigation.navigate('GameHistory', { mode: s.key as 'games' | 'prizes' })))}
-              style={({ pressed }) => [styles.stat, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary + '40' }, pressed && { transform: [{ scale: 0.96 }] }]}
-            >
-              {s.icon === 'aurex' ? (
-                <AurexIcon size={30} />
-              ) : s.icon === 'coin' ? (
-                <CoinIcon size={30} />
-              ) : (
-                <LinearGradient colors={s.icon === 'trophy' ? ['#FFE27A', '#E9A400'] : accentGradient} style={styles.statIcon}>
-                  <Ionicons name={s.icon} size={15} color={s.icon === 'trophy' ? '#3B1D00' : '#fff'} />
-                </LinearGradient>
-              )}
-              <T variant="h3" numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: 6 }}>
-                {s.value}
-              </T>
-              <T variant="tiny" muted numberOfLines={1}>
-                {s.label}
-                {' ›'}
-              </T>
-            </Pressable>
+        {/* Stats as two pairs (owner, 2026-12-12): Games + Prizes, then Coins + Aurex — glossy
+            gradient tiles, each with its icon in a glass circle, the number and a label. */}
+        <View style={{ padding: spacing.md, gap: spacing.sm }}>
+          {[stats.slice(0, 2), stats.slice(2, 4)].map((pair, row) => (
+            <Row key={row} gap={spacing.sm}>
+              {pair.map((s) => (
+                <Pressable
+                  key={s.key}
+                  onPress={withTap(() => (s.key === 'coins' ? setCoinsOpen(true) : s.key === 'aurex' ? setAurexOpen(true) : navigation.navigate('GameHistory', { mode: s.key as 'games' | 'prizes' })))}
+                  style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.96 }] }]}
+                >
+                  <LinearGradient colors={STAT_LOOK[s.key] ?? accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stat}>
+                    <View style={styles.statGloss} pointerEvents="none" />
+                    <View style={styles.statIcon}>
+                      {s.icon === 'aurex' ? (
+                        <AurexIcon size={30} />
+                      ) : s.icon === 'coin' ? (
+                        <CoinIcon size={30} />
+                      ) : (
+                        <Ionicons name={s.icon} size={20} color={s.icon === 'trophy' ? '#FDE68A' : '#fff'} />
+                      )}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <T style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+                        {s.value}
+                      </T>
+                      <T variant="tiny" color="rgba(255,255,255,0.85)" numberOfLines={1}>
+                        {s.label}
+                      </T>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color="rgba(255,255,255,0.75)" />
+                  </LinearGradient>
+                </Pressable>
+              ))}
+            </Row>
           ))}
-        </Row>
+        </View>
       </View>
 
       {/* Store: every premium look with its price (Coming soon; admins can use them all). */}
@@ -401,6 +412,13 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   );
 }
 
+// Stat tile colours: games in the theme, prizes amber gold, coins silver slate (like the coin), Aurex wine + gold.
+const STAT_LOOK: Record<string, readonly [string, string, ...string[]]> = {
+  prizes: ['#F59E0B', '#B45309'],
+  coins: ['#64748B', '#1E293B'],
+  aurex: ['#7A1F3D', '#2A0A1C'],
+};
+
 const styles = StyleSheet.create({
   storeCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 15.5 },
   storeIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
@@ -417,17 +435,19 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 10,
     right: 10,
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.4)',
   },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: spacing.md, paddingHorizontal: 4, borderRadius: radius.lg, borderWidth: 1 },
-  statIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' },
+  statGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: '48%', backgroundColor: 'rgba(255,255,255,0.12)' },
+  statIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  statValue: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, color: '#fff' },
   choice: { alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: spacing.md, borderRadius: radius.lg, borderWidth: 1.5 },
   choiceTick: { position: 'absolute', right: 6, top: 6 },
   glyph: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28 },
