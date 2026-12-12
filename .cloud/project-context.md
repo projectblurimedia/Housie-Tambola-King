@@ -181,6 +181,7 @@ _Last updated: 2026-12-11_
 - 2026-12-12 (app only): Profile stat tiles in the app theme (Games accent pair, Prizes createCard, Coins joinCard, Aurex header colours inside a ShinyBorder like the Store card); Coins / Aurex show the coin itself at 44 px with no circle behind it.
 - 2026-12-12 (app only): Profile Games / Prizes tiles = the plain card look of the language / theme tiles (surfaceAlt, primary border, gradient icon circle); Coins / Aurex stay in theme colours. (the shiny header line was tried and removed the same day — every header keeps the plain gold line).
 - 2026-12-12 (app only): Profile Coins tile = the same header-colour background as Aurex. **Opening balls dressed in the theme**: each ball gets a gold ring round its white face, a fine gold edge and six of the theme's symbols round its coloured band (a pack's motif, sparkles otherwise; Wordmark ballDeco, SvgXml), turning slowly on the native driver (middle ball the other way).
+- 2026-12-12 (app only): opening balls + Home header app-icon balls use ONLY the theme's own colours (theme/ballTints: primary first, then the Create / Join card colours, primaryLight, hero[2], each next one the furthest from those picked; no gold or pastel shades — they looked off-theme).
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts
