@@ -129,10 +129,23 @@ export function BingoBall({ n, size = 54, color = 'red', tint, mot }: { n: numbe
             <Stop offset="0.5" stopColor="#F5B700" />
             <Stop offset="1" stopColor="#A86A00" />
           </SvgGradient>
+          {/* depth: the sphere darkens toward its rim (glass ball, not a flat disc) */}
+          <RadialGradient id={`${id}-v`} cx="50%" cy="50%" r="50%">
+            <Stop offset="0.62" stopColor="#000000" stopOpacity={0} />
+            <Stop offset="1" stopColor="#000000" stopOpacity={0.38} />
+          </RadialGradient>
+          {/* coloured light passing through the glass, glowing on the lower side */}
+          <RadialGradient id={`${id}-c`} cx="62%" cy="78%" r="40%">
+            <Stop offset="0" stopColor={light} stopOpacity={0.55} />
+            <Stop offset="1" stopColor={light} stopOpacity={0} />
+          </RadialGradient>
         </Defs>
-        {/* body, gold edge, reflected light along the lower right, then the face */}
+        {/* body, depth, caustic glow, fine gold edge, reflected light along the lower right, then the face */}
         <Circle cx={50} cy={50} r={47} fill={`url(#${id})`} />
-        <Circle cx={50} cy={50} r={46.2} fill="none" stroke={`url(#${id}-edge)`} strokeWidth={2.2} />
+        <Circle cx={50} cy={50} r={47} fill={`url(#${id}-c)`} />
+        <Circle cx={50} cy={50} r={47} fill={`url(#${id}-v)`} />
+        <Circle cx={50} cy={50} r={46.4} fill="none" stroke={`url(#${id}-edge)`} strokeWidth={1.6} />
+        <Circle cx={50} cy={50} r={44.6} fill="none" stroke="#FFFFFF" strokeOpacity={0.18} strokeWidth={1} />
         <Path d="M84 60 A36 36 0 0 1 60 85" fill="none" stroke="#FFFFFF" strokeOpacity={0.4} strokeWidth={3.2} strokeLinecap="round" />
         <Circle cx={50} cy={50} r={31.5} fill={dark} opacity={0.35} />
         <Circle cx={50} cy={50} r={30.4} fill={`url(#${id}-edge)`} />

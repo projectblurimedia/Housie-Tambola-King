@@ -1,0 +1,13 @@
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioUtils.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioUtils.kt
+index 81819c1..cf0673c 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioUtils.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioUtils.kt
+@@ -38,4 +38,8 @@ fun buildBasicMediaSession(context: Context, player: Player, onPlay: () -> Unit)
+   return MediaSession.Builder(context, PlayRequestingPlayer(player, onPlay))
+     .setId("ExpoAudioBasicMediaSession_${player.hashCode()}")
+     .build()
++    // Housie Tambola King: game sounds and music never appear as a "now playing" media
++    // notification (Android showed an unknown song with play / pause). Lock-screen controls are
++    // never used, so the basic session is released at once (release() is safe to call again).
++    .also { it.release() }
+ }

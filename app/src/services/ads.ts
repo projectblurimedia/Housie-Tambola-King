@@ -29,8 +29,10 @@ interface AdsState {
   config: AdConfig | null;
   ready: boolean; // consent asked + SDK started
   personalized: boolean;
+  /** A watched rewarded ad waiting for its "Claim reward" tap: the coins it pays (before / after = today's count). */
+  pending: { coins: number; before: number } | null;
 }
-export const useAdsStore = create<AdsState>(() => ({ config: null, ready: false, personalized: false }));
+export const useAdsStore = create<AdsState>(() => ({ config: null, ready: false, personalized: false, pending: null }));
 
 let starting: Promise<void> | null = null;
 let loadedAt = 0;

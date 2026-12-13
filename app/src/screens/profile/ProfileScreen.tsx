@@ -433,15 +433,18 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       <Row gap={spacing.sm} style={{ marginTop: spacing.md, alignItems: 'stretch' }}>
         {(
           [
-            ['Store', 'diamond', t('store.title'), t('store.short'), ['#FFF1A8', '#F5B700', '#B87400']],
-            ['Premium', 'star', t('subscription.title'), p?.isPremium ? t('subscription.activeShort') : t('subscription.short'), ['#FDE68A', '#F472B6', '#9333EA']],
+            ['Store', 'diamond-stone', t('store.title'), t('store.short'), [heroGradient[0], heroGradient[1], heroGradient[2]]],
+            ['Premium', 'crown', t('subscription.title'), p?.isPremium ? t('subscription.activeShort') : t('subscription.short'), [heroGradient[0], currentAppTheme().createCard[0], currentAppTheme().createCard[1]]],
           ] as const
-        ).map(([route, icon, title, sub, grad]) => (
+        ).map(([route, icon, title, sub, bg]) => (
           <Pressable key={route} onPress={withTap(() => navigation.navigate(route))} style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.97 }] }]}>
             <ShinyBorder radius={18} width={2.5}>
-              <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.storeCard}>
-                <LinearGradient colors={grad} style={styles.storeIcon}>
-                  <Ionicons name={icon} size={20} color="#3B1D00" />
+              <LinearGradient colors={bg} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.storeCard}>
+                {/* Minted gold badge: gold ring, dark enamel centre, gold icon. */}
+                <LinearGradient colors={['#FFF6C8', '#F5B700', '#9A6200']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={styles.storeIcon}>
+                  <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0.25)']} style={styles.storeIconCore}>
+                    <MaterialCommunityIcons name={icon} size={19} color="#FDE68A" />
+                  </LinearGradient>
                 </LinearGradient>
                 <View style={{ flex: 1 }}>
                   <T style={styles.storeTitle} numberOfLines={1}>
@@ -571,7 +574,8 @@ function statLook(key: string): readonly [string, string, ...string[]] {
 
 const styles = StyleSheet.create({
   storeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: spacing.md, borderRadius: 15.5 },
-  storeIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  storeIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  storeIconCore: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,241,168,0.6)' },
   storeTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#FDE68A' },
   profileCard: { borderRadius: radius.xl, borderWidth: 1, overflow: 'hidden' },
   cover: { height: 104, overflow: 'hidden', alignItems: 'center' },

@@ -2032,7 +2032,8 @@
     "noAd": "No ad right now — try again soon.",
     "doneToday": "All done for today — come back tomorrow for more.",
     "unlockNext": "Watch ad {{n}}",
-    "comeBack": "All opened today — come back tomorrow for more coins"
+    "comeBack": "All opened today — come back tomorrow for more coins",
+    "claim": "Claim reward"
   },
   "friends": {
     "title": "Friends",
