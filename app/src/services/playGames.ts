@@ -22,8 +22,10 @@ function available() {
   return Platform.OS === 'android' && !!requireOptionalNativeModule('PlayGamesServices');
 }
 
-export async function playGamesWelcome(): Promise<void> {
-  if (started || !available()) return;
+/** Resolves true when Play Games greeted the player itself (connected), else false. */
+export async function playGamesWelcome(): Promise<boolean> {
+  if (started) return true;
+  if (!available()) return false;
   started = true;
   try {
     const pgs = await import('expo-play-games-services');
@@ -32,7 +34,7 @@ export async function playGamesWelcome(): Promise<void> {
       // First start: silent sign-in, and Play's profile sheet once if that fails.
       await AsyncStorage.setItem(ASKED, '1');
       await pgs.signIn();
-      return;
+      return await pgs.isSignedIn();
     }
     // Later starts: signIn() initialises Play Games, which signs a known player in silently (banner)
     // — but for a player who said no it would open the sheet again, so only call it for players Play
@@ -41,9 +43,12 @@ export async function playGamesWelcome(): Promise<void> {
     if ((await AsyncStorage.getItem(SIGNED)) === '1') {
       const ok = await pgs.signIn();
       if (!ok) await AsyncStorage.removeItem(SIGNED);
+      return ok;
     }
+    return false;
   } catch {
     // Play Games missing / not set up: the app works the same without it.
+    return false;
   } finally {
     rememberSignedIn();
   }

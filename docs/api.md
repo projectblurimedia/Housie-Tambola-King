@@ -196,3 +196,6 @@ App: `supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo:
 
 Blocking a player ends the friendship and every request / invite between the two (trigger on user_blocks).
 The Edge Function `notify-player` takes `{ friendId, kind }` for these pushes (data.type = 'friends' opens the Friends screen).
+
+### get_player_tickets(p_room uuid, p_user uuid) → [{id, serial, cells}]
+A room member who has no tickets in the current game (watching) sees another player's tickets in that game. NOT_IN_ROOM if the caller is not a member, ONLY_WATCHERS if the caller has tickets this game; [] when there is no game.

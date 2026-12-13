@@ -22,7 +22,7 @@ import { FRAME_NAMES, splitAvatarKey } from '@/theme/premiumFrames';
 import { NameBadge } from '@/components/NameBadge';
 import { LOOKS_TITLE, type LooksKind } from './LooksScreen';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
-import { CrownArt, Rays, ShinyCrown } from '@/components/Wordmark';
+import { CrownArt, Rays } from '@/components/Wordmark';
 import { Card, Row, Screen, T, Toggle } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
 import { CoinsModal } from '@/components/CoinsModal';
@@ -315,10 +315,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           <View style={styles.rays} pointerEvents="none">
             <Rays size={520} opacity={0.1} count={22} />
           </View>
-          {/* The shiny crown from the opening scene, centred (owner, 2026-12-01). */}
-          <View style={styles.coverCrown} pointerEvents="none">
-            <ShinyCrown width={58} id="pf-cr" />
-          </View>
+          {/* No crown over the photo ring (owner, 2026-12-13). */}
           {/* Edit = a glass tool button top-right of the cover (owner, 2026-12-12). */}
           <Pressable
             onPress={withTap(() => navigation.navigate('EditProfile'))}
@@ -560,7 +557,6 @@ const styles = StyleSheet.create({
   profileCard: { borderRadius: radius.xl, borderWidth: 1, overflow: 'hidden' },
   cover: { height: 104, overflow: 'hidden', alignItems: 'center' },
   rays: { position: 'absolute', top: -210, left: '50%', marginLeft: -260 },
-  coverCrown: { position: 'absolute', top: 12, left: 0, right: 0, alignItems: 'center' },
   avatarWrap: { alignSelf: 'center', marginTop: -54 },
   ring: { padding: 3, borderRadius: 60 },
   ringGap: { padding: 3, borderRadius: 56 },

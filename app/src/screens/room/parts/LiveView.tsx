@@ -36,6 +36,7 @@ import type { Me, RoomState, Ticket } from '@/types/api';
 import { StandingsList } from './StandingsList';
 import { GameSettingsSheet } from './GameSettingsSheet';
 import { PlayersPanel } from './PlayersPanel';
+import { WatchPanel } from './WatchPanel';
 import { usePauseRequestStore } from '@/state/pauseRequestStore';
 import { RoomChat, useChatUnread } from './RoomChat';
 import { gameLabel } from '@/utils/gameLabel';
@@ -488,33 +489,8 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
       >
         {tab === 'tickets' ? (
           state.myTickets.length === 0 ? (
-            // Watching this game (joined mid-game / no tickets): who is playing right now.
-            <Card style={{ gap: spacing.sm }}>
-              <Row gap={6}>
-                <Ionicons name="eye" size={16} color={colors.primary} />
-                <T variant="smallBold" style={{ flex: 1 }}>
-                  {t('game.watching')}
-                </T>
-              </Row>
-              <T variant="tiny" muted>
-                {t('game.playingNow')}
-              </T>
-              <View style={styles.players}>
-                {state.members
-                  .filter((m) => m.tickets > 0)
-                  .map((m) => (
-                    <View key={m.userId} style={[styles.playerChip, { backgroundColor: colors.surfaceAlt }]}>
-                      <Avatar avatarKey={m.avatarKey} size={26} />
-                      <T variant="tiny" numberOfLines={1} style={{ maxWidth: 90 }}>
-                        {m.name.split(' ')[0]}
-                      </T>
-                      <T variant="tiny" color={colors.primary}>
-                        🎫{m.tickets}
-                      </T>
-                    </View>
-                  ))}
-              </View>
-            </Card>
+            // Watching this game (joined mid-game / no tickets): premium watch card, players, follow one (owner, 2026-12-13).
+            <WatchPanel state={state} called={calledSet} last={last} />
           ) : (
             <>
               <T variant="small" muted center>
@@ -662,8 +638,6 @@ const styles = StyleSheet.create({
   bell: { fontSize: 34 },
   joinStrip: { marginHorizontal: spacing.md, marginTop: spacing.sm, borderWidth: 1, borderRadius: radius.lg, padding: spacing.sm, gap: spacing.sm },
   joinBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  players: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  playerChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingLeft: 2, paddingRight: 10, paddingVertical: 2 },
   pauseAsk: {
     flexDirection: 'row',
     alignItems: 'center',

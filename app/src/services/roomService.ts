@@ -105,6 +105,10 @@ export const roomService = {
   },
 
   /** Host, lobby: a series' number of games (0 = no limit). */
+  /** Watchers only (no tickets this game): a player's tickets in the running game. */
+  async playerTickets(roomId: string, userId: string): Promise<Ticket[]> {
+    return (unwrap(await supabase.rpc('get_player_tickets', { p_room: roomId, p_user: userId })) as Ticket[]) ?? [];
+  },
   async setSeriesLength(roomId: string, len: number): Promise<void> {
     unwrap(await supabase.rpc('set_series_length', { p_room: roomId, p_len: len }));
   },

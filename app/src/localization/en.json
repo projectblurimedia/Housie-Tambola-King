@@ -787,7 +787,8 @@
     "NOT_FRIENDS": "You are not friends with this player.",
     "ALREADY_IN_ROOM": "This friend is already here.",
     "INVITE_TOO_SOON": "Invite sent just now — wait a moment.",
-    "INVITE_EXPIRED": "This invite has ended."
+    "INVITE_EXPIRED": "This invite has ended.",
+    "ONLY_WATCHERS": "Only watchers can see other players' tickets."
   },
   "update": {
     "title": "Updating app…",
@@ -2005,7 +2006,13 @@
     "sent": "Reminder sent to {{name}}",
     "noDevice": "Could not reach {{name}}'s phone (notifications off or an older app)."
   },
+  "welcome": {
+    "back": "Welcome back, {{name}}",
+    "level": "Level {{level}}"
+  },
   "ads": {
+    "tag": "Ad",
+    "close": "Close ad",
     "watchTitle": "Free coins",
     "todayCount": "{{done}} / {{total}} today",
     "watchFor": "Watch an ad",
@@ -2054,5 +2061,23 @@
     "requests": "Friend requests",
     "sentRequests": "Requests you sent",
     "waiting": "Waiting"
+  },
+  "watch": {
+    "live": "LIVE",
+    "title": "You're watching this game",
+    "nextGame": "You'll play from the next game",
+    "players": "players",
+    "called": "called",
+    "playingNow_one": "{{count}} player in this game",
+    "playingNow_other": "{{count}} players in this game",
+    "tapToWatch": "Tap a player to watch",
+    "tickets_one": "{{count}} ticket",
+    "tickets_other": "{{count}} tickets",
+    "watch": "Watch",
+    "watchingPlayer": "Watching the tickets of",
+    "toGo_one": "{{count}} number to Full Housie",
+    "toGo_other": "{{count}} numbers to Full Housie",
+    "fullHouseDone": "All numbers called on a ticket!",
+    "autoMarked": "Called numbers are marked for you as they come."
   }
 }
