@@ -42,8 +42,11 @@ export async function registerForPush(): Promise<void> {
   }
 }
 
-/** The room a tapped notification points to (data.type = 'room'). */
+/** Where a tapped notification points: a room id, or 'friends' for friend requests / invites. */
+export const FRIENDS_TARGET = 'friends';
+
 export function roomFromNotification(resp: Notifications.NotificationResponse | null | undefined): string | null {
   const d = resp?.notification.request.content.data as Record<string, unknown> | undefined;
+  if (d && d.type === 'friends') return FRIENDS_TARGET;
   return d && d.type === 'room' && typeof d.roomId === 'string' ? d.roomId : null;
 }

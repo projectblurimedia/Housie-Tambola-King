@@ -11,6 +11,7 @@ import { GOLD_EDGE, PARTY_LOOK, PARTY_THEME, ShineSweep } from './Premium';
 import { Rays } from '@/components/Wordmark';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { Button, Card, Row, T } from '@/components/ui';
+import { InviteFriendsButton } from '@/components/Friends';
 import { PLAY_LINK_BASE } from '@/constants/config';
 import { isBoardGame, PARTY_LIMITS, type PartyPlayer, type PartyState } from '@/services/partyService';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
@@ -284,6 +285,7 @@ export function PartyLobby({
         label={t('party.gameCode')}
         shareMessage={shareMessage}
       />
+      <InviteFriendsButton kind="party" targetId={state.game.id} memberIds={state.players.map((p) => p.userId)} style={{ marginTop: spacing.sm }} />
 
       {/* Entry + pot, and the game's rules (Ashta Chamma) */}
       <View style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>

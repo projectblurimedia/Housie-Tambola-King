@@ -45,7 +45,7 @@ import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { profileService } from '@/services/profileService';
 import { cardBackCode } from '@/theme/premiumCards';
 import { splitAvatarKey } from '@/theme/premiumFrames';
-import { registerForPush, roomFromNotification } from '@/services/pushService';
+import { FRIENDS_TARGET, registerForPush, roomFromNotification } from '@/services/pushService';
 import { startAds } from '@/services/ads';
 import { connectBilling, refreshWallet } from '@/services/billing';
 import { hideNavigationBar } from '@/services/systemBars';
@@ -250,7 +250,8 @@ export default function App() {
     if (!pushRoom || !session || !navReady) return;
     const id = setTimeout(() => {
       if (navigationRef.isReady()) {
-        navigationRef.navigate('Room', { roomId: pushRoom });
+        if (pushRoom === FRIENDS_TARGET) navigationRef.navigate('Friends');
+        else navigationRef.navigate('Room', { roomId: pushRoom });
         setPushRoom(null);
         Notifications.clearLastNotificationResponse?.();
       }

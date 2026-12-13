@@ -8,6 +8,7 @@ import type { RootStackParamList } from './types';
 import { LanguageSelectScreen } from '@/screens/auth/LanguageSelectScreen';
 import { WelcomeScreen } from '@/screens/auth/WelcomeScreen';
 import { HomeScreen, MyRoomsScreen } from '@/screens/home/HomeScreen';
+import { FriendsScreen } from '@/screens/friends/FriendsScreen';
 import { PartyGamesScreen } from '@/screens/party/parts/PartyLists';
 import { CreateRoomScreen } from '@/screens/room/CreateRoomScreen';
 import { JoinRoomScreen } from '@/screens/room/JoinRoomScreen';
@@ -47,6 +48,7 @@ export function RootNavigator() {
           <Stack.Screen name="JoinRoom" component={JoinRoomScreen} />
           <Stack.Screen name="Room" component={RoomScreen} />
           <Stack.Screen name="MyRooms" component={MyRoomsScreen} />
+          <Stack.Screen name="Friends" component={FriendsScreen} />
           <Stack.Screen name="RoomHistory" component={RoomHistoryScreen} />
           <Stack.Screen name="Caller" component={CallerScreen} />
           <Stack.Screen name="Profile" component={ProfileScreen} />

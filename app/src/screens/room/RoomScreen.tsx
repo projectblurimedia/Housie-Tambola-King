@@ -52,6 +52,7 @@ import { TicketPicker } from './parts/TicketPicker';
 import { NotifyButton } from '@/components/NotifyButton';
 import { afterGame } from '@/services/ads';
 import { GameCodeCard } from '@/components/GameCodeCard';
+import { InviteFriendsButton } from '@/components/Friends';
 
 const NO_STRIKES = new Set<number>();
 type Tab = 'game' | 'players' | 'standings';
@@ -1046,6 +1047,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
               label={t('room.code')}
               shareMessage={t('room.shareMessage', { title: state.room.title, app: APP_NAME, code: state.room.code, link: JOIN_LINK_BASE + state.room.code })}
             />
+            <InviteFriendsButton kind="room" targetId={state.room.id} memberIds={state.members.map((m) => m.userId)} style={{ marginTop: spacing.sm }} />
           </View>
         ) : null}
         {tab === 'game' ? (

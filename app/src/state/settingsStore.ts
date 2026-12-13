@@ -62,6 +62,8 @@ interface SettingsState {
   /** Last loaded profile, shown at once (name, avatar) while a fresh one loads or the network lags. */
   lastMe: Me | null;
   setLastMe: (me: Me | null) => void;
+  /** Each account's own looks on this phone (owner, 2026-12-13): kept when it logs out, back when it logs in. */
+  looksByUser: Record<string, Looks>;
   callLanguage: CallLanguage;
   setCallLanguage: (lang: CallLanguage) => void;
   isHydrated: boolean;
@@ -69,6 +71,33 @@ interface SettingsState {
   confirmLanguage: () => void;
   set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor' | 'strikeMode' | 'autoHint' | 'hintMode' | 'ticketSet' | 'celebration' | 'showBack' | 'spyCard'>>) => void;
   setVoiceFor: (language: SupportedLanguage, voiceId: string | null) => void;
+}
+
+/** The looks that belong to an account (theme, tickets, celebration, card looks). */
+export type Looks = Pick<SettingsState, 'appTheme' | 'ticketSet' | 'celebration' | 'showBack' | 'spyCard' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor'>;
+export const DEFAULT_LOOKS: Looks = {
+  appTheme: 'velvet',
+  ticketSet: null,
+  celebration: null,
+  showBack: null,
+  spyCard: null,
+  ticketShape: 'box',
+  ticketTheme: 'purple',
+  strikeColor: 'purple',
+  hintColor: 'purple',
+};
+function pickLooks(s: Looks): Looks {
+  return {
+    appTheme: s.appTheme,
+    ticketSet: s.ticketSet,
+    celebration: s.celebration,
+    showBack: s.showBack,
+    spyCard: s.spyCard,
+    ticketShape: s.ticketShape,
+    ticketTheme: s.ticketTheme,
+    strikeColor: s.strikeColor,
+    hintColor: s.hintColor,
+  };
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -100,13 +129,25 @@ export const useSettingsStore = create<SettingsState>()(
       autoHint: true,
       hintMode: 'next',
       lastMe: null,
+      looksByUser: {},
       setLastMe: (lastMe) =>
         set((s) => {
+          const prevId = s.lastMe?.id;
+          // Logged out: the account keeps its looks (saved here), the login screen shows the default look.
+          if (!lastMe) {
+            if (!prevId) return { lastMe: null };
+            applyAppTheme(DEFAULT_LOOKS.appTheme);
+            return { lastMe: null, looksByUser: { ...s.looksByUser, [prevId]: pickLooks(s) }, ...DEFAULT_LOOKS };
+          }
+          // Another account (or the same one after logging out): its own looks come back.
+          const saved = prevId !== lastMe.id ? s.looksByUser[lastMe.id] : undefined;
+          const now: Looks = saved ?? pickLooks(s);
+          if (saved) applyAppTheme(saved.appTheme);
           // Premium looks are an admin preview until the store opens: anyone else on this phone gets the free ones back.
-          if (!lastMe || lastMe.role === 'admin' || lastMe.premiumPreview) return { lastMe };
-          const premiumTheme = !!APP_THEMES[s.appTheme]?.premium;
+          if (lastMe.role === 'admin' || lastMe.premiumPreview) return { lastMe, ...(saved ?? {}) };
+          const premiumTheme = !!APP_THEMES[now.appTheme]?.premium;
           if (premiumTheme) applyAppTheme('velvet');
-          return { lastMe, ...(premiumTheme ? { appTheme: 'velvet' as const } : {}), ticketSet: null, celebration: null, showBack: null, spyCard: null };
+          return { lastMe, ...now, ...(premiumTheme ? { appTheme: 'velvet' as const } : {}), ticketSet: null, celebration: null, showBack: null, spyCard: null };
         }),
       callLanguage: 'app',
       setCallLanguage: (callLanguage) => set({ callLanguage }),

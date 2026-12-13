@@ -8,7 +8,7 @@ import { SvgXml } from 'react-native-svg';
 import { THEME_PACKS, type PackMotif } from '@/theme/themePacks';
 import { BALL_SHAPES, packMotifFor } from '@/theme/ballShapes';
 import { motif } from '@/theme/packArt';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 /** Clean, premium font for the title (loaded in App). */
@@ -29,7 +29,7 @@ const BALL_COLORS: Record<string, [string, string, string]> = {
  * centre with a bold black number, and a soft white reflection.
  */
 /** Number size on a BingoBall: a bit smaller for two digits so they fit the white face. */
-const ballFont = (n: number | string, size: number) => size * (String(n).length > 1 ? 0.3 : 0.36);
+const ballFont = (n: number | string, size: number) => size * (String(n).length > 1 ? 0.28 : 0.34);
 
 /** A ball in a theme pack's symbol shape (heart, lips, crown …): the body lit like a ball, a gold-ringed white disc with the number. */
 function SymbolBall({ n, size, tint, mot }: { n: number | string; size: number; tint: string; mot: PackMotif }) {
@@ -49,20 +49,34 @@ function SymbolBall({ n, size, tint, mot }: { n: number | string; size: number; 
             <Stop offset="0.5" stopColor={tint} />
             <Stop offset="1" stopColor={dark} />
           </RadialGradient>
+          <RadialGradient id={`${id}-f`} cx="42%" cy="38%" r="70%">
+            <Stop offset="0" stopColor="#FFFFFF" />
+            <Stop offset="1" stopColor="#E6E9F2" />
+          </RadialGradient>
           <SvgGradient id={`${id}-g`} x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor="#FFF1A8" />
             <Stop offset="0.5" stopColor="#F5B700" />
             <Stop offset="1" stopColor="#B87400" />
           </SvgGradient>
         </Defs>
-        {/* soft shadow, gold edge, lit body */}
-        <Path d={sh.d} fill="#000000" opacity={0.25} transform="translate(0.6 1)" />
-        <Path d={sh.d} fill={`url(#${id})`} stroke={`url(#${id}-g)`} strokeWidth={0.9} strokeLinejoin="round" />
-        <Path d={sh.d} fill="none" stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={0.35} strokeLinejoin="round" transform="translate(-0.3 -0.4)" />
-        <Circle cx={cx} cy={cy} r={r + 0.9} fill={`url(#${id}-g)`} />
-        <Circle cx={cx} cy={cy} r={r} fill="#FFFFFF" />
-        <Ellipse cx={cx - r * 0.35} cy={cy - r * 0.45} rx={r * 0.45} ry={r * 0.22} fill="#FFFFFF" opacity={0.9} />
-        <Ellipse cx={-5} cy={-7} rx={3} ry={1.3} fill="#FFFFFF" opacity={0.3} transform="rotate(-30 -5 -7)" />
+        <ClipPath id={`${id}-c`}>
+          <Path d={sh.d} />
+        </ClipPath>
+        {/* soft drop shadow, gold edge, lit body */}
+        <Path d={sh.d} fill="#000000" opacity={0.3} transform="translate(0.5 1.1)" />
+        <Path d={sh.d} fill={`url(#${id})`} />
+        {/* glass: shade low-right, a broad shine top-left and a sharp glint — kept inside the shape */}
+        <G clipPath={`url(#${id}-c)`}>
+          <Ellipse cx={5} cy={7} rx={13} ry={10} fill={dark} opacity={0.35} />
+          <Ellipse cx={-4.5} cy={-6.5} rx={8} ry={4.2} fill="#FFFFFF" opacity={0.28} transform="rotate(-32 -4.5 -6.5)" />
+          <Ellipse cx={-5.6} cy={-7.4} rx={2.6} ry={1.1} fill="#FFFFFF" opacity={0.85} transform="rotate(-32 -5.6 -7.4)" />
+        </G>
+        <Path d={sh.d} fill="none" stroke={`url(#${id}-g)`} strokeWidth={0.85} strokeLinejoin="round" />
+        <Path d={sh.d} fill="none" stroke="#FFFFFF" strokeOpacity={0.3} strokeWidth={0.3} strokeLinejoin="round" transform="translate(-0.25 -0.35)" />
+        <Circle cx={cx} cy={cy} r={r + 1} fill={dark} opacity={0.35} />
+        <Circle cx={cx} cy={cy} r={r + 0.8} fill={`url(#${id}-g)`} />
+        <Circle cx={cx} cy={cy} r={r} fill={`url(#${id}-f)`} />
+        <Ellipse cx={cx - r * 0.3} cy={cy - r * 0.5} rx={r * 0.5} ry={r * 0.2} fill="#FFFFFF" opacity={0.95} />
       </Svg>
       {sh.extra ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -101,19 +115,32 @@ export function BingoBall({ n, size = 54, color = 'red', tint, mot }: { n: numbe
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox="0 0 100 100">
         <Defs>
-          <RadialGradient id={id} cx="38%" cy="34%" r="72%">
-            <Stop offset="0" stopColor={light} stopOpacity={0.75} />
-            <Stop offset="0.45" stopColor={mid} />
+          <RadialGradient id={id} cx="36%" cy="30%" r="78%">
+            <Stop offset="0" stopColor={light} />
+            <Stop offset="0.5" stopColor={mid} />
             <Stop offset="1" stopColor={dark} />
           </RadialGradient>
-          <RadialGradient id={`${id}-face`} cx="45%" cy="40%" r="65%">
+          <RadialGradient id={`${id}-face`} cx="42%" cy="38%" r="70%">
             <Stop offset="0" stopColor="#FFFFFF" />
-            <Stop offset="1" stopColor="#E5E7EB" />
+            <Stop offset="1" stopColor="#E3E7F0" />
           </RadialGradient>
+          <SvgGradient id={`${id}-edge`} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FFF1A8" />
+            <Stop offset="0.5" stopColor="#F5B700" />
+            <Stop offset="1" stopColor="#A86A00" />
+          </SvgGradient>
         </Defs>
-        <Circle cx={50} cy={50} r={48} fill={`url(#${id})`} />
-        <Circle cx={50} cy={50} r={29} fill={`url(#${id}-face)`} />
-        <Ellipse cx={33} cy={23} rx={11} ry={5} fill="#FFFFFF" opacity={0.28} transform="rotate(-30 33 23)" />
+        {/* body, gold edge, reflected light along the lower right, then the face */}
+        <Circle cx={50} cy={50} r={47} fill={`url(#${id})`} />
+        <Circle cx={50} cy={50} r={46.2} fill="none" stroke={`url(#${id}-edge)`} strokeWidth={2.2} />
+        <Path d="M84 60 A36 36 0 0 1 60 85" fill="none" stroke="#FFFFFF" strokeOpacity={0.4} strokeWidth={3.2} strokeLinecap="round" />
+        <Circle cx={50} cy={50} r={31.5} fill={dark} opacity={0.35} />
+        <Circle cx={50} cy={50} r={30.4} fill={`url(#${id}-edge)`} />
+        <Circle cx={50} cy={50} r={28} fill={`url(#${id}-face)`} />
+        {/* shine: a broad soft one and a sharp glint, top-left */}
+        <Ellipse cx={30} cy={24} rx={15} ry={7} fill="#FFFFFF" opacity={0.3} transform="rotate(-35 30 24)" />
+        <Ellipse cx={27} cy={22} rx={5.5} ry={2.4} fill="#FFFFFF" opacity={0.9} transform="rotate(-35 27 22)" />
+        <Ellipse cx={42} cy={36} rx={9} ry={3.4} fill="#FFFFFF" opacity={0.85} transform="rotate(-20 42 36)" />
       </Svg>
       <View style={[StyleSheet.absoluteFill, styles.center]}>
         {/* The opening title's rounded game font, always on ONE line inside the white face
@@ -124,7 +151,7 @@ export function BingoBall({ n, size = 54, color = 'red', tint, mot }: { n: numbe
           adjustsFontSizeToFit
           minimumFontScale={0.6}
           style={{
-            width: size * 0.56,
+            width: size * 0.5,
             fontFamily: GAME,
             fontSize: ballFont(n, size),
             // Luckiest Guy's line box (ascent 1440 + descent 608 of 2048) is exactly 1 em; its
@@ -172,7 +199,9 @@ export function AppIcon({ size = 46 }: { size?: number }) {
           </RadialGradient>
         </Defs>
         <G transform={`translate(${cx} 73) scale(1.05)`}>
+          <Path d={BALL_SHAPES[mot].d} fill="#000000" opacity={0.3} transform="translate(0.5 1.2)" />
           <Path d={BALL_SHAPES[mot].d} fill={`url(#ic-${key})`} stroke="#F5B700" strokeWidth={0.9} strokeLinejoin="round" />
+          <Ellipse cx={-5} cy={-6.5} rx={3.4} ry={1.4} fill="#FFFFFF" opacity={0.7} transform="rotate(-32 -5 -6.5)" />
           <Circle cx={BALL_SHAPES[mot].face[0]} cy={BALL_SHAPES[mot].face[1]} r={BALL_SHAPES[mot].face[2]} fill="#FFFFFF" stroke="#F5B700" strokeWidth={0.7} />
           <SvgText
             x={BALL_SHAPES[mot].face[0]}
@@ -189,15 +218,19 @@ export function AppIcon({ size = 46 }: { size?: number }) {
     ) : (
       <G key={key}>
         <Defs>
-          <RadialGradient id={`ic-${key}`} cx="38%" cy="34%" r="72%">
+          <RadialGradient id={`ic-${key}`} cx="36%" cy="30%" r="78%">
             <Stop offset="0" stopColor={light} />
             <Stop offset="0.5" stopColor={mid} />
             <Stop offset="1" stopColor={dark} />
           </RadialGradient>
         </Defs>
-        <Circle cx={cx} cy={74} r={11} fill={`url(#ic-${key})`} />
-        <Circle cx={cx} cy={74} r={6.8} fill="#FFFFFF" />
-        <SvgText x={cx} y={77.2} textAnchor="middle" fontSize={n > 9 ? 7.2 : 8.6} fontWeight="bold" fill="#111827">
+        <Ellipse cx={cx} cy={86} rx={9} ry={2} fill="#000000" opacity={0.3} />
+        <Circle cx={cx} cy={74} r={11} fill={`url(#ic-${key})`} stroke="#F5B700" strokeWidth={0.9} />
+        <Path d={`M${cx + 8.6} ${76.5} A9 9 0 0 1 ${cx + 2.5} ${83}`} fill="none" stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={1} strokeLinecap="round" />
+        <Circle cx={cx} cy={74} r={7.4} fill="#F5B700" />
+        <Circle cx={cx} cy={74} r={6.6} fill="#FFFFFF" />
+        <Ellipse cx={cx - 5} cy={68} rx={3.2} ry={1.4} fill="#FFFFFF" opacity={0.75} transform={`rotate(-35 ${cx - 5} 68)`} />
+        <SvgText x={cx} y={77.2} textAnchor="middle" fontSize={n > 9 ? 7 : 8.4} fontWeight="bold" fill="#111827">
           {n}
         </SvgText>
       </G>
@@ -367,27 +400,8 @@ export function Wordmark({ size = 'large', subtitle, extra }: { size?: 'large' |
  * purple outside), a glossy gold crown, the title in a clean bold font, and glossy 7 · 31 · 65
  * balls bouncing in — then it fades into the app.
  */
-/**
- * The opening balls' theme dress (owner, 2026-12-12): a gold ring round the white face, a fine gold
- * edge, and the theme's own symbols (a pack's hearts / kisses / crowns …, sparkles otherwise) set
- * round the coloured band — drawn once as SVG text, turned slowly on the native driver.
- */
-function ballDeco(tint: string, mot: string | null): string {
-  const light = mixHex(tint, '#FFFFFF', 0.78);
-  const dark = mixHex(tint, '#000000', 0.6);
-  let marks = '';
-  for (let i = 0; i < 6; i++) {
-    const t = (i / 6) * Math.PI * 2 - Math.PI / 2;
-    const x = 50 + 39 * Math.cos(t);
-    const y = 50 + 39 * Math.sin(t);
-    if (mot) marks += motif(mot as Parameters<typeof motif>[0], x, y, 12, light, dark, 0.95);
-    else {
-      const r = 4.6;
-      marks += `<path d="M${x} ${y - r} Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y} Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r} Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y} Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r}Z" fill="#FFFFFF" opacity="0.9"/>`;
-    }
-  }
-  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="#F5C542" stroke-width="1.6" opacity="0.85"/><circle cx="50" cy="50" r="30.6" fill="none" stroke="#B87A0A" stroke-width="3"/><circle cx="50" cy="50" r="30.6" fill="none" stroke="#FDE68A" stroke-width="1.4"/>${marks}</svg>`;
-}
+/** Opening ball size (owner, 2026-12-13: a little smaller than before). */
+const BALL = 52;
 
 export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; ready?: boolean }) {
   const { width, height } = useWindowDimensions();
@@ -397,7 +411,6 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
   const ballTints = themeBallTints();
   const appThemeKey = useSettingsStore.getState().appTheme;
   const packMot = packMotifFor(appThemeKey);
-  const decos = React.useMemo(() => ballTints.map((c) => ballDeco(c, packMot)), [ballTints.join(), packMot]);
   // ONE timeline drives the whole opening on the native driver. It used to be a sequence of
   // steps, and each next step is started from the JS thread — busy loading Home — so the
   // opening sometimes stalled half-way (owner, 2026-12-11).
@@ -414,13 +427,23 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
+  // Each ball drops in from above, lands, bounces twice and settles (one after another).
   const balls = [0, 1, 2].map((i) => {
-    const s0 = 600 + i * 110;
-    return tl.interpolate({
-      inputRange: [at(s0), at(s0 + 200), at(s0 + 300), at(s0 + 380)],
-      outputRange: [0, 1.18, 0.95, 1],
-      extrapolate: 'clamp',
-    });
+    const s0 = 560 + i * 120;
+    return {
+      y: tl.interpolate({
+        inputRange: [at(s0), at(s0 + 260), at(s0 + 360), at(s0 + 440), at(s0 + 500), at(s0 + 540)],
+        outputRange: [-150, 0, -22, 0, -6, 0],
+        extrapolate: 'clamp',
+      }),
+      o: tl.interpolate({ inputRange: [at(s0), at(s0 + 120)], outputRange: [0, 1], extrapolate: 'clamp' }),
+      // squash on landing
+      sq: tl.interpolate({
+        inputRange: [at(s0 + 240), at(s0 + 270), at(s0 + 320)],
+        outputRange: [1, 0.86, 1],
+        extrapolate: 'clamp',
+      }),
+    };
   });
   const fade = tl.interpolate({
     inputRange: [at(2320), at(TOTAL)],
@@ -619,44 +642,32 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
             <Animated.View
               key={n}
               style={{
+                opacity: balls[i].o,
                 transform: [
-                  { scale: balls[i] },
-                  { translateY: i === 1 ? -10 : 0 },
-                  // a pack's symbol balls sway gently (the round ones turn their symbol ring instead)
+                  { translateY: balls[i].y },
+                  { translateY: i === 1 ? -8 : 0 },
+                  // a gentle float once they have landed (the middle one the other way)
+                  { translateY: glow.interpolate({ inputRange: [0, 1], outputRange: i === 1 ? [2, -2] : [-2, 2] }) },
+                  { scaleY: balls[i].sq },
                   ...(packMot
-                    ? [
-                        {
-                          rotate: glow.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: i % 2 ? ['6deg', '-6deg'] : ['-6deg', '6deg'],
-                          }),
-                        },
-                      ]
+                    ? [{ rotate: glow.interpolate({ inputRange: [0, 1], outputRange: i % 2 ? ['5deg', '-5deg'] : ['-5deg', '5deg'] }) }]
                     : []),
                 ],
               }}
             >
-              <BingoBall n={n} size={packMot ? 70 : 62} color={c} tint={ballTints[i]} mot={packMot} />
-              {packMot ? null : (
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    StyleSheet.absoluteFill,
-                    {
-                      transform: [
-                        {
-                          rotate: spin.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: i === 1 ? ['0deg', '-360deg'] : ['0deg', '360deg'],
-                          }),
-                        },
-                      ],
-                    },
-                  ]}
-                >
-                  <SvgXml xml={decos[i]} width={62} height={62} />
-                </Animated.View>
-              )}
+              {/* a soft halo in the ball's own theme colour */}
+              <View pointerEvents="none" style={styles.ballHalo}>
+                <Svg width={BALL + 36} height={BALL + 36}>
+                  <Defs>
+                    <RadialGradient id={`halo-${i}`} cx="50%" cy="50%" r="50%">
+                      <Stop offset="0" stopColor={ballTints[i]} stopOpacity={0.55} />
+                      <Stop offset="1" stopColor={ballTints[i]} stopOpacity={0} />
+                    </RadialGradient>
+                  </Defs>
+                  <Circle cx={(BALL + 36) / 2} cy={(BALL + 36) / 2} r={(BALL + 36) / 2} fill={`url(#halo-${i})`} />
+                </Svg>
+              </View>
+              <BingoBall n={n} size={packMot ? BALL + 6 : BALL} color={c} tint={ballTints[i]} mot={packMot} />
             </Animated.View>
           ))}
         </View>
@@ -713,5 +724,6 @@ const styles = StyleSheet.create({
     width: 230,
     height: 230,
   },
-  ballsRow: { flexDirection: 'row', gap: 12, marginTop: 22 },
+  ballsRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 20 },
+  ballHalo: { position: 'absolute', left: -18, top: -18 },
 });

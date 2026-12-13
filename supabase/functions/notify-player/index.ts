@@ -1,6 +1,7 @@
 // Host taps "Notify" next to a player who has not taken tickets / is not ready (owner, 2026-12-12).
 // prepare_notify (run with the host's own login) checks host, step, rate limit and builds the text
 // for that player in their language; this function only delivers it through FCM to their phones.
+// Friends (2026-12-13): { friendId, kind: request | accept | invite } → prepare_friend_notify.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { adminClient, corsHeaders, errorResponse, json, requireEnv } from '../_shared/http.ts';
 import { googleToken, serviceAccount } from '../_shared/google.ts';
@@ -12,19 +13,22 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return errorResponse('METHOD_NOT_ALLOWED', 405);
   const auth = req.headers.get('Authorization');
   if (!auth?.startsWith('Bearer ')) return errorResponse('NOT_AUTHENTICATED', 401);
-  let input: { roomId?: string; userId?: string };
+  let input: { roomId?: string; userId?: string; friendId?: string; kind?: string };
   try {
     input = await req.json();
   } catch {
     return errorResponse('INVALID_REQUEST');
   }
-  if (!input.roomId || !input.userId) return errorResponse('INVALID_REQUEST');
+  const friend = !!input.friendId && !!input.kind;
+  if (!friend && (!input.roomId || !input.userId)) return errorResponse('INVALID_REQUEST');
 
   const asHost = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_ANON_KEY'), {
     global: { headers: { Authorization: auth } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data: msg, error } = await asHost.rpc('prepare_notify', { p_room: input.roomId, p_user: input.userId });
+  const { data: msg, error } = friend
+    ? await asHost.rpc('prepare_friend_notify', { p_user: input.friendId, p_kind: input.kind })
+    : await asHost.rpc('prepare_notify', { p_room: input.roomId, p_user: input.userId });
   if (error) return errorResponse(CODE_RE.test(error.message) ? error.message : 'UNKNOWN_ERROR');
 
   const m = msg as { targetId: string; title: string; body: string; data: Record<string, string> };
@@ -46,7 +50,7 @@ Deno.serve(async (req) => {
             token,
             notification: { title: m.title, body: m.body },
             data: Object.fromEntries(Object.entries(m.data).map(([k, v]) => [k, String(v)])),
-            android: { priority: 'HIGH', notification: { channel_id: 'games', sound: 'default', tag: `room-${m.data.roomId}` } },
+            android: { priority: 'HIGH', notification: { channel_id: 'games', sound: 'default', tag: m.data.roomId ? `room-${m.data.roomId}` : `friends-${m.data.kind}` } },
           },
         }),
       });

@@ -9,6 +9,7 @@ import { NameBadge } from '@/components/NameBadge';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { ModActions } from '@/components/ModActions';
+import { FriendButton } from '@/components/Friends';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { Button, Card, IconButton, Row, Spacer, T } from '@/components/ui';
 import { roomKey } from '@/hooks/useRoom';
@@ -202,6 +203,11 @@ function PlayerCard({
                   </T>
                 </View>
               </Row>
+              {!isMe ? (
+                <View style={{ alignSelf: 'stretch', marginTop: spacing.sm }}>
+                  <FriendButton userId={member.userId} name={member.name} />
+                </View>
+              ) : null}
               {canMakeHost ? (
                 <>
                   <Button title={t('room.makeHost')} variant="gold" icon="ribbon" onPress={onMakeHost} style={{ alignSelf: 'stretch', marginTop: spacing.md }} />

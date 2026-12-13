@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Button, centeredInput, T } from '@/components/ui';
-import { NumberBall } from '@/components/NumberBall';
+import { BingoBall, themeBallTints } from '@/components/Wordmark';
+import { ThemeSymbols } from '@/components/ThemeSymbols';
+import { packMotifFor } from '@/theme/ballShapes';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { PinInput } from '@/components/PinInput';
 import { Wordmark } from '@/components/Wordmark';
 import { authService, normalizeIndianMobile, PinError } from '@/services/authService';
@@ -21,7 +24,11 @@ import { fonts, goldGradient, heroGradient, radius, spacing } from '@/theme';
 // Same three balls as the logo and the opening screen; the middle one is the big one.
 const FLOATING = [7, 31, 65];
 
+/** The opening's glossy balls in the theme's colours (a pack's symbol shapes), each with a soft halo, floating. */
 function FloatingBall({ n, index }: { n: number; index: number }) {
+  const tint = themeBallTints()[index];
+  const mot = packMotifFor(useSettingsStore.getState().appTheme);
+  const size = index === 1 ? 74 : 56;
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.loop(
@@ -32,8 +39,19 @@ function FloatingBall({ n, index }: { n: number; index: number }) {
     ).start();
   }, [v, index]);
   return (
-    <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) }] }}>
-      <NumberBall number={n} size={index === 1 ? 92 : 62} />
+    <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) }] }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: -16, top: -16 }}>
+        <Svg width={size + 32} height={size + 32}>
+          <Defs>
+            <RadialGradient id={`wb-${index}`} cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={tint} stopOpacity={0.55} />
+              <Stop offset="1" stopColor={tint} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={(size + 32) / 2} cy={(size + 32) / 2} r={(size + 32) / 2} fill={`url(#wb-${index})`} />
+        </Svg>
+      </View>
+      <BingoBall n={n} size={mot ? size + 6 : size} tint={tint} mot={mot} />
     </Animated.View>
   );
 }
@@ -112,6 +130,9 @@ function MobileField({
 
 /** First screen: Login (mobile + PIN) or New player (name + mobile → create PIN → confirm PIN). */
 export function WelcomeScreen() {
+  const win = useWindowDimensions();
+  // Logged out = the default look (a theme belongs to the account that chose it).
+  useSettingsStore((st) => st.appTheme);
   const { t } = useTranslation();
   const language = useSettingsStore((s) => s.language);
   const [mode, setMode] = useState<Mode>('login');
@@ -219,7 +240,9 @@ export function WelcomeScreen() {
   ];
 
   return (
-    <LinearGradient colors={heroGradient} style={{ flex: 1 }}>
+    <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
+      {/* The theme's symbols twinkling behind everything, like the opening (owner, 2026-12-13). */}
+      <ThemeSymbols width={win.width} height={win.height} />
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -440,7 +463,7 @@ export function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 1, justifyContent: 'center', padding: spacing.lg },
-  balls: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 6, marginBottom: spacing.lg },
+  balls: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 14, marginBottom: spacing.xl, marginTop: spacing.md },
   card: {
     marginTop: spacing.xl,
     backgroundColor: 'rgba(255,255,255,0.12)',

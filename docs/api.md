@@ -177,3 +177,22 @@ Internal (service role only): `_credit_play_purchase`, `_refund_play_purchase`, 
 
 ### Google sign-in (Supabase Auth, no RPC)
 App: `supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: 'housietambolaking://auth-callback', skipBrowserRedirect: true } })` (PKCE) → open the URL → the callback brings `?code` → `exchangeCodeForSession(code)`. Linking Google to a mobile + PIN account: `supabase.auth.linkIdentity` with the same options (manual linking ON). Callback errors: banned → `ACCOUNT_BANNED`, identity_already_exists → `GOOGLE_ALREADY_LINKED`, else `GOOGLE_SIGNIN_FAILED`. Server: new Google users get their Google name and `is_guest = false`; `profiles.is_banned` keeps `auth.users.banned_until` in step (trigger `profiles_sync_auth_ban`).
+
+## Friends (migration 20270208000001_friends)
+
+| RPC | Who | Does |
+|---|---|---|
+| `friend_status(p_user)` | player | 'self' / 'none' / 'sent' / 'received' / 'friends' / 'blocked' |
+| `friend_request(p_user)` | player | sends a request; if they already asked me, we become friends. Returns 'sent' or 'friends'. Errors PLAYER_NOT_FOUND, FRIEND_BLOCKED, FRIEND_LIMIT |
+| `friend_respond(p_user, p_accept)` | player | accept / decline a request sent to me |
+| `friend_remove(p_user)` | player | cancels my request or ends the friendship (and drops invites between us) |
+| `get_friends()` | player | { friends[{id,name,avatarKey,since,playing}], incoming[], outgoing[], invites[{id,kind,fromId,fromName,fromAvatar,roomId,partyId,code,title,partyKind,series,at}] } |
+| `get_friend_profile(p_user)` | friends only | name, avatarKey, joinedAt, since, playing, gamesPlayed, prizesWon, housieGames, partyGames, partyWins, mutual. NOT_FRIENDS otherwise |
+| `invite_friend(p_user, p_kind, p_target)` | player in that open room / party lobby | kind 'room' or 'party'; one live invite per friend and target; INVITE_TOO_SOON within 60 s; ALREADY_IN_ROOM |
+| `accept_friend_invite(p_invite)` | the invited friend | joins: the host's invite = straight in (private too); others' invite to a private room / game = join request. Returns {kind, id, code, partyKind?, status 'member' \| 'pending'}. INVITE_EXPIRED after 3 h |
+| `dismiss_friend_invite(p_invite)` | the invited friend | removes it |
+| `my_sent_invites(p_target)` | player | friend ids I invited to this room / game in the last 10 min |
+| `prepare_friend_notify(p_user, p_kind)` | sender (via notify-player) | push text for 'request' / 'accept' / 'invite' in the receiver's language; checks the state, rate-limits per pair |
+
+Blocking a player ends the friendship and every request / invite between the two (trigger on user_blocks).
+The Edge Function `notify-player` takes `{ friendId, kind }` for these pushes (data.type = 'friends' opens the Friends screen).

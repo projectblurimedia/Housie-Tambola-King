@@ -1,5 +1,7 @@
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import { EmptyCard } from '@/components/EmptyCard';
+import { FriendChip, FriendProfileModal, InviteCard, RequestRow, useFriendActions, useFriends, useJoinInvite } from '@/components/Friends';
+import type { Friend } from '@/services/friendService';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { ActivityIndicator, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -468,6 +470,51 @@ export function MyRoomsScreen({ navigation }: ScreenProps<'MyRooms'>) {
   );
 }
 
+
+/** Friends on Home (owner, 2026-12-13): game invites, requests to answer, then every friend (tap = profile). */
+function HomeFriends({ onSeeAll }: { onSeeAll: () => void }) {
+  const { t } = useTranslation();
+  const friends = useFriends();
+  const { busy, respond, dismiss } = useFriendActions();
+  const join = useJoinInvite();
+  const [open, setOpen] = useState<Friend | null>(null);
+  const d = friends.data;
+  return (
+    <View style={{ marginTop: spacing.xl }}>
+      <View style={{ paddingHorizontal: spacing.lg }}>
+        <SectionHeading icon="people" title={t('friends.title')} count={d?.friends.length || undefined} onSeeAll={onSeeAll} />
+      </View>
+      {d?.invites.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.md, paddingBottom: spacing.md }}>
+          {d.invites.map((inv) => (
+            <InviteCard key={inv.id} inv={inv} joining={join.isPending && join.variables?.id === inv.id} onJoin={() => join.mutate(inv)} onDismiss={() => dismiss(inv)} />
+          ))}
+        </ScrollView>
+      ) : null}
+      {d?.incoming.length ? (
+        <View style={{ paddingHorizontal: spacing.lg, gap: spacing.sm, paddingBottom: spacing.md }}>
+          {d.incoming.slice(0, 3).map((r) => (
+            <RequestRow key={r.id} req={r} busy={busy === r.id} onAccept={() => respond(r, true)} onDecline={() => respond(r, false)} />
+          ))}
+        </View>
+      ) : null}
+      {d?.friends.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}>
+          {/* Friends who are playing come first. */}
+          {[...d.friends].sort((a, b) => Number(b.playing) - Number(a.playing)).slice(0, 20).map((f) => (
+            <FriendChip key={f.id} friend={f} onPress={() => setOpen(f)} />
+          ))}
+        </ScrollView>
+      ) : d ? (
+        <View style={{ paddingHorizontal: spacing.lg }}>
+          <EmptyCard icon="people" title={t('friends.noneYet')} hint={t('friends.howToAdd')} />
+        </View>
+      ) : null}
+      <FriendProfileModal friend={open} onClose={() => setOpen(null)} />
+    </View>
+  );
+}
+
 export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
@@ -491,7 +538,8 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
     }, [refetchMyRooms]),
   );
 
-  const refresh = () => Promise.all([me.refetch(), publicRooms.refetch(), myRooms.refetch(), myParties.refetch()]);
+  const qcHome = useQueryClient();
+  const refresh = () => Promise.all([me.refetch(), publicRooms.refetch(), myRooms.refetch(), myParties.refetch(), qcHome.invalidateQueries({ queryKey: ['friends'] })]);
 
   const [confirmRoom, setConfirmRoom] = useState<PublicRoomSummary | null>(null);
   const [joining, setJoining] = useState(false);
@@ -663,6 +711,8 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             <EmptyCard icon="earth" title={t('home.publicRoomsEmptyTitle')} hint={t('home.publicRoomsEmpty')} />
           </View>
         )}
+
+        <HomeFriends onSeeAll={() => navigation.navigate('Friends')} />
 
         <MyRoomsStack rooms={myRooms.data ?? []} onSeeAll={() => navigation.navigate('MyRooms')} onOpen={(r) => openMyRoom(navigation, r)} />
       </ScrollView>

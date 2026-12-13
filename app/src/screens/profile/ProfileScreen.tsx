@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { GoogleG } from '@/components/GoogleButton';
 import { linkedGoogleEmail, startGoogle, useGoogleAuth } from '@/services/googleAuth';
+import { connectPlayGames, playGamesConnected } from '@/services/playGames';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -170,6 +171,47 @@ function GoogleRow() {
         </T>
       </View>
       {linked ? <Ionicons name="checkmark-circle" size={20} color={colors.success} /> : <Ionicons name="link" size={18} color={colors.primary} />}
+    </Pressable>
+  );
+}
+
+/** Google Play Games (1.2.1 builds): connect by hand after saying no on the first start. */
+function PlayGamesRow() {
+  const { t } = useTranslation();
+  const { colors } = useThemeColors();
+  const [state, setState] = useState<boolean | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    playGamesConnected().then((v) => live && setState(v));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (state === null) return null; // not in this build
+  return (
+    <Pressable
+      onPress={async () => {
+        if (state) return showToast({ variant: 'info', title: t('auth.playGamesConnected') });
+        setBusy(true);
+        const ok = await connectPlayGames();
+        setBusy(false);
+        setState(ok);
+        showToast(ok ? { variant: 'success', title: t('auth.playGamesConnected') } : { variant: 'error', title: t('auth.playGamesFailed') });
+      }}
+      disabled={busy || state === undefined}
+      style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.7 }]}
+    >
+      <LinearGradient colors={['#34D399', '#01875F']} style={styles.settingIcon}>
+        {busy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="game-controller" size={17} color="#fff" />}
+      </LinearGradient>
+      <View style={{ flex: 1 }}>
+        <T variant="bodyMedium">{t('auth.playGames')}</T>
+        <T variant="tiny" muted numberOfLines={1}>
+          {state === undefined ? ' ' : state ? t('auth.playGamesConnected') : t('auth.playGamesHint')}
+        </T>
+      </View>
+      {state ? <Ionicons name="checkmark-circle" size={20} color={colors.success} /> : <Ionicons name="link" size={18} color={colors.primary} />}
     </Pressable>
   );
 }
@@ -479,6 +521,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       <Card style={{ paddingVertical: spacing.xs }}>
         <LinkRow icon="create" label={t('profile.edit')} tint={tints[2][1]} onPress={() => navigation.navigate('EditProfile')} />
         <GoogleRow />
+        <PlayGamesRow />
         <LinkRow icon="ban" label={t('moderation.blockedList')} tint={TINT.blocked} onPress={openBlockedList} />
         <LinkRow icon="log-out" label={t('profile.logout')} onPress={() => setConfirm('logout')} danger />
         <LinkRow icon="trash" label={t('profile.deleteAccount')} onPress={() => setConfirm('delete')} danger />

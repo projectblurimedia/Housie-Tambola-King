@@ -3,23 +3,84 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo';
 
 /**
- * Google Play Games sign-in on app start (owner, 2026-12-12): Play shows its own "Welcome back,
- * <name> · Level N" banner at the top for a second, like other games. Builds from 1.2.1 only
- * (expo-play-games-services, Play Games app id in app.json). If the player once says no to the Play
- * Games sign-in, we stop asking on every start (Play keeps the choice too).
+ * Google Play Games on app start (owner, 2026-12-12 / 13): like other games, Play shows its own
+ * "Welcome back, <name> · Level N" banner at the top for a second and goes away by itself.
+ *
+ * The native signIn() first runs Play's automatic (silent) sign-in — that is what shows the banner —
+ * and only when that fails does it open Play's "Select a Play Games profile" sheet. Play resolves that
+ * sheet as a success even when the player cancels it, so the old code never remembered a "no" and
+ * the sheet came back on every start. Now:
+ *  - the sheet may open once (first start). After that we only ever ask for the silent sign-in;
+ *  - a player who signed in is welcomed silently on every start;
+ *  - Profile → Account → Google Play Games lets the player connect later by hand (connectPlayGames).
  */
-const DECLINED = 'pgs.declined.v1';
+const ASKED = 'pgs.asked.v2';
+const SIGNED = 'pgs.signed.v2';
 let started = false;
 
+function available() {
+  return Platform.OS === 'android' && !!requireOptionalNativeModule('PlayGamesServices');
+}
+
 export async function playGamesWelcome(): Promise<void> {
-  if (started || Platform.OS !== 'android' || !requireOptionalNativeModule('PlayGamesServices')) return;
+  if (started || !available()) return;
   started = true;
   try {
-    if ((await AsyncStorage.getItem(DECLINED)) === '1') return;
-    const { signIn } = await import('expo-play-games-services');
-    const ok = await signIn();
-    if (!ok) await AsyncStorage.setItem(DECLINED, '1');
+    const pgs = await import('expo-play-games-services');
+    const asked = (await AsyncStorage.getItem(ASKED)) === '1';
+    if (!asked) {
+      // First start: silent sign-in, and Play's profile sheet once if that fails.
+      await AsyncStorage.setItem(ASKED, '1');
+      await pgs.signIn();
+      return;
+    }
+    // Later starts: signIn() initialises Play Games, which signs a known player in silently (banner)
+    // — but for a player who said no it would open the sheet again, so only call it for players Play
+    // already knows. isSignedIn() needs the SDK started, which only signIn() does; a player who once
+    // signed in stays signed in for this app, so we remember that instead.
+    if ((await AsyncStorage.getItem(SIGNED)) === '1') {
+      const ok = await pgs.signIn();
+      if (!ok) await AsyncStorage.removeItem(SIGNED);
+    }
   } catch {
     // Play Games missing / not set up: the app works the same without it.
+  } finally {
+    rememberSignedIn();
+  }
+}
+
+
+/** After a sign-in attempt: remember whether Play Games is connected (decides the next start). */
+async function rememberSignedIn() {
+  try {
+    const pgs = await import('expo-play-games-services');
+    if (await pgs.isSignedIn()) await AsyncStorage.setItem(SIGNED, '1');
+  } catch {
+    // ignore
+  }
+}
+
+/** Is Play Games connected on this phone? null = not in this build. */
+export async function playGamesConnected(): Promise<boolean | null> {
+  if (!available()) return null;
+  try {
+    const pgs = await import('expo-play-games-services');
+    return await pgs.isSignedIn();
+  } catch {
+    return false;
+  }
+}
+
+/** Profile → Google Play Games: connect by hand (opens Play's profile sheet if needed). */
+export async function connectPlayGames(): Promise<boolean> {
+  if (!available()) return false;
+  try {
+    const pgs = await import('expo-play-games-services');
+    await pgs.signIn();
+    const ok = await pgs.isSignedIn();
+    if (ok) await AsyncStorage.setItem(SIGNED, '1');
+    return ok;
+  } catch {
+    return false;
   }
 }
