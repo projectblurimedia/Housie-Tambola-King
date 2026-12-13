@@ -207,3 +207,4 @@ A room member who has no tickets in the current game (watching) sees another pla
 
 ### Premium — 20270211000001
 - my_premium() → {active, until, pack, plans}. premium_choose_pack(p_pack) (PREMIUM_REQUIRED). admin_set_premium(p_user, p_days) (0 = remove). get_me adds isPremium, premiumUntil, premiumPack. get_ad_config: enabled false + premium true for members.
+- Premium expiry (20270212000001): the hourly cron premium-expire runs _premium_expire() — once premium_until has passed it takes the chosen pack ring / badge off (looks in owned_items stay, they were bought with Aurex) and clears premium_until. _look_ok allows looks in owned_items.

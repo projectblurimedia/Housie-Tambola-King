@@ -67,16 +67,16 @@ export function ResultsCard({ gameId, meId, highlight, bare }: { gameId: string;
 
 /**
  * Every finished game of a room, newest first (owner, 2026-12-13): one card per game with a
- * dropdown — Game N, its date and my net on the header, the full results inside. The newest opens.
+ * dropdown — Game N, its date and my net on the header, the full results inside. All start closed.
  */
 export function GameResultsList({ roomId, meId }: { roomId: string; meId?: string }) {
   const { t, i18n } = useTranslation();
   const ledger = useQuery({ queryKey: ['standings', roomId, 'ledger'], queryFn: () => roomService.getLedger(roomId) });
-  const [open, setOpen] = useState<string | null | undefined>(undefined);
+  const [open, setOpen] = useState<string | null>(null);
   if (ledger.isLoading) return <Loading />;
   const games = [...(ledger.data ?? [])].sort((a, b) => b.gameNo - a.gameNo);
   if (!games.length) return null;
-  const openId = open === undefined ? games[0].gameId : open;
+  const openId = open;
   return (
     <View style={{ gap: spacing.sm }}>
       <T variant="h2">{t('results.allGames')}</T>

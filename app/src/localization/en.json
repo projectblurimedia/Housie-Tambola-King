@@ -2026,7 +2026,9 @@
     "gotCoins": "+{{count}} coins added!",
     "coinsSoon": "Thanks! Your coins will appear in a moment.",
     "noAd": "No ad right now — try again soon.",
-    "doneToday": "All done for today — come back tomorrow for more."
+    "doneToday": "All done for today — come back tomorrow for more.",
+    "unlockNext": "Watch ad {{n}}",
+    "comeBack": "All opened today — come back tomorrow for more coins"
   },
   "friends": {
     "title": "Friends",
