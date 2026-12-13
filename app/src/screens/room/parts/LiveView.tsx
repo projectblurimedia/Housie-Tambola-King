@@ -1,5 +1,6 @@
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { markPlayed } from '@/services/ads';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -67,6 +68,8 @@ function SectionTitle({ icon, title, note }: { icon: keyof typeof Ionicons.glyph
 
 export function LiveView({ state, me, serverNow, connected }: { state: RoomState; me: Me; serverNow: () => number; connected: boolean }) {
   useKeepAwake();
+  // This game was played / watched live here: it may end with a between-games ad (never on history).
+  if (state.game) markPlayed(state.game.id);
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const navigation = useNavigation();

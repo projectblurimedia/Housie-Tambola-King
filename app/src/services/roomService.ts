@@ -74,6 +74,14 @@ export interface RoomSettingsBefore {
 
 export type ClaimResult = 'won' | 'shared' | 'too_late' | 'already_claimed' | 'already_yours' | 'not_complete' | 'auto';
 
+export interface TicketOffer {
+  tickets: number[][];
+  refreshes: number;
+  aurex: number;
+  premium: boolean;
+  max: number;
+}
+
 export const roomService = {
   async create(input: CreateRoomInput): Promise<{ roomId: string; code: string }> {
     const created = unwrap(
@@ -297,6 +305,19 @@ export const roomService = {
 
   async myRooms(): Promise<MyRoomSummary[]> {
     return unwrap(await supabase.rpc('get_my_rooms', { p_limit: 30 })) as MyRoomSummary[];
+  },
+
+  /** Choose your own tickets: the ten offered ones (made once per game; looking is free). */
+  async ticketOffer(gameId: string): Promise<TicketOffer> {
+    return unwrap(await supabase.rpc('ticket_offer', { p_game: gameId })) as TicketOffer;
+  },
+  /** Ten new offered tickets for 1 Aurex. */
+  async ticketOfferRefresh(gameId: string): Promise<TicketOffer> {
+    return unwrap(await supabase.rpc('ticket_offer_refresh', { p_game: gameId })) as TicketOffer;
+  },
+  /** Take the picked offers (positions 0–9): 1 Aurex each, free with Premium. */
+  async takeOfferedTickets(gameId: string, picks: number[]): Promise<Ticket[]> {
+    return unwrap(await supabase.rpc('take_offered_tickets', { p_game: gameId, p_picks: picks })) as Ticket[];
   },
 
   async setMyTickets(gameId: string, count: number): Promise<Ticket[]> {

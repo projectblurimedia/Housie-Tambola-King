@@ -82,6 +82,9 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const data = store.data ?? storeService.defaults();
   const [kind, setKind] = useState<StoreKind>('bundle');
   const [preview, setPreview] = useState<StoreItem | null>(null);
+  // Premium members may use their chosen theme pack (and the looks inside its preview).
+  const myPack = me.data?.isPremium ? me.data.premiumPack : null;
+  const allowed = admin || (!!myPack && preview?.code === myPack);
   const settings = useSettingsStore();
   const qc = useQueryClient();
   const { frame: myFrame, badge: myBadge } = splitAvatarKey(me.data?.avatarKey);
@@ -119,7 +122,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     (it.kind === 'bundle' && settings.appTheme === `pk_${it.key}`);
 
   const use = (it: StoreItem) => {
-    if (!admin) {
+    if (!allowed) {
       showToast({ variant: 'info', title: t('store.comingSoonToast') });
       return;
     }
@@ -243,8 +246,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         it={preview}
         name={preview ? nameOf(preview) : ''}
         price={preview ? priceOf(preview) : ''}
-        inUse={!!preview && admin && inUse(preview)}
-        canUse={admin}
+        inUse={!!preview && allowed && inUse(preview)}
+        canUse={allowed}
         onUse={() => {
           if (preview) use(preview);
           if (preview && PERSONAL.includes(preview.kind)) setPreview(null);

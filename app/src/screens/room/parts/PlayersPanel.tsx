@@ -86,7 +86,7 @@ export function PlayersPanel({ state, me, onLeave }: { state: RoomState; me: Me;
             ) : null}
             <Row>
               <Avatar avatarKey={m.avatarKey} size={40} ring={m.userId === room.hostId ? colors.gold : undefined} />
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, gap: 4 }}>
                 <T variant="h3" numberOfLines={1}>
                   {m.name}
                   {m.userId === me.id ? ` (${t('common.you')})` : ''}
@@ -195,7 +195,9 @@ function PlayerCard({
                 {member.name}
                 {isMe ? ` (${t('common.you')})` : ''}
               </T>
-              <NameBadge avatarKey={member.avatarKey} size="md" center />
+              <View style={{ marginTop: 6 }}>
+                <NameBadge avatarKey={member.avatarKey} size="md" center />
+              </View>
               <Row gap={8} style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
                 <View style={[styles.chip, { backgroundColor: colors.surfaceAlt }]}>
                   <T variant="tiny" style={{ fontFamily: fonts.semibold }}>

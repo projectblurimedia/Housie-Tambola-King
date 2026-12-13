@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { afterGame, markPlayed } from '@/services/ads';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -213,6 +214,14 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   useEffect(() => {
     if (finished) qc.invalidateQueries({ queryKey: ['myParties'] });
   }, [finished, qc]);
+  // A full-screen ad once the result is up (admin Ads page: every N games, M minutes apart).
+  useEffect(() => {
+    if (!finished || !partyId || !wasPlaying.current) return;
+    const key = `party:${partyId}:${Date.now()}`;
+    markPlayed(key);
+    const id = setTimeout(() => afterGame(key), 4000);
+    return () => clearTimeout(id);
+  }, [finished, partyId]);
 
   // The room's name like Housie's (else the game's name).
   const title = state ? state.game.title || t(`party.${state.game.kind}.title`) : '';

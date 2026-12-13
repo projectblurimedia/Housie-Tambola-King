@@ -17,6 +17,7 @@ export type RootStackParamList = {
   Profile: undefined;
   EditProfile: undefined;
   Store: undefined;
+  Premium: undefined;
   /** Profile → one look picker (theme, ticket, ring, celebration, Show back, Spy card) on its own page. */
   Looks: { which: import('@/screens/profile/LooksScreen').LooksKind };
   HowToPlay: undefined;

@@ -461,6 +461,7 @@
     "fullHouseRibbon": "★ FULL HOUSIE ★"
   },
   "results": {
+    "allGames": "Results of every game",
     "title": "Game {{n}} results",
     "nextGame": "Next game is open — choose your tickets!",
     "seriesOver": "Series complete!",
@@ -565,6 +566,9 @@
     "historyOrderHint": "Latest first."
   },
   "profile": {
+    "changePhoto": "Change photo",
+    "tapToChangePhoto": "Tap the photo to change it",
+    "choosePhoto": "Choose your photo",
     "title": "Profile",
     "guest": "Guest player",
     "verified": "Verified",
@@ -788,7 +792,9 @@
     "ALREADY_IN_ROOM": "This friend is already here.",
     "INVITE_TOO_SOON": "Invite sent just now — wait a moment.",
     "INVITE_EXPIRED": "This invite has ended.",
-    "ONLY_WATCHERS": "Only watchers can see other players' tickets."
+    "ONLY_WATCHERS": "Only watchers can see other players' tickets.",
+    "NO_TICKET_OFFER": "Open the tickets again.",
+    "PREMIUM_REQUIRED": "This needs Premium."
   },
   "update": {
     "title": "Updating app…",
@@ -1955,7 +1961,8 @@
     "packIncludes": "10 matching looks: app theme, profile ring, ticket, winner celebration, 4 game boards, Show card back and Spy card. Boards are picked when you create a game.",
     "applyPack": "Apply whole pack",
     "packApplied": "Pack applied: theme, ring, ticket, celebration and cards",
-    "packRemoved": "Pack removed — back to the normal looks"
+    "packRemoved": "Pack removed — back to the normal looks",
+    "short": "Premium looks"
   },
   "aurex": {
     "title": "Aurex",
@@ -2007,6 +2014,9 @@
     "noDevice": "Could not reach {{name}}'s phone (notifications off or an older app)."
   },
   "ads": {
+    "dailyTitle": "Daily bonus",
+    "dailyLeft_one": "{{count}} ad left today — watch for coins",
+    "dailyLeft_other": "{{count}} ads left today — each one gives more coins",
     "sponsored": "Sponsored",
     "tag": "Ad",
     "close": "Close ad",
@@ -2076,5 +2086,50 @@
     "toGo_other": "{{count}} numbers to Full Housie",
     "fullHouseDone": "All numbers called on a ticket!",
     "autoMarked": "Called numbers are marked for you as they come."
+  },
+  "pick": {
+    "open": "Choose your own tickets",
+    "openHint": "See 10 tickets and pick the ones you like · Aurex",
+    "title": "Choose your tickets",
+    "subtitle_one": "Tap {{count}} ticket · 1 Aurex each",
+    "subtitle_other": "Tap up to {{count}} tickets · 1 Aurex each",
+    "premiumFree_one": "Premium: pick {{count}} ticket free",
+    "premiumFree_other": "Premium: pick up to {{count}} tickets free",
+    "refresh": "New 10",
+    "takeCost_one": "Take {{count}} ticket · {{cost}} AX",
+    "takeCost_other": "Take {{count}} tickets · {{cost}} AX",
+    "takeFree_one": "Take {{count}} ticket",
+    "takeFree_other": "Take {{count}} tickets",
+    "tapToPick": "Tap tickets to pick",
+    "picked": "{{n}} of {{max}} picked",
+    "notEnough": "Not enough Aurex — get more in Profile → Aurex"
+  },
+  "subscription": {
+    "title": "Premium",
+    "short": "No ads + more",
+    "activeShort": "Active ✓",
+    "heroTitle": "Housie Premium",
+    "heroLine": "Play without ads, pick your own tickets free and get a theme pack.",
+    "activeUntil": "You are Premium until {{date}}",
+    "perkAds": "No ads",
+    "perkAdsHint": "No banners, no full-screen ads, no sponsored cards",
+    "perkTickets": "Pick your tickets free",
+    "perkTicketsHint": "Choose your own tickets without Aurex (a new set of 10 is 1 Aurex)",
+    "perkPack": "One theme pack",
+    "perkPackHint": "Choose any theme pack — its theme, ring, badge, ticket and more",
+    "perkSupport": "Support the game",
+    "perkSupportHint": "Help us add new games and looks",
+    "choosePack": "Your theme pack",
+    "choosePackHint": "Pick one pack. You can change it any time.",
+    "packChosen": "Theme pack chosen",
+    "applyInStore": "Open the Store → Theme packs → your pack → Apply whole pack.",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "perMonth": "per month",
+    "perYear": "per year",
+    "bestValue": "BEST VALUE",
+    "comingSoon": "Get Premium — coming soon",
+    "comingSoonToast": "Premium opens soon",
+    "note": "Premium is looks and comfort only — nothing that helps you win."
   }
 }

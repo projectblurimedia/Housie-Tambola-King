@@ -26,6 +26,10 @@ export interface Me {
   createdAt: string;
   /** When the name may change again (once a day); null = now. */
   nameChangeAt?: string | null;
+  /** Premium subscription (no ads, free ticket picks, one theme pack). */
+  isPremium?: boolean;
+  premiumUntil?: string | null;
+  premiumPack?: string | null;
 }
 
 export interface Winner {

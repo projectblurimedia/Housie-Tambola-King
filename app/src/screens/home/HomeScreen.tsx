@@ -31,6 +31,7 @@ import { accentGradient, currentAppTheme, fonts, heroGradient, radius, seriesGra
 import type { MyRoomSummary, PublicRoomSummary } from '@/types/api';
 import { AdBanner } from '@/components/AdBanner';
 import { SponsoredCard } from '@/components/SponsoredCard';
+import { DailyBonusCard } from '@/components/RewardedCoins';
 import { isSponsored, withSponsored } from '@/services/ads';
 import type { ScreenProps } from '@/navigation/types';
 
@@ -627,6 +628,9 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             onPress={() => navigation.navigate('JoinRoom')}
           />
         </Row>
+
+        {/* Daily bonus: today's rewarded ads, each worth more coins (hidden when ads are off). */}
+        <DailyBonusCard />
 
         <Row gap={spacing.md} style={{ paddingHorizontal: spacing.lg, marginTop: spacing.md }}>
           {(

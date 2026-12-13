@@ -294,7 +294,6 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   useEffect(() => {
     refreshWallet().catch(() => undefined);
   }, [aurexOpen]);
-  const phone = p?.phone ? `+${p.phone.slice(0, 2)} ${p.phone.slice(2, 7)} ${p.phone.slice(7)}` : '';
   const stats: { key: string; icon: IconName | 'coin' | 'aurex'; value: string; label: string }[] = [
     { key: 'games', icon: 'game-controller', value: String(p?.gamesPlayed ?? 0), label: t('profile.gamesPlayed') },
     { key: 'prizes', icon: 'trophy', value: String(p?.prizesWon ?? 0), label: t('profile.prizesWon') },
@@ -338,14 +337,6 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
             {p?.displayName}
           </T>
           <NameBadge avatarKey={p?.avatarKey} size="md" center />
-          {phone ? (
-            <Row gap={5} style={{ marginTop: 2 }}>
-              <Ionicons name="call" size={12} color={colors.textMuted} />
-              <T variant="small" muted>
-                {phone}
-              </T>
-            </Row>
-          ) : null}
         </View>
         {/* Stats as two pairs (owner, 2026-12-12): Games + Prizes, then Coins + Aurex — glossy
             gradient tiles, each with its icon in a glass circle, the number and a label. */}
@@ -419,24 +410,33 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       </View>
 
       {/* Store: every premium look with its price (Coming soon; admins can use them all). */}
-      <Pressable onPress={withTap(() => navigation.navigate('Store'))} style={({ pressed }) => [{ marginTop: spacing.md }, pressed && { transform: [{ scale: 0.98 }] }]}>
-        {/* In the app theme's colours, with a shiny light running round the edge. */}
-        <ShinyBorder radius={18} width={2.5}>
-        <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.storeCard}>
-          <HeaderStars few />
-          <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.storeIcon}>
-            <Ionicons name="diamond" size={20} color="#3B1D00" />
-          </LinearGradient>
-          <View style={{ flex: 1 }}>
-            <T style={styles.storeTitle}>{t('store.title')}</T>
-            <T variant="tiny" color="rgba(255,255,255,0.8)" numberOfLines={1}>
-              {t('store.subtitle')}
-            </T>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color="#FDE68A" />
-        </LinearGradient>
-        </ShinyBorder>
-      </Pressable>
+      {/* Store + Premium side by side (owner, 2026-12-13), both in the theme with a shiny edge. */}
+      <Row gap={spacing.sm} style={{ marginTop: spacing.md, alignItems: 'stretch' }}>
+        {(
+          [
+            ['Store', 'diamond', t('store.title'), t('store.short'), ['#FFF1A8', '#F5B700', '#B87400']],
+            ['Premium', 'star', t('subscription.title'), p?.isPremium ? t('subscription.activeShort') : t('subscription.short'), ['#FDE68A', '#F472B6', '#9333EA']],
+          ] as const
+        ).map(([route, icon, title, sub, grad]) => (
+          <Pressable key={route} onPress={withTap(() => navigation.navigate(route))} style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.97 }] }]}>
+            <ShinyBorder radius={18} width={2.5}>
+              <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.storeCard}>
+                <LinearGradient colors={grad} style={styles.storeIcon}>
+                  <Ionicons name={icon} size={20} color="#3B1D00" />
+                </LinearGradient>
+                <View style={{ flex: 1 }}>
+                  <T style={styles.storeTitle} numberOfLines={1}>
+                    {title}
+                  </T>
+                  <T variant="tiny" color="rgba(255,255,255,0.8)" numberOfLines={1}>
+                    {sub}
+                  </T>
+                </View>
+              </LinearGradient>
+            </ShinyBorder>
+          </Pressable>
+        ))}
+      </Row>
 
       <Section icon="color-palette" title={t('profile.lookTitle')} />
       <Card>
@@ -551,8 +551,8 @@ function statLook(key: string): readonly [string, string, ...string[]] {
 }
 
 const styles = StyleSheet.create({
-  storeCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 15.5 },
-  storeIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  storeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: spacing.md, borderRadius: 15.5 },
+  storeIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   storeTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#FDE68A' },
   profileCard: { borderRadius: radius.xl, borderWidth: 1, overflow: 'hidden' },
   cover: { height: 104, overflow: 'hidden', alignItems: 'center' },

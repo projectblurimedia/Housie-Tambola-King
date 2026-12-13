@@ -230,10 +230,11 @@ export default function App() {
   }, []);
   // Play Games "Welcome back" banner once the app is on screen (new builds only).
   useEffect(() => {
-    if (!navReady) return;
+    if (!navReady || !session) return;
+    // Again for each account that signs in (only the one that connected Play Games is greeted).
     const id = setTimeout(() => void playGamesWelcome(), 1200);
     return () => clearTimeout(id);
-  }, [navReady]);
+  }, [navReady, session?.user.id]);
   // A tapped reminder (host Notify) opens that room — also when it started the app.
   const [pushRoom, setPushRoom] = useState<string | null>(null);
   useEffect(() => {

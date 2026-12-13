@@ -111,8 +111,13 @@ export const requestOptions = () => ({ requestNonPersonalizedAdsOnly: !useAdsSto
 let gamesSince = 0;
 let lastShown = 0;
 const shownFor = new Set<string>();
+const played = new Set<string>();
+/** This phone watched / played this game live — only those games may end with an ad (not history). */
+export function markPlayed(gameId: string): void {
+  played.add(gameId);
+}
 export function afterGame(gameId: string): void {
-  if (shownFor.has(gameId)) return;
+  if (shownFor.has(gameId) || !played.has(gameId)) return;
   shownFor.add(gameId);
   gamesSince++;
   const m = gma();

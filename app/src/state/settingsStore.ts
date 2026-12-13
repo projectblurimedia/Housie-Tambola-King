@@ -144,7 +144,7 @@ export const useSettingsStore = create<SettingsState>()(
           const now: Looks = saved ?? pickLooks(s);
           if (saved) applyAppTheme(saved.appTheme);
           // Premium looks are an admin preview until the store opens: anyone else on this phone gets the free ones back.
-          if (lastMe.role === 'admin' || lastMe.premiumPreview) return { lastMe, ...(saved ?? {}) };
+          if (lastMe.role === 'admin' || lastMe.premiumPreview || lastMe.isPremium) return { lastMe, ...(saved ?? {}) };
           const premiumTheme = !!APP_THEMES[now.appTheme]?.premium;
           if (premiumTheme) applyAppTheme('velvet');
           return { lastMe, ...now, ...(premiumTheme ? { appTheme: 'velvet' as const } : {}), ticketSet: null, celebration: null, showBack: null, spyCard: null };

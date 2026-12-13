@@ -46,9 +46,10 @@ import type { ScreenProps } from '@/navigation/types';
 import { LiveView } from './parts/LiveView';
 import { PlayersPanel } from './parts/PlayersPanel';
 import { PrizeSetupModal } from './parts/PrizeSetupModal';
-import { ResultsCard } from './parts/ResultsCard';
+import { GameResultsList, ResultsCard } from './parts/ResultsCard';
 import { StandingsList } from './parts/StandingsList';
 import { TicketPicker } from './parts/TicketPicker';
+import { TicketChooser } from './parts/TicketChooser';
 import { NotifyButton } from '@/components/NotifyButton';
 import { afterGame } from '@/services/ads';
 import { GameCodeCard } from '@/components/GameCodeCard';
@@ -681,9 +682,15 @@ function EndedPanel({
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const { room } = state;
-  const lastGameId = state.game?.status === 'finished' ? state.game.id : state.previousGameId;
   // When the nightly clean-up deletes this room (from My rooms, which carries the date).
   const myRooms = useQuery({ queryKey: ['myRooms'], queryFn: roomService.myRooms });
+  // The last game of the room just finished: maybe a full-screen ad once the results are up.
+  const lastGame = state.game?.status === 'finished' ? state.game.id : state.previousGameId;
+  useEffect(() => {
+    if (!lastGame) return;
+    const id = setTimeout(() => afterGame(lastGame), 4000);
+    return () => clearTimeout(id);
+  }, [lastGame]);
   const deleteAt = myRooms.data?.find((r) => r.id === room.id)?.deleteAt;
   const daysLeft = deleteAt ? Math.max(0, Math.ceil((new Date(deleteAt).getTime() - Date.now()) / 86_400_000)) : null;
   // The app's own confirmation (same style as NearbyU), never a system alert.
@@ -705,9 +712,8 @@ function EndedPanel({
           </T>
         </View>
       </View>
-      {lastGameId ? <ResultsCard gameId={lastGameId} meId={me.id} /> : null}
-      <T variant="h2">{t('room.tabStandings')}</T>
-      <StandingsList roomId={room.id} meId={me.id} />
+      {/* Every game's results, one folding card each (standings have their own tab). */}
+      <GameResultsList roomId={room.id} meId={me.id} />
       {room.hostId === me.id ? (
         <Button title={t('results.playAgain')} variant="gold" icon="refresh" loading={busy} onPress={onPlayAgain} />
       ) : (
@@ -942,6 +948,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
   });
 
   const [endedChat, setEndedChat] = useState(false);
+  const [chooserOpen, setChooserOpen] = useState(false);
   const removeRoom = useMutation({
     mutationFn: () => roomService.hideRoom(roomId),
     onSuccess: () => {
@@ -1103,6 +1110,22 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
           busy={setTickets.isPending}
           onPick={(n) => setTickets.mutate(n)}
           onClose={() => setPickerOpen(false)}
+          // Only once the server has ticket picks (its get_me then tells about Premium).
+          onChooseOwn={me.data && 'isPremium' in me.data ? () => {
+            setPickerOpen(false);
+            setChooserOpen(true);
+          } : undefined}
+        />
+      ) : null}
+      {state.game ? (
+        <TicketChooser
+          gameId={state.game.id}
+          visible={chooserOpen && !ended && state.game.status === 'lobby' && state.game.phase === 'tickets' && state.myTickets.length === 0}
+          onClose={() => setChooserOpen(false)}
+          onDone={() => {
+            setChooserOpen(false);
+            qc.invalidateQueries({ queryKey: roomKey(roomId) });
+          }}
         />
       ) : null}
       <ConfirmModal

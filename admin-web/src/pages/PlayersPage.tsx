@@ -128,6 +128,8 @@ interface PlayerDetail {
     coins?: number;
     /** May use every premium look in the app (no admin site rights). */
     premium_preview?: boolean;
+    /** Premium subscription (no ads, free ticket picks, one theme pack) until this time. */
+    premium_until?: string | null;
     created_at: string;
   } | null;
   rooms: { id: string; code: string; title: string; kind: string; status: string; joinedAt: string; isHost: boolean }[];
@@ -240,6 +242,20 @@ export function PlayerDetailPage() {
             onClick={() => act(() => rpc('admin_set_premium_preview', { p_user: p.id, p_on: !p.premium_preview }), p.premium_preview ? 'Premium preview off' : 'Premium preview on')}
           >
             {p.premium_preview ? '💎 Premium preview: ON' : '💎 Give premium preview'}
+          </button>
+          <button
+            className={p.premium_until && new Date(p.premium_until) > new Date() ? 'btn' : 'btn ghost'}
+            title="Premium subscription for testing: no ads, free ticket picks, one theme pack"
+            onClick={() => {
+              const active = !!p.premium_until && new Date(p.premium_until) > new Date();
+              const days = prompt(active ? 'Add how many days of Premium? (0 = take Premium away)' : 'Give Premium for how many days?', active ? '0' : '30');
+              if (days === null) return;
+              const n = Number(days);
+              if (!Number.isInteger(n) || n < 0) return;
+              act(() => rpc('admin_set_premium', { p_user: p.id, p_days: n }), n === 0 ? 'Premium removed' : `Premium +${n} days`);
+            }}
+          >
+            {p.premium_until && new Date(p.premium_until) > new Date() ? `⭐ Premium until ${new Date(p.premium_until).toLocaleDateString()}` : '⭐ Give Premium'}
           </button>
           {p.is_banned ? <span className="error">Banned: {p.banned_reason}</span> : null}
         </div>

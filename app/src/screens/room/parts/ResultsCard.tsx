@@ -1,5 +1,7 @@
-import React from 'react';
-import { View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '@/components/Avatar';
@@ -8,26 +10,28 @@ import { formatRupees } from '@/components/Money';
 import { isFreeRoom } from '@/state/stakeStore';
 import { Card, Loading, Row, T } from '@/components/ui';
 import { roomService } from '@/services/roomService';
-import { spacing, useThemeColors } from '@/theme';
+import { accentGradient, fonts, radius, spacing, useThemeColors } from '@/theme';
+import { withTap } from '@/services/sounds';
 import { NetAmount } from './StandingsList';
 
 /** One finished game: each player's +/− first, then who won which prize. */
-export function ResultsCard({ gameId, meId, highlight }: { gameId: string; meId?: string; highlight?: string }) {
+export function ResultsCard({ gameId, meId, highlight, bare }: { gameId: string; meId?: string; highlight?: string; bare?: boolean }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const results = useQuery({ queryKey: ['results', gameId], queryFn: () => roomService.getResults(gameId) });
   if (results.isLoading) return <Loading />;
   if (!results.data) return null;
   const r = results.data;
+  const Wrap = bare ? View : Card;
   return (
-    <Card style={{ borderColor: colors.gold, borderWidth: 2, gap: spacing.sm }}>
+    <Wrap style={bare ? { gap: spacing.sm } : { borderColor: colors.gold, borderWidth: 2, gap: spacing.sm }}>
       {highlight ? (
         <T variant="smallBold" color={colors.pink}>
           {highlight}
         </T>
       ) : null}
-      <Row style={{ justifyContent: 'space-between' }}>
-        <T variant="h2">🏁 {t('results.title', { n: r.gameNo })}</T>
+      <Row style={{ justifyContent: bare ? 'flex-end' : 'space-between' }}>
+        {bare ? null : <T variant="h2">🏁 {t('results.title', { n: r.gameNo })}</T>}
         {isFreeRoom() ? null : (
           <T variant="smallBold" color={colors.goldDark}>
             {t('lobby.pot')} {formatRupees(r.pot)}
@@ -57,6 +61,76 @@ export function ResultsCard({ gameId, meId, highlight }: { gameId: string; meId?
           winners: p.winners.map((w) => ({ name: w.name, avatarKey: w.avatarKey, isMe: w.userId === meId, amount: Number(w.amount ?? 0) })),
         }))}
       />
-    </Card>
+    </Wrap>
   );
 }
+
+/**
+ * Every finished game of a room, newest first (owner, 2026-12-13): one card per game with a
+ * dropdown — Game N, its date and my net on the header, the full results inside. The newest opens.
+ */
+export function GameResultsList({ roomId, meId }: { roomId: string; meId?: string }) {
+  const { t, i18n } = useTranslation();
+  const ledger = useQuery({ queryKey: ['standings', roomId, 'ledger'], queryFn: () => roomService.getLedger(roomId) });
+  const [open, setOpen] = useState<string | null | undefined>(undefined);
+  if (ledger.isLoading) return <Loading />;
+  const games = [...(ledger.data ?? [])].sort((a, b) => b.gameNo - a.gameNo);
+  if (!games.length) return null;
+  const openId = open === undefined ? games[0].gameId : open;
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <T variant="h2">{t('results.allGames')}</T>
+      {games.map((g) => (
+        <GameFold
+          key={g.gameId}
+          gameId={g.gameId}
+          gameNo={g.gameNo}
+          date={new Date(g.finishedAt).toLocaleString(i18n.language === 'te' ? 'te-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+          net={meId ? g.rows.find((r) => r.userId === meId)?.net : undefined}
+          open={openId === g.gameId}
+          onToggle={() => setOpen(openId === g.gameId ? null : g.gameId)}
+          meId={meId}
+        />
+      ))}
+    </View>
+  );
+}
+
+function GameFold({ gameId, gameNo, date, net, open, onToggle, meId }: { gameId: string; gameNo: number; date: string; net?: number; open: boolean; onToggle: () => void; meId?: string }) {
+  const { t } = useTranslation();
+  const { colors } = useThemeColors();
+  return (
+    <View style={[styles.fold, { backgroundColor: colors.surface, borderColor: open ? colors.gold : colors.border }]}>
+      <Pressable onPress={withTap(onToggle)} style={({ pressed }) => [styles.foldHead, pressed && { opacity: 0.8 }]}>
+        <LinearGradient colors={[accentGradient[0], accentGradient[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.foldNo}>
+          <T style={styles.foldNoText} maxFontSizeMultiplier={1}>
+            {gameNo}
+          </T>
+        </LinearGradient>
+        <View style={{ flex: 1 }}>
+          <T variant="h3" numberOfLines={1}>
+            {t('results.title', { n: gameNo })}
+          </T>
+          <T variant="tiny" muted numberOfLines={1}>
+            {date}
+          </T>
+        </View>
+        {net !== undefined && !isFreeRoom() ? <NetAmount value={net} size={15} /> : null}
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textMuted} />
+      </Pressable>
+      {open ? (
+        <View style={[styles.foldBody, { borderTopColor: colors.border }]}>
+          <ResultsCard gameId={gameId} meId={meId} bare />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fold: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
+  foldHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md },
+  foldNo: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  foldNoText: { color: '#fff', fontFamily: fonts.bold, fontSize: 16, includeFontPadding: false },
+  foldBody: { borderTopWidth: 1, padding: spacing.md },
+});

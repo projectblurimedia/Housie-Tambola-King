@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { CoinAmount } from '@/components/CoinIcon';
+import { AurexIcon } from '@/components/AurexIcon';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { formatCoins, formatRupees } from '@/components/Money';
 import { Button, Row, T } from '@/components/ui';
@@ -27,6 +28,7 @@ export function TicketPicker({
   busy,
   onPick,
   onClose,
+  onChooseOwn,
 }: {
   visible: boolean;
   price: number;
@@ -38,6 +40,8 @@ export function TicketPicker({
   busy?: boolean;
   onPick: (count: number) => void;
   onClose: () => void;
+  /** Opens "Choose your own tickets" (Aurex). */
+  onChooseOwn?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -139,6 +143,18 @@ export function TicketPicker({
                   disabled={short}
                   onPress={() => setConfirming(true)}
                 />
+                {onChooseOwn ? (
+                  <Pressable onPress={onChooseOwn} style={({ pressed }) => [styles.own, { borderColor: colors.gold, backgroundColor: colors.surfaceAlt, opacity: pressed ? 0.85 : 1 }]}>
+                    <AurexIcon size={22} />
+                    <View style={{ flex: 1 }}>
+                      <T variant="smallBold">{t('pick.open')}</T>
+                      <T variant="tiny" muted numberOfLines={1}>
+                        {t('pick.openHint')}
+                      </T>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.goldDark} />
+                  </Pressable>
+                ) : null}
                 <Button title={t('lobby.later')} variant="ghost" small onPress={onClose} />
               </View>
             </Pressable>
@@ -165,6 +181,7 @@ export function TicketPicker({
 }
 
 const styles = StyleSheet.create({
+  own: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10 },
   closeBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', marginLeft: 6 },
   backdrop: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: spacing.lg },
   card: { borderRadius: radius.xl, overflow: 'hidden', alignSelf: 'center', width: '100%', maxWidth: 380 },

@@ -18,6 +18,7 @@ import { CallerScreen } from '@/screens/caller/CallerScreen';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { EditProfileScreen } from '@/screens/profile/EditProfileScreen';
 import { StoreScreen } from '@/screens/profile/StoreScreen';
+import { PremiumScreen } from '@/screens/profile/PremiumScreen';
 import { LooksScreen } from '@/screens/profile/LooksScreen';
 import { HowToPlayScreen } from '@/screens/profile/HowToPlayScreen';
 import { GameHistoryScreen } from '@/screens/profile/GameHistoryScreen';
@@ -54,6 +55,7 @@ export function RootNavigator() {
           <Stack.Screen name="Profile" component={ProfileScreen} />
           <Stack.Screen name="EditProfile" component={EditProfileScreen} />
           <Stack.Screen name="Store" component={StoreScreen} />
+          <Stack.Screen name="Premium" component={PremiumScreen} />
           <Stack.Screen name="Looks" component={LooksScreen} />
           <Stack.Screen name="HowToPlay" component={HowToPlayScreen} />
           <Stack.Screen name="GameHistory" component={GameHistoryScreen} />

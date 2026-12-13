@@ -199,3 +199,11 @@ The Edge Function `notify-player` takes `{ friendId, kind }` for these pushes (d
 
 ### get_player_tickets(p_room uuid, p_user uuid) → [{id, serial, cells}]
 A room member who has no tickets in the current game (watching) sees another player's tickets in that game. NOT_IN_ROOM if the caller is not a member, ONLY_WATCHERS if the caller has tickets this game; [] when there is no game.
+
+### Ticket picks (Aurex) — 20270211000001
+- ticket_offer(p_game) → {tickets: cells[10], refreshes, aurex, premium, max}. Free; made once per game. Same checks as set_my_tickets (member, lobby, phase tickets, not chosen yet).
+- ticket_offer_refresh(p_game) → same; 1 Aurex (NOT_ENOUGH_AUREX).
+- take_offered_tickets(p_game, p_picks int[]) → setof tickets. Positions 0–9, 1..max_tickets; 1 Aurex each unless Premium.
+
+### Premium — 20270211000001
+- my_premium() → {active, until, pack, plans}. premium_choose_pack(p_pack) (PREMIUM_REQUIRED). admin_set_premium(p_user, p_days) (0 = remove). get_me adds isPremium, premiumUntil, premiumPack. get_ad_config: enabled false + premium true for members.
