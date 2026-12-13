@@ -30,6 +30,7 @@ import { supabase } from '@/lib/supabase';
 import { IS_CONFIGURED } from '@/constants/config';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { ToastHost } from '@/components/ToastHost';
+import { CoinFlyHost } from '@/components/CoinFly';
 import { WinnerOverlay } from '@/components/WinnerOverlay';
 import { OfflineWatch } from '@/components/OfflineWatch';
 import { ModerationHost, handleBanned } from '@/components/ModerationHost';
@@ -443,6 +444,7 @@ export default function App() {
         </NavigationContainer>
         <WinnerOverlay />
         <ToastHost />
+        <CoinFlyHost />
         <OfflineWatch />
         {IS_CONFIGURED && sessionReady ? <ModerationHost /> : null}
         <MusicController route={introDone ? routeName : undefined} />

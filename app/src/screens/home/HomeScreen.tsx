@@ -10,6 +10,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CoinPill } from '@/components/CoinPill';
 import { CoinIcon } from '@/components/CoinIcon';
 import { Avatar } from '@/components/Avatar';
 import { PullToRefresh } from '@/components/PullToRefresh';
@@ -585,20 +586,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
                 <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={44} ring="#FDE68A" />
               </Pressable>
               {me.data ? (
-                <Pressable
-                  onPress={() => showToast({ variant: 'info', title: t('coins.playOnly') })}
-                  style={({ pressed }) => [{ marginTop: -8 }, pressed && { opacity: 0.8 }]}
-                  accessibilityLabel={formatCoins(me.data.coins ?? 0)}
-                >
-                  <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.coinEdge}>
-                    <View style={styles.coinChip}>
-                      <CoinIcon size={15} />
-                      <T variant="tiny" color="#FFF8D6" maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 11, lineHeight: 14 }}>
-                        {compactCoins(me.data.coins ?? 0)}
-                      </T>
-                    </View>
-                  </LinearGradient>
-                </Pressable>
+                <CoinPill coins={me.data.coins ?? 0} label={formatCoins(me.data.coins ?? 0)} onPress={() => showToast({ variant: 'info', title: t('coins.playOnly') })} />
               ) : null}
               </StarBox>
             </View>

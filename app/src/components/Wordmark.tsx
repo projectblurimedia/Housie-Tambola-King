@@ -31,6 +31,72 @@ const BALL_COLORS: Record<string, [string, string, string]> = {
 /** Number size on a BingoBall: a bit smaller for two digits so they fit the white face. */
 const ballFont = (n: number | string, size: number) => size * (String(n).length > 1 ? 0.28 : 0.34);
 
+/**
+ * The ball drawing itself (0–100 box): glass sphere in the tint, rim depth, a coloured glow
+ * inside, fine gold edge, gold-ringed white face, shine. Shared by the opening balls and the
+ * Home header app icon so both look exactly the same (owner, 2026-12-13).
+ */
+function BallArt({ id, light, mid, dark, mot }: { id: string; light: string; mid: string; dark: string; mot?: PackMotif | null }) {
+  return (
+    <G>
+    <Defs>
+      <RadialGradient id={id} cx="36%" cy="30%" r="78%">
+        <Stop offset="0" stopColor={light} />
+        <Stop offset="0.5" stopColor={mid} />
+        <Stop offset="1" stopColor={dark} />
+      </RadialGradient>
+      <RadialGradient id={`${id}-face`} cx="42%" cy="38%" r="70%">
+        <Stop offset="0" stopColor="#FFFFFF" />
+        <Stop offset="1" stopColor="#E3E7F0" />
+      </RadialGradient>
+      <SvgGradient id={`${id}-edge`} x1="0" y1="0" x2="1" y2="1">
+        <Stop offset="0" stopColor="#FFF1A8" />
+        <Stop offset="0.5" stopColor="#F5B700" />
+        <Stop offset="1" stopColor="#A86A00" />
+      </SvgGradient>
+      {/* depth: the sphere darkens toward its rim (glass ball, not a flat disc) */}
+      <RadialGradient id={`${id}-v`} cx="50%" cy="50%" r="50%">
+        <Stop offset="0.62" stopColor="#000000" stopOpacity={0} />
+        <Stop offset="1" stopColor="#000000" stopOpacity={0.38} />
+      </RadialGradient>
+      {/* coloured light passing through the glass, glowing on the lower side */}
+      <RadialGradient id={`${id}-c`} cx="62%" cy="78%" r="40%">
+        <Stop offset="0" stopColor={light} stopOpacity={0.55} />
+        <Stop offset="1" stopColor={light} stopOpacity={0} />
+      </RadialGradient>
+    </Defs>
+    {/* body, depth, caustic glow, fine gold edge, reflected light along the lower right, then the face */}
+    <Circle cx={50} cy={50} r={47} fill={`url(#${id})`} />
+    <Circle cx={50} cy={50} r={47} fill={`url(#${id}-c)`} />
+    <Circle cx={50} cy={50} r={47} fill={`url(#${id}-v)`} />
+    <Circle cx={50} cy={50} r={46.4} fill="none" stroke={`url(#${id}-edge)`} strokeWidth={1.6} />
+    <Circle cx={50} cy={50} r={44.6} fill="none" stroke="#FFFFFF" strokeOpacity={0.18} strokeWidth={1} />
+    <Path d="M84 60 A36 36 0 0 1 60 85" fill="none" stroke="#FFFFFF" strokeOpacity={0.4} strokeWidth={3.2} strokeLinecap="round" />
+    {mot ? (
+      // A theme pack's symbol as small gold emblems on the band (the ball itself stays round).
+      <G>
+        {[
+          [50, 11.5],
+          [50, 88.5],
+        ].map(([ex, ey]) => (
+          <G key={ey} transform={`translate(${ex} ${ey}) scale(0.56)`}>
+            <Path d={BALL_SHAPES[mot].d} fill="#000000" opacity={0.35} transform="translate(0.6 1)" />
+            <Path d={BALL_SHAPES[mot].d} fill={`url(#${id}-edge)`} stroke="#FFF6C8" strokeOpacity={0.7} strokeWidth={0.9} strokeLinejoin="round" />
+          </G>
+        ))}
+      </G>
+    ) : null}
+    <Circle cx={50} cy={50} r={31.5} fill={dark} opacity={0.35} />
+    <Circle cx={50} cy={50} r={30.4} fill={`url(#${id}-edge)`} />
+    <Circle cx={50} cy={50} r={28} fill={`url(#${id}-face)`} />
+    {/* shine: a broad soft one and a sharp glint, top-left */}
+    <Ellipse cx={30} cy={24} rx={15} ry={7} fill="#FFFFFF" opacity={0.3} transform="rotate(-35 30 24)" />
+    <Ellipse cx={27} cy={22} rx={5.5} ry={2.4} fill="#FFFFFF" opacity={0.9} transform="rotate(-35 27 22)" />
+    <Ellipse cx={42} cy={36} rx={9} ry={3.4} fill="#FFFFFF" opacity={0.85} transform="rotate(-20 42 36)" />
+    </G>
+  );
+}
+
 export function BingoBall({ n, size = 54, color = 'red', tint, mot }: { n: number | string; size?: number; color?: keyof typeof BALL_COLORS; tint?: string; mot?: PackMotif | null }) {
   // tint = any colour (the app theme's); the sphere's light / dark sides are mixed from it
   const [light, mid, dark] = tint ? [mixHex(tint, '#FFFFFF', 0.55), tint, mixHex(tint, '#000000', 0.55)] : BALL_COLORS[color];
@@ -38,60 +104,7 @@ export function BingoBall({ n, size = 54, color = 'red', tint, mot }: { n: numbe
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Defs>
-          <RadialGradient id={id} cx="36%" cy="30%" r="78%">
-            <Stop offset="0" stopColor={light} />
-            <Stop offset="0.5" stopColor={mid} />
-            <Stop offset="1" stopColor={dark} />
-          </RadialGradient>
-          <RadialGradient id={`${id}-face`} cx="42%" cy="38%" r="70%">
-            <Stop offset="0" stopColor="#FFFFFF" />
-            <Stop offset="1" stopColor="#E3E7F0" />
-          </RadialGradient>
-          <SvgGradient id={`${id}-edge`} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#FFF1A8" />
-            <Stop offset="0.5" stopColor="#F5B700" />
-            <Stop offset="1" stopColor="#A86A00" />
-          </SvgGradient>
-          {/* depth: the sphere darkens toward its rim (glass ball, not a flat disc) */}
-          <RadialGradient id={`${id}-v`} cx="50%" cy="50%" r="50%">
-            <Stop offset="0.62" stopColor="#000000" stopOpacity={0} />
-            <Stop offset="1" stopColor="#000000" stopOpacity={0.38} />
-          </RadialGradient>
-          {/* coloured light passing through the glass, glowing on the lower side */}
-          <RadialGradient id={`${id}-c`} cx="62%" cy="78%" r="40%">
-            <Stop offset="0" stopColor={light} stopOpacity={0.55} />
-            <Stop offset="1" stopColor={light} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        {/* body, depth, caustic glow, fine gold edge, reflected light along the lower right, then the face */}
-        <Circle cx={50} cy={50} r={47} fill={`url(#${id})`} />
-        <Circle cx={50} cy={50} r={47} fill={`url(#${id}-c)`} />
-        <Circle cx={50} cy={50} r={47} fill={`url(#${id}-v)`} />
-        <Circle cx={50} cy={50} r={46.4} fill="none" stroke={`url(#${id}-edge)`} strokeWidth={1.6} />
-        <Circle cx={50} cy={50} r={44.6} fill="none" stroke="#FFFFFF" strokeOpacity={0.18} strokeWidth={1} />
-        <Path d="M84 60 A36 36 0 0 1 60 85" fill="none" stroke="#FFFFFF" strokeOpacity={0.4} strokeWidth={3.2} strokeLinecap="round" />
-        {mot ? (
-          // A theme pack's symbol as small gold emblems on the band (the ball itself stays round).
-          <G>
-            {[
-              [50, 11.5],
-              [50, 88.5],
-            ].map(([ex, ey]) => (
-              <G key={ey} transform={`translate(${ex} ${ey}) scale(0.56)`}>
-                <Path d={BALL_SHAPES[mot].d} fill="#000000" opacity={0.35} transform="translate(0.6 1)" />
-                <Path d={BALL_SHAPES[mot].d} fill={`url(#${id}-edge)`} stroke="#FFF6C8" strokeOpacity={0.7} strokeWidth={0.9} strokeLinejoin="round" />
-              </G>
-            ))}
-          </G>
-        ) : null}
-        <Circle cx={50} cy={50} r={31.5} fill={dark} opacity={0.35} />
-        <Circle cx={50} cy={50} r={30.4} fill={`url(#${id}-edge)`} />
-        <Circle cx={50} cy={50} r={28} fill={`url(#${id}-face)`} />
-        {/* shine: a broad soft one and a sharp glint, top-left */}
-        <Ellipse cx={30} cy={24} rx={15} ry={7} fill="#FFFFFF" opacity={0.3} transform="rotate(-35 30 24)" />
-        <Ellipse cx={27} cy={22} rx={5.5} ry={2.4} fill="#FFFFFF" opacity={0.9} transform="rotate(-35 27 22)" />
-        <Ellipse cx={42} cy={36} rx={9} ry={3.4} fill="#FFFFFF" opacity={0.85} transform="rotate(-20 42 36)" />
+        <BallArt id={id} light={light} mid={mid} dark={dark} mot={mot} />
       </Svg>
       <View style={[StyleSheet.absoluteFill, styles.center]}>
         {/* The opening title's rounded game font, always on ONE line inside the white face
@@ -137,27 +150,19 @@ const ballShades = (c: string): [string, string, string] => [mixHex(c, '#FFFFFF'
 export function AppIcon({ size = 46 }: { size?: number }) {
   useSettingsStore((st) => st.appTheme);
   const [t1, t2, t3] = themeBallTints().map(ballShades);
-  const ball = (cx: number, n: number, light: string, mid: string, dark: string, key: string) =>
-    (
-      <G key={key}>
-        <Defs>
-          <RadialGradient id={`ic-${key}`} cx="36%" cy="30%" r="78%">
-            <Stop offset="0" stopColor={light} />
-            <Stop offset="0.5" stopColor={mid} />
-            <Stop offset="1" stopColor={dark} />
-          </RadialGradient>
-        </Defs>
-        <Ellipse cx={cx} cy={86} rx={9} ry={2} fill="#000000" opacity={0.3} />
-        <Circle cx={cx} cy={74} r={11} fill={`url(#ic-${key})`} stroke="#F5B700" strokeWidth={0.9} />
-        <Path d={`M${cx + 8.6} ${76.5} A9 9 0 0 1 ${cx + 2.5} ${83}`} fill="none" stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={1} strokeLinecap="round" />
-        <Circle cx={cx} cy={74} r={7.4} fill="#F5B700" />
-        <Circle cx={cx} cy={74} r={6.6} fill="#FFFFFF" />
-        <Ellipse cx={cx - 5} cy={68} rx={3.2} ry={1.4} fill="#FFFFFF" opacity={0.75} transform={`rotate(-35 ${cx - 5} 68)`} />
-        <SvgText x={cx} y={77.2} textAnchor="middle" fontSize={n > 9 ? 7 : 8.4} fontWeight="bold" fill="#111827">
-          {n}
-        </SvgText>
+  const mot = packMotifFor(useSettingsStore.getState().appTheme);
+  // The very same ball as the opening scene (BallArt), scaled to r ≈ 11.75 around (cx, 74).
+  const ball = (cx: number, n: number, light: string, mid: string, dark: string, key: string) => (
+    <G key={key}>
+      <Ellipse cx={cx} cy={87} rx={9} ry={2} fill="#000000" opacity={0.3} />
+      <G transform={`translate(${cx - 12.5} 61.5) scale(0.25)`}>
+        <BallArt id={`ic-${key}`} light={light} mid={mid} dark={dark} mot={mot} />
       </G>
-    );
+      <SvgText x={cx} y={77.4} textAnchor="middle" fontFamily={GAME} fontSize={n > 9 ? 7.4 : 8.8} fill="#0B1026">
+        {n}
+      </SvgText>
+    </G>
+  );
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
       <Defs>

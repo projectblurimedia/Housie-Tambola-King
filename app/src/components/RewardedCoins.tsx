@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { flyCoins, type Point } from '@/state/coinFlyStore';
 import { ShinyBorder } from '@/components/ShinyBorder';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +28,7 @@ function useWatchForCoins(source: string) {
   const pending = useAdsStore((s) => s.pending);
   const asking = useAdsStore((s) => s.ask === source);
   const [busy, setBusy] = useState(false);
+  const { width: winW, height: winH } = useWindowDimensions();
   const on = ready && !!cfg?.enabled && !!unitFor('coins_reward');
   const left = cfg ? cfg.rewarded.perDay - cfg.rewarded.today : 0;
   // Load the next ad while the card is on screen, so a tap plays it at once.
@@ -44,7 +46,7 @@ function useWatchForCoins(source: string) {
     else if (res === 'failed') showToast({ variant: 'info', title: t('ads.noAd') });
   };
   /** The claim: test mode asks the server; live mode waits for AdMob's signed callback (usually already there). */
-  const claim = async () => {
+  const claim = async (from?: Point) => {
     const p = useAdsStore.getState().pending;
     if (!p || busy) return;
     setBusy(true);
@@ -59,8 +61,10 @@ function useWatchForCoins(source: string) {
     setBusy(false);
     if (got) {
       useAdsStore.setState({ pending: null, ask: null });
+      // Coins fly from the tap to the header pill, which beats and counts up (no toast over it).
+      const before = (qc.getQueryData(['me']) as { coins?: number } | undefined)?.coins ?? 0;
+      flyCoins(from ?? { x: winW / 2, y: winH / 2 }, p.coins, before + p.coins);
       qc.invalidateQueries({ queryKey: ['me'] });
-      showToast({ variant: 'prize', title: t('ads.gotCoins', { count: p.coins }) });
     } else showToast({ variant: 'info', title: t('ads.coinsSoon') });
   };
   const later = () => useAdsStore.setState({ ask: null });
@@ -68,7 +72,7 @@ function useWatchForCoins(source: string) {
 }
 
 /** "Your reward is ready" window after a watched ad: Claim, or Later (✕ / Later keep it on the card). */
-function ClaimModal({ visible, coins, busy, onClaim, onLater }: { visible: boolean; coins: number; busy: boolean; onClaim: () => void; onLater: () => void }) {
+function ClaimModal({ visible, coins, busy, onClaim, onLater }: { visible: boolean; coins: number; busy: boolean; onClaim: (from: Point) => void; onLater: () => void }) {
   const { t } = useTranslation();
   const hero = currentAppTheme().hero;
   return (
@@ -120,7 +124,7 @@ const claimM = StyleSheet.create({
 });
 
 /** "Claim reward +N" — a gold button with a soft breathing glow, shown after a watched ad. */
-function ClaimButton({ coins, busy, onPress, height = 46 }: { coins: number; busy: boolean; onPress: () => void; height?: number }) {
+function ClaimButton({ coins, busy, onPress, height = 46 }: { coins: number; busy: boolean; onPress: (from: Point) => void; height?: number }) {
   const { t } = useTranslation();
   const glow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -134,7 +138,7 @@ function ClaimButton({ coins, busy, onPress, height = 46 }: { coins: number; bus
     return () => loop.stop();
   }, [glow]);
   return (
-    <Pressable onPress={onPress} disabled={busy} style={({ pressed }) => [{ alignSelf: 'stretch' }, pressed && { transform: [{ scale: 0.98 }] }]}>
+    <Pressable onPress={(e) => onPress({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })} disabled={busy} style={({ pressed }) => [{ alignSelf: 'stretch' }, pressed && { transform: [{ scale: 0.98 }] }]}>
       <Animated.View
         pointerEvents="none"
         style={[claimS.glow, { borderRadius: 18, opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.32] }), transform: [{ scaleX: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.015] }) }] }]}
@@ -303,7 +307,7 @@ export function DailyBonusCard() {
                 </View>
               );
               return (
-                <Pressable key={i} onPress={claimable ? claim : next ? watch : undefined} disabled={(!next && !claimable) || busy} style={bonus.step} hitSlop={4}>
+                <Pressable key={i} onPress={claimable ? (e) => claim({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }) : next ? watch : undefined} disabled={(!next && !claimable) || busy} style={bonus.step} hitSlop={4}>
                   {node}
                   <View style={[bonus.amount, next && bonus.amountNext, !done && !next && { opacity: 0.55 }]}>
                     <CoinIcon size={12} />
