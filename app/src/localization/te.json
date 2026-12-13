@@ -86,7 +86,10 @@
     "playGames": "Google Play Games",
     "playGamesHint": "Welcome back బ్యానర్, మీ Play Games లెవెల్ కోసం కనెక్ట్ చేయండి",
     "playGamesConnected": "Google Play Games కి కనెక్ట్ అయింది",
-    "playGamesFailed": "Google Play Games కి కనెక్ట్ కాలేదు"
+    "playGamesFailed": "Google Play Games కి కనెక్ట్ కాలేదు",
+    "playGamesAskTitle": "Google Play Games కలపాలా?",
+    "playGamesAskBody": "Welcome back బ్యానర్ మరియు మీ లెవెల్ కోసం ఈ ఖాతా ఈ ఫోన్‌లోని Play Games ప్రొఫైల్‌ను వాడుతుంది. ఒక ఫోన్‌కు ఒకే Play Games ప్రొఫైల్ ఉంటుంది — వేరేది కావాలంటే ముందు Play Games యాప్‌లో మార్చండి.",
+    "playGamesConnect": "కలపండి"
   },
   "home": {
     "greeting": "నమస్తే, {{name}}!",
@@ -794,7 +797,8 @@
     "INVITE_EXPIRED": "ఈ ఆహ్వానం ముగిసింది.",
     "ONLY_WATCHERS": "చూసేవారు మాత్రమే ఇతరుల టికెట్లు చూడగలరు.",
     "NO_TICKET_OFFER": "టికెట్లను మళ్ళీ తెరవండి.",
-    "PREMIUM_REQUIRED": "దీనికి ప్రీమియం కావాలి."
+    "PREMIUM_REQUIRED": "దీనికి ప్రీమియం కావాలి.",
+    "TEST_ADS_ONLY": "లైవ్ మోడ్‌లో యాడ్ బహుమతులు AdMob నుండి వస్తాయి"
   },
   "update": {
     "title": "యాప్ అప్‌డేట్ అవుతోంది…",

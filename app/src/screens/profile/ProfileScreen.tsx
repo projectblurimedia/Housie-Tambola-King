@@ -181,6 +181,7 @@ function PlayGamesRow() {
   const { colors } = useThemeColors();
   const [state, setState] = useState<boolean | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState(false);
   useEffect(() => {
     let live = true;
     playGamesConnected().then((v) => live && setState(v));
@@ -189,21 +190,37 @@ function PlayGamesRow() {
     };
   }, []);
   if (state === null) return null; // not in this build
+  const connect = async () => {
+    setBusy(true);
+    const ok = await connectPlayGames();
+    setBusy(false);
+    setAsk(false);
+    setState(ok);
+    showToast(ok ? { variant: 'success', title: t('auth.playGamesConnected') } : { variant: 'error', title: t('auth.playGamesFailed') });
+  };
   return (
+    <>
+    <ConfirmModal
+      visible={ask}
+      icon="game-controller"
+      gradient={PLAY_GAMES_GRADIENT}
+      title={t('auth.playGamesAskTitle')}
+      message={t('auth.playGamesAskBody')}
+      confirmLabel={t('auth.playGamesConnect')}
+      loading={busy}
+      onConfirm={connect}
+      onCancel={() => setAsk(false)}
+    />
     <Pressable
-      onPress={async () => {
+      onPress={() => {
         if (state) return showToast({ variant: 'info', title: t('auth.playGamesConnected') });
-        setBusy(true);
-        const ok = await connectPlayGames();
-        setBusy(false);
-        setState(ok);
-        showToast(ok ? { variant: 'success', title: t('auth.playGamesConnected') } : { variant: 'error', title: t('auth.playGamesFailed') });
+        setAsk(true);
       }}
       disabled={busy || state === undefined}
       style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.7 }]}
     >
       <LinearGradient colors={['#34D399', '#01875F']} style={styles.settingIcon}>
-        {busy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="game-controller" size={17} color="#fff" />}
+        {busy && !ask ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="game-controller" size={17} color="#fff" />}
       </LinearGradient>
       <View style={{ flex: 1 }}>
         <T variant="bodyMedium">{t('auth.playGames')}</T>
@@ -213,8 +230,10 @@ function PlayGamesRow() {
       </View>
       {state ? <Ionicons name="checkmark-circle" size={20} color={colors.success} /> : <Ionicons name="link" size={18} color={colors.primary} />}
     </Pressable>
+    </>
   );
 }
+const PLAY_GAMES_GRADIENT = ['#34D399', '#01875F'] as const;
 
 /** One look (theme, ticket, ring …): icon, name, what is chosen now; opens its picker page. */
 function LookRow({ icon, tint, title, value, onPress }: { icon: IconName; tint: [string, string]; title: string; value: string; onPress: () => void }) {

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { CoinIcon } from '@/components/CoinIcon';
 import { Row, T } from '@/components/ui';
-import { showRewarded, startAds, unitFor, useAdsStore } from '@/services/ads';
+import { claimTestReward, preloadRewarded, showRewarded, startAds, unitFor, useAdsStore } from '@/services/ads';
 import { showToast } from '@/state/toastStore';
 import { fonts, spacing } from '@/theme';
 import { currentAppTheme } from '@/theme/colors';
@@ -26,6 +26,11 @@ function useWatchForCoins() {
   const ready = useAdsStore((s) => s.ready);
   const [busy, setBusy] = useState(false);
   const on = ready && !!cfg?.enabled && !!unitFor('coins_reward');
+  const left = cfg ? cfg.rewarded.perDay - cfg.rewarded.today : 0;
+  // Load the next ad while the card is on screen, so a tap plays it at once.
+  useEffect(() => {
+    if (on && left > 0) preloadRewarded();
+  }, [on, left]);
   const watch = async () => {
     if (!cfg || busy) return;
     const r = cfg.rewarded;
@@ -33,11 +38,13 @@ function useWatchForCoins() {
     const before = r.today;
     const res = await showRewarded();
     if (res === 'earned') {
-      // AdMob's callback reaches our server a moment after the ad closes.
-      for (let i = 0; i < 6; i++) {
-        await new Promise((ok) => setTimeout(ok, 1500));
+      // Test mode: Google's test ads never call our server, so the phone claims it (server checks).
+      if (cfg.testMode) await claimTestReward().catch(() => false);
+      // Live: AdMob's callback reaches our server a moment after the ad closes.
+      for (let i = 0; i < 8; i++) {
         await startAds(true).catch(() => undefined);
         if ((useAdsStore.getState().config?.rewarded.today ?? 0) > before) break;
+        await new Promise((ok) => setTimeout(ok, 1500));
       }
       const got = (useAdsStore.getState().config?.rewarded.today ?? 0) > before;
       qc.invalidateQueries({ queryKey: ['me'] });
@@ -128,8 +135,8 @@ export function DailyBonusCard() {
   const total = steps.reduce((a, b) => a + b, 0);
   const earned = steps.slice(0, r.today).reduce((a, b) => a + b, 0);
   const progress = r.perDay > 1 ? Math.min(1, r.today / (r.perDay - 1)) : 1;
-  const glow = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
-  const glowOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.85] });
+  const glow = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
+  const glowOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.08, 0.28] });
   const hero = currentAppTheme().hero;
 
   return (
@@ -141,7 +148,6 @@ export function DailyBonusCard() {
           {/* Header: glowing gift, title, today's coins */}
           <View style={bonus.head}>
             <View>
-              <Animated.View style={[bonus.giftGlow, { opacity: glowOpacity, transform: [{ scale: glow }] }]} />
               <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={bonus.gift}>
                 <Ionicons name="gift" size={22} color="#3B1D00" />
               </LinearGradient>
@@ -232,8 +238,7 @@ const bonus = StyleSheet.create({
   wrap: { marginHorizontal: spacing.lg, marginTop: spacing.md },
   card: { padding: spacing.md, borderRadius: 19.5, gap: 14, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  gift: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  giftGlow: { position: 'absolute', left: -6, top: -6, width: 56, height: 56, borderRadius: 18, backgroundColor: '#F5B700' },
+  gift: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   title: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23, color: '#FDE68A' },
   totalPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
   totalText: { color: '#FDE68A', fontFamily: fonts.bold, fontSize: 12, includeFontPadding: false },
@@ -242,8 +247,8 @@ const bonus = StyleSheet.create({
   trackFill: { height: 6, borderRadius: 3 },
   step: { alignItems: 'center', gap: 6, width: 52 },
   node: { width: NODE, height: NODE, borderRadius: NODE / 2, alignItems: 'center', justifyContent: 'center' },
-  nodeNext: { borderWidth: 2, borderColor: '#FFFFFF' },
-  nodeGlow: { position: 'absolute', left: -7, top: -7, width: NODE + 14, height: NODE + 14, borderRadius: (NODE + 14) / 2, backgroundColor: '#FDE68A' },
+  nodeNext: { borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' },
+  nodeGlow: { position: 'absolute', left: -4, top: -4, width: NODE + 8, height: NODE + 8, borderRadius: (NODE + 8) / 2, backgroundColor: '#FDE68A' },
   nodeLocked: { backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)' },
   amount: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)' },
   amountNext: { backgroundColor: '#FDE68A' },

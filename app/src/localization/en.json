@@ -86,7 +86,10 @@
     "playGames": "Google Play Games",
     "playGamesHint": "Connect for the Welcome back banner and your Play Games level",
     "playGamesConnected": "Connected to Google Play Games",
-    "playGamesFailed": "Could not connect to Google Play Games"
+    "playGamesFailed": "Could not connect to Google Play Games",
+    "playGamesAskTitle": "Connect Google Play Games?",
+    "playGamesAskBody": "This account will use this phone's Play Games profile for the Welcome back banner and your level. A phone has one Play Games profile — to use another one, switch it in the Play Games app first.",
+    "playGamesConnect": "Connect"
   },
   "home": {
     "greeting": "Namaste, {{name}}!",
@@ -794,7 +797,8 @@
     "INVITE_EXPIRED": "This invite has ended.",
     "ONLY_WATCHERS": "Only watchers can see other players' tickets.",
     "NO_TICKET_OFFER": "Open the tickets again.",
-    "PREMIUM_REQUIRED": "This needs Premium."
+    "PREMIUM_REQUIRED": "This needs Premium.",
+    "TEST_ADS_ONLY": "Ad rewards come from AdMob in live mode"
   },
   "update": {
     "title": "Updating app…",

@@ -285,7 +285,7 @@ function PotBadge({ pot, tickets, price }: { pot: number; tickets: number; price
   const { t } = useTranslation();
   if (isFreeRoom()) {
     return (
-      <View style={styles.potStrip}>
+      <View style={[styles.potStrip, { backgroundColor: heroGradient[1] }]}>
         <Ionicons name="sparkles" size={18} color="#FDE68A" />
         <T variant="smallBold" color="#fff" style={{ flex: 1 }}>
           {t('lobby.freeGame')}
@@ -294,7 +294,7 @@ function PotBadge({ pot, tickets, price }: { pot: number; tickets: number; price
     );
   }
   return (
-    <View style={styles.potStrip}>
+    <View style={[styles.potStrip, { backgroundColor: heroGradient[1] }]}>
       <View style={{ flex: 1 }}>
         <T variant="tiny" color="#FDE68A" style={{ letterSpacing: 2 }}>
           {t('lobby.pot').toUpperCase()}
@@ -698,8 +698,9 @@ function EndedPanel({
   const askDelete = () => setConfirmDelete(true);
   return (
     <View style={{ gap: spacing.md }}>
-      {/* Minimal, premium "completed" card: gold trophy, title, one line. */}
-      <View style={styles.doneCard}>
+      {/* Minimal, premium "completed" card in the app theme's header colours: gold trophy, title, one line. */}
+      <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.doneCard}>
+        <LinearGradient colors={['rgba(253,230,138,0.16)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.7 }} style={StyleSheet.absoluteFill} />
         <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.doneIcon}>
           <Ionicons name="trophy" size={26} color="#3B1D00" />
         </LinearGradient>
@@ -711,7 +712,7 @@ function EndedPanel({
             {room.kind === 'series' ? t('results.gamesPlayed', { count: room.gamesPlayed }) : t('results.thanksForPlaying')}
           </T>
         </View>
-      </View>
+      </LinearGradient>
       {/* Every game's results, one folding card each (standings have their own tab). */}
       <GameResultsList roomId={room.id} meId={me.id} />
       {room.hostId === me.id ? (
@@ -1180,11 +1181,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: '#12041F',
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: 'rgba(253,230,138,0.55)',
     padding: spacing.md,
+    overflow: 'hidden',
   },
   doneIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   waitWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },

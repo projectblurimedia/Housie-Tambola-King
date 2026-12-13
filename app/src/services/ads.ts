@@ -136,24 +136,93 @@ export function afterGame(gameId: string): void {
 }
 
 // ── Rewarded: coins are given by the server (AdMob → admob-ssv), never by the phone ──
-export function showRewarded(): Promise<'earned' | 'closed' | 'failed'> {
+interface Preloaded {
+  ad: ReturnType<Gma['RewardedAd']['createForAdRequest']>;
+  unit: string;
+  at: number;
+  loaded: boolean;
+  failed: boolean;
+  waiters: ((ok: boolean) => void)[];
+  off: (() => void)[];
+}
+let rw: Preloaded | null = null;
+
+/**
+ * Loads the next rewarded ad in the background (Daily bonus / Coins window open), so a tap shows
+ * it at once instead of waiting for it to load. Kept up to 50 min (AdMob keeps an ad ~1 h).
+ */
+export function preloadRewarded(): void {
   const m = gma();
   const unit = unitFor('coins_reward');
   const uid = useSessionStore.getState().session?.user.id;
-  if (!m || !unit || !uid) return Promise.resolve('failed');
+  if (!m || !unit || !uid) return;
+  if (rw && !rw.failed && rw.unit === unit && Date.now() - rw.at < 50 * 60_000) return;
+  rw?.off.forEach((o) => o());
+  const ad = m.RewardedAd.createForAdRequest(unit, { ...requestOptions(), serverSideVerificationOptions: { userId: uid, customData: String(Date.now()) } });
+  const r: Preloaded = { ad, unit, at: Date.now(), loaded: false, failed: false, waiters: [], off: [] };
+  r.off = [
+    ad.addAdEventListener(m.RewardedAdEventType.LOADED, () => {
+      r.loaded = true;
+      r.waiters.splice(0).forEach((w) => w(true));
+    }),
+    ad.addAdEventListener(m.AdEventType.ERROR, () => {
+      r.failed = true;
+      r.waiters.splice(0).forEach((w) => w(false));
+    }),
+  ];
+  rw = r;
+  ad.load();
+}
+
+/** Shows a rewarded ad (the preloaded one, else loads one — at most 15 s). */
+export async function showRewarded(): Promise<'earned' | 'closed' | 'failed'> {
+  const m = gma();
+  if (!m) return 'failed';
+  preloadRewarded();
+  const r: Preloaded | null = rw as Preloaded | null;
+  if (!r) return 'failed';
+  if (!r.loaded) {
+    const ok = await new Promise<boolean>((res) => {
+      if (r.failed) return res(false);
+      r.waiters.push(res);
+      setTimeout(() => res(false), 15_000);
+    });
+    if (!ok) {
+      if (rw === r) {
+        r.off.forEach((o) => o());
+        rw = null;
+      }
+      return 'failed';
+    }
+  }
+  if (rw === r) rw = null; // this one is used up
+  const used = r;
   return new Promise((resolve) => {
     let earned = false;
-    const ad = m.RewardedAd.createForAdRequest(unit, { ...requestOptions(), serverSideVerificationOptions: { userId: uid, customData: String(Date.now()) } });
     const subs = [
-      ad.addAdEventListener(m.RewardedAdEventType.LOADED, () => ad.show().catch(() => done('failed'))),
-      ad.addAdEventListener(m.RewardedAdEventType.EARNED_REWARD, () => (earned = true)),
-      ad.addAdEventListener(m.AdEventType.CLOSED, () => done(earned ? 'earned' : 'closed')),
-      ad.addAdEventListener(m.AdEventType.ERROR, () => done('failed')),
+      r.ad.addAdEventListener(m.RewardedAdEventType.EARNED_REWARD, () => (earned = true)),
+      r.ad.addAdEventListener(m.AdEventType.CLOSED, () => done(earned ? 'earned' : 'closed')),
+      r.ad.addAdEventListener(m.AdEventType.ERROR, () => done('failed')),
     ];
-    function done(r: 'earned' | 'closed' | 'failed') {
+    let finished = false;
+    function done(x: 'earned' | 'closed' | 'failed') {
+      if (finished) return;
+      finished = true;
       subs.forEach((s) => s());
-      resolve(r);
+      used.off.forEach((o) => o());
+      resolve(x);
+      setTimeout(preloadRewarded, 800); // the next step's ad starts loading at once
     }
-    ad.load();
+    r.ad.show().catch(() => done('failed'));
   });
+}
+
+/**
+ * Test mode only: Google's sample test ads never send AdMob's server callback to us, so the
+ * server lets the phone claim a watched test ad (claim_test_ad_reward; refused in live mode).
+ */
+export async function claimTestReward(): Promise<boolean> {
+  if (!useAdsStore.getState().config?.testMode) return false;
+  const { data } = await supabase.rpc('claim_test_ad_reward');
+  return !!(data as { granted?: boolean } | null)?.granted;
 }
