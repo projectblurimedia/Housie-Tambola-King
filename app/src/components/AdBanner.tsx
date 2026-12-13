@@ -13,6 +13,7 @@ const AD_W = 320;
 const AD_H = 50;
 const CLOSE_W = 34;
 const R = 18;
+const GAP = 4;
 
 /**
  * A banner where the admin turned it on (Home, lists, party pages). Owner, 2026-12-13: a bar fixed to
@@ -80,17 +81,16 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   hiddenBar: { height: 0, overflow: 'hidden', borderWidth: 0 },
-  // Fills the bar's top-right corner: same outer radius as the bar, a soft inner corner.
+  // Its own bordered box in the bar's top-right corner, its corner following the bar's curve (R − gap).
   close: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    width: CLOSE_W,
-    height: 30,
-    borderTopRightRadius: R - 1,
-    borderBottomLeftRadius: 12,
-    borderLeftWidth: 1,
-    borderBottomWidth: 1,
+    top: GAP,
+    right: GAP,
+    width: CLOSE_W - GAP,
+    height: 28,
+    borderRadius: 9,
+    borderTopRightRadius: R - 1 - GAP,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

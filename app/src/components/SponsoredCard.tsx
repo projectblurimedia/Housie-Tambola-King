@@ -39,7 +39,8 @@ export function SponsoredCard({ style }: { style?: object }) {
   if (!m || !ad) return null;
   const { NativeAdView, NativeAsset, NativeAssetType } = m;
   return (
-    <NativeAdView nativeAd={ad} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]}>
+    <NativeAdView nativeAd={ad} style={styles.inner}>
       <View style={styles.row}>
         {ad.icon ? (
           <NativeAsset assetType={NativeAssetType.ICON}>
@@ -76,11 +77,13 @@ export function SponsoredCard({ style }: { style?: object }) {
         ) : null}
       </View>
     </NativeAdView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.md, overflow: 'hidden' },
+  card: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
+  inner: { padding: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   icon: { width: 48, height: 48, borderRadius: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 16 },
