@@ -5,7 +5,7 @@ import { unwrap } from './errors';
 import { useSessionStore } from '@/state/sessionStore';
 
 type Gma = typeof import('react-native-google-mobile-ads');
-export type AdKey = 'home_banner' | 'lists_banner' | 'between_games' | 'coins_reward';
+export type AdKey = 'home_banner' | 'lists_banner' | 'between_games' | 'coins_reward' | 'list_native';
 
 export interface AdConfig {
   enabled: boolean;
@@ -13,6 +13,8 @@ export interface AdConfig {
   units: Record<string, { unitId: string; on: boolean }>;
   interstitial: { everyGames?: number; minMinutes?: number };
   rewarded: { perDay: number; coins: number[]; today: number; next: number | null };
+  /** Sponsored cards in lists: the first after N items, then every M. */
+  sponsored?: { firstAfter?: number; repeatEvery?: number };
 }
 
 let mod: Gma | null | undefined;
@@ -69,11 +71,39 @@ export function unitFor(key: AdKey): string | null {
   if (!m || !config?.enabled || !ready) return null;
   const u = config.units[key];
   if (!u?.on) return null;
-  if (config.testMode || !u.unitId) {
-    return key === 'between_games' ? m.TestIds.INTERSTITIAL : key === 'coins_reward' ? m.TestIds.REWARDED : m.TestIds.ADAPTIVE_BANNER;
+  // Live mode without a unit id = no ad (never Google's test ads to real players).
+  if (!config.testMode && !u.unitId) return null;
+  if (config.testMode) {
+    return key === 'between_games' ? m.TestIds.INTERSTITIAL : key === 'coins_reward' ? m.TestIds.REWARDED : key === 'list_native' ? m.TestIds.NATIVE : m.TestIds.ADAPTIVE_BANNER;
   }
   return u.unitId;
 }
+
+/** A sponsored slot inside a list (its number keeps each card's ad stable). */
+export interface SponsoredSlot {
+  sponsored: number;
+}
+
+/**
+ * Mixes sponsored slots into a list: after the first N items, then every M (admin Ads page).
+ * Lists with fewer than N items get none, so short lists never end on an ad.
+ */
+export function withSponsored<T>(items: T[]): Array<T | SponsoredSlot> {
+  const { config, ready } = useAdsStore.getState();
+  if (!ready || !config?.enabled || !config.units.list_native?.on || !gma()) return items;
+  const first = Math.max(1, config.sponsored?.firstAfter ?? 3);
+  const every = Math.max(2, config.sponsored?.repeatEvery ?? 6);
+  const out: Array<T | SponsoredSlot> = [];
+  let n = 0;
+  items.forEach((it, i) => {
+    out.push(it);
+    const done = i + 1;
+    if (done === first || (done > first && (done - first) % every === 0)) out.push({ sponsored: n++ });
+  });
+  return out;
+}
+
+export const isSponsored = (x: unknown): x is SponsoredSlot => typeof x === 'object' && x !== null && 'sponsored' in x;
 
 export const requestOptions = () => ({ requestNonPersonalizedAdsOnly: !useAdsStore.getState().personalized });
 

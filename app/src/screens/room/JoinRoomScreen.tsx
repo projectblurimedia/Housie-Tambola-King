@@ -16,6 +16,8 @@ import { showToast } from '@/state/toastStore';
 import { fonts, spacing, useThemeColors } from '@/theme';
 import type { PublicRoomSummary } from '@/types/api';
 import { AdBanner } from '@/components/AdBanner';
+import { SponsoredCard } from '@/components/SponsoredCard';
+import { isSponsored, withSponsored } from '@/services/ads';
 import type { ScreenProps } from '@/navigation/types';
 
 export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
@@ -87,8 +89,8 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
     <Screen title={t('join.title')}>
       <PullToRefresh refreshing={rooms.isRefetching} onRefresh={() => rooms.refetch()}>
       <FlatList
-        data={rooms.data ?? []}
-        keyExtractor={(r) => r.id}
+        data={withSponsored(rooms.data ?? [])}
+        keyExtractor={(r) => (isSponsored(r) ? `ad-${r.sponsored}` : r.id)}
         keyboardShouldPersistTaps="handled"
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
         contentContainerStyle={{ paddingBottom: spacing.xxl }}
@@ -120,7 +122,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
           </>
         }
         ListEmptyComponent={rooms.isLoading ? undefined : <EmptyState icon="earth-outline" title={t('join.empty')} />}
-        renderItem={({ item }) => (
+        renderItem={({ item }) => isSponsored(item) ? <SponsoredCard /> : (
           <Card>
             <Row style={{ justifyContent: 'space-between' }}>
               <View style={{ flex: 1, gap: 4 }}>

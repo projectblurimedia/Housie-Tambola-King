@@ -30,6 +30,8 @@ import { APP_NAME } from '@/constants/config';
 import { accentGradient, currentAppTheme, fonts, heroGradient, radius, seriesGradient, spacing, useThemeColors } from '@/theme';
 import type { MyRoomSummary, PublicRoomSummary } from '@/types/api';
 import { AdBanner } from '@/components/AdBanner';
+import { SponsoredCard } from '@/components/SponsoredCard';
+import { isSponsored, withSponsored } from '@/services/ads';
 import type { ScreenProps } from '@/navigation/types';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -461,9 +463,7 @@ export function MyRoomsScreen({ navigation }: ScreenProps<'MyRooms'>) {
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
         {myRooms.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} /> : null}
         {!myRooms.isLoading && !rooms.length ? <EmptyCard icon="albums" title={t('home.myRoomsEmptyTitle')} hint={t('home.myRoomsEmpty')} /> : null}
-        {rooms.map((r) => (
-          <MyRoomRow key={r.id} room={r} onPress={() => openMyRoom(navigation, r)} />
-        ))}
+        {withSponsored(rooms).map((r) => (isSponsored(r) ? <SponsoredCard key={`ad-${r.sponsored}`} /> : <MyRoomRow key={r.id} room={r} onPress={() => openMyRoom(navigation, r)} />))}
       </ScrollView>
       <AdBanner placement="lists_banner" />
     </View>

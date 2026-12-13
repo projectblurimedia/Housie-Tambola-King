@@ -2006,11 +2006,8 @@
     "sent": "Reminder sent to {{name}}",
     "noDevice": "Could not reach {{name}}'s phone (notifications off or an older app)."
   },
-  "welcome": {
-    "back": "Welcome back, {{name}}",
-    "level": "Level {{level}}"
-  },
   "ads": {
+    "sponsored": "Sponsored",
     "tag": "Ad",
     "close": "Close ad",
     "watchTitle": "Free coins",

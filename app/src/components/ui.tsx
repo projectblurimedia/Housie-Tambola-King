@@ -95,9 +95,12 @@ export function Screen({
   headerColors,
   backgroundColors,
   sideWidth,
+  footer,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
+  /** Fixed under the content, above the phone's bottom edge (e.g. an ad banner). */
+  footer?: React.ReactNode;
   title?: string;
   right?: React.ReactNode;
   onBack?: () => void;
@@ -115,7 +118,7 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const inner = padded ? { paddingHorizontal: spacing.lg } : undefined;
   return (
-    <View style={[{ flex: 1, backgroundColor: colors.background, paddingBottom: insets.bottom }, style]}>
+    <View style={[{ flex: 1, backgroundColor: colors.background, paddingBottom: footer ? 0 : insets.bottom }, style]}>
       {backgroundColors ? <LinearGradient colors={backgroundColors} style={StyleSheet.absoluteFill} /> : null}
       {title !== undefined ? (
         <Header title={title} right={right} onBack={onBack} colors={headerColors} sideWidth={sideWidth} />
@@ -137,6 +140,7 @@ export function Screen({
           <View style={[{ flex: 1, paddingTop: spacing.lg }, inner]}>{children}</View>
         )}
       </KeyboardAvoidingView>
+      {footer}
     </View>
   );
 }

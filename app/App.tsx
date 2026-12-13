@@ -24,7 +24,6 @@ import type { RootStackParamList } from '@/navigation/types';
 import { codeFromLink } from '@/constants/config';
 import { AUTH_REDIRECT, handleAuthUrl } from '@/services/googleAuth';
 import { playGamesWelcome } from '@/services/playGames';
-import { WelcomeBanner } from '@/components/WelcomeBanner';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider, focusManager, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
@@ -230,17 +229,9 @@ export default function App() {
     return () => sub.remove();
   }, []);
   // Play Games "Welcome back" banner once the app is on screen (new builds only).
-  const [welcome, setWelcome] = useState(false);
   useEffect(() => {
     if (!navReady) return;
-    // Our own welcome pill when Play Games did not greet the player (not connected / not in this build).
-    const id = setTimeout(() => {
-      playGamesWelcome()
-        .then((greeted) => {
-          if (!greeted) setWelcome(true);
-        })
-        .catch(() => setWelcome(true));
-    }, 1200);
+    const id = setTimeout(() => void playGamesWelcome(), 1200);
     return () => clearTimeout(id);
   }, [navReady]);
   // A tapped reminder (host Notify) opens that room — also when it started the app.
@@ -452,7 +443,6 @@ export default function App() {
         <WinnerOverlay />
         <ToastHost />
         <OfflineWatch />
-        {welcome && session ? <WelcomeBanner onDone={() => setWelcome(false)} /> : null}
         {IS_CONFIGURED && sessionReady ? <ModerationHost /> : null}
         <MusicController route={introDone ? routeName : undefined} />
         {IS_CONFIGURED && sessionReady ? <LooksSync /> : null}

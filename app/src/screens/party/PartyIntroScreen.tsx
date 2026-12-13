@@ -46,6 +46,8 @@ import { Avatar } from '@/components/Avatar';
 import { Rays } from '@/components/Wordmark';
 import { GOLD_EDGE } from './parts/Premium';
 import { AdBanner } from '@/components/AdBanner';
+import { SponsoredCard } from '@/components/SponsoredCard';
+import { isSponsored, withSponsored } from '@/services/ads';
 import { ChoiceCard, DropCard, DropScope, OptionGrid, OptionSection, RuleCard, StepCard } from './parts/CreateOptions';
 
 const COIN_PRESETS = [50, 100, 250, 500, 1000];
@@ -370,6 +372,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       headerColors={look.colors}
       backgroundColors={PARTY_THEME[kind].page}
       right={<PartyMenu kind={kind} onRules={() => setRulesOpen(true)} />}
+      footer={mode === 'intro' || mode === 'join' ? <AdBanner placement="lists_banner" /> : undefined}
     >
       {/* Hero: the game's illustration on its own colours, name, line, and quick facts */}
       {mode === 'intro' ? (
@@ -930,9 +933,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           </View>
           {(publicGames.data ?? []).length ? (
             <View style={{ gap: spacing.md }}>
-              {(publicGames.data ?? []).map((p) => (
-                <PartyPublicCard key={p.id} game={p} wide onJoin={() => join(p.code)} />
-              ))}
+              {withSponsored(publicGames.data ?? []).map((p) => (isSponsored(p) ? <SponsoredCard key={`ad-${p.sponsored}`} /> : <PartyPublicCard key={p.id} game={p} wide onJoin={() => join(p.code)} />))}
             </View>
           ) : (
             <EmptyCard icon="earth" title={t('party.publicEmptyTitle')} hint={t('party.publicEmpty')} gradient={look.colors} />
@@ -962,7 +963,6 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
 
           {/* Your games — Housie's My rooms: the latest in front, two peeking behind, See all = the full list. */}
           <PartyGamesStack kind={kind} games={myGames} onSeeAll={() => navigation.navigate('PartyGames', { kind })} onOpen={(g) => (g.id ? navigation.navigate('Party', { partyId: g.id, kind: g.kind }) : undefined)} />
-          <AdBanner placement="lists_banner" />
         </>
       ) : null}
 
