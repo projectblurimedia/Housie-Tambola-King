@@ -51,7 +51,7 @@ function FloatingBall({ n, index }: { n: number; index: number }) {
           <Circle cx={(size + 32) / 2} cy={(size + 32) / 2} r={(size + 32) / 2} fill={`url(#wb-${index})`} />
         </Svg>
       </View>
-      <BingoBall n={n} size={mot ? size + 6 : size} tint={tint} mot={mot} />
+      <BingoBall n={n} size={size} tint={tint} mot={mot} />
     </Animated.View>
   );
 }

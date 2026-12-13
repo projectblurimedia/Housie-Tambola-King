@@ -31,8 +31,10 @@ interface AdsState {
   personalized: boolean;
   /** A watched rewarded ad waiting for its "Claim reward" tap: the coins it pays (before / after = today's count). */
   pending: { coins: number; before: number } | null;
+  /** Which card asks "Claim your reward?" right after the ad (one window, not one per card). */
+  ask: string | null;
 }
-export const useAdsStore = create<AdsState>(() => ({ config: null, ready: false, personalized: false, pending: null }));
+export const useAdsStore = create<AdsState>(() => ({ config: null, ready: false, personalized: false, pending: null, ask: null }));
 
 let starting: Promise<void> | null = null;
 let loadedAt = 0;

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +25,10 @@ export function BadgePicker() {
   const qc = useQueryClient();
   const me = useMe();
   const { badge } = splitAvatarKey(me.data?.avatarKey);
-  const tw = Math.floor((width - spacing.lg * 2 - spacing.md * 2 - spacing.sm) / 2);
+  // Two a row: from the grid's measured width (the screen width ignored the card border, so two tiles
+  // were 2 px too wide and wrapped one a row).
+  const [gridW, setGridW] = useState(width - spacing.lg * 2 - spacing.md * 2 - 4);
+  const tw = Math.floor((gridW - spacing.sm) / 2) - 1;
   const save = useMutation({
     mutationFn: (b: string | null) => profileService.setBadge(b),
     onSuccess: (updated) => qc.setQueryData(['me'], updated),
@@ -39,7 +42,7 @@ export function BadgePicker() {
       <T variant="tiny" muted>
         {t('premium.badgeHint')}
       </T>
-      <View style={styles.grid}>
+      <View style={styles.grid} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
         {ALL_BADGES.slice(0, revealed).map(({ code }) => {
           const on = badge === code;
           return (

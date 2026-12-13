@@ -31,83 +31,7 @@ const BALL_COLORS: Record<string, [string, string, string]> = {
 /** Number size on a BingoBall: a bit smaller for two digits so they fit the white face. */
 const ballFont = (n: number | string, size: number) => size * (String(n).length > 1 ? 0.28 : 0.34);
 
-/** A ball in a theme pack's symbol shape (heart, lips, crown …): the body lit like a ball, a gold-ringed white disc with the number. */
-function SymbolBall({ n, size, tint, mot }: { n: number | string; size: number; tint: string; mot: PackMotif }) {
-  const sh = BALL_SHAPES[mot];
-  const [cx, cy, r] = sh.face;
-  const id = `sb-${mot}-${tint.slice(1)}`;
-  const light = mixHex(tint, '#FFFFFF', 0.6);
-  const dark = mixHex(tint, '#000000', 0.55);
-  const k = size / 26; // px per shape unit (viewBox −13…13)
-  const font = Math.min(r * 2 * k * (String(n).length > 1 ? 0.6 : 0.78), size * 0.3);
-  return (
-    <View style={{ width: size, height: size }}>
-      <Svg width={size} height={size} viewBox="-13 -13 26 26">
-        <Defs>
-          <RadialGradient id={id} cx="36%" cy="30%" r="75%">
-            <Stop offset="0" stopColor={light} />
-            <Stop offset="0.5" stopColor={tint} />
-            <Stop offset="1" stopColor={dark} />
-          </RadialGradient>
-          <RadialGradient id={`${id}-f`} cx="42%" cy="38%" r="70%">
-            <Stop offset="0" stopColor="#FFFFFF" />
-            <Stop offset="1" stopColor="#E6E9F2" />
-          </RadialGradient>
-          <SvgGradient id={`${id}-g`} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#FFF1A8" />
-            <Stop offset="0.5" stopColor="#F5B700" />
-            <Stop offset="1" stopColor="#B87400" />
-          </SvgGradient>
-        </Defs>
-        <ClipPath id={`${id}-c`}>
-          <Path d={sh.d} />
-        </ClipPath>
-        {/* soft drop shadow, gold edge, lit body */}
-        <Path d={sh.d} fill="#000000" opacity={0.3} transform="translate(0.5 1.1)" />
-        <Path d={sh.d} fill={`url(#${id})`} />
-        {/* glass: shade low-right, a broad shine top-left and a sharp glint — kept inside the shape */}
-        <G clipPath={`url(#${id}-c)`}>
-          <Ellipse cx={5} cy={7} rx={13} ry={10} fill={dark} opacity={0.35} />
-          <Ellipse cx={-4.5} cy={-6.5} rx={8} ry={4.2} fill="#FFFFFF" opacity={0.28} transform="rotate(-32 -4.5 -6.5)" />
-          <Ellipse cx={-5.6} cy={-7.4} rx={2.6} ry={1.1} fill="#FFFFFF" opacity={0.85} transform="rotate(-32 -5.6 -7.4)" />
-        </G>
-        <Path d={sh.d} fill="none" stroke={`url(#${id}-g)`} strokeWidth={0.85} strokeLinejoin="round" />
-        <Path d={sh.d} fill="none" stroke="#FFFFFF" strokeOpacity={0.3} strokeWidth={0.3} strokeLinejoin="round" transform="translate(-0.25 -0.35)" />
-        <Circle cx={cx} cy={cy} r={r + 1} fill={dark} opacity={0.35} />
-        <Circle cx={cx} cy={cy} r={r + 0.8} fill={`url(#${id}-g)`} />
-        <Circle cx={cx} cy={cy} r={r} fill={`url(#${id}-f)`} />
-        <Ellipse cx={cx - r * 0.3} cy={cy - r * 0.5} rx={r * 0.5} ry={r * 0.2} fill="#FFFFFF" opacity={0.95} />
-      </Svg>
-      {sh.extra ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <SvgXml xml={`<svg viewBox="-13 -13 26 26">${sh.extra}</svg>`} width={size} height={size} />
-        </View>
-      ) : null}
-      <Text
-        maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
-        numberOfLines={1}
-        style={{
-          position: 'absolute',
-          left: (cx + 13) * k - r * k,
-          top: (cy + 13) * k - font / 2,
-          width: r * 2 * k,
-          fontFamily: GAME,
-          fontSize: font,
-          lineHeight: font,
-          transform: [{ translateY: font * 0.153 }],
-          textAlign: 'center',
-          color: '#0B1026',
-          includeFontPadding: false,
-        }}
-      >
-        {n}
-      </Text>
-    </View>
-  );
-}
-
 export function BingoBall({ n, size = 54, color = 'red', tint, mot }: { n: number | string; size?: number; color?: keyof typeof BALL_COLORS; tint?: string; mot?: PackMotif | null }) {
-  if (mot && tint) return <SymbolBall n={n} size={size} tint={tint} mot={mot} />;
   // tint = any colour (the app theme's); the sphere's light / dark sides are mixed from it
   const [light, mid, dark] = tint ? [mixHex(tint, '#FFFFFF', 0.55), tint, mixHex(tint, '#000000', 0.55)] : BALL_COLORS[color];
   const id = `ball-${tint ? tint.slice(1) : color}`;
@@ -147,6 +71,20 @@ export function BingoBall({ n, size = 54, color = 'red', tint, mot }: { n: numbe
         <Circle cx={50} cy={50} r={46.4} fill="none" stroke={`url(#${id}-edge)`} strokeWidth={1.6} />
         <Circle cx={50} cy={50} r={44.6} fill="none" stroke="#FFFFFF" strokeOpacity={0.18} strokeWidth={1} />
         <Path d="M84 60 A36 36 0 0 1 60 85" fill="none" stroke="#FFFFFF" strokeOpacity={0.4} strokeWidth={3.2} strokeLinecap="round" />
+        {mot ? (
+          // A theme pack's symbol as small gold emblems on the band (the ball itself stays round).
+          <G>
+            {[
+              [50, 11.5],
+              [50, 88.5],
+            ].map(([ex, ey]) => (
+              <G key={ey} transform={`translate(${ex} ${ey}) scale(0.56)`}>
+                <Path d={BALL_SHAPES[mot].d} fill="#000000" opacity={0.35} transform="translate(0.6 1)" />
+                <Path d={BALL_SHAPES[mot].d} fill={`url(#${id}-edge)`} stroke="#FFF6C8" strokeOpacity={0.7} strokeWidth={0.9} strokeLinejoin="round" />
+              </G>
+            ))}
+          </G>
+        ) : null}
         <Circle cx={50} cy={50} r={31.5} fill={dark} opacity={0.35} />
         <Circle cx={50} cy={50} r={30.4} fill={`url(#${id}-edge)`} />
         <Circle cx={50} cy={50} r={28} fill={`url(#${id}-face)`} />
@@ -199,36 +137,8 @@ const ballShades = (c: string): [string, string, string] => [mixHex(c, '#FFFFFF'
 export function AppIcon({ size = 46 }: { size?: number }) {
   useSettingsStore((st) => st.appTheme);
   const [t1, t2, t3] = themeBallTints().map(ballShades);
-  const mot = packMotifFor(useSettingsStore.getState().appTheme);
   const ball = (cx: number, n: number, light: string, mid: string, dark: string, key: string) =>
-    mot ? (
-      // a theme pack: the ball takes the pack's symbol shape, like the opening (owner, 2026-12-12)
-      <G key={key}>
-        <Defs>
-          <RadialGradient id={`ic-${key}`} cx="36%" cy="30%" r="75%">
-            <Stop offset="0" stopColor={light} />
-            <Stop offset="0.5" stopColor={mid} />
-            <Stop offset="1" stopColor={dark} />
-          </RadialGradient>
-        </Defs>
-        <G transform={`translate(${cx} 73) scale(1.05)`}>
-          <Path d={BALL_SHAPES[mot].d} fill="#000000" opacity={0.3} transform="translate(0.5 1.2)" />
-          <Path d={BALL_SHAPES[mot].d} fill={`url(#ic-${key})`} stroke="#F5B700" strokeWidth={0.9} strokeLinejoin="round" />
-          <Ellipse cx={-5} cy={-6.5} rx={3.4} ry={1.4} fill="#FFFFFF" opacity={0.7} transform="rotate(-32 -5 -6.5)" />
-          <Circle cx={BALL_SHAPES[mot].face[0]} cy={BALL_SHAPES[mot].face[1]} r={BALL_SHAPES[mot].face[2]} fill="#FFFFFF" stroke="#F5B700" strokeWidth={0.7} />
-          <SvgText
-            x={BALL_SHAPES[mot].face[0]}
-            y={BALL_SHAPES[mot].face[1] + BALL_SHAPES[mot].face[2] * 0.42}
-            textAnchor="middle"
-            fontSize={BALL_SHAPES[mot].face[2] * (n > 9 ? 1.05 : 1.3)}
-            fontWeight="bold"
-            fill="#111827"
-          >
-            {n}
-          </SvgText>
-        </G>
-      </G>
-    ) : (
+    (
       <G key={key}>
         <Defs>
           <RadialGradient id={`ic-${key}`} cx="36%" cy="30%" r="78%">
@@ -680,7 +590,7 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
                   <Circle cx={(BALL + 36) / 2} cy={(BALL + 36) / 2} r={(BALL + 36) / 2} fill={`url(#halo-${i})`} />
                 </Svg>
               </View>
-              <BingoBall n={n} size={packMot ? BALL + 6 : BALL} color={c} tint={ballTints[i]} mot={packMot} />
+              <BingoBall n={n} size={BALL} color={c} tint={ballTints[i]} mot={packMot} />
             </Animated.View>
           ))}
         </View>

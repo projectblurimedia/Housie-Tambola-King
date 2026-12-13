@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { ShinyBorder } from '@/components/ShinyBorder';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -19,12 +19,13 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
  * coins when AdMob confirms the ad was watched, so after an ad we wait for it to show up.
  */
 /** Watch one rewarded ad; the coins come from the server once AdMob confirms it. */
-function useWatchForCoins() {
+function useWatchForCoins(source: string) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const cfg = useAdsStore((s) => s.config);
   const ready = useAdsStore((s) => s.ready);
   const pending = useAdsStore((s) => s.pending);
+  const asking = useAdsStore((s) => s.ask === source);
   const [busy, setBusy] = useState(false);
   const on = ready && !!cfg?.enabled && !!unitFor('coins_reward');
   const left = cfg ? cfg.rewarded.perDay - cfg.rewarded.today : 0;
@@ -38,7 +39,8 @@ function useWatchForCoins() {
     setBusy(true);
     const res = await showRewarded();
     setBusy(false);
-    if (res === 'earned') useAdsStore.setState({ pending: { coins: cfg.rewarded.next ?? 0, before: cfg.rewarded.today } });
+    // A watched ad asks first: Claim now, or Later (the card then shows "Claim reward").
+    if (res === 'earned') useAdsStore.setState({ pending: { coins: cfg.rewarded.next ?? 0, before: cfg.rewarded.today }, ask: source });
     else if (res === 'failed') showToast({ variant: 'info', title: t('ads.noAd') });
   };
   /** The claim: test mode asks the server; live mode waits for AdMob's signed callback (usually already there). */
@@ -56,13 +58,66 @@ function useWatchForCoins() {
     }
     setBusy(false);
     if (got) {
-      useAdsStore.setState({ pending: null });
+      useAdsStore.setState({ pending: null, ask: null });
       qc.invalidateQueries({ queryKey: ['me'] });
       showToast({ variant: 'prize', title: t('ads.gotCoins', { count: p.coins }) });
     } else showToast({ variant: 'info', title: t('ads.coinsSoon') });
   };
-  return { on, busy, watch, claim, pending, rewarded: cfg?.rewarded };
+  const later = () => useAdsStore.setState({ ask: null });
+  return { on, busy, watch, claim, later, asking, pending, rewarded: cfg?.rewarded };
 }
+
+/** "Your reward is ready" window after a watched ad: Claim, or Later (✕ / Later keep it on the card). */
+function ClaimModal({ visible, coins, busy, onClaim, onLater }: { visible: boolean; coins: number; busy: boolean; onClaim: () => void; onLater: () => void }) {
+  const { t } = useTranslation();
+  const hero = currentAppTheme().hero;
+  return (
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onLater}>
+      <View style={claimM.overlay}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={busy ? undefined : onLater} />
+        <ShinyBorder radius={24} width={2.5}>
+          <LinearGradient colors={[hero[0], hero[1], hero[2]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={claimM.card}>
+            <HeaderStars few />
+            <LinearGradient colors={['rgba(253,230,138,0.18)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
+            <Pressable onPress={onLater} disabled={busy} hitSlop={8} accessibilityLabel={t('common.close')} style={({ pressed }) => [claimM.close, pressed && { transform: [{ scale: 0.92 }], backgroundColor: 'rgba(255,255,255,0.24)' }]}>
+              <Ionicons name="close" size={20} color="#fff" />
+            </Pressable>
+            <LinearGradient colors={['#FFF6C8', '#F5B700', '#B87400']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={claimM.gift}>
+              <Ionicons name="gift" size={34} color="#3B1D00" />
+            </LinearGradient>
+            <T style={claimM.title}>{t('ads.rewardReady')}</T>
+            <View style={claimM.amount}>
+              <CoinIcon size={30} />
+              <T style={claimM.amountText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                +{coins}
+              </T>
+            </View>
+            <T variant="small" color="rgba(255,255,255,0.8)" center>
+              {t('ads.rewardReadyHint')}
+            </T>
+            <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 4 }}>
+              <ClaimButton coins={coins} busy={busy} onPress={onClaim} />
+              <Pressable onPress={onLater} disabled={busy} style={({ pressed }) => [claimM.later, pressed && { opacity: 0.7 }]}>
+                <T style={claimM.laterText}>{t('ads.later')}</T>
+              </Pressable>
+            </View>
+          </LinearGradient>
+        </ShinyBorder>
+      </View>
+    </Modal>
+  );
+}
+const claimM = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: 'rgba(3,7,18,0.72)', alignItems: 'center', justifyContent: 'center', padding: 28 },
+  card: { width: 300, maxWidth: '100%', borderRadius: 21.5, padding: 22, paddingTop: 26, alignItems: 'center', gap: 10, overflow: 'hidden' },
+  close: { position: 'absolute', top: 12, right: 12, width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.2)', zIndex: 2 },
+  gift: { width: 72, height: 72, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
+  title: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 27, color: '#FDE68A', textAlign: 'center' },
+  amount: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
+  amountText: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 32, color: '#FFFFFF', includeFontPadding: false },
+  later: { height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)' },
+  laterText: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: '#FFFFFF' },
+});
 
 /** "Claim reward +N" — a gold button with a soft breathing glow, shown after a watched ad. */
 function ClaimButton({ coins, busy, onPress, height = 46 }: { coins: number; busy: boolean; onPress: () => void; height?: number }) {
@@ -107,7 +162,7 @@ const claimS = StyleSheet.create({
 
 export function RewardedCoins({ fallback }: { fallback: React.ReactNode }) {
   const { t } = useTranslation();
-  const { on, busy, watch, claim, pending, rewarded } = useWatchForCoins();
+  const { on, busy, watch, claim, later, asking, pending, rewarded } = useWatchForCoins('coins');
   useEffect(() => {
     startAds(true).catch(() => undefined);
   }, []);
@@ -117,6 +172,7 @@ export function RewardedCoins({ fallback }: { fallback: React.ReactNode }) {
 
   return (
     <View style={styles.box}>
+      <ClaimModal visible={asking && !!pending} coins={pending?.coins ?? 0} busy={busy} onClaim={claim} onLater={later} />
       <Row gap={8} style={{ justifyContent: 'space-between', alignSelf: 'stretch' }}>
         <T style={styles.title}>{t('ads.watchTitle')}</T>
         <View style={styles.count}>
@@ -166,7 +222,7 @@ const styles = StyleSheet.create({
  */
 export function DailyBonusCard() {
   const { t } = useTranslation();
-  const { on, busy, watch, claim, pending, rewarded } = useWatchForCoins();
+  const { on, busy, watch, claim, later, asking, pending, rewarded } = useWatchForCoins('home');
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -191,6 +247,7 @@ export function DailyBonusCard() {
 
   return (
     <View style={bonus.wrap}>
+      <ClaimModal visible={asking && !!pending} coins={pending?.coins ?? 0} busy={busy} onClaim={claim} onLater={later} />
       <ShinyBorder radius={22} width={2.5}>
         <LinearGradient colors={[hero[0], hero[1], hero[2]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={bonus.card}>
           <HeaderStars few />

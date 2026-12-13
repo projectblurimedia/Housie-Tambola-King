@@ -23,6 +23,7 @@ import { NameBadge } from '@/components/NameBadge';
 import { LOOKS_TITLE, type LooksKind } from './LooksScreen';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { CrownArt, Rays } from '@/components/Wordmark';
+import { CrownIcon, DiamondArt } from '@/components/PremiumIcons';
 import { Card, Row, Screen, T, Toggle } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
 import { CoinsModal } from '@/components/CoinsModal';
@@ -440,12 +441,8 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           <Pressable key={route} onPress={withTap(() => navigation.navigate(route))} style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.97 }] }]}>
             <ShinyBorder radius={18} width={2.5}>
               <LinearGradient colors={bg} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.storeCard}>
-                {/* Minted gold badge: gold ring, dark enamel centre, gold icon. */}
-                <LinearGradient colors={['#FFF6C8', '#F5B700', '#9A6200']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={styles.storeIcon}>
-                  <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0.25)']} style={styles.storeIconCore}>
-                    <MaterialCommunityIcons name={icon} size={19} color="#FDE68A" />
-                  </LinearGradient>
-                </LinearGradient>
+                {/* Drawn art, no badge circle: a cut diamond for the Store, the app's crown for Premium. */}
+                {icon === 'crown' ? <CrownIcon size={44} id="pf-crown" /> : <DiamondArt size={44} id="pf-gem" />}
                 <View style={{ flex: 1 }}>
                   <T style={styles.storeTitle} numberOfLines={1}>
                     {title}
@@ -573,7 +570,7 @@ function statLook(key: string): readonly [string, string, ...string[]] {
 }
 
 const styles = StyleSheet.create({
-  storeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: spacing.md, borderRadius: 15.5 },
+  storeCard: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: spacing.sm + 2, borderRadius: 15.5 },
   storeIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   storeIconCore: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,241,168,0.6)' },
   storeTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#FDE68A' },

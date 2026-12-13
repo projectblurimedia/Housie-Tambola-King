@@ -2033,7 +2033,10 @@
     "doneToday": "All done for today — come back tomorrow for more.",
     "unlockNext": "Watch ad {{n}}",
     "comeBack": "All opened today — come back tomorrow for more coins",
-    "claim": "Claim reward"
+    "claim": "Claim reward",
+    "rewardReady": "Your reward is ready!",
+    "rewardReadyHint": "Claim it now, or later from the Daily bonus card.",
+    "later": "Later"
   },
   "friends": {
     "title": "Friends",
