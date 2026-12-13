@@ -220,10 +220,27 @@ export function withTap<A extends unknown[]>(fn?: (...args: A) => void): ((...ar
 const MUSIC_SOURCE: number = require('../../assets/sounds/music_party.wav');
 type LoopPlayer = Player & { loop?: boolean; pause?: () => void; setActiveForLockScreen?: (active: boolean) => void };
 let musicPlayer: LoopPlayer | null = null;
+/**
+ * Builds before 1.2.2 show the looping music as an "unknown song" media notification (the audio
+ * library registered every player with Android; fixed natively in 1.2.2 — patches/expo-audio).
+ * On those builds the background music stays off so the notification never appears.
+ */
+function musicSafeBuild(): boolean {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const rv = String((require('expo-updates') as { runtimeVersion?: string | null }).runtimeVersion ?? '');
+    const [a, b, c] = rv.split('.').map((x) => parseInt(x, 10) || 0);
+    return a > 1 || (a === 1 && (b > 2 || (b === 2 && c >= 2)));
+  } catch {
+    return false;
+  }
+}
+
 /** Background music on / off (looped, soft). */
 export function setMusicPlaying(on: boolean) {
   const mod = loadAudio();
   if (!mod) return;
+  if (on && !musicSafeBuild()) return;
   try {
     if (on) {
       if (!musicPlayer) {

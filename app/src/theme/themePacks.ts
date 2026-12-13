@@ -16,6 +16,14 @@ export type PackId =
 
 export type PackMotif = 'heart' | 'lips' | 'crown' | 'snow' | 'star' | 'leaf' | 'cut' | 'gear' | 'rose' | 'diya' | 'moon' | 'butterfly' | 'flame' | 'bolt';
 
+/** A pack's own dark-mode page / card / line colours (else mixed from its header colours). */
+export interface DarkSurfaces {
+  bg: string;
+  surface: string;
+  surfaceAlt: string;
+  border: string;
+}
+
 export interface ThemePack {
   id: PackId;
   /** Store code (store_items, kind 'bundle'). */
@@ -30,7 +38,7 @@ export interface ThemePack {
   metal: [string, string, string, string, string];
   paper: [string, string];
   /** App surfaces for the app theme. */
-  app: { primary: string; primaryDark: string; primaryLight: string; page: string; pageAlt: string; pageBorder: string };
+  app: { primary: string; primaryDark: string; primaryLight: string; page: string; pageAlt: string; pageBorder: string; dark?: DarkSurfaces };
   /** Ticket: frame gradient, paper, number cell + border, ink, blank cell, line colour; strike mark + colours. */
   ticket: { frame: string[]; paper: string; cell: string; cellBorder: string; ink: string; blankCell: string; line: string; mark: string; markColors: [string, string] };
   /** Snakes & Ladders: square colours, pictures, snakes / ladders style and the six pawns. */
@@ -56,7 +64,8 @@ export const THEME_PACKS: ThemePack[] = [
     id: 'hearts', code: 'PK01', mot: 'heart', dark: false,
     hero: ['#1f000b', '#6d0019', '#c2183b'], acc: '#ff2d55', acc2: '#ffc2cf', ink: '#5c0016',
     metal: ['#fff0f3', '#ff7a96', '#9b1030', '#ffd0da', '#6d0019'], paper: ['#fff5f7', '#ffe4ea'],
-    app: { primary: '#C2183B', primaryDark: '#6D0019', primaryLight: '#FF7A96', page: '#FFF1F3', pageAlt: '#FFE4EA', pageBorder: '#FFD0DA' },
+    // Soft blush pages (the strong pinks were too much — owner, 2026-12-13); dark mode = deep wine.
+    app: { primary: '#C2183B', primaryDark: '#6D0019', primaryLight: '#FF7A96', page: '#FFF8F9', pageAlt: '#FCEEF1', pageBorder: '#F3D7DE', dark: { bg: '#100709', surface: '#1A0D11', surfaceAlt: '#231318', border: '#3F1C26' } },
     ticket: { frame: ['#FF7A96', '#C2183B', '#6D0019'], paper: '#FFF5F7', cell: '#FFFFFF', cellBorder: '#FFD0DA', ink: '#5C0016', blankCell: '#FFE4EA', line: '#C2183B', mark: 'heart', markColors: ['#E11D48', '#9B1030'] },
     snakes: { tiles: ['#FFE4EA', '#FFD0DA', '#FFF0F3', '#FFC2CF', '#FFDDE5'], grout: '#C2183B', numC: '#5C0016', top: '#FFC2CF', topIcon: '💖', icons: ['❤️', '💖', '💘', '💝', '🌹', '💌', '💗', '🥰', '💞', '🍫', '🎀', '💓', '🧸', '🌷'], snake: 'dots', ladder: 'candy' },
     pawns: ['#E11D48', '#7C3AED', '#F59E0B', '#0EA5E9', '#16A34A', '#EC4899'],
@@ -70,7 +79,7 @@ export const THEME_PACKS: ThemePack[] = [
     id: 'kisses', code: 'PK02', mot: 'lips', dark: false,
     hero: ['#3b0326', '#9d174d', '#f472b6'], acc: '#e11d74', acc2: '#fbcfe8', ink: '#831843',
     metal: ['#fff1ea', '#f6cbb7', '#b76e79', '#fbd5c5', '#7f3b45'], paper: ['#fff7fa', '#fde7f0'],
-    app: { primary: '#BE185D', primaryDark: '#831843', primaryLight: '#F9A8D4', page: '#FFF0F6', pageAlt: '#FDE7F0', pageBorder: '#FBCFE8' },
+    app: { primary: '#BE185D', primaryDark: '#831843', primaryLight: '#F9A8D4', page: '#FFF8FB', pageAlt: '#FBEEF4', pageBorder: '#F1D6E3', dark: { bg: '#11070E', surface: '#1B0C17', surfaceAlt: '#24121F', border: '#421D37' } },
     ticket: { frame: ['#FBD5C5', '#E11D74', '#9D174D', '#F6CBB7'], paper: '#FFF7FA', cell: '#FFFFFF', cellBorder: '#FBCFE8', ink: '#831843', blankCell: '#FDE7F0', line: '#DB2777', mark: 'kiss', markColors: ['#D1003F', '#7A0026'] },
     snakes: { tiles: ['#FDE7F0', '#FBCFE8', '#FFF1EA', '#FBD5C5', '#FCE7F3'], grout: '#B76E79', numC: '#831843', top: '#FBCFE8', topIcon: '💋', icons: ['💋', '💄', '💕', '🌸', '💌', '🎀', '💐', '🌷', '💗', '🥂', '💍', '🦢', '🍓', '🩷'], snake: 'dots', ladder: 'gold' },
     pawns: ['#E11D74', '#B76E79', '#7C3AED', '#0EA5E9', '#F59E0B', '#16A34A'],

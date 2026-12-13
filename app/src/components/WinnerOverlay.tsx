@@ -178,7 +178,9 @@ export function WinnerOverlay() {
   const th = currentAppTheme();
   const look = hasFullHouse
     ? {
-        glow: ['#FFE27A', '#F59E0B', mixHex(th.hero[2], '#7C2D12', 0.35), th.hero[0]],
+        // Deep backdrop (owner, 2026-12-13: a bright centre hid the crown and CONGRATULATIONS):
+        // warm gold-brown light behind the crown fading into the theme's deepest colours.
+        glow: [mixHex('#8A5A00', th.hero[1], 0.35), mixHex('#3D2300', th.hero[1], 0.55), mixHex(th.hero[0], '#000000', 0.15), mixHex(th.hero[0], '#000000', 0.45)],
         frame: ['#FFF7CC', '#F5B700', '#FFE27A', '#B87400', '#FDE68A'],
         ring: [th.createCard[0], th.primaryLight, th.joinCard[1], th.createCard[1]],
         plate: rgba(mixHex(th.hero[0], '#1A0F00', 0.3), 0.86),
@@ -186,16 +188,18 @@ export function WinnerOverlay() {
         rays: '#FDE68A',
         title: '#FFD43B',
         shadow: '#FFC400',
+        halo: ['#FFE27A', '#FFB020'],
       }
     : {
-        glow: [mixHex(th.primaryLight, '#FFFFFF', 0.25), th.primary, th.hero[1], th.hero[0]],
+        glow: [mixHex(th.hero[2], th.hero[1], 0.4), th.hero[1], mixHex(th.hero[0], '#000000', 0.1), mixHex(th.hero[0], '#000000', 0.45)],
         frame: [mixHex(th.primaryLight, '#FFFFFF', 0.6), th.primaryLight, mixHex(th.primaryLight, '#FFFFFF', 0.35), th.primaryDark, th.primaryLight],
         ring: null as string[] | null,
         plate: rgba(th.hero[0], 0.84),
         edge: rgba(mixHex(th.primaryLight, '#FFFFFF', 0.3), 0.8),
         rays: mixHex(th.primaryLight, '#FFFFFF', 0.4),
-        title: mixHex(th.primaryLight, '#FFFFFF', 0.55),
+        title: '#FDE68A',
         shadow: th.primaryLight,
+        halo: [mixHex(th.primaryLight, '#FFFFFF', 0.4), th.primaryLight],
       };
   const glow = look.glow;
   const turn = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
@@ -264,14 +268,14 @@ export function WinnerOverlay() {
                 <View style={styles.center}>
                   <Animated.View
                     pointerEvents="none"
-                    style={[styles.trophyGlow, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.9] }) }]}
+                    style={[styles.trophyGlow, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.7] }) }]}
                   >
                     <Svg width={150} height={150}>
                       <Defs>
                         <RadialGradient id="trophyGlow" cx="50%" cy="50%" r="50%">
-                          <Stop offset="0" stopColor={hasFullHouse ? '#FFE27A' : mixHex(th.primaryLight, '#FFFFFF', 0.5)} stopOpacity={0.95} />
-                          <Stop offset="0.55" stopColor={hasFullHouse ? '#FFB020' : th.primaryLight} stopOpacity={0.3} />
-                          <Stop offset="1" stopColor={hasFullHouse ? '#FFB020' : th.primaryLight} stopOpacity={0} />
+                          <Stop offset="0" stopColor={look.halo[0]} stopOpacity={0.7} />
+                          <Stop offset="0.55" stopColor={look.halo[1]} stopOpacity={0.22} />
+                          <Stop offset="1" stopColor={look.halo[1]} stopOpacity={0} />
                         </RadialGradient>
                       </Defs>
                       <Circle cx={75} cy={75} r={75} fill="url(#trophyGlow)" />
@@ -284,7 +288,7 @@ export function WinnerOverlay() {
                   </Animated.Text>
                 </View>
                 <Text
-                  style={[styles.title, { color: look.title, textShadowColor: look.shadow }, hasFullHouse && styles.titleFull, iWon && styles.titleCongrats]}
+                  style={[styles.title, { color: look.title, textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 2 } }, hasFullHouse && styles.titleFull, iWon && styles.titleCongrats]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
