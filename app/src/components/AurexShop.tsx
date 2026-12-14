@@ -82,27 +82,30 @@ export function AurexShop({ onNone }: { onNone: React.ReactNode }) {
                     </T>
                   </LinearGradient>
                 ) : null}
-                <View style={styles.stack}>
-                  {Array.from({ length: stack }, (_, i) => (
-                    <View key={i} style={{ marginLeft: i ? -18 : 0, marginTop: i % 2 ? -6 : 0, zIndex: stack - i }}>
-                      <AurexIcon size={stack === 1 ? 44 : 38} />
-                    </View>
-                  ))}
-                </View>
-                <T maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.amount}>
-                  {total.toLocaleString('en-IN')}
-                </T>
-                {p.bonus ? (
-                  <View style={styles.bonus}>
-                    <T style={styles.bonusText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                      {p.aurex} + {p.bonus} {t('aurex.bonus')}
-                    </T>
+                {/* Compact (owner, 2026-12-14): coins + amount on one line, bonus under, price button. */}
+                <View style={styles.top}>
+                  <View style={styles.stack}>
+                    {Array.from({ length: stack }, (_, i) => (
+                      <View key={i} style={{ marginLeft: i ? -16 : 0, marginTop: i % 2 ? -8 : 0, zIndex: stack - i }}>
+                        <AurexIcon size={30} />
+                      </View>
+                    ))}
                   </View>
-                ) : (
-                  <T style={styles.sub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {t('aurex.name')}
-                  </T>
-                )}
+                  <View style={{ flexShrink: 1 }}>
+                    <T maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.amount} numberOfLines={1}>
+                      {total.toLocaleString('en-IN')}
+                    </T>
+                    {p.bonus ? (
+                      <T style={styles.bonusText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                        +{p.bonus} {t('aurex.bonus')}
+                      </T>
+                    ) : (
+                      <T style={styles.sub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                        {t('aurex.name')}
+                      </T>
+                    )}
+                  </View>
+                </View>
                 <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.price}>
                   {busy === p.productId ? (
                     <ActivityIndicator size="small" color="#3B1D00" />
@@ -135,18 +138,18 @@ export function AurexShop({ onNone }: { onNone: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  grid: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14, marginTop: 18 },
-  cell: { width: '48%' },
-  rim: { borderRadius: 20, padding: 1.5 },
-  card: { borderRadius: 18.5, paddingTop: 16, paddingBottom: 10, paddingHorizontal: 10, alignItems: 'center', gap: 4, overflow: 'hidden' },
-  glow: { position: 'absolute', top: -40, width: 130, height: 130, borderRadius: 65, backgroundColor: 'rgba(253,230,138,0.16)' },
-  tag: { position: 'absolute', top: 0, right: 0, borderBottomLeftRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
-  tagText: { color: '#fff', fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 13, letterSpacing: 0.5 },
-  stack: { flexDirection: 'row', alignItems: 'center', height: 50, marginTop: 4 },
-  amount: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: '#FDE68A', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
-  sub: { color: 'rgba(255,255,255,0.7)', fontFamily: fonts.semibold, fontSize: 11, lineHeight: 15 },
-  bonus: { backgroundColor: 'rgba(34,197,94,0.22)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.6)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 },
-  bonusText: { color: '#86EFAC', fontFamily: fonts.bold, fontSize: 10, lineHeight: 14 },
-  price: { alignSelf: 'stretch', marginTop: 8, borderRadius: 12, height: 34, alignItems: 'center', justifyContent: 'center' },
-  priceText: { color: '#3B1D00', fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, includeFontPadding: false },
+  grid: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginTop: 16 },
+  cell: { width: '48.5%' },
+  rim: { borderRadius: 16, padding: 1.5 },
+  card: { borderRadius: 14.5, paddingTop: 12, paddingBottom: 8, paddingHorizontal: 8, gap: 8, overflow: 'hidden' },
+  glow: { position: 'absolute', left: -30, top: -50, width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(253,230,138,0.14)' },
+  tag: { position: 'absolute', top: 0, right: 0, borderBottomLeftRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
+  tagText: { color: '#fff', fontFamily: fonts.bold, fontSize: 8.5, lineHeight: 12, letterSpacing: 0.5 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 2 },
+  stack: { flexDirection: 'row', alignItems: 'center', height: 36 },
+  amount: { fontFamily: fonts.display, fontSize: 21, lineHeight: 25, color: '#FDE68A', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
+  sub: { color: 'rgba(255,255,255,0.65)', fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 14 },
+  bonusText: { color: '#86EFAC', fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 14 },
+  price: { alignSelf: 'stretch', borderRadius: 10, height: 30, alignItems: 'center', justifyContent: 'center' },
+  priceText: { color: '#3B1D00', fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, includeFontPadding: false },
 });

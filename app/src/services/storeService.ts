@@ -15,6 +15,8 @@ export interface StoreItem {
   sort?: number;
   /** Aurex price per duration set by the admin (else permanent price × the duration factor). */
   prices?: Partial<Record<DurationCode, number>>;
+  /** This item's own on / off per time (overrides the Store-wide switch). */
+  durOn?: Partial<Record<DurationCode, boolean>> | null;
   /** A free look shown in the Store (free themes). */
   free?: boolean;
 }
@@ -23,6 +25,7 @@ export interface StoreItem {
 export function priceFor(it: StoreItem, d: StoreDuration): number | null {
   if (it.free) return 0;
   if (it.kind === 'pass' && d.code === 'perm') return null;
+  if (!(it.durOn?.[d.code] ?? d.active ?? true)) return null;
   const set = it.prices?.[d.code];
   if (set != null) return set;
   if (d.code === 'perm') return it.salePrice ?? it.price;
@@ -55,7 +58,7 @@ export const storeService = {
   async list(): Promise<StoreData> {
     const { data, error } = await supabase
       .from('store_items')
-      .select('code, kind, name, name_te, price_inr, sale_price_inr, prices, badge, active, built, sort')
+      .select('code, kind, name, name_te, price_inr, sale_price_inr, prices, dur_on, badge, active, built, sort')
       .order('sort');
     if (error || !data) return storeService.defaults();
     const byCode = new Map(data.map((r) => [r.code as string, r]));
@@ -72,6 +75,7 @@ export const storeService = {
         nameTe: (r?.name_te as string | undefined) ?? null,
         sort: r ? Number(r.sort) : 0,
         prices: (r?.prices as StoreItem['prices'] | undefined) ?? {},
+        durOn: (r?.dur_on as StoreItem['durOn'] | undefined) ?? null,
       });
     }
     items.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));

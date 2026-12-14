@@ -1975,11 +1975,11 @@
     "short": "Premium looks",
     "linkEmpty": "Get premium looks",
     "linkMore": "More looks in the Store",
-    "linkHint": "Themes, tickets, rings and more — for a day, a week, a month or for good",
+    "linkHint": "Themes, tickets, rings and more — for a day, a week, a month or permanent",
     "ended": "ended",
     "inHours_one": "in {{count}} hour",
     "inHours_other": "in {{count}} hours",
-    "yoursForGood": "Yours for good",
+    "yoursForGood": "Yours permanently",
     "yoursUntil": "Yours until {{when}}",
     "addTime": "Add more time",
     "buyFor": "Buy · {{dur}}",
@@ -1989,11 +1989,11 @@
     "confirmBody": "{{dur}} for {{n}} Aurex. Buying again later adds the time to what is left.",
     "confirmBuy": "Buy",
     "bought": "{{name}} is yours!",
-    "owned": "Yours",
+    "owned": "Unlocked",
     "unlocked": "Unlocked",
     "from": "from",
     "themeOn": "{{name}} is on",
-    "heroNote": "Looks only — nothing here helps you win. Choose 1 day, 1 week, 1 month or for good.",
+    "heroNote": "Looks only — nothing here helps you win. Choose 1 day, 1 week, 1 month or permanent.",
     "getAurex": "Get Aurex",
     "dur": {
       "1d": "1 day",
@@ -2002,7 +2002,7 @@
       "3m": "3 months",
       "6m": "6 months",
       "1y": "1 year",
-      "perm": "For good"
+      "perm": "Permanent"
     },
     "pass": {
       "all": "All-in-one pass",
@@ -2033,7 +2033,9 @@
     "stopBody": "You go back to the normal look. It stays yours — use it again any time.",
     "stopConfirm": "Stop using",
     "choose": "Choose time",
-    "buyToUse": "Buy it below to use it"
+    "buyToUse": "Buy it below to use it",
+    "locked": "Locked",
+    "moreBelow": "More below"
   },
   "aurex": {
     "title": "Aurex",

@@ -186,6 +186,7 @@ App: `supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo:
 | `reset_daily_bonus` | — | `{resets, aurex}` — start today's bonus ads again for Aurex | `BONUS_NOT_DONE`, `BONUS_RESET_LIMIT`, `NOT_ENOUGH_AUREX` |
 | `get_ad_config` | — | adds `noAds`, `rewarded.resets / resetAurex / maxResets`, `interstitial.onCreateJoin` | — |
 | `admin_set_item_prices` | `p_code, p_prices {dur: aurex}` | — | `FORBIDDEN` |
+| `admin_set_item_durations` | `p_code, p_on {dur: bool}` ({} = follow the Store-wide switches) | — | `INVALID_INPUT`, `ITEM_NOT_FOUND` |
 | `admin_set_durations` | `p_list [{code, active, factor}]` | — | `FORBIDDEN` |
 | `admin_save_offer` | `p {id?, code, duration, price, title, titleTe, startsAt, endsAt, popup, active}` | offer id | `INVALID_OFFER` |
 | `admin_delete_offer` | `p_id` | — | `FORBIDDEN` |

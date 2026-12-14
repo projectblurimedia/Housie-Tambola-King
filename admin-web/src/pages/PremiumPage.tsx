@@ -29,6 +29,8 @@ export interface StoreItem {
   salePrice: number | null;
   /** Aurex price per duration (1d, 1w, 1m, 3m, 6m, 1y, perm); a missing one = permanent price × the duration's factor. */
   prices?: Record<string, number> | null;
+  /** This item's own on / off per time (overrides the Store-wide switch). */
+  durOn?: Record<string, boolean> | null;
   badge: 'new' | 'hot' | 'sale' | null;
   active: boolean;
   built: boolean;
@@ -67,10 +69,11 @@ export interface StoreData {
   offers: StoreOffer[];
   ads: AdSettings;
 }
-export const DUR_LABEL: Record<string, string> = { '1d': '1 day', '1w': '1 week', '1m': '1 month', '3m': '3 months', '6m': '6 months', '1y': '1 year', perm: 'For good' };
+export const DUR_LABEL: Record<string, string> = { '1d': '1 day', '1w': '1 week', '1m': '1 month', '3m': '3 months', '6m': '6 months', '1y': '1 year', perm: 'Permanent' };
 /** What a player pays for this item and time (the server's _item_price, same rule). */
 export function durPrice(it: StoreItem, d: StoreDuration): number | null {
   if (it.kind === 'pass' && d.code === 'perm') return null; // passes are always timed
+  if (!(it.durOn?.[d.code] ?? d.active)) return null;
   const set = it.prices?.[d.code];
   if (typeof set === 'number') return set;
   if (it.kind === 'pass') return null;
@@ -227,7 +230,9 @@ const priceOf = (i: StoreItem) => i.salePrice ?? i.price;
 // Aurex (AX) prices: the number + the Aurex coin (owner's pick R4), never rupees in the Store.
 const priceText = (n: number) => (n === 0 ? 'Free' : <span className="ax-price">{n} <AurexIcon size={16} /></span>);
 
-function ItemCard({ item, onEdit }: { item: StoreItem; onEdit: () => void }) {
+const SHORT: Record<string, string> = { '1d': '1D', '1w': '1W', '1m': '1M', '3m': '3M', '6m': '6M', '1y': '1Y', perm: 'PERM' };
+
+function ItemCard({ item, durations, onEdit }: { item: StoreItem; durations: StoreDuration[]; onEdit: () => void }) {
   const shown = priceOf(item);
   return (
     <button type="button" className={`store-card${item.active ? '' : ' off'}`} onClick={onEdit} title="Edit">
@@ -247,6 +252,19 @@ function ItemCard({ item, onEdit }: { item: StoreItem; onEdit: () => void }) {
             {item.salePrice != null ? <s>{item.price}</s> : null}
             <span className="price-pill">{priceText(shown)}</span>
           </span>
+        </div>
+        {/* Which times this item is sold for (tap the card to switch any of them). */}
+        <div className="store-times">
+          {durations
+            .filter((d) => !(item.kind === 'pass' && d.code === 'perm'))
+            .map((d) => {
+              const on = item.durOn?.[d.code] ?? d.active;
+              return (
+                <span key={d.code} className={on ? 'on' : ''} title={(DUR_LABEL[d.code] ?? d.code) + (on ? ' — on' : ' — off')}>
+                  {SHORT[d.code] ?? d.code}
+                </span>
+              );
+            })}
         </div>
       </div>
     </button>
@@ -295,6 +313,7 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
         p_sort: Math.round(Number(draft.sort) || 0),
       });
       if (JSON.stringify(draft.prices ?? {}) !== JSON.stringify(item.prices ?? {})) await rpc('admin_set_item_prices', { p_code: draft.code, p_prices: draft.prices ?? {} });
+      if (JSON.stringify(draft.durOn ?? {}) !== JSON.stringify(item.durOn ?? {})) await rpc('admin_set_item_durations', { p_code: draft.code, p_on: draft.durOn ?? {} });
       onSaved({ ...draft, name: draft.name.trim() || item.name });
       toast(`${draft.name} saved`);
       onClose();
@@ -388,25 +407,33 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
             </section>
 
             <section>
-              <h4>Price for each time</h4>
+              <h4>Times and prices for this item</h4>
               <div className="dur-grid">
                 {durations
                   .filter((d) => !(item.kind === 'pass' && d.code === 'perm'))
                   .map((d) => {
                     const own = draft.prices?.[d.code];
-                    const auto = durPrice({ ...draft, prices: null }, d);
+                    const isOn = draft.durOn?.[d.code] ?? d.active;
+                    const auto = durPrice({ ...draft, prices: null, durOn: { [d.code]: true } }, d);
                     return (
-                      <label key={d.code} className={`dur-cell${d.active ? '' : ' off'}`}>
-                        <span>
+                      <div key={d.code} className={`dur-cell${isOn ? '' : ' off'}`}>
+                        <button
+                          type="button"
+                          className={`sd-switch mini${isOn ? ' on' : ''}`}
+                          onClick={() => setDraft({ ...draft, durOn: { ...(draft.durOn ?? {}), [d.code]: !isOn } })}
+                          aria-pressed={isOn}
+                          title={isOn ? 'Sold for this item — tap to stop' : 'Not sold for this item — tap to sell'}
+                        >
+                          <span />
                           {DUR_LABEL[d.code] ?? d.code}
-                          {!d.active ? <em> · off</em> : null}
-                        </span>
+                        </button>
                         <span className="sd-money">
                           <i><AurexIcon size={16} /></i>
                           <input
                             type="number"
                             inputMode="numeric"
                             min={0}
+                            disabled={!isOn}
                             placeholder={auto == null ? 'set' : String(auto)}
                             value={own ?? ''}
                             onChange={(e) => {
@@ -417,12 +444,17 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
                             }}
                           />
                         </span>
-                      </label>
+                      </div>
                     );
                   })}
               </div>
               <div className="muted" style={{ fontSize: 12 }}>
-                Empty = worked out from the price above (Plans → Times sets the share for each time). Times that are off are not sold.
+                Switch each time on or off for this item only (it shows in every player's app). Empty price = worked out from the price above and the share set under Times on sale.{' '}
+                {draft.durOn && Object.keys(draft.durOn).length ? (
+                  <button type="button" className="linkish" onClick={() => setDraft({ ...draft, durOn: null })}>
+                    Follow the Store-wide switches again
+                  </button>
+                ) : null}
               </div>
             </section>
 
@@ -478,7 +510,7 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
   );
 }
 
-/** Which times are sold (1 day … 1 year, for good) and the share of the "for good" price each one costs by default. */
+/** Which times are sold (1 day … 1 year, permanent) and the share of the permanent price each one costs by default. */
 function TimesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData) => void }) {
   const toast = useToast();
   const [list, setList] = useState<StoreDuration[]>(data.durations ?? []);
@@ -503,7 +535,7 @@ function TimesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData
           <strong>Times sold in the Store</strong>
           <div className="muted" style={{ fontSize: 13 }}>
             Every look (themes, packs, rings, badges, tickets, boards…) can be bought for these times. Buying again adds to the time left.
-            Share = part of the "For good" price, used when an item has no own price for that time (Store → Edit → Price for each time).
+            Share = part of the permanent price, used when an item has no own price for that time (Store → Edit → Price for each time).
           </div>
         </div>
         <button className="btn small" disabled={!dirty || busy} onClick={save}>
@@ -756,7 +788,7 @@ export function PremiumPage() {
           {g.kind !== 'pass' ? (
           <div className="store-grid">
             {g.items.map((it) => (
-              <ItemCard key={it.code} item={it} onEdit={() => setEditing(it.code)} />
+              <ItemCard key={it.code} item={it} durations={data.durations ?? []} onEdit={() => setEditing(it.code)} />
             ))}
           </div>
           ) : null}

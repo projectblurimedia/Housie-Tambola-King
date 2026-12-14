@@ -21,6 +21,8 @@ export interface StoreDuration {
   code: DurationCode;
   days: number | null;
   factor: number;
+  /** Store-wide switch (an item may override it: StoreItem.durOn). Missing = on. */
+  active?: boolean;
 }
 export interface Wallet {
   aurex: number;

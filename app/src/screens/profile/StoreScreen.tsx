@@ -64,7 +64,7 @@ const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']
 };
 const packOf = (key: string) => THEME_PACKS.findIndex((p) => p.id === key);
 /** Big drawings get two tiles a row; the rest three. */
-const WIDE: StoreKind[] = ['bundle', 'badge', 'celebration', 'snakes', 'chamma', 'biz', 'draw'];
+const WIDE: StoreKind[] = ['bundle', 'badge', 'snakes', 'chamma', 'biz', 'draw'];
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
 /** Looks you use from your Profile (the rest are picked when creating a game). */
 const PERSONAL: StoreKind[] = ['bundle', 'theme', 'frame', 'badge', 'ticket', 'celebration', 'showBack', 'spyCard'];
@@ -86,11 +86,21 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const aurex = useWalletStore((w) => w.aurex);
   const [aurexOpen, setAurexOpen] = useState(false);
   const opened = useAfterOpen();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const store = useQuery({ queryKey: ['store'], queryFn: storeService.list, placeholderData: storeService.defaults() });
   const data = store.data ?? storeService.defaults();
   const [kind, setKind] = useState<StoreKind>('pass');
   const [preview, setPreview] = useState<StoreItem | null>(null);
+  // "More below" arrow (owner, 2026-12-14): shows while there is more list under the screen; a tap scrolls one screen down.
+  const scrollRef = React.useRef<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null);
+  const scrollY = React.useRef(0);
+  const [moreBelow, setMoreBelow] = useState(true);
+  const onScroll = useCallback((e: { nativeEvent: { contentOffset: { y: number }; contentSize: { height: number }; layoutMeasurement: { height: number } } }) => {
+    const n = e.nativeEvent;
+    scrollY.current = n.contentOffset.y;
+    const more = n.contentOffset.y + n.layoutMeasurement.height < n.contentSize.height - 80;
+    setMoreBelow((m) => (m === more ? m : more));
+  }, []);
   /** May use it now: free, bought (for its time), its pack, the All-in-one pass, Premium's pack, admin. */
   const canItem = useCallback(
     (it: StoreItem) => !!it.free || (it.kind === 'bundle' ? access.canPack(it.code) : it.kind === 'pass' ? false : access.can(it.kind as LookKind, it.key)),
@@ -207,7 +217,26 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const priceOf = (it: StoreItem) => (it.free ? t('store.free') : String(fromPrice(it, durations)));
 
   return (
-    <Screen scroll title={t('store.title')}>
+    <Screen
+      scroll
+      title={t('store.title')}
+      scrollRef={scrollRef}
+      onScroll={onScroll}
+      overlay={
+        moreBelow && list.length > 6 ? (
+          <Pressable
+            onPress={withTap(() => scrollRef.current?.scrollTo({ y: scrollY.current + Math.round(height * 0.7), animated: true }))}
+            style={({ pressed }) => [styles.moreBtn, pressed && { transform: [{ scale: 0.92 }] }]}
+            accessibilityLabel={t('store.moreBelow')}
+            hitSlop={8}
+          >
+            <LinearGradient colors={GOLD} style={styles.moreFill}>
+              <Ionicons name="chevron-down" size={22} color="#3B1D00" />
+            </LinearGradient>
+          </Pressable>
+        ) : null
+      }
+    >
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <View style={styles.heroIcon}>
           <Ionicons name="diamond" size={22} color="#3B1D00" />
@@ -336,28 +365,37 @@ const Tile = React.memo(function Tile({ it, w, on, ready, name, price, tag, onPr
             <T style={[styles.tileName, { color: colors.text }]} numberOfLines={1}>
               {name}
             </T>
-            {on ? (
-              <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.state}>
-                <Ionicons name="checkmark-circle" size={12} color="#3B1D00" />
-                <T style={[styles.stateText, { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-                  {t('store.inUse')}
-                </T>
-              </LinearGradient>
-            ) : tag ? (
-              <View style={[styles.state, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderWidth: 1 }]}>
-                <View style={styles.dot} />
-                <T style={[styles.stateText, { color: colors.textMuted }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-                  {tag}
-                </T>
-              </View>
-            ) : (
-              <View style={[styles.state, { backgroundColor: '#FDE68A' }]}>
+            {/* Lowest price | unlocked / in use — side by side, the same width (owner, 2026-12-14). */}
+            <View style={styles.footRow}>
+              <View style={[styles.half, { backgroundColor: '#FDE68A' }]}>
                 {/^[0-9]+$/.test(price) ? <AurexIcon size={12} /> : null}
                 <T style={[styles.stateText, { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-                  {!it.free && /^[0-9]+$/.test(price) ? `${t('store.from')} ${price}` : price}
+                  {price}
                 </T>
               </View>
-            )}
+              {on ? (
+                <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.half}>
+                  <Ionicons name="checkmark-circle" size={12} color="#3B1D00" />
+                  <T style={[styles.stateText, { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                    {t('store.inUse')}
+                  </T>
+                </LinearGradient>
+              ) : tag ? (
+                <View style={[styles.half, { backgroundColor: 'rgba(34,197,94,0.14)', borderColor: 'rgba(34,197,94,0.55)', borderWidth: 1 }]}>
+                  <Ionicons name="lock-open" size={11} color="#16A34A" />
+                  <T style={[styles.stateText, { color: '#16A34A' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                    {tag}
+                  </T>
+                </View>
+              ) : (
+                <View style={[styles.half, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderWidth: 1 }]}>
+                  <Ionicons name="lock-closed" size={11} color={colors.textMuted} />
+                  <T style={[styles.stateText, { color: colors.textMuted }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                    {t('store.locked')}
+                  </T>
+                </View>
+              )}
+            </View>
           </View>
         </View>
       </LinearGradient>
@@ -365,7 +403,7 @@ const Tile = React.memo(function Tile({ it, w, on, ready, name, price, tag, onPr
   );
 });
 
-const artHeight = (k: StoreKind, w: number) => (k === 'snakes' ? w + 34 : k === 'chamma' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? 120 : k === 'bundle' ? PACK_H : 96);
+const artHeight = (k: StoreKind, w: number) => (k === 'snakes' ? w + 34 : k === 'chamma' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? Math.round(w * 1.15) : k === 'bundle' ? PACK_H : 96);
 
 function itemName(t: (k: string) => string, it: StoreItem): string {
   switch (it.kind) {
@@ -463,7 +501,7 @@ const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: numbe
     case 'ticket':
       return <TicketArt k={it.key} w={w} h={h} />;
     case 'celebration':
-      return isCelebration(it.key) ? <SnapSvg id={`cel-${it.key}`} w={w} h={120} render={(ref) => <CelebrationPoster kind={it.key as CelebrationKey} width={w} height={120} svgRef={ref} />} /> : null;
+      return isCelebration(it.key) ? <SnapSvg id={`cel-${it.key}-${w}`} w={w} h={Math.round(w * 1.15)} render={(ref) => <CelebrationPoster kind={it.key as CelebrationKey} width={w} height={Math.round(w * 1.15)} svgRef={ref} />} /> : null;
     case 'snakes': {
       const d = Number(it.key);
       const s = w - 10;
@@ -791,12 +829,6 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
               <T variant="h3" color="#FDE68A" style={{ flex: 1 }} numberOfLines={1}>
                 {name}
               </T>
-              <View style={styles.pricePill}>
-                {/^[0-9]+$/.test(price) ? <AurexIcon size={13} /> : null}
-                <T style={styles.priceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {price}
-                </T>
-              </View>
               {/* Glass tool-style button (like the Draw & Guess undo button). */}
               <Pressable onPress={withTap(onClose)} hitSlop={8} accessibilityLabel={t('common.close')} style={({ pressed }) => [styles.closeBtn, pressed && { transform: [{ scale: 0.92 }], backgroundColor: 'rgba(255,255,255,0.24)' }]}>
                 <Ionicons name="close" size={20} color="#fff" />
@@ -939,7 +971,10 @@ const styles = StyleSheet.create({
   tileName: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17 },
   state: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, maxWidth: '100%' },
   stateText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 15, includeFontPadding: false },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#22C55E' },
+  moreBtn: { position: 'absolute', right: 16, bottom: 28, borderRadius: 24, elevation: 6, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
+  moreFill: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
+  footRow: { flexDirection: 'row', gap: 4 },
+  half: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 999, paddingHorizontal: 4, height: 22 },
   badge: { position: 'absolute', left: 6, top: 6, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   badgeText: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 13, color: '#fff', letterSpacing: 0.6 },
   eye: { position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.42)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)' },

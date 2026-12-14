@@ -817,3 +817,14 @@ tbody tr:nth-child(n + 6) { animation-delay: 0.15s; }
 .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .topbar-refresh { display: inline-flex; align-items: center; gap: 8px; }
 @media (max-width: 640px) { .topbar-refresh span { display: none; } }
+
+.sd-switch.mini { padding: 5px 9px; font-size: 12px; gap: 7px; }
+.sd-switch.mini span { width: 30px; height: 18px; }
+.sd-switch.mini span::after { width: 12px; height: 12px; }
+.sd-switch.mini.on span::after { transform: translateX(12px); }
+.dur-cell.off .sd-money { opacity: 0.45; }
+.linkish { background: none; border: 0; padding: 0; color: #fde68a; text-decoration: underline; cursor: pointer; font: inherit; }
+.dur-cell.off { opacity: 1; }
+.store-times { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
+.store-times span { font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; padding: 1px 5px; border-radius: 5px; color: var(--muted); background: var(--row-hover); opacity: 0.5; text-decoration: line-through; }
+.store-times span.on { color: #3b1d00; background: linear-gradient(135deg, #fde68a, #f5b700); opacity: 1; text-decoration: none; }

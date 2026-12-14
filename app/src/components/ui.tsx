@@ -21,6 +21,8 @@ import {
   TextStyle,
   View,
   ViewStyle,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
@@ -96,9 +98,17 @@ export function Screen({
   backgroundColors,
   sideWidth,
   footer,
+  scrollRef,
+  onScroll,
+  overlay,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
+  /** The page's ScrollView (scroll pages), e.g. for a "more below" button. */
+  scrollRef?: React.RefObject<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>;
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  /** Drawn over the page (positioned by itself), e.g. a floating button. */
+  overlay?: React.ReactNode;
   /** Fixed under the content, above the phone's bottom edge (e.g. an ad banner). */
   footer?: React.ReactNode;
   title?: string;
@@ -129,6 +139,9 @@ export function Screen({
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {scroll ? (
           <ScrollView
+            ref={scrollRef as never}
+            onScroll={onScroll}
+            scrollEventThrottle={onScroll ? 100 : undefined}
             contentContainerStyle={[inner, { paddingTop: spacing.lg, paddingBottom: spacing.xxl }]}
             keyboardShouldPersistTaps="handled"
             refreshControl={refreshControl as never}
@@ -140,6 +153,7 @@ export function Screen({
           <View style={[{ flex: 1, paddingTop: spacing.lg }, inner]}>{children}</View>
         )}
       </KeyboardAvoidingView>
+      {overlay}
       {footer}
     </View>
   );
