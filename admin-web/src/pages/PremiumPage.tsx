@@ -4,6 +4,8 @@ import { errorText, rpc } from '@/lib/supabase';
 import { useAsync } from '@/lib/useAsync';
 import { useToast } from '@/components/Toast';
 import { AurexIcon } from '@/components/AurexIcon';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faGripVertical, faPen } from '@fortawesome/free-solid-svg-icons';
 
 /* ---------- data ---------- */
 
@@ -230,17 +232,54 @@ const priceOf = (i: StoreItem) => i.salePrice ?? i.price;
 // Aurex (AX) prices: the number + the Aurex coin (owner's pick R4), never rupees in the Store.
 const priceText = (n: number) => (n === 0 ? 'Free' : <span className="ax-price">{n} <AurexIcon size={16} /></span>);
 
-function ItemCard({ item, onEdit }: { item: StoreItem; onEdit: () => void }) {
+interface DragProps {
+  canDrag: boolean;
+  dragging: boolean;
+  over: boolean;
+  onDragStart: () => void;
+  onDragOver: () => void;
+  onDrop: () => void;
+  onDragEnd: () => void;
+}
+
+function ItemCard({ item, onEdit, drag }: { item: StoreItem; onEdit: () => void; drag: DragProps }) {
   const shown = priceOf(item);
   return (
-    <button type="button" className={`store-card${item.active ? '' : ' off'}`} onClick={onEdit} title="Edit">
+    <button
+      type="button"
+      className={`store-card${item.active ? '' : ' off'}${drag.dragging ? ' dragging' : ''}${drag.over ? ' drop-here' : ''}`}
+      onClick={onEdit}
+      title={drag.canDrag ? 'Click to edit · drag to move' : 'Edit'}
+      draggable={drag.canDrag}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', item.code);
+        drag.onDragStart();
+      }}
+      onDragOver={(e) => {
+        if (!drag.canDrag) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        drag.onDragOver();
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        drag.onDrop();
+      }}
+      onDragEnd={drag.onDragEnd}
+    >
       <div className="store-art">
         <Preview item={item} />
         {item.badge ? <span className={`store-badge ${item.badge}`}>{item.badge.toUpperCase()}</span> : null}
         {!item.active ? <span className="store-hidden">Hidden</span> : null}
         <span className="store-editfab" aria-hidden>
-          ✎
+          <FontAwesomeIcon icon={faPen} />
         </span>
+        {drag.canDrag ? (
+          <span className="store-grip" aria-hidden>
+            <FontAwesomeIcon icon={faGripVertical} />
+          </span>
+        ) : null}
       </div>
       <div className="store-meta">
         <div className="store-name">{item.name}</div>
@@ -466,23 +505,17 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
             </section>
 
             <section className="sd-two">
-              <label className="field">
-                Order in the list
-                <span className="sd-step">
-                  <button type="button" onClick={() => setDraft({ ...draft, sort: draft.sort - 1 })}>
-                    −
-                  </button>
-                  <input type="number" value={draft.sort} onChange={(e) => setDraft({ ...draft, sort: Number(e.target.value) || 0 })} />
-                  <button type="button" onClick={() => setDraft({ ...draft, sort: draft.sort + 1 })}>
-                    +
-                  </button>
-                </span>
-              </label>
               <div className="field">
                 Show in the app's Store
                 <button type="button" className={`tog big${draft.active ? ' on' : ''}`} onClick={() => setDraft({ ...draft, active: !draft.active })} aria-pressed={draft.active}>
                   <i />
                 </button>
+              </div>
+              <div className="field">
+                Order in the list
+                <span className="muted" style={{ fontWeight: 500, marginTop: 6 }}>
+                  Drag the cards on the Store page to change the order.
+                </span>
               </div>
             </section>
           </div>
@@ -676,10 +709,35 @@ export function PremiumPage() {
     return m;
   }, [data]);
   const closeEdit = useCallback(() => setEditing(null), []);
+  const [dragCode, setDragCode] = useState<string | null>(null);
+  const [overCode, setOverCode] = useState<string | null>(null);
 
   if (loading && !data) return <p className="muted">Loading…</p>;
   if (error || !data) return <NotReady error={error} />;
 
+  // Drag a card onto another one: it takes that place and the rest move along (one save for the whole kind).
+  const moveTo = async (list: StoreItem[], target: string) => {
+    const from = dragCode;
+    setDragCode(null);
+    setOverCode(null);
+    if (!from || from === target) return;
+    const codes = list.map((i) => i.code);
+    const a = codes.indexOf(from);
+    const b = codes.indexOf(target);
+    if (a < 0 || b < 0) return;
+    codes.splice(a, 1);
+    codes.splice(b, 0, from);
+    const sortOf = new Map(codes.map((c, n) => [c, (n + 1) * 10]));
+    const before = data;
+    setData({ ...data, items: data.items.map((x) => (sortOf.has(x.code) ? { ...x, sort: sortOf.get(x.code)! } : x)) });
+    try {
+      await rpc('admin_set_store_order', { p_codes: codes });
+      toast('Order saved');
+    } catch (err) {
+      setData(before);
+      toast(errorText(err), true);
+    }
+  };
   const onSaved = (i: StoreItem) => setData({ ...data, items: data.items.map((x) => (x.code === i.code ? i : x)) });
   const bulk = async (list: StoreItem[], patch: Partial<StoreItem>) => {
     try {
@@ -775,9 +833,27 @@ export function PremiumPage() {
           ) : null}
           {g.kind !== 'pass' ? (
           <div className={`store-grid${g.kind === 'theme' ? ' three' : ''}`}>
-            {g.items.map((it) => (
-              <ItemCard key={it.code} item={it} onEdit={() => setEditing(it.code)} />
-            ))}
+            {[...g.items]
+              .sort((a, b) => a.sort - b.sort)
+              .map((it, _n, list) => (
+                <ItemCard
+                  key={it.code}
+                  item={it}
+                  onEdit={() => setEditing(it.code)}
+                  drag={{
+                    canDrag: !q.trim(),
+                    dragging: dragCode === it.code,
+                    over: overCode === it.code && dragCode !== it.code,
+                    onDragStart: () => setDragCode(it.code),
+                    onDragOver: () => overCode !== it.code && setOverCode(it.code),
+                    onDrop: () => moveTo(list, it.code),
+                    onDragEnd: () => {
+                      setDragCode(null);
+                      setOverCode(null);
+                    },
+                  }}
+                />
+              ))}
           </div>
           ) : null}
         </div>

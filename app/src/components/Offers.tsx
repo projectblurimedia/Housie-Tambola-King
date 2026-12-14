@@ -3,7 +3,11 @@ import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-nat
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFocused } from '@react-navigation/native';
+import { ScrollView, useWindowDimensions } from 'react-native';
+import { ItemArt } from '@/screens/profile/StoreScreen';
+import { storeService, type StoreData } from '@/services/storeService';
 import { useTranslation } from 'react-i18next';
 import { Row, T } from '@/components/ui';
 import { AurexIcon } from '@/components/AurexIcon';
@@ -100,6 +104,7 @@ function useBuyOffer(o: StoreOffer, onDone?: () => void) {
 /** One offer: what it is, for how long, old price struck through, the offer price and the time left. */
 export function OfferCard({ o, big, onBought }: { o: StoreOffer; big?: boolean; onBought?: () => void }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   const { item, title } = useOfferName(o);
   const { start, busy, modals } = useBuyOffer(o, onBought);
   const hero = currentAppTheme().hero;
@@ -115,6 +120,7 @@ export function OfferCard({ o, big, onBought }: { o: StoreOffer; big?: boolean; 
             </T>
           </View>
         ) : null}
+        <Pressable onPress={withTap(() => setOpen(true))} accessibilityRole="button" accessibilityLabel={t('offers.details')}>
         <Row gap={12}>
           <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.icon, big && { width: 58, height: 58, borderRadius: 18 }]}>
             <Ionicons name={KIND_ICON[o.kind] ?? 'pricetag'} size={big ? 28 : 22} color="#3B1D00" />
@@ -132,8 +138,15 @@ export function OfferCard({ o, big, onBought }: { o: StoreOffer; big?: boolean; 
                 {t(`store.dur.${o.duration}`)} · {t('offers.ends', { when: untilText(o.endsAt) })}
               </T>
             </Row>
+            <Row gap={4} style={{ marginTop: 4 }}>
+              <Ionicons name="eye" size={12} color="#FDE68A" />
+              <T variant="tiny" color="#FDE68A" style={{ fontFamily: fonts.semibold }}>
+                {t('offers.tapToSee')}
+              </T>
+            </Row>
           </View>
         </Row>
+        </Pressable>
         <Pressable onPress={withTap(start)} disabled={busy} style={({ pressed }) => [{ marginTop: 12 }, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button">
           <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.btn}>
             {busy ? (
@@ -153,8 +166,66 @@ export function OfferCard({ o, big, onBought }: { o: StoreOffer; big?: boolean; 
           </LinearGradient>
         </Pressable>
         {modals}
+        {open ? <OfferDetails o={o} onClose={() => setOpen(false)} onBuy={() => { setOpen(false); start(); }} /> : null}
       </LinearGradient>
     </ShinyBorder>
+  );
+}
+
+/** Tapping an offer: the look drawn the way it is in the Store, what you get, and the offer's buy button. */
+function OfferDetails({ o, onClose, onBuy }: { o: StoreOffer; onClose: () => void; onBuy: () => void }) {
+  const { t } = useTranslation();
+  const { item, title } = useOfferName(o);
+  const qc = useQueryClient();
+  const { width, height } = useWindowDimensions();
+  const w = Math.min(width - 80, 300);
+  const data = qc.getQueryData<StoreData>(['store']) ?? storeService.defaults();
+  const it = data.items.find((x) => x.code === o.code) ?? storeService.defaults().items.find((x) => x.code === o.code);
+  const hero = currentAppTheme().hero;
+  return (
+    <Modal transparent visible animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.back}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common.close')} />
+        <View style={styles.popup}>
+          <LinearGradient colors={[hero[0], hero[1], hero[2]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, { padding: 16 }]}>
+            <Row gap={8}>
+              <View style={{ flex: 1 }}>
+                <T variant="tiny" color="#FDE68A" style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
+                  {title}
+                </T>
+                <T style={[styles.name, { fontSize: 18 }]} numberOfLines={2}>
+                  {item}
+                </T>
+              </View>
+              <Pressable onPress={withTap(onClose)} hitSlop={8} accessibilityLabel={t('common.close')} style={({ pressed }) => [styles.close, pressed && { transform: [{ scale: 0.92 }] }]}>
+                <Ionicons name="close" size={20} color="#fff" />
+              </Pressable>
+            </Row>
+            <ScrollView style={{ maxHeight: height * 0.55, marginTop: 12 }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} bounces={false}>
+              <View style={styles.artBox}>{it ? <ItemArt it={it} w={w} /> : <Ionicons name={KIND_ICON[o.kind] ?? 'pricetag'} size={48} color="#FDE68A" />}</View>
+            </ScrollView>
+            <Row gap={6} style={{ marginTop: 12, justifyContent: 'center' }}>
+              <Ionicons name="time-outline" size={14} color="rgba(255,255,255,0.85)" />
+              <T variant="small" color="rgba(255,255,255,0.85)">
+                {t(`store.dur.${o.duration}`)} · {t('offers.ends', { when: untilText(o.endsAt) })}
+              </T>
+            </Row>
+            <Pressable onPress={withTap(onBuy)} style={({ pressed }) => [{ marginTop: 12 }, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button">
+              <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.btn}>
+                <T style={styles.btnText}>{t('offers.buyNow')}</T>
+                {o.was && o.was > o.price ? (
+                  <T style={styles.was} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {o.was}
+                  </T>
+                ) : null}
+                <AurexIcon size={18} />
+                <T style={styles.btnText}>{o.price}</T>
+              </LinearGradient>
+            </Pressable>
+          </LinearGradient>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -186,41 +257,48 @@ const seenKey = (id: string) => `offerSeen:${id}:${new Date().toDateString()}`;
 export function OfferPopup() {
   const { t } = useTranslation();
   const offers = useOffers();
+  const focused = useIsFocused();
   const [show, setShow] = useState<StoreOffer | null>(null);
+  // Shown only while Home is on screen, and counted as seen only once it is closed or bought —
+  // it used to be marked seen even when another window covered it, so it was missed some days.
   useEffect(() => {
-    const first = (offers.data ?? []).find((o) => o.popup);
-    if (!first) return;
+    if (!focused || show) return;
     let live = true;
-    const id = setTimeout(() => {
-      AsyncStorage.getItem(seenKey(first.id))
-        .then((v) => {
-          if (!live || v) return;
-          setShow(first);
-          AsyncStorage.setItem(seenKey(first.id), '1').catch(() => undefined);
-        })
-        .catch(() => undefined);
-    }, 1800); // after the opening scene and the Home cards
+    const id = setTimeout(async () => {
+      for (const o of (offers.data ?? []).filter((x) => x.popup)) {
+        const seen = await AsyncStorage.getItem(seenKey(o.id)).catch(() => '1');
+        if (!live) return;
+        if (!seen) {
+          setShow(o);
+          return;
+        }
+      }
+    }, 2200); // after the opening scene and the Home cards
     return () => {
       live = false;
       clearTimeout(id);
     };
-  }, [offers.data]);
+  }, [offers.data, focused, show]);
+  const close = () => {
+    if (show) AsyncStorage.setItem(seenKey(show.id), '1').catch(() => undefined);
+    setShow(null);
+  };
   if (!show) return null;
   return (
-    <Modal transparent visible animationType="fade" onRequestClose={() => setShow(null)} statusBarTranslucent>
+    <Modal transparent visible animationType="fade" onRequestClose={close} statusBarTranslucent>
       <View style={styles.back}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => setShow(null)} accessibilityLabel={t('common.close')} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={t('common.close')} />
         <View style={styles.popup}>
           <Row gap={8} style={{ marginBottom: 10 }}>
             <Ionicons name="flash" size={18} color="#FDE68A" />
             <T style={styles.popupTitle} numberOfLines={1}>
               {t('offers.popupTitle')}
             </T>
-            <Pressable onPress={withTap(() => setShow(null))} hitSlop={8} accessibilityLabel={t('common.close')} style={({ pressed }) => [styles.close, pressed && { transform: [{ scale: 0.92 }], backgroundColor: 'rgba(255,255,255,0.24)' }]}>
+            <Pressable onPress={withTap(close)} hitSlop={8} accessibilityLabel={t('common.close')} style={({ pressed }) => [styles.close, pressed && { transform: [{ scale: 0.92 }], backgroundColor: 'rgba(255,255,255,0.24)' }]}>
               <Ionicons name="close" size={20} color="#fff" />
             </Pressable>
           </Row>
-          <OfferCard o={show} big onBought={() => setShow(null)} />
+          <OfferCard o={show} big onBought={close} />
         </View>
       </View>
     </Modal>
@@ -238,6 +316,7 @@ const styles = StyleSheet.create({
   offText: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 11.5 },
   back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', alignItems: 'center', justifyContent: 'center', padding: 22 },
   popup: { width: '100%', maxWidth: 420 },
+  artBox: { borderRadius: 16, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
   popupTitle: { flex: 1, color: '#FDE68A', fontFamily: fonts.bold, fontSize: 17 },
   close: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
 });

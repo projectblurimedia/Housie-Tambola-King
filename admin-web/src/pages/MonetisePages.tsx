@@ -87,7 +87,7 @@ export function OffersPage() {
   const fresh = (): Partial<StoreOffer> => {
     const start = new Date();
     const end = new Date(start.getTime() + 24 * 3600_000);
-    return { code: items.find((i) => i.kind === 'bundle')?.code ?? items[0]?.code, duration: '1m', price: 99, title: "Today's offer", startsAt: day(start), endsAt: day(end), popup: true, active: true };
+    return { code: items.find((i) => i.kind === 'bundle')?.code ?? items[0]?.code, duration: '1m', price: undefined, title: "Today's offer", startsAt: day(start), endsAt: day(end), popup: true, active: true };
   };
   return (
     <>
@@ -147,7 +147,7 @@ function OfferDialog({ offer, items, durations, onClose, onSave }: { offer: Part
   const durs = durations.filter((x) => !(it?.kind === 'pass' && x.code === 'perm'));
   const dur = durations.find((x) => x.code === d.duration);
   const normal = it && dur ? durPrice(it, dur) : null;
-  const bad = !d.code || !d.duration || !d.endsAt || (d.price ?? -1) < 0 || (d.startsAt && d.endsAt && d.startsAt >= d.endsAt);
+  const bad = !d.code || !d.duration || !d.endsAt || d.price == null || d.price < 0 || (d.startsAt && d.endsAt && d.startsAt >= d.endsAt);
   return (
     <div className="sd-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sd" role="dialog" aria-modal="true" style={{ maxWidth: 560 }}>
@@ -160,7 +160,7 @@ function OfferDialog({ offer, items, durations, onClose, onSave }: { offer: Part
             ✕
           </button>
         </div>
-        <div className="sd-form" style={{ padding: 18 }}>
+        <div className="sd-form of-form" style={{ padding: 18 }}>
           <label className="field">
             Look on offer
             <select value={d.code} onChange={(e) => setD({ ...d, code: e.target.value })}>
@@ -171,7 +171,7 @@ function OfferDialog({ offer, items, durations, onClose, onSave }: { offer: Part
               ))}
             </select>
           </label>
-          <div className="sd-two">
+          <div className="of-two">
             <label className="field">
               Time
               <select value={d.duration} onChange={(e) => setD({ ...d, duration: e.target.value })}>
@@ -183,15 +183,24 @@ function OfferDialog({ offer, items, durations, onClose, onSave }: { offer: Part
               </select>
             </label>
             <label className="field">
-              Offer price (Aurex){normal ? <span className="muted"> · normally {normal}</span> : null}
-              <input type="number" min={0} value={d.price ?? 0} onChange={(e) => setD({ ...d, price: Math.max(0, Math.round(Number(e.target.value) || 0)) })} />
+              Offer price (Aurex)
+              <span className="sd-money">
+                <i><AurexIcon size={16} /></i>
+                <input
+                  type="number"
+                  min={0}
+                  placeholder={normal ? `normally ${normal}` : 'price'}
+                  value={d.price ?? ''}
+                  onChange={(e) => setD({ ...d, price: e.target.value === '' ? undefined : Math.max(0, Math.round(Number(e.target.value))) })}
+                />
+              </span>
             </label>
           </div>
           <label className="field">
             Title
             <input maxLength={60} value={d.title ?? ''} onChange={(e) => setD({ ...d, title: e.target.value })} />
           </label>
-          <div className="sd-two">
+          <div className="of-two">
             <label className="field">
               Starts
               <input type="datetime-local" value={d.startsAt ?? ''} onChange={(e) => setD({ ...d, startsAt: e.target.value })} />
@@ -201,12 +210,20 @@ function OfferDialog({ offer, items, durations, onClose, onSave }: { offer: Part
               <input type="datetime-local" value={d.endsAt ?? ''} onChange={(e) => setD({ ...d, endsAt: e.target.value })} />
             </label>
           </div>
-          <label className="row" style={{ gap: 8 }}>
-            <input type="checkbox" checked={!!d.popup} onChange={(e) => setD({ ...d, popup: e.target.checked })} /> Show as a pop-up when the app opens
-          </label>
-          <label className="row" style={{ gap: 8 }}>
-            <input type="checkbox" checked={d.active !== false} onChange={(e) => setD({ ...d, active: e.target.checked })} /> Offer on
-          </label>
+          <div className="of-two">
+            <div className="of-switch">
+              <span>Pop-up when the app opens</span>
+              <button type="button" className={`tog${d.popup ? ' on' : ''}`} onClick={() => setD({ ...d, popup: !d.popup })} aria-pressed={!!d.popup} aria-label="Pop-up">
+                <i />
+              </button>
+            </div>
+            <div className="of-switch">
+              <span>Offer on</span>
+              <button type="button" className={`tog${d.active !== false ? ' on' : ''}`} onClick={() => setD({ ...d, active: d.active === false })} aria-pressed={d.active !== false} aria-label="Offer on">
+                <i />
+              </button>
+            </div>
+          </div>
         </div>
         <div className="sd-foot">
           <span style={{ flex: 1 }} />

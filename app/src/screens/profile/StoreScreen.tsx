@@ -473,7 +473,7 @@ function ChammaKit({ look, size }: { look: number; size: number }) {
 }
 
 /** The item drawn the way it looks in the app. */
-const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: number }) {
+export const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: number }) {
   const h = 96;
   switch (it.kind) {
     case 'pass':

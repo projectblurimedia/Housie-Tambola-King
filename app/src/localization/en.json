@@ -2233,6 +2233,8 @@
     "ends": "Ends {{when}}",
     "buyNow": "Buy now",
     "title": "Offers",
-    "popupTitle": "Special offer for you"
+    "popupTitle": "Special offer for you",
+    "details": "Offer details",
+    "tapToSee": "Tap to see it"
   }
 }

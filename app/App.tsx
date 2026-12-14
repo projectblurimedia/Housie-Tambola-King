@@ -33,6 +33,7 @@ import { ToastHost } from '@/components/ToastHost';
 import { CoinFlyHost } from '@/components/CoinFly';
 import { WinnerOverlay } from '@/components/WinnerOverlay';
 import { OfflineWatch } from '@/components/OfflineWatch';
+import { StoreSync } from '@/components/StoreSync';
 import { ModerationHost, handleBanned } from '@/components/ModerationHost';
 import { setMusicPlaying } from '@/services/sounds';
 import { UpdateOverlay } from '@/components/UpdateOverlay';
@@ -481,6 +482,7 @@ export default function App() {
         {IS_CONFIGURED && sessionReady ? <ModerationHost /> : null}
         <MusicController route={introDone ? routeName : undefined} />
         {IS_CONFIGURED && sessionReady ? <LooksSync /> : null}
+        {IS_CONFIGURED && sessionReady ? <StoreSync /> : null}
         {IS_CONFIGURED && sessionReady ? <LooksGuard /> : null}
         {showUpdateOverlay ? <UpdateOverlay progress={downloadProgress} /> : null}
         {introDone ? (
