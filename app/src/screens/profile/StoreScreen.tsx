@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { refreshWallet } from '@/services/billing';
 import { useReveal } from '@/hooks/useReveal';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -87,7 +88,11 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const [aurexOpen, setAurexOpen] = useState(false);
   const opened = useAfterOpen();
   const { width, height } = useWindowDimensions();
-  const store = useQuery({ queryKey: ['store'], queryFn: storeService.list, placeholderData: storeService.defaults() });
+  const store = useQuery({ queryKey: ['store'], queryFn: storeService.list, placeholderData: storeService.defaults(), staleTime: 0, refetchOnMount: 'always' });
+  // Times / prices change on the admin site: load them again every time the Store opens.
+  useEffect(() => {
+    refreshWallet().catch(() => undefined);
+  }, []);
   const data = store.data ?? storeService.defaults();
   const [kind, setKind] = useState<StoreKind>('pass');
   const [preview, setPreview] = useState<StoreItem | null>(null);
@@ -208,7 +213,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     }
   };
   const onTile = useCallback(
-    (it: StoreItem) => (PERSONAL.includes(it.kind) && it.kind !== 'bundle' && canItem(it) ? use(it) : setPreview(it)),
+    (it: StoreItem) => setPreview(it),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [canItem, settings.appTheme, settings.ticketSet, settings.celebration, settings.showBack, settings.spyCard, myFrame, myBadge],
   );
@@ -284,7 +289,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           ? list.map((it) => <PassCard key={it.code} it={it} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={setPreview} />)
           : null}
         {kind !== 'pass' && list.map((it, i) => (
-          <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready={i < shown} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} onPreview={setPreview} />
+          <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready={i < shown} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} />
         ))}
       </View>
 
@@ -340,7 +345,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
 }
 
 /** One item: its drawing (eye / ▶ top-right opens the preview), badge, name and price. */
-const Tile = React.memo(function Tile({ it, w, on, can, ready, name, price, tag, onPress, onPreview }: { it: StoreItem; w: number; on: boolean; can: boolean; ready: boolean; name: string; price: string; tag: string | null; onPress: (it: StoreItem) => void; onPreview: (it: StoreItem) => void }) {
+const Tile = React.memo(function Tile({ it, w, on, can, ready, name, price, tag, onPress }: { it: StoreItem; w: number; on: boolean; can: boolean; ready: boolean; name: string; price: string; tag: string | null; onPress: (it: StoreItem) => void }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   // One clean card (owner, 2026-12-14): picture on top, name + one status line inside the card.
@@ -357,9 +362,6 @@ const Tile = React.memo(function Tile({ it, w, on, can, ready, name, price, tag,
                 </T>
               </View>
             ) : null}
-            <Pressable onPress={withTap(() => onPreview(it))} hitSlop={10} style={styles.eye} accessibilityLabel={t('store.preview')}>
-              <Ionicons name={it.kind === 'celebration' ? 'play' : 'eye'} size={13} color="#fff" />
-            </Pressable>
           </View>
           <View style={styles.foot}>
             <T style={[styles.tileName, { color: colors.text }]} numberOfLines={1}>
@@ -829,7 +831,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
                 <Ionicons name="close" size={20} color="#fff" />
               </Pressable>
             </Row>
-            <ScrollView style={{ maxHeight: height - (it && !it.free ? 380 : 220) }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} nestedScrollEnabled bounces={false}>
+            <ScrollView style={{ maxHeight: height - (it && !it.free && !canUse ? 380 : 220) }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} nestedScrollEnabled bounces={false}>
               <View style={{ alignItems: 'center' }}>{body()}</View>
               {it?.kind === 'celebration' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ alignSelf: 'stretch', marginTop: 12 }} /> : null}
             </ScrollView>
@@ -843,7 +845,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
                 {t('store.pickWhenCreating')}
               </T>
             ) : null}
-            {it && !it.free ? (
+            {it && !it.free && !canUse ? (
               <View style={{ marginTop: 12 }}>
                 <BuyPanel it={it} name={name} onNeedAurex={onNeedAurex} />
               </View>
@@ -953,7 +955,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 14.5, overflow: 'hidden' },
   art: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   foot: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 8, gap: 5 },
-  tileName: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17 },
+  tileName: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, textAlign: 'center', alignSelf: 'stretch' },
   state: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, maxWidth: '100%' },
   stateText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 15, includeFontPadding: false },
   moreBtn: { position: 'absolute', right: 16, bottom: 28, borderRadius: 24, elevation: 6, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
@@ -961,7 +963,6 @@ const styles = StyleSheet.create({
   oneBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 8, height: 26, marginTop: 2 },
   badge: { position: 'absolute', left: 6, top: 6, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   badgeText: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 13, color: '#fff', letterSpacing: 0.6 },
-  eye: { position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.42)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)' },
   tick: { position: 'absolute', right: 6, bottom: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
   pricePill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 },
   priceText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 16, color: '#3B1D00' },

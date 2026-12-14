@@ -52,3 +52,13 @@ createRoot(document.getElementById('root')!).render(
     </AuthProvider>
   </StrictMode>,
 );
+
+// A mouse wheel over a focused number box must scroll the page, not change the number.
+document.addEventListener(
+  'wheel',
+  () => {
+    const el = document.activeElement;
+    if (el instanceof HTMLInputElement && el.type === 'number') el.blur();
+  },
+  { passive: true },
+);

@@ -908,3 +908,19 @@ tbody tr:nth-child(n + 6) { animation-delay: 0.15s; }
 .nav-item.active .nav-icon { background: var(--gold-gradient) !important; color: #3b1d00; box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.25), 0 6px 16px rgba(245, 183, 0, 0.35); animation: none; }
 .nav-item.active .nav-label { font-weight: 700; }
 .nav-item.active:hover { color: #fff; }
+
+/* ---------- 2026-12-14 round 6: switches by colour only, two time cards a row, no sideways scroll ---------- */
+.tog { width: 46px; height: 26px; border: 1.5px solid rgba(255, 255, 255, 0.18); background: #475569; }
+.tog i { top: 2.5px; left: 2.5px; width: 18px; height: 18px; }
+.tog.on { border-color: #4ade80; background: linear-gradient(135deg, #16a34a, #22c55e); }
+.tog.on i { transform: translateX(20px); }
+.tog.big { width: 56px; height: 30px; }
+.tog.big i { width: 22px; height: 22px; }
+.tog.big.on i { transform: translateX(26px); }
+.trow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sd, .sd-body, .sd-form, .sd-form section { min-width: 0; }
+.sd-body { overflow-x: hidden; }
+.sd-body > * { min-width: 0; }
+input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+input[type='number']::-webkit-outer-spin-button, input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.store-name { text-align: center; }

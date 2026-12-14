@@ -2220,9 +2220,12 @@
     "perMonth": "per month",
     "perYear": "per year",
     "bestValue": "BEST VALUE",
-    "comingSoon": "Get Premium — coming soon",
-    "comingSoonToast": "Premium opens soon",
-    "note": "Premium is looks and comfort only — nothing that helps you win."
+    "note": "Premium is looks and comfort only — nothing that helps you win.",
+    "bought": "You are Premium now!",
+    "yourAurex": "Your Aurex",
+    "getFor": "Get Premium · {{n}} Aurex",
+    "confirmTitle": "Get Premium?",
+    "confirmBody": "{{period}} Premium for {{n}} Aurex. Buying again adds the time to what is left."
   },
   "offers": {
     "todays": "Today's offer",

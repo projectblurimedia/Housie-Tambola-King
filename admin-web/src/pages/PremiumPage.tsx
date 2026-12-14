@@ -257,13 +257,12 @@ function ItemCard({ item, onEdit }: { item: StoreItem; onEdit: () => void }) {
 }
 
 /** One time (1 day … permanent): a clear switch + its Aurex price, in its own little card. */
-function TimeRow({ label, on, onToggle, value, placeholder, onValue }: { label: string; on: boolean; onToggle: () => void; value: number | undefined; placeholder: string; onValue: (v: number | undefined) => void }) {
+function TimeRow({ label, on, onToggle, value, fallback, onValue }: { label: string; on: boolean; onToggle: () => void; value: number | undefined; fallback: number | null; onValue: (v: number | undefined) => void }) {
   return (
     <div className={`trow${on ? ' on' : ''}`}>
       <div className="trow-head">
         <span className="trow-name">{label}</span>
         <button type="button" className={`tog${on ? ' on' : ''}`} onClick={onToggle} aria-pressed={on} aria-label={`${label}: ${on ? 'on' : 'off'}`}>
-          <b>{on ? 'ON' : 'OFF'}</b>
           <i />
         </button>
       </div>
@@ -274,8 +273,8 @@ function TimeRow({ label, on, onToggle, value, placeholder, onValue }: { label: 
           inputMode="numeric"
           min={0}
           disabled={!on}
-          placeholder={on ? placeholder : 'not sold'}
-          value={value ?? ''}
+          placeholder={on ? 'price' : 'not sold'}
+          value={value ?? fallback ?? ''}
           onChange={(e) => onValue(e.target.value === '' ? undefined : Math.max(0, Math.round(Number(e.target.value))))}
         />
         <em>AX</em>
@@ -434,7 +433,7 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
                         on={isOn}
                         onToggle={() => setDraft({ ...draft, durOn: { ...(draft.durOn ?? {}), [d.code]: !isOn } })}
                         value={draft.prices?.[d.code]}
-                        placeholder={auto == null ? 'set' : `auto ${auto}`}
+                        fallback={auto}
                         onValue={(v) => {
                           const next = { ...(draft.prices ?? {}) };
                           if (v == null) delete next[d.code];
@@ -482,7 +481,6 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
               <div className="field">
                 Show in the app's Store
                 <button type="button" className={`tog big${draft.active ? ' on' : ''}`} onClick={() => setDraft({ ...draft, active: !draft.active })} aria-pressed={draft.active}>
-                  <b>{draft.active ? 'SHOWN' : 'HIDDEN'}</b>
                   <i />
                 </button>
               </div>
@@ -631,7 +629,7 @@ function PassEditor({ pass, data, setData }: { pass: StoreData['items'][number];
             on={!!on[d.code]}
             onToggle={() => setOn({ ...on, [d.code]: !on[d.code] })}
             value={prices[d.code]}
-            placeholder="price"
+            fallback={null}
             onValue={(v) => {
               const next = { ...prices };
               if (v == null) delete next[d.code];

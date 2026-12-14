@@ -221,5 +221,6 @@ A room member who has no tickets in the current game (watching) sees another pla
 
 ### Premium — 20270211000001
 - my_premium() → {active, until, pack, plans}. premium_choose_pack(p_pack) (PREMIUM_REQUIRED). admin_set_premium(p_user, p_days) (0 = remove). get_me adds isPremium, premiumUntil, premiumPack. get_ad_config: enabled false + premium true for members.
+- buy_premium(p_code X05 | X06) → my_premium + {aurex}: Premium for 30 / 365 days paid with Aurex (store_plans.price_inr = Aurex), added to what is left; ITEM_NOT_FOUND, NOT_ENOUGH_AUREX; ledger reason premium.
 - Premium expiry (20270212000001): the hourly cron premium-expire runs _premium_expire() — once premium_until has passed it takes the chosen pack ring / badge off (looks in owned_items stay, they were bought with Aurex) and clears premium_until. _look_ok allows looks in owned_items.
 - claim_test_ad_reward() (20270213000001) → {granted, coins | reason}: only while ad_settings enabled + testMode; same daily limit as AdMob SSV, 15 s apart; TEST_ADS_ONLY otherwise.
