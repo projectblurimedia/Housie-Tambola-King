@@ -230,9 +230,7 @@ const priceOf = (i: StoreItem) => i.salePrice ?? i.price;
 // Aurex (AX) prices: the number + the Aurex coin (owner's pick R4), never rupees in the Store.
 const priceText = (n: number) => (n === 0 ? 'Free' : <span className="ax-price">{n} <AurexIcon size={16} /></span>);
 
-const SHORT: Record<string, string> = { '1d': '1D', '1w': '1W', '1m': '1M', '3m': '3M', '6m': '6M', '1y': '1Y', perm: 'PERM' };
-
-function ItemCard({ item, durations, onEdit }: { item: StoreItem; durations: StoreDuration[]; onEdit: () => void }) {
+function ItemCard({ item, onEdit }: { item: StoreItem; onEdit: () => void }) {
   const shown = priceOf(item);
   return (
     <button type="button" className={`store-card${item.active ? '' : ' off'}`} onClick={onEdit} title="Edit">
@@ -253,21 +251,36 @@ function ItemCard({ item, durations, onEdit }: { item: StoreItem; durations: Sto
             <span className="price-pill">{priceText(shown)}</span>
           </span>
         </div>
-        {/* Which times this item is sold for (tap the card to switch any of them). */}
-        <div className="store-times">
-          {durations
-            .filter((d) => !(item.kind === 'pass' && d.code === 'perm'))
-            .map((d) => {
-              const on = item.durOn?.[d.code] ?? d.active;
-              return (
-                <span key={d.code} className={on ? 'on' : ''} title={(DUR_LABEL[d.code] ?? d.code) + (on ? ' — on' : ' — off')}>
-                  {SHORT[d.code] ?? d.code}
-                </span>
-              );
-            })}
-        </div>
       </div>
     </button>
+  );
+}
+
+/** One time (1 day … permanent): a clear switch + its Aurex price, in its own little card. */
+function TimeRow({ label, on, onToggle, value, placeholder, onValue }: { label: string; on: boolean; onToggle: () => void; value: number | undefined; placeholder: string; onValue: (v: number | undefined) => void }) {
+  return (
+    <div className={`trow${on ? ' on' : ''}`}>
+      <div className="trow-head">
+        <span className="trow-name">{label}</span>
+        <button type="button" className={`tog${on ? ' on' : ''}`} onClick={onToggle} aria-pressed={on} aria-label={`${label}: ${on ? 'on' : 'off'}`}>
+          <b>{on ? 'ON' : 'OFF'}</b>
+          <i />
+        </button>
+      </div>
+      <label className="trow-price">
+        <AurexIcon size={18} />
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          disabled={!on}
+          placeholder={on ? placeholder : 'not sold'}
+          value={value ?? ''}
+          onChange={(e) => onValue(e.target.value === '' ? undefined : Math.max(0, Math.round(Number(e.target.value))))}
+        />
+        <em>AX</em>
+      </label>
+    </div>
   );
 }
 
@@ -408,43 +421,27 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
 
             <section>
               <h4>Times and prices for this item</h4>
-              <div className="dur-grid">
+              <div className="trow-grid">
                 {durations
                   .filter((d) => !(item.kind === 'pass' && d.code === 'perm'))
                   .map((d) => {
-                    const own = draft.prices?.[d.code];
                     const isOn = draft.durOn?.[d.code] ?? d.active;
                     const auto = durPrice({ ...draft, prices: null, durOn: { [d.code]: true } }, d);
                     return (
-                      <div key={d.code} className={`dur-cell${isOn ? '' : ' off'}`}>
-                        <button
-                          type="button"
-                          className={`sd-switch mini${isOn ? ' on' : ''}`}
-                          onClick={() => setDraft({ ...draft, durOn: { ...(draft.durOn ?? {}), [d.code]: !isOn } })}
-                          aria-pressed={isOn}
-                          title={isOn ? 'Sold for this item — tap to stop' : 'Not sold for this item — tap to sell'}
-                        >
-                          <span />
-                          {DUR_LABEL[d.code] ?? d.code}
-                        </button>
-                        <span className="sd-money">
-                          <i><AurexIcon size={16} /></i>
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
-                            disabled={!isOn}
-                            placeholder={auto == null ? 'set' : String(auto)}
-                            value={own ?? ''}
-                            onChange={(e) => {
-                              const next = { ...(draft.prices ?? {}) };
-                              if (e.target.value === '') delete next[d.code];
-                              else next[d.code] = Math.max(0, Math.round(Number(e.target.value)));
-                              setDraft({ ...draft, prices: next });
-                            }}
-                          />
-                        </span>
-                      </div>
+                      <TimeRow
+                        key={d.code}
+                        label={DUR_LABEL[d.code] ?? d.code}
+                        on={isOn}
+                        onToggle={() => setDraft({ ...draft, durOn: { ...(draft.durOn ?? {}), [d.code]: !isOn } })}
+                        value={draft.prices?.[d.code]}
+                        placeholder={auto == null ? 'set' : `auto ${auto}`}
+                        onValue={(v) => {
+                          const next = { ...(draft.prices ?? {}) };
+                          if (v == null) delete next[d.code];
+                          else next[d.code] = v;
+                          setDraft({ ...draft, prices: next });
+                        }}
+                      />
                     );
                   })}
               </div>
@@ -484,9 +481,9 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
               </label>
               <div className="field">
                 Show in the app's Store
-                <button type="button" className={`sd-switch${draft.active ? ' on' : ''}`} onClick={() => setDraft({ ...draft, active: !draft.active })} aria-pressed={draft.active}>
-                  <span />
-                  {draft.active ? 'Shown' : 'Hidden'}
+                <button type="button" className={`tog big${draft.active ? ' on' : ''}`} onClick={() => setDraft({ ...draft, active: !draft.active })} aria-pressed={draft.active}>
+                  <b>{draft.active ? 'SHOWN' : 'HIDDEN'}</b>
+                  <i />
                 </button>
               </div>
             </section>
@@ -580,7 +577,7 @@ function PassesPanel({ data, setData }: { data: StoreData; setData: (d: StoreDat
   return (
     <>
       <h3 className="sec-title">Passes</h3>
-      <div className="plan-grid" style={{ marginBottom: 20 }}>
+      <div className="pass-grid" style={{ marginBottom: 20 }}>
         {passes.map((p) => (
           <PassEditor key={p.code + JSON.stringify(p.prices) + JSON.stringify(data.durations)} pass={p} data={data} setData={setData} />
         ))}
@@ -626,29 +623,22 @@ function PassEditor({ pass, data, setData }: { pass: StoreData['items'][number];
           </div>
         </div>
       </div>
-      <div className="pass-rows">
+      <div className="trow-grid">
         {times.map((d) => (
-          <div key={d.code} className={`pass-row${on[d.code] ? '' : ' off'}`}>
-            <button type="button" className={`sd-switch${on[d.code] ? ' on' : ''}`} onClick={() => setOn({ ...on, [d.code]: !on[d.code] })} aria-pressed={on[d.code]}>
-              <span />
-              {DUR_LABEL[d.code] ?? d.code}
-            </button>
-            <span className="sd-money">
-              <i><AurexIcon size={16} /></i>
-              <input
-                type="number"
-                min={0}
-                placeholder="price"
-                value={prices[d.code] ?? ''}
-                onChange={(e) => {
-                  const next = { ...prices };
-                  if (e.target.value === '') delete next[d.code];
-                  else next[d.code] = Math.max(0, Math.round(Number(e.target.value)));
-                  setPrices(next);
-                }}
-              />
-            </span>
-          </div>
+          <TimeRow
+            key={d.code}
+            label={DUR_LABEL[d.code] ?? d.code}
+            on={!!on[d.code]}
+            onToggle={() => setOn({ ...on, [d.code]: !on[d.code] })}
+            value={prices[d.code]}
+            placeholder="price"
+            onValue={(v) => {
+              const next = { ...prices };
+              if (v == null) delete next[d.code];
+              else next[d.code] = v;
+              setPrices(next);
+            }}
+          />
         ))}
       </div>
       {missing.length ? <div className="sd-warn">Set a price for {missing.map((d) => DUR_LABEL[d.code]).join(', ')} — a pass time without a price is not sold.</div> : null}
@@ -779,16 +769,16 @@ export function PremiumPage() {
             <BulkPrice onApply={(price) => bulk(g.items, { price })} />
           </div>
           {g.kind === 'pass' ? (
-            <div className="plan-grid">
+            <div className="pass-grid">
               {g.items.map((it) => (
                 <PassEditor key={it.code + JSON.stringify(it.prices) + JSON.stringify(data.durations)} pass={it} data={data} setData={setData} />
               ))}
             </div>
           ) : null}
           {g.kind !== 'pass' ? (
-          <div className="store-grid">
+          <div className={`store-grid${g.kind === 'theme' ? ' three' : ''}`}>
             {g.items.map((it) => (
-              <ItemCard key={it.code} item={it} durations={data.durations ?? []} onEdit={() => setEditing(it.code)} />
+              <ItemCard key={it.code} item={it} onEdit={() => setEditing(it.code)} />
             ))}
           </div>
           ) : null}

@@ -17,7 +17,8 @@
     "minutesSeconds": "{{m}}m {{s}}s",
     "on": "On",
     "off": "Off",
-    "delete": "Delete"
+    "delete": "Delete",
+    "info": "More info"
   },
   "app": {
     "tagline": "Play Housie live with family & friends",
@@ -2033,9 +2034,9 @@
     "stopBody": "You go back to the normal look. It stays yours — use it again any time.",
     "stopConfirm": "Stop using",
     "choose": "Choose time",
-    "buyToUse": "Buy it below to use it",
-    "locked": "Locked",
-    "moreBelow": "More below"
+    "moreBelow": "More below",
+    "useThis": "Use this",
+    "buyShort": "Buy"
   },
   "aurex": {
     "title": "Aurex",

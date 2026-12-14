@@ -284,7 +284,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           ? list.map((it) => <PassCard key={it.code} it={it} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={setPreview} />)
           : null}
         {kind !== 'pass' && list.map((it, i) => (
-          <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} ready={i < shown} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} onPreview={setPreview} />
+          <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready={i < shown} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} onPreview={setPreview} />
         ))}
       </View>
 
@@ -340,7 +340,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
 }
 
 /** One item: its drawing (eye / ▶ top-right opens the preview), badge, name and price. */
-const Tile = React.memo(function Tile({ it, w, on, ready, name, price, tag, onPress, onPreview }: { it: StoreItem; w: number; on: boolean; ready: boolean; name: string; price: string; tag: string | null; onPress: (it: StoreItem) => void; onPreview: (it: StoreItem) => void }) {
+const Tile = React.memo(function Tile({ it, w, on, can, ready, name, price, tag, onPress, onPreview }: { it: StoreItem; w: number; on: boolean; can: boolean; ready: boolean; name: string; price: string; tag: string | null; onPress: (it: StoreItem) => void; onPreview: (it: StoreItem) => void }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   // One clean card (owner, 2026-12-14): picture on top, name + one status line inside the card.
@@ -365,37 +365,32 @@ const Tile = React.memo(function Tile({ it, w, on, ready, name, price, tag, onPr
             <T style={[styles.tileName, { color: colors.text }]} numberOfLines={1}>
               {name}
             </T>
-            {/* Lowest price | unlocked / in use — side by side, the same width (owner, 2026-12-14). */}
-            <View style={styles.footRow}>
-              <View style={[styles.half, { backgroundColor: '#FDE68A' }]}>
-                {/^[0-9]+$/.test(price) ? <AurexIcon size={12} /> : null}
+            {/* One button (owner, 2026-12-14): In use / Use this when it is mine, else Buy · price. */}
+            {on ? (
+              <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.oneBtn}>
+                <Ionicons name="checkmark-circle" size={13} color="#3B1D00" />
                 <T style={[styles.stateText, { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-                  {price}
+                  {t('store.inUse')}
+                </T>
+              </LinearGradient>
+            ) : can ? (
+              <View style={[styles.oneBtn, { borderWidth: 1.5, borderColor: '#E0A800', backgroundColor: 'rgba(245,183,0,0.12)' }]}>
+                <Ionicons name={PERSONAL.includes(it.kind) ? 'sparkles' : 'lock-open'} size={12} color="#B45309" />
+                <T style={[styles.stateText, { color: '#B45309' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                  {PERSONAL.includes(it.kind) ? t('store.useThis') : tag ?? t('store.unlocked')}
                 </T>
               </View>
-              {on ? (
-                <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.half}>
-                  <Ionicons name="checkmark-circle" size={12} color="#3B1D00" />
-                  <T style={[styles.stateText, { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-                    {t('store.inUse')}
-                  </T>
-                </LinearGradient>
-              ) : tag ? (
-                <View style={[styles.half, { backgroundColor: 'rgba(34,197,94,0.14)', borderColor: 'rgba(34,197,94,0.55)', borderWidth: 1 }]}>
-                  <Ionicons name="lock-open" size={11} color="#16A34A" />
-                  <T style={[styles.stateText, { color: '#16A34A' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-                    {tag}
-                  </T>
-                </View>
-              ) : (
-                <View style={[styles.half, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderWidth: 1 }]}>
-                  <Ionicons name="lock-closed" size={11} color={colors.textMuted} />
-                  <T style={[styles.stateText, { color: colors.textMuted }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-                    {t('store.locked')}
-                  </T>
-                </View>
-              )}
-            </View>
+            ) : (
+              <LinearGradient colors={['#4C1D95', '#7C3AED']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.oneBtn}>
+                <T style={[styles.stateText, { color: '#fff' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                  {t('store.buyShort')} ·
+                </T>
+                {/^[0-9]+$/.test(price) ? <AurexIcon size={13} /> : null}
+                <T style={[styles.stateText, { color: '#FDE68A' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                  {price}
+                </T>
+              </LinearGradient>
+            )}
           </View>
         </View>
       </LinearGradient>
@@ -839,20 +834,11 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
               {it?.kind === 'celebration' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ alignSelf: 'stretch', marginTop: 12 }} /> : null}
             </ScrollView>
             {/* Always at the bottom (owner, 2026-12-14): Use / In use, or what to do to get it. */}
-            {personal ? (
+            {personal && canUse ? (
               <View style={{ marginTop: 14 }}>
-                {canUse ? (
-                  <Button title={inUse ? t('store.inUse') : it?.kind === 'bundle' ? t('store.applyPack') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" onPress={onUse} />
-                ) : (
-                  <View style={styles.lockRow}>
-                    <Ionicons name="lock-closed" size={15} color="#FDE68A" />
-                    <T variant="tiny" color="#FDE68A" style={{ fontFamily: fonts.semibold }}>
-                      {t('store.buyToUse')}
-                    </T>
-                  </View>
-                )}
+                <Button title={inUse ? t('store.inUse') : it?.kind === 'bundle' ? t('store.applyPack') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" onPress={onUse} />
               </View>
-            ) : canUse ? (
+            ) : !personal && canUse ? (
               <T variant="tiny" color="rgba(255,255,255,0.75)" center style={{ marginTop: 12 }}>
                 {t('store.pickWhenCreating')}
               </T>
@@ -947,7 +933,6 @@ const styles = StyleSheet.create({
   ownedPill: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: '#16A34A', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2, marginTop: 2 },
   passIcon: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
   passIconBig: { width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.6)' },
-  lockRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)', backgroundColor: 'rgba(0,0,0,0.25)' },
   passTitle: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 17, lineHeight: 23 },
   passRim: { borderRadius: 22, padding: 1.5 },
   passCard: { borderRadius: 20.5, padding: 14, gap: 12, overflow: 'hidden' },
@@ -973,8 +958,7 @@ const styles = StyleSheet.create({
   stateText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 15, includeFontPadding: false },
   moreBtn: { position: 'absolute', right: 16, bottom: 28, borderRadius: 24, elevation: 6, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
   moreFill: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
-  footRow: { flexDirection: 'row', gap: 4 },
-  half: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 999, paddingHorizontal: 4, height: 22 },
+  oneBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 8, height: 26, marginTop: 2 },
   badge: { position: 'absolute', left: 6, top: 6, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   badgeText: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 13, color: '#fff', letterSpacing: 0.6 },
   eye: { position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.42)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)' },

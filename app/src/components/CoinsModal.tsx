@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, View , ScrollView, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,7 @@ import { RewardedCoins } from '@/components/RewardedCoins';
 import { Button, Row, T } from '@/components/ui';
 import { fonts, heroGradient, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { withTap } from '@/services/sounds';
 
 /**
  * Profile → Coins (owner, 2026-12-08): my play coins, what they are for, and "Add more coins —
@@ -30,6 +31,10 @@ export function CoinsModal({ visible, coins, onClose, aurex = false }: { visible
   }, [visible, pop, spin]);
   // aurex: the same window for the Store currency (owner, 2026-12-12) — balance, what it is for, coming soon.
   const winH = useWindowDimensions().height;
+  const [info, setInfo] = useState(false);
+  useEffect(() => {
+    if (visible) setInfo(false);
+  }, [visible]);
   const rows: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }[] = aurex
     ? [
         { icon: 'diamond', text: t('aurex.what') },
@@ -66,9 +71,6 @@ export function CoinsModal({ visible, coins, onClose, aurex = false }: { visible
                     <Rays size={1500} opacity={0.12} count={30} />
                   </Animated.View>
                 </View>
-                <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityLabel={t('common.close')}>
-                  <Ionicons name="close" size={18} color="#fff" />
-                </Pressable>
                 <ScrollView style={{ maxHeight: winH * 0.8, alignSelf: 'stretch' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} bounces={false}>
                 {aurex ? <AurexIcon size={76} /> : <CoinIcon size={76} />}
                 <T style={styles.amount} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -77,6 +79,7 @@ export function CoinsModal({ visible, coins, onClose, aurex = false }: { visible
                 <T variant="small" color="rgba(255,255,255,0.8)">
                   {aurex ? t('aurex.yours') : t('coins.yourCoins')}
                 </T>
+                {info ? (
                 <View style={styles.list}>
                   {rows.map((r) => (
                     <Row key={r.icon} gap={10}>
@@ -89,11 +92,19 @@ export function CoinsModal({ visible, coins, onClose, aurex = false }: { visible
                     </Row>
                   ))}
                 </View>
+                ) : null}
                 {aurex ? <AurexShop onNone={soonCard} /> : <RewardedCoins fallback={soonCard} />}
                 <View style={{ alignSelf: 'stretch', marginTop: spacing.md }}>
                   <Button title={t('common.ok')} onPress={onClose} />
                 </View>
                 </ScrollView>
+                {/* What it is for sits behind an ⓘ button (owner, 2026-12-14), not shown straight away. */}
+                <Pressable onPress={withTap(() => setInfo((v) => !v))} hitSlop={10} style={[styles.close, styles.info, info && styles.infoOn]} accessibilityLabel={t('common.info')}>
+                  <Ionicons name={info ? 'information' : 'information-circle-outline'} size={info ? 20 : 19} color={info ? '#3B1D00' : '#fff'} />
+                </Pressable>
+                <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityLabel={t('common.close')}>
+                  <Ionicons name="close" size={18} color="#fff" />
+                </Pressable>
               </LinearGradient>
             </LinearGradient>
           </Pressable>
@@ -110,6 +121,8 @@ const styles = StyleSheet.create({
   // Centred on the card and big enough to reach every corner however tall the card grows (owner, 2026-12-14).
   rays: { position: 'absolute', top: '50%', left: '50%', marginTop: -750, marginLeft: -750 },
   close: { position: 'absolute', top: 12, right: 12, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
+  info: { right: undefined, left: 12 },
+  infoOn: { backgroundColor: '#FDE68A', borderColor: '#FDE68A' },
   amount: { fontFamily: fonts.display, fontSize: 40, lineHeight: 50, color: '#FDE68A', marginTop: 8 },
   list: { alignSelf: 'stretch', gap: 10, marginTop: spacing.md, padding: spacing.md, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   rowIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(253,230,138,0.15)' },
