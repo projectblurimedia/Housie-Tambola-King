@@ -230,7 +230,9 @@ function musicSafeBuild(): boolean {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const rv = String((require('expo-updates') as { runtimeVersion?: string | null }).runtimeVersion ?? '');
     const [a, b, c] = rv.split('.').map((x) => parseInt(x, 10) || 0);
-    return a > 1 || (a === 1 && (b > 2 || (b === 2 && c >= 2)));
+    // 1.2.2 shipped the ready-made audio module (the media-session patch was not compiled in);
+    // 1.2.3 builds expo-audio from the patched source.
+    return a > 1 || (a === 1 && (b > 2 || (b === 2 && c >= 3)));
   } catch {
     return false;
   }
