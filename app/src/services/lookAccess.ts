@@ -1,0 +1,121 @@
+import { useMemo } from 'react';
+import { STORE_ITEMS, type StoreKind } from '@/data/storeCatalog';
+import { FREE_THEMES } from '@/theme/colors';
+import { PACK_BIZ_FROM, PACK_CHAMMA_FROM, PACK_DRAW_FROM, PACK_SNAKES_FROM, THEME_PACKS } from '@/theme/themePacks';
+import { useSettingsStore } from '@/state/settingsStore';
+import { useWalletStore } from '@/state/walletStore';
+import type { OwnedLook } from './walletService';
+
+/** A look the player can pick somewhere in the app (store kinds without packs / passes). */
+export type LookKind = Exclude<StoreKind, 'bundle' | 'pass'>;
+
+const codeOf = new Map(STORE_ITEMS.map((d) => [`${d.kind}:${d.key}`, d.code]));
+
+/** The theme pack (0-based) a pack-only look belongs to, else -1. */
+export function packIndexOf(kind: LookKind, key: string): number {
+  const n = Number(key);
+  const byId = (prefix: string) => THEME_PACKS.findIndex((p) => key === `${prefix}${p.id}`);
+  switch (kind) {
+    case 'theme':
+    case 'ticket':
+    case 'showBack':
+    case 'spyCard':
+      return byId('pk_');
+    case 'celebration':
+      return byId('PK-');
+    case 'frame':
+    case 'badge': {
+      const v = Number(key.slice(1));
+      return v >= 40 && v < 40 + THEME_PACKS.length ? v - 40 : -1;
+    }
+    case 'snakes':
+      return n >= PACK_SNAKES_FROM && n < PACK_SNAKES_FROM + THEME_PACKS.length ? n - PACK_SNAKES_FROM : -1;
+    case 'chamma':
+      return n >= PACK_CHAMMA_FROM && n < PACK_CHAMMA_FROM + THEME_PACKS.length ? n - PACK_CHAMMA_FROM : -1;
+    case 'biz':
+      return n >= PACK_BIZ_FROM && n < PACK_BIZ_FROM + THEME_PACKS.length ? n - PACK_BIZ_FROM : -1;
+    case 'draw':
+      return n >= PACK_DRAW_FROM && n < PACK_DRAW_FROM + THEME_PACKS.length ? n - PACK_DRAW_FROM : -1;
+    default:
+      return -1;
+  }
+}
+
+/** Free looks: the free themes, no ring / badge / set, Snakes boards 0–8, the first board of the rest. */
+export function isFreeLook(kind: LookKind, key: string | null | undefined): boolean {
+  if (key == null || key === '') return true;
+  if (kind === 'theme') return (FREE_THEMES as readonly string[]).includes(key);
+  if (kind === 'snakes') return Number(key) <= 8;
+  if (kind === 'chamma' || kind === 'biz' || kind === 'draw') return Number(key) <= 0;
+  return false;
+}
+
+const live = (o: OwnedLook, now: number) => !o.expiresAt || new Date(o.expiresAt).getTime() > now;
+
+/** The store code of a pack (PK01 …) by its 0-based index. */
+export const packCode = (i: number) => `PK${String(i + 1).padStart(2, '0')}`;
+
+interface Who {
+  admin: boolean;
+  premiumPack: string | null;
+  owned: OwnedLook[];
+}
+
+function canWith(w: Who, kind: LookKind, key: string | null | undefined): boolean {
+  if (isFreeLook(kind, key)) return true;
+  if (w.admin) return true;
+  const now = Date.now();
+  const has = (code: string) => w.owned.some((o) => o.code === code && live(o, now));
+  if (has('ALL')) return true;
+  const own = codeOf.get(`${kind}:${key}`);
+  if (own && has(own)) return true;
+  const i = packIndexOf(kind, String(key));
+  if (i < 0) return false;
+  const pk = packCode(i);
+  return has(pk) || w.premiumPack === pk;
+}
+
+function who(): Who {
+  const me = useSettingsStore.getState().lastMe;
+  return {
+    admin: me?.role === 'admin' || !!me?.premiumPreview,
+    premiumPack: me?.isPremium ? (me.premiumPack ?? null) : null,
+    owned: useWalletStore.getState().owned,
+  };
+}
+
+/** May the signed-in player use this look now? (Same rule as the server's _look_ok / _board_ok.) */
+export function canUseLook(kind: LookKind, key: string | null | undefined): boolean {
+  return canWith(who(), kind, key);
+}
+
+/** Owns this store item (or pass) right now; with its end date (null = for good). */
+export function ownedItem(code: string): OwnedLook | null {
+  const now = Date.now();
+  return useWalletStore.getState().owned.find((o) => o.code === code && live(o, now)) ?? null;
+}
+
+/** A pack / pass applies (bought, Premium's pack, or admin). */
+export function canUsePack(code: string): boolean {
+  const w = who();
+  if (w.admin) return true;
+  const now = Date.now();
+  return w.owned.some((o) => (o.code === code || o.code === 'ALL') && live(o, now)) || w.premiumPack === code;
+}
+
+/** Re-renders when ownership changes; returns can(kind, key). */
+export function useLookAccess() {
+  const owned = useWalletStore((s) => s.owned);
+  const role = useSettingsStore((s) => s.lastMe?.role);
+  const preview = useSettingsStore((s) => !!s.lastMe?.premiumPreview);
+  const isPremium = useSettingsStore((s) => !!s.lastMe?.isPremium);
+  const pack = useSettingsStore((s) => s.lastMe?.premiumPack ?? null);
+  return useMemo(() => {
+    const w: Who = { admin: role === 'admin' || preview, premiumPack: isPremium ? pack : null, owned };
+    return {
+      admin: w.admin,
+      can: (kind: LookKind, key: string | null | undefined) => canWith(w, kind, key),
+      canPack: (code: string) => w.admin || w.premiumPack === code || owned.some((o) => (o.code === code || o.code === 'ALL') && live(o, Date.now())),
+    };
+  }, [owned, role, preview, isPremium, pack]);
+}

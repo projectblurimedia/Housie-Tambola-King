@@ -10,6 +10,8 @@ import { SnapSvg } from './SnapSvg';
 import { CELEBRATION_KEYS, Celebration, celebrationMs, CelebrationPoster, isCelebration, type CelebrationKey } from './Celebration';
 import { useSettingsStore } from '@/state/settingsStore';
 import { playUiSound } from '@/services/sounds';
+import { useLookAccess } from '@/services/lookAccess';
+import { StoreLink } from './StoreLink';
 import { fonts, spacing, useThemeColors } from '@/theme';
 
 /**
@@ -17,7 +19,9 @@ import { fonts, spacing, useThemeColors } from '@/theme';
  * watch it play; tap the chosen one again to switch it off.
  */
 export function CelebrationPicker() {
-  const revealed = useReveal(CELEBRATION_KEYS.length, true, 70);
+  const { can } = useLookAccess();
+  const list = CELEBRATION_KEYS.filter((x) => can('celebration', x));
+  const revealed = useReveal(list.length, true, 70);
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const { width } = useWindowDimensions();
@@ -40,7 +44,7 @@ export function CelebrationPicker() {
         {t('premium.celebrationHint')}
       </T>
       <View style={styles.grid}>
-        {CELEBRATION_KEYS.slice(0, revealed).map((k) => {
+        {list.slice(0, revealed).map((k) => {
           const on = isCelebration(current) && current === k;
           return (
             <Pressable
@@ -85,6 +89,7 @@ export function CelebrationPicker() {
           ) : null}
         </Pressable>
       </Modal>
+      <StoreLink empty={!list.length} />
     </View>
   );
 }

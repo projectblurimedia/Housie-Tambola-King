@@ -30,7 +30,7 @@ import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { BOARD_DESIGNS, PREMIUM_DESIGN_FROM, designTile } from './parts/snakesThemes';
 import { THEME_PACKS, PACK_BIZ_FROM, PACK_CHAMMA_FROM, PACK_DRAW_FROM, PACK_SNAKES_FROM } from '@/theme/themePacks';
 import { useSettingsStore } from '@/state/settingsStore';
-import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { useLookAccess } from '@/services/lookAccess';
 import { PremiumLabel } from '@/components/PremiumLabel';
 import { ChammaLookThumb, LookPicker, PREMIUM_CHAMMA_FROM } from './parts/LookPicker';
 import { BIZ_LOOK_KEYS, PREMIUM_BIZ_FROM } from './parts/bizLooks';
@@ -49,6 +49,7 @@ import { AdBanner } from '@/components/AdBanner';
 import { SponsoredCard } from '@/components/SponsoredCard';
 import { isSponsored, withSponsored } from '@/services/ads';
 import { ChoiceCard, DropCard, DropScope, OptionGrid, OptionSection, RuleCard, StepCard } from './parts/CreateOptions';
+import { afterCreateJoin } from '@/services/ads';
 
 const COIN_PRESETS = [50, 100, 250, 500, 1000];
 const AMOUNT_PRESETS = [10, 20, 50, 100, 200];
@@ -257,13 +258,15 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const [amount, setAmount] = useState('10');
   const [boardNo, setBoardNo] = useState(SNL_PER_LEVEL); // medium, board 1
   const level = snlLevelOf(boardNo);
-  const admin = useIsAdmin();
+  const { can } = useLookAccess();
+  const anyLook = (k: 'chamma' | 'biz' | 'draw', n: number) => Array.from({ length: n }, (_, i) => i).some((i) => i > 0 && can(k, String(i)));
   // My applied theme pack's boards are picked by default (owner, 2026-12-11), so the game is played
   // on them and every player sees them (the board is saved on the game).
   const packIdx = (() => {
     const key = useSettingsStore.getState().appTheme;
-    if (!admin || !key.startsWith('pk_')) return -1;
-    return THEME_PACKS.findIndex((p) => `pk_${p.id}` === key);
+    if (!key.startsWith('pk_')) return -1;
+    const i = THEME_PACKS.findIndex((p) => `pk_${p.id}` === key);
+    return i >= 0 && can('snakes', String(PACK_SNAKES_FROM + i)) ? i : -1;
   })();
   const [design, setDesign] = useState(packIdx >= 0 ? PACK_SNAKES_FROM + packIdx : 0);
   const [pictures, setPictures] = useState(true);
@@ -343,6 +346,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'spy' ? spyOpts.rounds : kind === 'biz' || board ? 1 : rounds;
       const res = await partyService.create(kind, games, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor, public: isPublic, title: roomName.trim() || undefined });
       // Back from the game goes to the game's page, not to this form.
+      afterCreateJoin();
       navigation.replace('Party', { partyId: res.id, kind });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
@@ -357,6 +361,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       const res = await partyService.join(withCode);
       // A private game asks the host first: the game's screen shows the waiting card until let in.
       if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
+      afterCreateJoin();
       navigation.navigate('Party', { partyId: res.id, kind: res.kind });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
@@ -470,11 +475,12 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               <StepCard icon="bulb" colors={['#FDE68A', '#F59E0B']} title={t('party.draw.optHints')} value={drawOpts.hints} min={0} max={2} onChange={(v) => setDrawOpts({ ...drawOpts, hints: v })} />
               <StepCard icon="list" colors={['#67E8F9', '#0891B2']} title={t('party.draw.optWords')} value={drawOpts.choices} min={1} max={5} onChange={(v) => setDrawOpts({ ...drawOpts, choices: v })} />
             </OptionGrid>
-            {admin ? (
+            {anyLook('draw', DRAW_LOOKS.length) ? (
               <>
                 <OptionSection icon="brush" title={t('party.draw.optLook')} accent={secAccent} />
                 <PremiumLabel />
                 <LookPicker
+                  allowed={(i) => can('draw', String(i))}
                   count={DRAW_LOOKS.length}
                   premiumFrom={PREMIUM_DRAW_FROM}
                   value={drawLookNo}
@@ -575,11 +581,12 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               <RuleCard icon="umbrella" colors={['#22D3EE', '#0E7490', '#164E63']} title={t('party.biz.optVacation')} desc={t('party.biz.optVacationDesc')} value={bizOpts.vacationCash} onChange={(v) => setBizOpts({ ...bizOpts, vacationCash: v })} />
               <RuleCard icon="lock-closed" colors={['#F472B6', '#BE185D', '#831843']} title={t('party.biz.optJailRent')} desc={t('party.biz.optJailRentDesc')} value={bizOpts.jailRent} onChange={(v) => setBizOpts({ ...bizOpts, jailRent: v })} />
             </OptionGrid>
-            {admin ? (
+            {anyLook('biz', BIZ_LOOK_KEYS.length) ? (
               <>
                 <OptionSection icon="diamond" title={t('party.biz.optLook')} accent={secAccent} />
                 <PremiumLabel />
                 <LookPicker
+                  allowed={(i) => can('biz', String(i))}
                   count={BIZ_LOOK_KEYS.length}
                   premiumFrom={PREMIUM_BIZ_FROM}
                   value={bizLookNo}
@@ -789,7 +796,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             </T>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.sm, paddingRight: spacing.sm }}>
               {BOARD_DESIGNS.map((d, i) =>
-                i >= PREMIUM_DESIGN_FROM && !admin ? null : (
+                !can('snakes', String(i)) ? null : (
                   <DesignCard key={d.key} index={i} active={design === i} premium={i >= PREMIUM_DESIGN_FROM} name={t('party.snakes.designs.' + d.key)} pictures={pictures} onPress={() => setDesign(i)} />
                 ),
               )}
@@ -894,11 +901,12 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                 <Choice active={!opts.needCut} colors={look.colors} title={t('party.chamma.cutNotNeeded')} desc={t('party.chamma.cutNotNeededDesc')} onPress={() => setOpts({ ...opts, needCut: false })} />
               </Row>
             </View>
-            {admin ? (
+            {anyLook('chamma', CHAMMA_LOOKS.length) ? (
               <View style={{ gap: 8 }}>
                 <OptionSection icon="color-palette" title={t('party.chamma.optLook')} accent={secAccent} />
                 <PremiumLabel />
                 <LookPicker
+                  allowed={(i) => can('chamma', String(i))}
                   count={CHAMMA_LOOKS.length}
                   premiumFrom={PREMIUM_CHAMMA_FROM}
                   value={chammaLookNo}

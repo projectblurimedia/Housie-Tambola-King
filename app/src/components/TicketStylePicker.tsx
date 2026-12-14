@@ -19,7 +19,8 @@ import { TicketView } from './TicketView';
 import { T } from './ui';
 import { StrikeMark } from './StrikeMark';
 import { PremiumLabel } from './PremiumLabel';
-import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { useLookAccess } from '@/services/lookAccess';
+import { StoreLink } from './StoreLink';
 import { TICKET_SETS, TICKET_SET_KEYS, isTicketSet } from '@/theme/premiumTickets';
 
 /** A valid 5-per-row / 5-per-column-group sample for the preview. */
@@ -79,7 +80,6 @@ export function TicketStylePicker() {
   );
   const set = useSettingsStore((s) => s.set);
   const shape = useSettingsStore((s) => s.ticketShape);
-  const admin = useIsAdmin();
 
   return (
     <View style={{ gap: spacing.lg }}>
@@ -90,7 +90,7 @@ export function TicketStylePicker() {
         </T>
       </View>
 
-      {admin ? <TicketSets /> : null}
+      <TicketSets />
 
       <View style={{ gap: 8 }}>
         <T variant="smallBold" muted style={styles.label}>
@@ -193,9 +193,12 @@ export function TicketStylePicker() {
 /** Premium ticket sets (ticket + its own strike): admin preview until the store opens. Tap again to go back to the free colours. */
 function TicketSets() {
   const { t } = useTranslation();
-  const revealed = useReveal(TICKET_SET_KEYS.length, true, 40);
+  const { can } = useLookAccess();
+  const keys = TICKET_SET_KEYS.filter((k) => can('ticket', k));
+  const revealed = useReveal(keys.length, true, 40);
   const current = useSettingsStore((s) => s.ticketSet);
   const set = useSettingsStore((s) => s.set);
+  if (!keys.length) return <StoreLink empty />;
   return (
     <View style={{ gap: 8 }}>
       <PremiumLabel />
@@ -203,7 +206,7 @@ function TicketSets() {
         {t('premium.ticketSets')}
       </T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingRight: spacing.xs }}>
-        {TICKET_SET_KEYS.slice(0, revealed).map((k) => {
+        {keys.slice(0, revealed).map((k) => {
           const ts = TICKET_SETS[k];
           const on = isTicketSet(current) && current === k;
           return (
@@ -236,6 +239,7 @@ function TicketSets() {
           );
         })}
       </ScrollView>
+      <StoreLink />
     </View>
   );
 }

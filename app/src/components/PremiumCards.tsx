@@ -10,6 +10,8 @@ import { PremiumLabel } from './PremiumLabel';
 import { CARD_BACKS, SPY_CARDS, cardBackXml, spyCardXml, spyWordStyle } from '@/theme/premiumCards';
 import { useSettingsStore } from '@/state/settingsStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { useLookAccess } from '@/services/lookAccess';
+import { StoreLink } from './StoreLink';
 import { fonts, spacing } from '@/theme';
 
 /** A premium Show card back (78 : 112). */
@@ -52,7 +54,8 @@ export function PremiumCardsPicker({ which }: { which: 'showBack' | 'spyCard' })
   const { t } = useTranslation();
   const current = useSettingsStore((s) => s[which]);
   const set = useSettingsStore((s) => s.set);
-  const list = which === 'showBack' ? CARD_BACKS : SPY_CARDS;
+  const { can } = useLookAccess();
+  const list = (which === 'showBack' ? CARD_BACKS : SPY_CARDS).filter((c) => can(which, c.key));
   const revealed = useReveal(list.length, true, 50);
   return (
     <View style={{ gap: spacing.sm }}>
@@ -80,6 +83,7 @@ export function PremiumCardsPicker({ which }: { which: 'showBack' | 'spyCard' })
           );
         })}
       </ScrollView>
+      <StoreLink empty={!list.length} />
     </View>
   );
 }

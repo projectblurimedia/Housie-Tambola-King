@@ -42,7 +42,8 @@ import { Screen, T } from '@/components/ui';
 import { useSessionStore } from '@/state/sessionStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useMe } from '@/hooks/useMe';
-import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { canUseLook, useLookAccess } from '@/services/lookAccess';
+import { useWalletStore } from '@/state/walletStore';
 import { profileService } from '@/services/profileService';
 import { cardBackCode } from '@/theme/premiumCards';
 import { splitAvatarKey } from '@/theme/premiumFrames';
@@ -116,7 +117,8 @@ function MusicController({ route }: { route?: string }) {
  */
 function LooksSync() {
   const showBack = useSettingsStore((s) => s.showBack);
-  const premium = useIsAdmin();
+  const access = useLookAccess();
+  const premium = access.can('showBack', showBack);
   const me = useMe();
   const qc = useQueryClient();
   const busy = useRef(false);
@@ -131,6 +133,34 @@ function LooksSync() {
       .catch(() => undefined)
       .finally(() => (busy.current = false));
   }, [have, want, qc]);
+  return null;
+}
+
+/**
+ * Looks bought for a time (owner, 2026-12-14): once the wallet has loaded, a look this account no
+ * longer owns (ended, refunded, another account on the phone) goes back to the free one. Checked
+ * again every minute, so a 1-day look ends on time.
+ */
+function LooksGuard() {
+  const loaded = useWalletStore((w) => w.loaded);
+  const owned = useWalletStore((w) => w.owned);
+  const meId = useSettingsStore((s) => s.lastMe?.id);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    if (!loaded || !meId) return;
+    const s = useSettingsStore.getState();
+    const patch: Partial<Pick<typeof s, 'appTheme' | 'ticketSet' | 'celebration' | 'showBack' | 'spyCard'>> = {};
+    if (!canUseLook('theme', s.appTheme)) patch.appTheme = 'velvet';
+    if (!canUseLook('ticket', s.ticketSet)) patch.ticketSet = null;
+    if (!canUseLook('celebration', s.celebration)) patch.celebration = null;
+    if (!canUseLook('showBack', s.showBack)) patch.showBack = null;
+    if (!canUseLook('spyCard', s.spyCard)) patch.spyCard = null;
+    if (Object.keys(patch).length) s.set(patch);
+  }, [loaded, owned, meId, tick]);
   return null;
 }
 
@@ -150,6 +180,8 @@ function SessionGate() {
     registerForPush();
     // Ads settings + consent, and any Play purchase left unfinished last time (build 1.2.0+).
     startAds().catch(() => undefined);
+    useWalletStore.getState().reset();
+    refreshWallet().catch(() => undefined);
     connectBilling()
       .then((ok) => (ok ? refreshWallet() : undefined))
       .catch(() => undefined);
@@ -449,6 +481,7 @@ export default function App() {
         {IS_CONFIGURED && sessionReady ? <ModerationHost /> : null}
         <MusicController route={introDone ? routeName : undefined} />
         {IS_CONFIGURED && sessionReady ? <LooksSync /> : null}
+        {IS_CONFIGURED && sessionReady ? <LooksGuard /> : null}
         {showUpdateOverlay ? <UpdateOverlay progress={downloadProgress} /> : null}
         {introDone ? (
           <ConfirmModal

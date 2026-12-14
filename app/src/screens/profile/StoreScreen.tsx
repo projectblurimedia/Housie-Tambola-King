@@ -22,9 +22,12 @@ import { BIZ_LOOK_KEYS } from '@/screens/party/parts/bizLooks';
 import { DRAW_LOOKS } from '@/screens/party/parts/drawLooks';
 import { DrawLookThumb } from '@/screens/party/parts/DrawThumb';
 import { PACK_BOARD_IMAGES, SNAKES_STORE_IMAGES } from '@/data/storeImages';
-import { storeService, type StoreItem } from '@/services/storeService';
+import { fromPrice, storeService, type StoreItem } from '@/services/storeService';
+import { useLookAccess, type LookKind } from '@/services/lookAccess';
+import { BuyPanel, untilText } from '@/components/store/BuyPanel';
+import { CoinsModal } from '@/components/CoinsModal';
+import { useWalletStore } from '@/state/walletStore';
 import { STORE_KINDS, type StoreKind } from '@/data/storeCatalog';
-import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useMe } from '@/hooks/useMe';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { useSettingsStore } from '@/state/settingsStore';
@@ -37,13 +40,14 @@ import { packBadgeCode } from '@/theme/premiumBadges';
 import { FRAME_NAMES, splitAvatarKey } from '@/theme/premiumFrames';
 import { showToast } from '@/state/toastStore';
 import { withTap } from '@/services/sounds';
-import { APP_THEMES, fonts, heroGradient, spacing, useThemeColors, type AppThemeKey } from '@/theme';
+import { APP_THEMES, FREE_THEMES, fonts, heroGradient, spacing, useThemeColors, type AppThemeKey } from '@/theme';
 import { TICKET_SETS, isTicketSet } from '@/theme/premiumTickets';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { THEME_PACKS, packCelebration, packFrameCode, packKey, type ThemePack } from '@/theme/themePacks';
 import type { ScreenProps } from '@/navigation/types';
 
 const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']> = {
+  pass: 'key',
   theme: 'color-palette',
   ticket: 'grid',
   celebration: 'sparkles',
@@ -74,17 +78,29 @@ const PERSONAL: StoreKind[] = ['bundle', 'theme', 'frame', 'badge', 'ticket', 'c
 export function StoreScreen(_: ScreenProps<'Store'>) {
   const { t, i18n } = useTranslation();
   const { colors } = useThemeColors();
-  const admin = useIsAdmin();
+  const access = useLookAccess();
   const me = useMe();
+  const durations = useWalletStore((w) => w.durations);
+  const ownedList = useWalletStore((w) => w.owned);
+  const aurex = useWalletStore((w) => w.aurex);
+  const [aurexOpen, setAurexOpen] = useState(false);
   const opened = useAfterOpen();
   const { width } = useWindowDimensions();
   const store = useQuery({ queryKey: ['store'], queryFn: storeService.list, placeholderData: storeService.defaults() });
   const data = store.data ?? storeService.defaults();
-  const [kind, setKind] = useState<StoreKind>('bundle');
+  const [kind, setKind] = useState<StoreKind>('pass');
   const [preview, setPreview] = useState<StoreItem | null>(null);
-  // Premium members may use their chosen theme pack (and the looks inside its preview).
-  const myPack = me.data?.isPremium ? me.data.premiumPack : null;
-  const allowed = admin || (!!myPack && preview?.code === myPack);
+  /** May use it now: free, bought (for its time), its pack, the All-in-one pass, Premium's pack, admin. */
+  const canItem = useCallback(
+    (it: StoreItem) => !!it.free || (it.kind === 'bundle' ? access.canPack(it.code) : it.kind === 'pass' ? false : access.can(it.kind as LookKind, it.key)),
+    [access],
+  );
+  /** Owned with an end date → "until …"; for good → ∞; a pass on → active. */
+  const tagOf = (it: StoreItem): string | null => {
+    const o = ownedList.find((x) => x.code === it.code && (!x.expiresAt || new Date(x.expiresAt).getTime() > Date.now()));
+    if (!o) return it.free ? null : canItem(it) ? t('store.unlocked') : null;
+    return o.expiresAt ? untilText(o.expiresAt) : t('store.owned');
+  };
   const settings = useSettingsStore();
   const qc = useQueryClient();
   const { frame: myFrame, badge: myBadge } = splitAvatarKey(me.data?.avatarKey);
@@ -102,6 +118,9 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const byKind = useMemo(() => {
     const m = new Map<StoreKind, StoreItem[]>();
     for (const it of data.items) m.set(it.kind, [...(m.get(it.kind) ?? []), it]);
+    // The free themes too, so the theme in use is always shown (owner, 2026-12-14).
+    const free: StoreItem[] = FREE_THEMES.map((k, i) => ({ code: `FREE_${k}`, kind: 'theme', key: k, price: 0, salePrice: null, badge: null, free: true, sort: -100 + i }));
+    m.set('theme', [...free, ...(m.get('theme') ?? [])]);
     return m;
   }, [data.items]);
   const kinds = STORE_KINDS.filter((k) => (byKind.get(k) ?? []).length);
@@ -122,14 +141,16 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     (it.kind === 'bundle' && settings.appTheme === `pk_${it.key}`);
 
   const use = (it: StoreItem) => {
-    if (!allowed) {
-      showToast({ variant: 'info', title: t('store.comingSoonToast') });
+    if (!canItem(it)) {
+      setPreview(it);
       return;
     }
     const on = inUse(it);
     switch (it.kind) {
       case 'theme':
+        if (on && it.key === 'velvet') break;
         settings.set({ appTheme: on ? 'velvet' : (it.key as AppThemeKey) });
+        showToast({ variant: 'success', title: t('store.themeOn', { name: t(`appTheme.${on ? 'velvet' : it.key}`) }) });
         break;
       case 'ticket':
         settings.set({ ticketSet: on ? null : it.key });
@@ -169,13 +190,13 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     }
   };
   const onTile = useCallback(
-    (it: StoreItem) => (PERSONAL.includes(it.kind) && it.kind !== 'bundle' ? use(it) : setPreview(it)),
+    (it: StoreItem) => (PERSONAL.includes(it.kind) && it.kind !== 'bundle' && canItem(it) ? use(it) : setPreview(it)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [admin, settings.appTheme, settings.ticketSet, settings.celebration, settings.showBack, settings.spyCard, myFrame, myBadge],
+    [canItem, settings.appTheme, settings.ticketSet, settings.celebration, settings.showBack, settings.spyCard, myFrame, myBadge],
   );
   const nameOf = (it: StoreItem) => (i18n.language === 'te' ? it.nameTe : it.name) || itemName(t, it);
   // Aurex (AX), never rupees (owner, 2026-12-12: 1 AX = ₹1).
-  const priceOf = (it: StoreItem) => ((it.salePrice ?? it.price) === 0 ? t('store.free') : String(it.salePrice ?? it.price));
+  const priceOf = (it: StoreItem) => (it.free ? t('store.free') : String(fromPrice(it, durations)));
 
   return (
     <Screen scroll title={t('store.title')}>
@@ -186,15 +207,18 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         <View style={{ flex: 1 }}>
           <T style={styles.heroTitle}>{t('store.heroTitle')}</T>
           <T variant="tiny" color="rgba(255,255,255,0.85)">
-            {admin ? t('store.adminNote') : t('store.comingSoonNote')}
+            {t('store.heroNote')}
           </T>
         </View>
+        <Pressable onPress={withTap(() => setAurexOpen(true))} style={styles.balance} accessibilityLabel={t('store.getAurex')}>
+          <AurexIcon size={18} />
+          <T style={styles.balanceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {aurex}
+          </T>
+          <Ionicons name="add-circle" size={18} color="#FDE68A" />
+        </Pressable>
       </LinearGradient>
-      {!admin && me.data ? (
-        <T variant="tiny" muted center style={{ marginTop: 6 }}>
-          {t('store.notAdmin', { phone: me.data.phone ? `+${me.data.phone}` : me.data.displayName })}
-        </T>
-      ) : null}
+      <CoinsModal aurex visible={aurexOpen} coins={aurex} onClose={() => setAurexOpen(false)} />
 
       {/* One kind at a time */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: spacing.md, marginHorizontal: -spacing.lg }} contentContainerStyle={{ gap: 8, paddingHorizontal: spacing.lg }}>
@@ -220,7 +244,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
 
       <View style={[styles.grid, { marginTop: spacing.md }]}>
         {list.map((it, i) => (
-          <Tile key={it.code} it={it} w={tileW} on={admin && inUse(it)} ready={i < shown} name={nameOf(it)} price={priceOf(it)} onPress={onTile} onPreview={setPreview} />
+          <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} ready={i < shown} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} onPreview={setPreview} />
         ))}
       </View>
 
@@ -246,14 +270,15 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         it={preview}
         name={preview ? nameOf(preview) : ''}
         price={preview ? priceOf(preview) : ''}
-        inUse={!!preview && allowed && inUse(preview)}
-        canUse={allowed}
+        inUse={!!preview && canItem(preview) && inUse(preview)}
+        canUse={!!preview && canItem(preview)}
+        onNeedAurex={() => setAurexOpen(true)}
         onUse={() => {
           if (preview) use(preview);
           if (preview && PERSONAL.includes(preview.kind)) setPreview(null);
         }}
         onClose={() => setPreview(null)}
-        isOn={(x) => admin && inUse(x)}
+        isOn={(x) => canItem(x) && inUse(x)}
         onUseOne={use}
       />
     </Screen>
@@ -261,7 +286,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
 }
 
 /** One item: its drawing (eye / ▶ top-right opens the preview), badge, name and price. */
-const Tile = React.memo(function Tile({ it, w, on, ready, name, price, onPress, onPreview }: { it: StoreItem; w: number; on: boolean; ready: boolean; name: string; price: string; onPress: (it: StoreItem) => void; onPreview: (it: StoreItem) => void }) {
+const Tile = React.memo(function Tile({ it, w, on, ready, name, price, tag, onPress, onPreview }: { it: StoreItem; w: number; on: boolean; ready: boolean; name: string; price: string; tag: string | null; onPress: (it: StoreItem) => void; onPreview: (it: StoreItem) => void }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   return (
@@ -291,10 +316,18 @@ const Tile = React.memo(function Tile({ it, w, on, ready, name, price, onPress, 
       <T variant="tiny" style={{ fontFamily: fonts.semibold, marginTop: 4 }} numberOfLines={1}>
         {name}
       </T>
+      {tag ? (
+        <View style={styles.ownedPill}>
+          <Ionicons name="checkmark-circle" size={12} color="#FFFFFF" />
+          <T style={styles.ownedPillText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+            {tag}
+          </T>
+        </View>
+      ) : (
       <Row gap={4}>
-        {it.salePrice != null ? (
-          <T variant="tiny" muted style={{ textDecorationLine: 'line-through' }}>
-            {it.price}
+        {!it.free ? (
+          <T variant="tiny" muted>
+            {t('store.from')}
           </T>
         ) : null}
         <View style={styles.pricePill}>
@@ -304,6 +337,7 @@ const Tile = React.memo(function Tile({ it, w, on, ready, name, price, onPress, 
           </T>
         </View>
       </Row>
+      )}
     </View>
   );
 });
@@ -336,6 +370,8 @@ function itemName(t: (k: string) => string, it: StoreItem): string {
       return t(`premium.badges.${it.key}`);
     case 'bundle':
       return t(`appTheme.pk_${it.key}`);
+    case 'pass':
+      return t(`store.pass.${it.key}`);
     default:
       return it.code;
   }
@@ -382,6 +418,8 @@ function ChammaKit({ look, size }: { look: number; size: number }) {
 const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w: number }) {
   const h = 96;
   switch (it.kind) {
+    case 'pass':
+      return <PassArt k={it.key} w={w} h={PACK_H} />;
     case 'theme': {
       const th = APP_THEMES[it.key as AppThemeKey];
       if (!th) return null;
@@ -622,7 +660,7 @@ function TicketArt({ k, w, h }: { k: string; w: number; h: number; scale?: numbe
 }
 
 /** Full-size look at one item; celebrations play over a winner card (Replay plays again). */
-function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, onUseOne }: { it: StoreItem | null; name: string; price: string; inUse: boolean; canUse: boolean; onUse: () => void; onClose: () => void; isOn: (it: StoreItem) => boolean; onUseOne: (it: StoreItem) => void }) {
+function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, onUseOne, onNeedAurex }: { it: StoreItem | null; name: string; price: string; inUse: boolean; canUse: boolean; onUse: () => void; onClose: () => void; isOn: (it: StoreItem) => boolean; onUseOne: (it: StoreItem) => void; onNeedAurex: () => void }) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const [play, setPlay] = useState(0);
@@ -647,6 +685,8 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
         </View>
       );
     switch (it.kind) {
+      case 'pass':
+        return <PassInfo k={it.key} w={big} />;
       case 'bundle':
         return (
           <ScrollView style={{ height: previewHeight('bundle', big, height) }} showsVerticalScrollIndicator={false} removeClippedSubviews>
@@ -740,16 +780,23 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
               </Pressable>
             </Row>
             <View style={{ alignItems: 'center' }}>{body()}</View>
-            <Row gap={8} style={{ marginTop: 14 }}>
-              {it?.kind === 'celebration' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ flex: 1 }} /> : null}
-              {personal ? (
-                <Button title={inUse ? t('store.inUse') : it?.kind === 'bundle' ? t('store.applyPack') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" onPress={onUse} style={{ flex: 1 }} />
-              ) : (
-                <T variant="tiny" color="rgba(255,255,255,0.75)" center style={{ flex: 1 }}>
-                  {canUse ? t('store.pickWhenCreating') : t('store.comingSoonToast')}
-                </T>
-              )}
-            </Row>
+            {it?.kind === 'celebration' || canUse ? (
+              <Row gap={8} style={{ marginTop: 14 }}>
+                {it?.kind === 'celebration' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ flex: 1 }} /> : null}
+                {canUse && personal ? (
+                  <Button title={inUse ? t('store.inUse') : it?.kind === 'bundle' ? t('store.applyPack') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" onPress={onUse} style={{ flex: 1 }} />
+                ) : canUse ? (
+                  <T variant="tiny" color="rgba(255,255,255,0.75)" center style={{ flex: 1 }}>
+                    {t('store.pickWhenCreating')}
+                  </T>
+                ) : null}
+              </Row>
+            ) : null}
+            {it && !it.free ? (
+              <View style={{ marginTop: 14 }}>
+                <BuyPanel it={it} name={name} onNeedAurex={onNeedAurex} />
+              </View>
+            ) : null}
           </LinearGradient>
         </View>
       </View>
@@ -760,6 +807,8 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
 /** How tall each preview is once drawn (the loading box uses it, so the window never changes size). */
 function previewHeight(kind: StoreKind, big: number, screenH: number): number {
   switch (kind) {
+    case 'pass':
+      return 170;
     case 'bundle':
       return Math.max(260, screenH - 230);
     case 'celebration':
@@ -828,6 +877,13 @@ function WinnerMock({ kind, w, play }: { kind: CelebrationKey; w: number; play: 
 }
 
 const styles = StyleSheet.create({
+  balance: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.55)' },
+  balanceText: { color: '#FDE68A', fontFamily: fonts.bold, fontSize: 14 },
+  ownedPill: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: '#16A34A', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2, marginTop: 2 },
+  passIcon: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
+  passIconBig: { width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.6)' },
+  passTitle: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 15 },
+  ownedPillText: { color: '#FFFFFF', fontFamily: fonts.semibold, fontSize: 11 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 18, borderWidth: 1.5, borderColor: '#F5C542' },
   heroIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
   heroTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#FDE68A' },
@@ -868,3 +924,53 @@ const styles = StyleSheet.create({
   mockTitle: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 22, lineHeight: 28, color: '#FFD43B', letterSpacing: 1.5 },
   mockSub: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: '#FDE68A' },
 });
+
+/** Passes: All-in-one (every look while it lasts) and No ads. */
+const PASS_LOOK: Record<string, { colors: [string, string, string]; icon: React.ComponentProps<typeof Ionicons>['name'] }> = {
+  all: { colors: ['#4C1D95', '#7C3AED', '#F59E0B'], icon: 'sparkles' },
+  noads: { colors: ['#064E3B', '#059669', '#34D399'], icon: 'ban' },
+};
+
+function PassArt({ k, w, h }: { k: string; w: number; h: number }) {
+  const { t } = useTranslation();
+  const p = PASS_LOOK[k] ?? PASS_LOOK.all;
+  return (
+    <LinearGradient colors={p.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <LinearGradient colors={GOLD} style={styles.passIcon}>
+        <Ionicons name={p.icon} size={30} color="#3B1D00" />
+      </LinearGradient>
+      <T style={styles.passTitle} center numberOfLines={2}>
+        {t(`store.pass.${k}`)}
+      </T>
+      <T variant="tiny" color="rgba(255,255,255,0.85)" center numberOfLines={2} style={{ paddingHorizontal: 10 }}>
+        {t(`store.passShort.${k}`)}
+      </T>
+    </LinearGradient>
+  );
+}
+
+function PassInfo({ k, w }: { k: string; w: number }) {
+  const { t } = useTranslation();
+  const p = PASS_LOOK[k] ?? PASS_LOOK.all;
+  const lines = t(`store.passPerks.${k}`, { returnObjects: true }) as unknown as string[];
+  return (
+    <View style={{ width: w, gap: 10 }}>
+      <Row gap={12}>
+        <LinearGradient colors={p.colors} style={styles.passIconBig}>
+          <Ionicons name={p.icon} size={30} color="#FDE68A" />
+        </LinearGradient>
+        <T variant="small" color="rgba(255,255,255,0.9)" style={{ flex: 1 }}>
+          {t(`store.passShort.${k}`)}
+        </T>
+      </Row>
+      {(Array.isArray(lines) ? lines : []).map((l, i) => (
+        <Row key={i} gap={8}>
+          <Ionicons name="checkmark-circle" size={18} color="#FDE68A" />
+          <T variant="small" color="#FFFFFF" style={{ flex: 1 }}>
+            {l}
+          </T>
+        </Row>
+      ))}
+    </View>
+  );
+}

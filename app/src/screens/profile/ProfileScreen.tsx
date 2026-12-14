@@ -27,6 +27,7 @@ import { CrownIcon, DiamondArt } from '@/components/PremiumIcons';
 import { Card, Row, Screen, T, Toggle } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
 import { CoinsModal } from '@/components/CoinsModal';
+import { OffersSection } from '@/components/Offers';
 import { AurexIcon } from '@/components/AurexIcon';
 import { authService } from '@/services/authService';
 import { profileService } from '@/services/profileService';
@@ -298,15 +299,13 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   const looks: Look[] = [
     { which: 'theme', icon: 'color-palette', tint: tints[0], value: t(`appTheme.${settings.appTheme}`) },
     { which: 'ticket', icon: 'grid', tint: tints[1], value: settings.ticketSet ? t(`premium.tickets.${settings.ticketSet}`) : '' },
-    ...(admin
-      ? ([
+    ...([
           { which: 'frame', icon: 'person-circle', tint: tints[2], value: myFrame ? t(`premium.frames.${FRAME_NAMES[myFrame]}`) : '' },
           { which: 'badge', icon: 'ribbon', tint: tints[3], value: myBadge ? t(`premium.badges.${myBadge}`) : '' },
           { which: 'celebration', icon: 'sparkles', tint: tints[4], value: settings.celebration ? t(`premium.celebrations.${settings.celebration}`) : '' },
           { which: 'showBack', icon: 'albums', tint: tints[5], value: settings.showBack ? t(`premium.showBacks.${settings.showBack}`) : '' },
           { which: 'spyCard', icon: 'eye', tint: tints[0], value: settings.spyCard ? t(`premium.spyCards.${settings.spyCard}`) : '' },
-        ] as Look[])
-      : []),
+        ] as Look[]),
   ];
   const [coinsOpen, setCoinsOpen] = useState(false);
   const [aurexOpen, setAurexOpen] = useState(false);
@@ -429,7 +428,6 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
         </View>
       </View>
 
-      {/* Store: every premium look with its price (Coming soon; admins can use them all). */}
       {/* Store + Premium side by side (owner, 2026-12-13), both in the theme with a shiny edge. */}
       <Row gap={spacing.sm} style={{ marginTop: spacing.md, alignItems: 'stretch' }}>
         {(
@@ -456,6 +454,9 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           </Pressable>
         ))}
       </Row>
+
+      {/* Offers on now (admin site → Offers). */}
+      <OffersSection />
 
       <Section icon="color-palette" title={t('profile.lookTitle')} />
       <Card>

@@ -14,11 +14,15 @@ import { showToast } from '@/state/toastStore';
 import { playUiSound } from '@/services/sounds';
 import { ALL_BADGES } from '@/theme/premiumBadges';
 import { splitAvatarKey } from '@/theme/premiumFrames';
+import { useLookAccess } from '@/services/lookAccess';
+import { StoreLink } from './StoreLink';
 import { spacing, useThemeColors } from '@/theme';
 
 /** Profile → Name badge (premium): the pill shown beside my name everywhere; tap to wear, tap again to take off. */
 export function BadgePicker() {
-  const revealed = useReveal(ALL_BADGES.length, true, 40, 4);
+  const { can } = useLookAccess();
+  const list = ALL_BADGES.filter((x) => can('badge', x.code));
+  const revealed = useReveal(list.length, true, 40, 4);
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const { width } = useWindowDimensions();
@@ -43,7 +47,7 @@ export function BadgePicker() {
         {t('premium.badgeHint')}
       </T>
       <View style={styles.grid} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
-        {ALL_BADGES.slice(0, revealed).map(({ code }) => {
+        {list.slice(0, revealed).map(({ code }) => {
           const on = badge === code;
           return (
             <Pressable
@@ -67,6 +71,7 @@ export function BadgePicker() {
           );
         })}
       </View>
+      <StoreLink empty={!list.length} />
     </View>
   );
 }

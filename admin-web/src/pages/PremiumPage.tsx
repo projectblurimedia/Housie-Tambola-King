@@ -27,6 +27,8 @@ export interface StoreItem {
   nameTe: string | null;
   price: number;
   salePrice: number | null;
+  /** Aurex price per duration (1d, 1w, 1m, 3m, 6m, 1y, perm); a missing one = permanent price × the duration's factor. */
+  prices?: Record<string, number> | null;
   badge: 'new' | 'hot' | 'sale' | null;
   active: boolean;
   built: boolean;
@@ -40,22 +42,53 @@ export interface StorePlan {
   perks: string;
   active: boolean;
 }
+export interface StoreDuration {
+  code: string;
+  days: number | null;
+  factor: number;
+  active: boolean;
+}
+export interface StoreOffer {
+  id: string;
+  code: string;
+  duration: string;
+  price: number;
+  title: string | null;
+  titleTe: string | null;
+  startsAt: string;
+  endsAt: string;
+  popup: boolean;
+  active: boolean;
+}
 export interface StoreData {
   items: StoreItem[];
   plans: StorePlan[];
+  durations: StoreDuration[];
+  offers: StoreOffer[];
   ads: AdSettings;
+}
+export const DUR_LABEL: Record<string, string> = { '1d': '1 day', '1w': '1 week', '1m': '1 month', '3m': '3 months', '6m': '6 months', '1y': '1 year', perm: 'For good' };
+/** What a player pays for this item and time (the server's _item_price, same rule). */
+export function durPrice(it: StoreItem, d: StoreDuration): number | null {
+  if (it.kind === 'pass' && d.code === 'perm') return null; // passes are always timed
+  const set = it.prices?.[d.code];
+  if (typeof set === 'number') return set;
+  if (it.kind === 'pass') return null;
+  const base = it.salePrice ?? it.price;
+  return d.code === 'perm' ? base : Math.max(1, Math.round(base * d.factor));
 }
 export interface AdSettings {
   enabled: boolean;
   testMode: boolean;
   units: { key: string; type: string; unitId: string; where: string; on: boolean }[];
-  interstitial: { everyGames: number; minMinutes: number };
+  interstitial: { everyGames: number; minMinutes: number; onCreateJoin?: boolean };
   sponsored: { firstAfter: number; repeatEvery: number };
-  rewarded: { perDay: number; coins: number[] };
+  rewarded: { perDay: number; coins: number[]; resetAurex?: number; maxResets?: number };
 }
 
 const LOOKS = new Map((catalog as { items: Look[] }).items.map((l) => [l.code, l]));
 const KINDS: { kind: string; title: string; where: string }[] = [
+  { kind: 'pass', title: 'Passes', where: 'All-in-one (every look while it lasts) and Remove ads — always timed, never for good' },
   { kind: 'theme', title: 'App themes', where: 'Changes the whole app: headers, Create / Join cards, lists' },
   { kind: 'ticket', title: 'Ticket sets', where: 'Housie tickets, each with its own strike' },
   { kind: 'celebration', title: 'Winner celebrations', where: 'Plays over the winner card' },
@@ -66,7 +99,7 @@ const KINDS: { kind: string; title: string; where: string }[] = [
   { kind: 'biz', title: 'Business boards', where: 'Board, middle drawing and its own dice, chosen on Create game' },
   { kind: 'draw', title: 'Draw & Guess paper & brushes', where: 'The canvas and how lines look, chosen on Create game' },
   { kind: 'frame', title: 'Profile rings', where: 'Around the player\'s photo everywhere (rooms, chat, players, winner cards); Profile → Profile ring' },
-  { kind: 'badge', title: 'Name badges', where: 'Not drawn in the app yet' },
+  { kind: 'badge', title: 'Name badges', where: 'Beside the player\'s name: players list, chat, Profile' },
   { kind: 'bundle', title: 'Packs', where: 'Bundles of looks' },
 ];
 
@@ -172,6 +205,14 @@ function Preview({ item }: { item: StoreItem }) {
       </div>
     );
   }
+  if (item.kind === 'pass')
+    return (
+      <div className={`pv pv-center pv-pass ${item.key ?? ''}`}>
+        <span className="pv-pass-ico">{item.key === 'noads' ? '🚫' : '🔑'}</span>
+        <b>{item.key === 'noads' ? 'NO ADS' : 'ALL LOOKS'}</b>
+        <small>timed pass</small>
+      </div>
+    );
   return (
     <div className="pv pv-center pv-later">
       <span>{item.code}</span>
@@ -222,7 +263,7 @@ const BADGES: { v: StoreItem['badge']; label: string }[] = [
   { v: 'sale', label: 'Sale' },
 ];
 
-function EditDialog({ item, onClose, onSaved }: { item: StoreItem; onClose: () => void; onSaved: (i: StoreItem) => void }) {
+function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; durations: StoreDuration[]; onClose: () => void; onSaved: (i: StoreItem) => void }) {
   const toast = useToast();
   const [draft, setDraft] = useState(item);
   const [busy, setBusy] = useState(false);
@@ -254,6 +295,7 @@ function EditDialog({ item, onClose, onSaved }: { item: StoreItem; onClose: () =
         p_active: draft.active,
         p_sort: Math.round(Number(draft.sort) || 0),
       });
+      if (JSON.stringify(draft.prices ?? {}) !== JSON.stringify(item.prices ?? {})) await rpc('admin_set_item_prices', { p_code: draft.code, p_prices: draft.prices ?? {} });
       onSaved({ ...draft, name: draft.name.trim() || item.name });
       toast(`${draft.name} saved`);
       onClose();
@@ -348,6 +390,45 @@ function EditDialog({ item, onClose, onSaved }: { item: StoreItem; onClose: () =
                 ) : null}
               </div>
               {saleBad ? <div className="sd-warn">The sale price should be lower than the price.</div> : null}
+            </section>
+
+            <section>
+              <h4>Price for each time</h4>
+              <div className="dur-grid">
+                {durations
+                  .filter((d) => !(item.kind === 'pass' && d.code === 'perm'))
+                  .map((d) => {
+                    const own = draft.prices?.[d.code];
+                    const auto = durPrice({ ...draft, prices: null }, d);
+                    return (
+                      <label key={d.code} className={`dur-cell${d.active ? '' : ' off'}`}>
+                        <span>
+                          {DUR_LABEL[d.code] ?? d.code}
+                          {!d.active ? <em> · off</em> : null}
+                        </span>
+                        <span className="sd-money">
+                          <i><AurexIcon size={16} /></i>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            placeholder={auto == null ? 'set' : String(auto)}
+                            value={own ?? ''}
+                            onChange={(e) => {
+                              const next = { ...(draft.prices ?? {}) };
+                              if (e.target.value === '') delete next[d.code];
+                              else next[d.code] = Math.max(0, Math.round(Number(e.target.value)));
+                              setDraft({ ...draft, prices: next });
+                            }}
+                          />
+                        </span>
+                      </label>
+                    );
+                  })}
+              </div>
+              <div className="muted" style={{ fontSize: 12 }}>
+                Empty = worked out from the price above (Plans → Times sets the share for each time). Times that are off are not sold.
+              </div>
             </section>
 
             <section>
@@ -520,7 +601,7 @@ export function PremiumPage() {
         </div>
       ))}
 
-      {editItem ? <EditDialog key={editItem.code} item={editItem} onClose={closeEdit} onSaved={onSaved} /> : null}
+      {editItem ? <EditDialog key={editItem.code} item={editItem} durations={data.durations ?? []} onClose={closeEdit} onSaved={onSaved} /> : null}
     </>
   );
 }

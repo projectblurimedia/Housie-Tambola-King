@@ -798,7 +798,12 @@
     "ONLY_WATCHERS": "Only watchers can see other players' tickets.",
     "NO_TICKET_OFFER": "Open the tickets again.",
     "PREMIUM_REQUIRED": "This needs Premium.",
-    "TEST_ADS_ONLY": "Ad rewards come from AdMob in live mode"
+    "TEST_ADS_ONLY": "Ad rewards come from AdMob in live mode",
+    "INVALID_DURATION": "That time is not available for this item.",
+    "OFFER_ENDED": "This offer has ended.",
+    "BONUS_NOT_DONE": "Finish today's bonus ads first.",
+    "BONUS_RESET_LIMIT": "No more restarts today. Come back tomorrow!",
+    "INVALID_OFFER": "This offer is not valid."
   },
   "update": {
     "title": "Updating app…",
@@ -1940,7 +1945,8 @@
       "draw": "Draw & Guess papers",
       "frame": "Profile rings",
       "bundle": "Theme packs",
-      "badge": "Name badges"
+      "badge": "Name badges",
+      "pass": "Passes"
     },
     "badge": {
       "new": "NEW",
@@ -1966,7 +1972,60 @@
     "applyPack": "Apply whole pack",
     "packApplied": "Pack applied: theme, ring, ticket, celebration and cards",
     "packRemoved": "Pack removed — back to the normal looks",
-    "short": "Premium looks"
+    "short": "Premium looks",
+    "linkEmpty": "Get premium looks",
+    "linkMore": "More looks in the Store",
+    "linkHint": "Themes, tickets, rings and more — for a day, a week, a month or for good",
+    "ended": "ended",
+    "inHours_one": "in {{count}} hour",
+    "inHours_other": "in {{count}} hours",
+    "yoursForGood": "Yours for good",
+    "yoursUntil": "Yours until {{when}}",
+    "addTime": "Add more time",
+    "buyFor": "Buy · {{dur}}",
+    "extendFor": "Extend · {{dur}}",
+    "balance": "You have {{n}}",
+    "confirmTitle": "Buy {{name}}?",
+    "confirmBody": "{{dur}} for {{n}} Aurex. Buying again later adds the time to what is left.",
+    "confirmBuy": "Buy",
+    "bought": "{{name}} is yours!",
+    "owned": "Yours",
+    "unlocked": "Unlocked",
+    "from": "from",
+    "themeOn": "{{name}} is on",
+    "heroNote": "Looks only — nothing here helps you win. Choose 1 day, 1 week, 1 month or for good.",
+    "getAurex": "Get Aurex",
+    "dur": {
+      "1d": "1 day",
+      "1w": "1 week",
+      "1m": "1 month",
+      "3m": "3 months",
+      "6m": "6 months",
+      "1y": "1 year",
+      "perm": "For good"
+    },
+    "pass": {
+      "all": "All-in-one pass",
+      "noads": "Remove ads"
+    },
+    "passShort": {
+      "all": "Every theme, ring, ticket and board",
+      "noads": "No ads anywhere in the app"
+    },
+    "passPerks": {
+      "all": [
+        "Every app theme and theme pack",
+        "Every profile ring and name badge",
+        "Every ticket set, celebration and card look",
+        "Every party game board",
+        "Change looks whenever you like while it lasts"
+      ],
+      "noads": [
+        "No banners, sponsored cards or ads between games",
+        "Daily bonus ads stay — watch them only if you want coins",
+        "Timed: 1 day to 1 year"
+      ]
+    }
   },
   "aurex": {
     "title": "Aurex",
@@ -2036,7 +2095,13 @@
     "claim": "Claim reward",
     "rewardReady": "Your reward is ready!",
     "rewardReadyHint": "Claim it now, or later from the Daily bonus card.",
-    "later": "Later"
+    "later": "Later",
+    "resetDone": "Daily bonus is ready again!",
+    "allDone": "All of today's bonus collected",
+    "resetFor": "Start again for",
+    "resetTitle": "Start the daily bonus again?",
+    "resetBody": "Pay {{n}} Aurex to watch the bonus ads again today ({{left}} restarts left today).",
+    "resetConfirm": "Start again"
   },
   "friends": {
     "title": "Friends",
@@ -2141,5 +2206,13 @@
     "comingSoon": "Get Premium — coming soon",
     "comingSoonToast": "Premium opens soon",
     "note": "Premium is looks and comfort only — nothing that helps you win."
+  },
+  "offers": {
+    "todays": "Today's offer",
+    "off": "{{n}}% OFF",
+    "ends": "Ends {{when}}",
+    "buyNow": "Buy now",
+    "title": "Offers",
+    "popupTitle": "Special offer for you"
   }
 }

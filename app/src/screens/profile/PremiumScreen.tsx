@@ -14,6 +14,7 @@ import { showToast } from '@/state/toastStore';
 import { THEME_PACKS } from '@/theme/themePacks';
 import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
+import { CrownIcon } from '@/components/PremiumIcons';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -58,9 +59,8 @@ export function PremiumScreen(_: ScreenProps<'Premium'>) {
       <ShinyBorder radius={22} width={2.5}>
         <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <HeaderStars few />
-          <LinearGradient colors={['#FDE68A', '#F472B6', '#9333EA']} style={styles.heroIcon}>
-            <Ionicons name="star" size={30} color="#fff" />
-          </LinearGradient>
+          {/* The same drawn crown as the Profile Premium card. */}
+          <CrownIcon size={64} id="pm-crown" />
           <T style={styles.heroTitle}>{t('subscription.heroTitle')}</T>
           <T variant="small" color="rgba(255,255,255,0.85)" center>
             {d?.active ? t('subscription.activeUntil', { date: until }) : t('subscription.heroLine')}

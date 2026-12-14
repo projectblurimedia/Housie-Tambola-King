@@ -18,6 +18,7 @@ import type { ClaimRule, RoomKind, RoomVisibility } from '@/types/api';
 import { RuleOptions, RulePicker } from './parts/RoomSettingsModal';
 import type { ScreenProps } from '@/navigation/types';
 import { RotatingPlaceholder } from '@/components/RotatingPlaceholder';
+import { afterCreateJoin } from '@/services/ads';
 
 /**
  * Prizes are NOT chosen here: the host switches each prize on/off and sets its amount in the
@@ -202,6 +203,7 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
         maxTickets,
       });
       qc.invalidateQueries({ queryKey: ['myRooms'] });
+      afterCreateJoin();
       navigation.replace('Room', { roomId });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });

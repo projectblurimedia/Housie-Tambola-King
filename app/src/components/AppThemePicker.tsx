@@ -9,24 +9,24 @@ import { Logo105 } from '@/components/HeaderLogo';
 import { useSettingsStore } from '@/state/settingsStore';
 import { playUiSound } from '@/services/sounds';
 import { APP_THEMES, FREE_THEMES, PACK_THEME_KEYS, PREMIUM_THEMES, fonts, spacing, type AppThemeKey } from '@/theme';
-import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { useLookAccess } from '@/services/lookAccess';
+import { StoreLink } from './StoreLink';
 import { PremiumLabel } from './PremiumLabel';
 
 const DOTS: [number, number][] = [[12, 20], [30, 70], [52, 16], [70, 64], [86, 26], [44, 44]];
 
-/** Profile → App theme: the free themes, and for the admin the premium ones (preview until the store opens). */
+/** Profile → App theme: the free themes, then the premium ones this account owns (Store for more). */
 export function AppThemePicker() {
-  const admin = useIsAdmin();
+  const { can } = useLookAccess();
+  const packs = (PACK_THEME_KEYS as AppThemeKey[]).filter((k) => can('theme', k));
+  const singles = ([...PREMIUM_THEMES] as AppThemeKey[]).filter((k) => can('theme', k));
   return (
     <View style={{ gap: spacing.md }}>
       <ThemeRow keys={[...FREE_THEMES]} />
-      {admin ? (
-        <>
-          <PremiumLabel />
-          <ThemeRow keys={[...PACK_THEME_KEYS] as AppThemeKey[]} premium />
-          <ThemeRow keys={[...PREMIUM_THEMES]} premium />
-        </>
-      ) : null}
+      {packs.length || singles.length ? <PremiumLabel /> : null}
+      {packs.length ? <ThemeRow keys={packs} premium /> : null}
+      {singles.length ? <ThemeRow keys={singles} premium /> : null}
+      <StoreLink empty={!packs.length && !singles.length} />
     </View>
   );
 }

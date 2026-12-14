@@ -33,8 +33,10 @@ import type { MyRoomSummary, PublicRoomSummary } from '@/types/api';
 import { AdBanner } from '@/components/AdBanner';
 import { SponsoredCard } from '@/components/SponsoredCard';
 import { DailyBonusCard } from '@/components/RewardedCoins';
+import { OfferPopup } from '@/components/Offers';
 import { isSponsored, withSponsored } from '@/services/ads';
 import type { ScreenProps } from '@/navigation/types';
+import { afterCreateJoin } from '@/services/ads';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -550,6 +552,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
     await roomService.joinPublic(room.id).catch(() => undefined);
     setJoining(false);
     setConfirmRoom(null);
+    afterCreateJoin();
     navigation.navigate('Room', { roomId: room.id });
   };
   // Members go straight in; anyone else confirms "Join this room?" first.
@@ -619,6 +622,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
 
         {/* Daily bonus: today's rewarded ads, each worth more coins (hidden when ads are off). */}
         <DailyBonusCard />
+        <OfferPopup />
 
         <Row gap={spacing.md} style={{ paddingHorizontal: spacing.lg, marginTop: spacing.md }}>
           {(

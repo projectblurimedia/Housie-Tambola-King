@@ -14,11 +14,15 @@ import { showToast } from '@/state/toastStore';
 import { playUiSound } from '@/services/sounds';
 import { FRAME_NAMES, PHOTO_FRAMES, splitAvatarKey } from '@/theme/premiumFrames';
 import { fonts, spacing, useThemeColors } from '@/theme';
+import { useLookAccess } from '@/services/lookAccess';
+import { StoreLink } from './StoreLink';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 /** Profile → Profile ring (admin preview): my photo in every ring; tap to wear it, tap again to take it off. */
 export function FramePicker() {
-  const revealed = useReveal(PHOTO_FRAMES.length, true, 50);
+  const { can } = useLookAccess();
+  const list = PHOTO_FRAMES.filter((x) => can('frame', x.code));
+  const revealed = useReveal(list.length, true, 50);
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const { width } = useWindowDimensions();
@@ -40,7 +44,7 @@ export function FramePicker() {
         {t('premium.frameHint')}
       </T>
       <View style={styles.grid}>
-        {PHOTO_FRAMES.slice(0, revealed).map(({ code }) => {
+        {list.slice(0, revealed).map(({ code }) => {
           const on = frame === code;
           return (
             <Pressable
@@ -67,6 +71,7 @@ export function FramePicker() {
           );
         })}
       </View>
+      <StoreLink empty={!list.length} />
     </View>
   );
 }

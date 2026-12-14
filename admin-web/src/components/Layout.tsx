@@ -11,6 +11,7 @@ import {
   faFlag,
   faCrown,
   faGem,
+  faTag,
   faRectangleAd,
   faRightFromBracket,
   faSliders,
@@ -44,8 +45,9 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     title: 'Store',
     items: [
       { to: '/store', label: 'Store', sub: 'Every premium look with its price — edit anything', icon: faGem, gradient: 'linear-gradient(135deg,#b45309,#facc15)' },
-      { to: '/plans', label: 'Plans', sub: 'Remove ads and Premium (planned)', icon: faCrown, gradient: 'linear-gradient(135deg,#7c3aed,#f5b700)' },
-      { to: '/ads', label: 'Ads', sub: 'AdMob set-up (planned)', icon: faRectangleAd, gradient: 'linear-gradient(135deg,#0f766e,#22d3ee)' },
+      { to: '/offers', label: 'Offers', sub: 'Today\'s offer pop-up and Profile → Offers', icon: faTag, gradient: 'linear-gradient(135deg,#be123c,#fb7185)' },
+      { to: '/plans', label: 'Plans', sub: 'Times, passes and Premium', icon: faCrown, gradient: 'linear-gradient(135deg,#7c3aed,#f5b700)' },
+      { to: '/ads', label: 'Ads', sub: 'AdMob, daily bonus and limits', icon: faRectangleAd, gradient: 'linear-gradient(135deg,#0f766e,#22d3ee)' },
     ],
   },
   {

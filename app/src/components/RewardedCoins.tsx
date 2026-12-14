@@ -14,6 +14,13 @@ import { currentAppTheme } from '@/theme/colors';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HeaderStars } from '@/components/HeaderStars';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { AurexIcon } from '@/components/AurexIcon';
+import { ConfirmModal } from '@/components/ConfirmModal';
+import { CoinsModal } from '@/components/CoinsModal';
+import { walletService } from '@/services/walletService';
+import { useWalletStore } from '@/state/walletStore';
+import { refreshWallet } from '@/services/billing';
+import { errorMessage } from '@/localization/errorMessages';
 
 /**
  * Coins window: "Watch an ad → +N coins" (owner's plan: 5 a day, 50 → 250). The server gives the
@@ -338,15 +345,79 @@ export function DailyBonusCard() {
               </LinearGradient>
             </Pressable>
           ) : (
-            <View style={bonus.doneRow}>
-              <Ionicons name="trophy" size={16} color="#FDE68A" />
-              <T variant="tiny" color="#FDE68A">
-                {t('ads.comeBack')}
-              </T>
-            </View>
+            <BonusReset resets={r.resets ?? 0} cost={r.resetAurex ?? 10} max={r.maxResets ?? 3} />
           )}
         </LinearGradient>
       </ShinyBorder>
+    </View>
+  );
+}
+
+/** All of today's bonus ads watched: start the five again for Aurex (admin sets the price and how often). */
+function BonusReset({ resets, cost, max }: { resets: number; cost: number; max: number }) {
+  const { t } = useTranslation();
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [aurexOpen, setAurexOpen] = useState(false);
+  const aurex = useWalletStore((s) => s.aurex);
+  if (resets >= max)
+    return (
+      <View style={bonus.doneRow}>
+        <Ionicons name="trophy" size={16} color="#FDE68A" />
+        <T variant="tiny" color="#FDE68A">
+          {t('ads.comeBack')}
+        </T>
+      </View>
+    );
+  const go = async () => {
+    setAsk(false);
+    if (aurex < cost) {
+      setAurexOpen(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      await walletService.resetBonus();
+      await Promise.all([startAds(true), refreshWallet()]);
+      showToast({ variant: 'success', title: t('ads.resetDone') });
+    } catch (e) {
+      showToast({ variant: 'error', title: errorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={bonus.doneRow}>
+        <Ionicons name="trophy" size={16} color="#FDE68A" />
+        <T variant="tiny" color="#FDE68A">
+          {t('ads.allDone')}
+        </T>
+      </View>
+      <Pressable onPress={() => setAsk(true)} disabled={busy} style={({ pressed }) => [{ opacity: pressed || busy ? 0.85 : 1 }]}>
+        <View style={bonus.resetBtn}>
+          {busy ? (
+            <ActivityIndicator color="#FDE68A" />
+          ) : (
+            <Row gap={8}>
+              <Ionicons name="refresh" size={18} color="#FDE68A" />
+              <T style={bonus.resetText}>{t('ads.resetFor')}</T>
+              <AurexIcon size={18} />
+              <T style={bonus.resetText}>{cost}</T>
+            </Row>
+          )}
+        </View>
+      </Pressable>
+      <ConfirmModal
+        visible={ask}
+        icon="refresh"
+        title={t('ads.resetTitle')}
+        message={t('ads.resetBody', { n: cost, left: max - resets })}
+        confirmLabel={t('ads.resetConfirm')}
+        onConfirm={go}
+        onCancel={() => setAsk(false)}
+      />
+      <CoinsModal visible={aurexOpen} coins={0} aurex onClose={() => setAurexOpen(false)} />
     </View>
   );
 }
@@ -373,5 +444,7 @@ const bonus = StyleSheet.create({
   amountText: { color: '#fff', fontFamily: fonts.bold, fontSize: 11, includeFontPadding: false },
   btn: { height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: '#3B1D00' },
+  resetBtn: { height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.7)', backgroundColor: 'rgba(0,0,0,0.28)' },
+  resetText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#FDE68A' },
   doneRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
 });

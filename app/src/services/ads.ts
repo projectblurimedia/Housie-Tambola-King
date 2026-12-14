@@ -11,8 +11,10 @@ export interface AdConfig {
   enabled: boolean;
   testMode: boolean;
   units: Record<string, { unitId: string; on: boolean }>;
-  interstitial: { everyGames?: number; minMinutes?: number };
-  rewarded: { perDay: number; coins: number[]; today: number; next: number | null };
+  /** Premium or a Remove ads pass: no ads at all (the server also says enabled = false). */
+  noAds?: boolean;
+  interstitial: { everyGames?: number; minMinutes?: number; onCreateJoin?: boolean };
+  rewarded: { perDay: number; coins: number[]; today: number; next: number | null; resets?: number; resetAurex?: number; maxResets?: number };
   /** Sponsored cards in lists: the first after N items, then every M. */
   sponsored?: { firstAfter?: number; repeatEvery?: number };
 }
@@ -73,6 +75,8 @@ export function unitFor(key: AdKey): string | null {
   const m = gma();
   const { config, ready } = useAdsStore.getState();
   if (!m || !config?.enabled || !ready) return null;
+  // Premium / Remove-ads pass: no banners, sponsored cards or full-screen ads — the daily bonus stays (it is the player's choice).
+  if (config.noAds && key !== 'coins_reward') return null;
   const u = config.units[key];
   if (!u?.on) return null;
   // Live mode without a unit id = no ad (never Google's test ads to real players).
@@ -94,7 +98,7 @@ export interface SponsoredSlot {
  */
 export function withSponsored<T>(items: T[]): Array<T | SponsoredSlot> {
   const { config, ready } = useAdsStore.getState();
-  if (!ready || !config?.enabled || !config.units.list_native?.on || !gma()) return items;
+  if (!ready || !config?.enabled || config.noAds || !config.units.list_native?.on || !gma()) return items;
   const first = Math.max(1, config.sponsored?.firstAfter ?? 3);
   const every = Math.max(2, config.sponsored?.repeatEvery ?? 6);
   const out: Array<T | SponsoredSlot> = [];
@@ -135,6 +139,22 @@ export function afterGame(gameId: string): void {
     gamesSince = 0;
     lastShown = Date.now();
     ad.show().catch(() => undefined);
+  });
+  ad.load();
+}
+
+/** One interstitial after creating / joining a game (Housie or party), when the admin has it on; same minimum gap as between games. */
+export function afterCreateJoin(): void {
+  const m = gma();
+  const unit = unitFor('between_games');
+  const cfg = useAdsStore.getState().config?.interstitial ?? {};
+  if (!m || !unit || !cfg.onCreateJoin) return;
+  if (Date.now() - lastShown < (cfg.minMinutes ?? 10) * 60_000) return;
+  lastShown = Date.now(); // claim the slot now, so a quick second join does not stack ads
+  const ad = m.InterstitialAd.createForAdRequest(unit, requestOptions());
+  const off = ad.addAdEventListener(m.AdEventType.LOADED, () => {
+    off();
+    setTimeout(() => ad.show().catch(() => undefined), 600);
   });
   ad.load();
 }

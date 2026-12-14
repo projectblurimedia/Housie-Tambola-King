@@ -158,7 +158,7 @@ Chat inserts (chat_messages user / tickets, party_chat) raise `CHAT_MUTED` while
 | RPC / function | Params | Returns | Errors |
 |---|---|---|---|
 | `my_wallet` | — | `{aurex, owned[{code, kind, key}], packs[{productId, aurex, bonus, price}]}` | — |
-| `buy_store_item` | `p_code` | `{owned, already?, aurex}` | `ITEM_NOT_FOUND`, `NOT_ENOUGH_AUREX` |
+| `buy_store_item` | `p_code, p_duration (1d/1w/1m/3m/6m/1y/perm, default perm), p_offer?` | `{owned, expiresAt, aurex}` | `ITEM_NOT_FOUND`, `INVALID_DURATION`, `OFFER_ENDED`, `NOT_ENOUGH_AUREX` |
 | `admin_adjust_aurex` | `p_user, p_delta, p_note` | `{aurex}` | `FORBIDDEN`, `INVALID_AMOUNT`, `PROFILE_NOT_FOUND` |
 | `prepare_notify` | `p_room, p_user` (host only) | `{targetId, kind tickets·ready, title, body, data}` in the player's language | `NOT_HOST`, `PLAYER_NOT_FOUND`, `NOTHING_TO_NOTIFY`, `NOTIFY_TOO_SOON` (1 a minute per player, 60 an hour per host) |
 | `get_ad_config` | — | `{enabled, testMode, units{key:{unitId,on}}, interstitial, rewarded{perDay, coins[], today, next}}` | — |
@@ -177,6 +177,19 @@ Internal (service role only): `_credit_play_purchase`, `_refund_play_purchase`, 
 
 ### Google sign-in (Supabase Auth, no RPC)
 App: `supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: 'housietambolaking://auth-callback', skipBrowserRedirect: true } })` (PKCE) → open the URL → the callback brings `?code` → `exchangeCodeForSession(code)`. Linking Google to a mobile + PIN account: `supabase.auth.linkIdentity` with the same options (manual linking ON). Callback errors: banned → `ACCOUNT_BANNED`, identity_already_exists → `GOOGLE_ALREADY_LINKED`, else `GOOGLE_SIGNIN_FAILED`. Server: new Google users get their Google name and `is_guest = false`; `profiles.is_banned` keeps `auth.users.banned_until` in step (trigger `profiles_sync_auth_ban`).
+
+## Store by time, passes, offers (migration 20270214000001_store_durations_offers)
+| RPC | Args | Returns | Errors |
+|---|---|---|---|
+| `my_wallet` | — | `{aurex, owned[{code, kind, key, expiresAt}], packs[…], durations[{code, days, factor}]}` (live ownership only) | — |
+| `get_offers` | — | `[{id, code, kind, key, duration, price, normal, title, titleTe, endsAt, popup}]` | — |
+| `reset_daily_bonus` | — | `{resets, aurex}` — start today's bonus ads again for Aurex | `BONUS_NOT_DONE`, `BONUS_RESET_LIMIT`, `NOT_ENOUGH_AUREX` |
+| `get_ad_config` | — | adds `noAds`, `rewarded.resets / resetAurex / maxResets`, `interstitial.onCreateJoin` | — |
+| `admin_set_item_prices` | `p_code, p_prices {dur: aurex}` | — | `FORBIDDEN` |
+| `admin_set_durations` | `p_list [{code, active, factor}]` | — | `FORBIDDEN` |
+| `admin_save_offer` | `p {id?, code, duration, price, title, titleTe, startsAt, endsAt, popup, active}` | offer id | `INVALID_OFFER` |
+| `admin_delete_offer` | `p_id` | — | `FORBIDDEN` |
+Internal: `_item_price`, `_owns`, `_look_ok`, `_board_ok` (create_party falls back to the free board), `_no_ads`, `_looks_expire` (cron looks-expire hourly).
 
 ## Friends (migration 20270208000001_friends)
 

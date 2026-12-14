@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { STORE_ITEMS, type StoreKind } from '@/data/storeCatalog';
+import type { DurationCode, StoreDuration } from './walletService';
 
 export interface StoreItem {
   code: string;
@@ -12,6 +13,26 @@ export interface StoreItem {
   name?: string | null;
   nameTe?: string | null;
   sort?: number;
+  /** Aurex price per duration set by the admin (else permanent price × the duration factor). */
+  prices?: Partial<Record<DurationCode, number>>;
+  /** A free look shown in the Store (free themes). */
+  free?: boolean;
+}
+
+/** The Aurex price of an item for a duration (same rule as the server's _item_price). */
+export function priceFor(it: StoreItem, d: StoreDuration): number | null {
+  if (it.free) return 0;
+  if (it.kind === 'pass' && d.code === 'perm') return null;
+  const set = it.prices?.[d.code];
+  if (set != null) return set;
+  if (d.code === 'perm') return it.salePrice ?? it.price;
+  return Math.max(1, Math.round(it.price * d.factor));
+}
+
+/** The cheapest price on sale (tiles show "from N"). */
+export function fromPrice(it: StoreItem, durations: StoreDuration[]): number {
+  const all = durations.map((d) => priceFor(it, d)).filter((x): x is number => x != null);
+  return all.length ? Math.min(...all) : it.price;
 }
 
 export interface StoreData {
@@ -34,7 +55,7 @@ export const storeService = {
   async list(): Promise<StoreData> {
     const { data, error } = await supabase
       .from('store_items')
-      .select('code, kind, name, name_te, price_inr, sale_price_inr, badge, active, built, sort')
+      .select('code, kind, name, name_te, price_inr, sale_price_inr, prices, badge, active, built, sort')
       .order('sort');
     if (error || !data) return storeService.defaults();
     const byCode = new Map(data.map((r) => [r.code as string, r]));
@@ -50,6 +71,7 @@ export const storeService = {
         name: (r?.name as string | undefined) ?? null,
         nameTe: (r?.name_te as string | undefined) ?? null,
         sort: r ? Number(r.sort) : 0,
+        prices: (r?.prices as StoreItem['prices'] | undefined) ?? {},
       });
     }
     items.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));

@@ -17,6 +17,7 @@ export function LookPicker({
   onChange,
   name,
   renderPreview,
+  allowed,
 }: {
   count: number;
   premiumFrom: number;
@@ -24,10 +25,13 @@ export function LookPicker({
   onChange: (i: number) => void;
   name: (i: number) => string;
   renderPreview: (i: number) => React.ReactNode;
+  /** Only looks this player may use (owned, its pack, the pass, admin). */
+  allowed?: (i: number) => boolean;
 }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 8 }}>
       {Array.from({ length: count }, (_, i) => {
+        if (allowed && !allowed(i)) return null;
         const active = value === i;
         return (
           <Pressable key={i} onPress={() => onChange(i)} style={({ pressed }) => [styles.tile, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="radio" accessibilityState={{ selected: active }}>

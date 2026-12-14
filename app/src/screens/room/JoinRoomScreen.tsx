@@ -19,6 +19,7 @@ import { AdBanner } from '@/components/AdBanner';
 import { SponsoredCard } from '@/components/SponsoredCard';
 import { isSponsored, withSponsored } from '@/services/ads';
 import type { ScreenProps } from '@/navigation/types';
+import { afterCreateJoin } from '@/services/ads';
 
 export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
   const { t } = useTranslation();
@@ -46,6 +47,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
     try {
       const res = await roomService.joinByCode(code);
       if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
+      afterCreateJoin();
       navigation.replace('Room', { roomId: res.roomId });
     } catch (err) {
       // Not a Housie room? It may be a party game's code — same links.
@@ -53,6 +55,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
         try {
           const res = await partyService.join(code);
           if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
+          afterCreateJoin();
           navigation.replace('Party', { partyId: res.id, kind: res.kind });
           return;
         } catch (partyErr) {
@@ -75,6 +78,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
         const res = await roomService.joinPublic(room.id);
         if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
       }
+      afterCreateJoin();
       navigation.replace('Room', { roomId: room.id });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });

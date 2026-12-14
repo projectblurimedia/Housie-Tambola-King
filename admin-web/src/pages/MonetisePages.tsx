@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { errorText, rpc } from '@/lib/supabase';
 import { useToast } from '@/components/Toast';
-import { NotReady, useStore, type AdSettings, type StorePlan } from './PremiumPage';
+import { AurexIcon } from '@/components/AurexIcon';
+import { DUR_LABEL, NotReady, durPrice, useStore, type AdSettings, type StoreData, type StoreDuration, type StoreOffer, type StorePlan } from './PremiumPage';
 
 function PlannedNote({ children }: { children: React.ReactNode }) {
   return (
@@ -24,9 +25,12 @@ export function PlansPage() {
   if (error || !data) return <NotReady error={error} />;
   return (
     <>
+      <TimesPanel data={data} setData={setData} />
+      <PassesPanel data={data} />
+      <h3 className="sec-title">Premium membership</h3>
       <PlannedNote>
-        Prepare the plans and prices here. They turn on together with Google Play Billing (one new app build after the Play review).
-        Premium = every look + no ads while active. Remove ads = no banners, full-screen ads or sponsored cards.
+        Premium (monthly / yearly) turns on with Google Play subscriptions. Premium = no ads, choose your own tickets free and one theme pack
+        while it lasts. Remove ads and All-in-one are timed passes above (sold for Aurex in the app's Store) — nothing is "forever".
       </PlannedNote>
       <div className="plan-grid">
         {data.plans.map((p) => (
@@ -46,6 +50,286 @@ export function PlansPage() {
         ))}
       </div>
     </>
+  );
+}
+
+/** Which times are sold (1 day … 1 year, for good) and the share of the "for good" price each one costs by default. */
+function TimesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData) => void }) {
+  const toast = useToast();
+  const [list, setList] = useState<StoreDuration[]>(data.durations ?? []);
+  const [busy, setBusy] = useState(false);
+  const dirty = JSON.stringify(list) !== JSON.stringify(data.durations ?? []);
+  const save = async () => {
+    setBusy(true);
+    try {
+      await rpc('admin_set_durations', { p_list: list.map((d) => ({ code: d.code, active: d.active, factor: d.factor })) });
+      setData({ ...data, durations: list });
+      toast('Times saved');
+    } catch (err) {
+      toast(errorText(err), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="panel" style={{ marginBottom: 16 }}>
+      <div className="row" style={{ justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <strong>Times sold in the Store</strong>
+          <div className="muted" style={{ fontSize: 13 }}>
+            Every look (themes, packs, rings, badges, tickets, boards…) can be bought for these times. Buying again adds to the time left.
+            Share = part of the "For good" price, used when an item has no own price for that time (Store → Edit → Price for each time).
+          </div>
+        </div>
+        <button className="btn small" disabled={!dirty || busy} onClick={save}>
+          {busy ? 'Saving…' : 'Save times'}
+        </button>
+      </div>
+      <div className="times-grid">
+        {list.map((d, i) => (
+          <div key={d.code} className={`time-card${d.active ? ' on' : ''}`}>
+            <button type="button" className={`sd-switch${d.active ? ' on' : ''}`} onClick={() => setList(list.map((x, j) => (j === i ? { ...x, active: !x.active } : x)))} aria-pressed={d.active}>
+              <span />
+              {DUR_LABEL[d.code] ?? d.code}
+            </button>
+            {d.code === 'perm' ? (
+              <div className="muted" style={{ fontSize: 12 }}>Full price · not for passes</div>
+            ) : (
+              <label className="field" style={{ margin: 0 }}>
+                Share of full price
+                <span className="row" style={{ gap: 6 }}>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={Math.round(d.factor * 100)}
+                    onChange={(e) => setList(list.map((x, j) => (j === i ? { ...x, factor: Math.min(1, Math.max(0.01, (Number(e.target.value) || 1) / 100)) } : x)))}
+                    style={{ width: 70 }}
+                  />
+                  %
+                </span>
+              </label>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The two passes (All-in-one, Remove ads): their prices per time live on the Store page (kind Passes). */
+function PassesPanel({ data }: { data: StoreData }) {
+  const passes = data.items.filter((i) => i.kind === 'pass');
+  const active = (data.durations ?? []).filter((d) => d.active && d.code !== 'perm');
+  return (
+    <div className="plan-grid" style={{ marginBottom: 20 }}>
+      {passes.map((p) => (
+        <div key={p.code} className="plan-card pass">
+          <div className="plan-head">
+            <span className="plan-crown">{p.key === 'noads' ? '🚫' : '🔑'}</span>
+            <div>
+              <div className="plan-name">{p.name}</div>
+              <div className="muted" style={{ fontSize: 12 }}>
+                {p.key === 'noads' ? 'No banners, sponsored cards or full-screen ads (daily bonus ads stay).' : 'Every theme, pack, ring, badge, ticket and board while it lasts — not Premium perks.'}
+              </div>
+            </div>
+          </div>
+          <div className="pass-prices">
+            {active.map((d) => {
+              const v = durPrice(p, d);
+              return (
+                <span key={d.code} className="chip">
+                  {DUR_LABEL[d.code]} · {v == null ? '—' : <span className="ax-price">{v} <AurexIcon size={14} /></span>}
+                </span>
+              );
+            })}
+          </div>
+          <a className="btn small ghost" href="/store">Edit prices in Store → Passes</a>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Offers: a look at a lower Aurex price for a while; shown in the app as a pop-up when it opens and under Profile → Offers. */
+export function OffersPage() {
+  const { data, error, loading, setData } = useStore();
+  const toast = useToast();
+  const [edit, setEdit] = useState<Partial<StoreOffer> | null>(null);
+  if (loading && !data) return <p className="muted">Loading…</p>;
+  if (error || !data) return <NotReady error={error} />;
+  const items = data.items.filter((i) => i.built && i.active);
+  const byCode = new Map(data.items.map((i) => [i.code, i]));
+  const now = Date.now();
+  const state = (o: StoreOffer) => (!o.active ? 'Off' : new Date(o.endsAt).getTime() < now ? 'Ended' : new Date(o.startsAt).getTime() > now ? 'Starts later' : 'Live');
+  const save = async (o: Partial<StoreOffer>) => {
+    try {
+      const id = await rpc<string>('admin_save_offer', { p: o });
+      const full = { ...o, id } as StoreOffer;
+      const offers = o.id ? data.offers.map((x) => (x.id === o.id ? full : x)) : [full, ...(data.offers ?? [])];
+      setData({ ...data, offers });
+      setEdit(null);
+      toast('Offer saved');
+    } catch (err) {
+      toast(errorText(err), true);
+    }
+  };
+  const remove = async (o: StoreOffer) => {
+    if (!confirm('Delete this offer?')) return;
+    try {
+      await rpc('admin_delete_offer', { p_id: o.id });
+      setData({ ...data, offers: data.offers.filter((x) => x.id !== o.id) });
+      toast('Offer deleted');
+    } catch (err) {
+      toast(errorText(err), true);
+    }
+  };
+  const day = (d: Date) => d.toISOString().slice(0, 16);
+  const fresh = (): Partial<StoreOffer> => {
+    const start = new Date();
+    const end = new Date(start.getTime() + 24 * 3600_000);
+    return { code: items.find((i) => i.kind === 'bundle')?.code ?? items[0]?.code, duration: '1m', price: 99, title: "Today's offer", titleTe: 'ఈ రోజు ఆఫర్', startsAt: day(start), endsAt: day(end), popup: true, active: true };
+  };
+  return (
+    <>
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
+        <div className="muted" style={{ fontSize: 14, maxWidth: 640 }}>
+          Put one look (for example a theme pack) on offer for a while. Players see it in a centred pop-up when they open the app (once a day) and under
+          Profile → Offers, and buy it for the offer price in Aurex.
+        </div>
+        <button className="btn" onClick={() => setEdit(fresh())}>
+          + Create offer
+        </button>
+      </div>
+      {(data.offers ?? []).length === 0 ? <div className="panel muted">No offers yet.</div> : null}
+      <div className="offer-grid">
+        {(data.offers ?? []).map((o) => {
+          const it = byCode.get(o.code);
+          const d = (data.durations ?? []).find((x) => x.code === o.duration);
+          const normal = it && d ? durPrice(it, d) : null;
+          const st = state(o);
+          return (
+            <div key={o.id} className={`offer-card ${st === 'Live' ? 'live' : ''}`}>
+              <div className="offer-top">
+                <span className={`offer-state s-${st.replace(/ /g, '').toLowerCase()}`}>{st}</span>
+                {normal && normal > o.price ? <span className="offer-off">{Math.round((1 - o.price / normal) * 100)}% OFF</span> : null}
+              </div>
+              <div className="offer-title">{o.title || "Today's offer"}</div>
+              <div className="offer-item">
+                {it?.name ?? o.code} · {DUR_LABEL[o.duration] ?? o.duration}
+              </div>
+              <div className="offer-price">
+                {normal ? <s>{normal}</s> : null} <span className="ax-price">{o.price} <AurexIcon size={16} /></span>
+              </div>
+              <div className="muted" style={{ fontSize: 12 }}>
+                {new Date(o.startsAt).toLocaleString()} → {new Date(o.endsAt).toLocaleString()}
+                {o.popup ? ' · pop-up' : ''}
+              </div>
+              <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                <button className="btn small" onClick={() => setEdit({ ...o, startsAt: day(new Date(o.startsAt)), endsAt: day(new Date(o.endsAt)) })}>
+                  Edit
+                </button>
+                <button className="btn small ghost" onClick={() => remove(o)}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {edit ? <OfferDialog offer={edit} items={items} durations={data.durations ?? []} onClose={() => setEdit(null)} onSave={save} /> : null}
+    </>
+  );
+}
+
+function OfferDialog({ offer, items, durations, onClose, onSave }: { offer: Partial<StoreOffer>; items: StoreData['items']; durations: StoreDuration[]; onClose: () => void; onSave: (o: Partial<StoreOffer>) => void }) {
+  const [d, setD] = useState(offer);
+  const it = items.find((i) => i.code === d.code);
+  const durs = durations.filter((x) => !(it?.kind === 'pass' && x.code === 'perm'));
+  const dur = durations.find((x) => x.code === d.duration);
+  const normal = it && dur ? durPrice(it, dur) : null;
+  const bad = !d.code || !d.duration || !d.endsAt || (d.price ?? -1) < 0 || (d.startsAt && d.endsAt && d.startsAt >= d.endsAt);
+  return (
+    <div className="sd-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="sd" role="dialog" aria-modal="true" style={{ maxWidth: 560 }}>
+        <div className="sd-head">
+          <div>
+            <div className="sd-kicker">Offer</div>
+            <div className="sd-title">{d.id ? 'Edit offer' : 'Create offer'}</div>
+          </div>
+          <button className="sd-x" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <div className="sd-form" style={{ padding: 18 }}>
+          <label className="field">
+            Look on offer
+            <select value={d.code} onChange={(e) => setD({ ...d, code: e.target.value })}>
+              {items.map((i) => (
+                <option key={i.code} value={i.code}>
+                  {i.kind} · {i.name} ({i.code})
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="sd-two">
+            <label className="field">
+              Time
+              <select value={d.duration} onChange={(e) => setD({ ...d, duration: e.target.value })}>
+                {durs.map((x) => (
+                  <option key={x.code} value={x.code}>
+                    {DUR_LABEL[x.code] ?? x.code}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              Offer price (Aurex){normal ? <span className="muted"> · normally {normal}</span> : null}
+              <input type="number" min={0} value={d.price ?? 0} onChange={(e) => setD({ ...d, price: Math.max(0, Math.round(Number(e.target.value) || 0)) })} />
+            </label>
+          </div>
+          <div className="sd-two">
+            <label className="field">
+              Title (English)
+              <input maxLength={60} value={d.title ?? ''} onChange={(e) => setD({ ...d, title: e.target.value })} />
+            </label>
+            <label className="field">
+              Title (Telugu)
+              <input maxLength={80} value={d.titleTe ?? ''} onChange={(e) => setD({ ...d, titleTe: e.target.value })} />
+            </label>
+          </div>
+          <div className="sd-two">
+            <label className="field">
+              Starts
+              <input type="datetime-local" value={d.startsAt ?? ''} onChange={(e) => setD({ ...d, startsAt: e.target.value })} />
+            </label>
+            <label className="field">
+              Ends
+              <input type="datetime-local" value={d.endsAt ?? ''} onChange={(e) => setD({ ...d, endsAt: e.target.value })} />
+            </label>
+          </div>
+          <label className="row" style={{ gap: 8 }}>
+            <input type="checkbox" checked={!!d.popup} onChange={(e) => setD({ ...d, popup: e.target.checked })} /> Show as a pop-up when the app opens
+          </label>
+          <label className="row" style={{ gap: 8 }}>
+            <input type="checkbox" checked={d.active !== false} onChange={(e) => setD({ ...d, active: e.target.checked })} /> Offer on
+          </label>
+        </div>
+        <div className="sd-foot">
+          <span style={{ flex: 1 }} />
+          <button className="btn ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            className="btn"
+            disabled={!!bad}
+            onClick={() => onSave({ ...d, startsAt: d.startsAt ? new Date(d.startsAt).toISOString() : undefined, endsAt: d.endsAt ? new Date(d.endsAt).toISOString() : undefined })}
+          >
+            Save offer
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -110,7 +394,7 @@ export function AdsPage() {
   return (
     <>
       <div className="panel" style={{ marginBottom: 16, fontSize: 14, lineHeight: 1.5 }}>
-        <strong>Live from app version 1.2.0.</strong> Ads never show during a live game, number calling, check rounds or winner cards.
+        <strong>Live from app version 1.2.0.</strong> Premium members and Remove-ads pass holders see no ads (the daily bonus stays). Ads never show during a live game, number calling, check rounds or winner cards.
         Banners: Home bottom, My rooms, Join Room, party game pages. Full-screen: between games (limits below). Rewarded coins are
         given by the server only when AdMob confirms the ad was watched — set this <em>server-side verification</em> URL on the
         coins_reward unit in AdMob:{' '}
@@ -166,6 +450,10 @@ export function AdsPage() {
             At least this many minutes apart
             <input type="number" min={0} max={120} value={ads.interstitial.minMinutes} onChange={(e) => set({ interstitial: { ...ads.interstitial, minMinutes: num(e.target.value, 0, 120) } })} />
           </label>
+          <label className="row" style={{ gap: 8, fontSize: 13 }}>
+            <input type="checkbox" checked={!!ads.interstitial.onCreateJoin} onChange={(e) => set({ interstitial: { ...ads.interstitial, onCreateJoin: e.target.checked } })} />
+            Also after creating / joining a game (same minutes apart)
+          </label>
         </div>
         <div className="panel" style={{ display: 'grid', gap: 10 }}>
           <strong>Sponsored cards in lists</strong>
@@ -189,8 +477,8 @@ export function AdsPage() {
               value={ads.rewarded.perDay}
               onChange={(e) => {
                 const perDay = num(e.target.value, 0, 10);
-                const coins = Array.from({ length: perDay }, (_, i) => ads.rewarded.coins[i] ?? 50 * (i + 1));
-                set({ rewarded: { perDay, coins } });
+                const coins = Array.from({ length: perDay }, (_, i) => ads.rewarded.coins[i] ?? 50);
+                set({ rewarded: { ...ads.rewarded, perDay, coins } });
               }}
             />
           </label>
@@ -210,8 +498,18 @@ export function AdsPage() {
               ))}
             </div>
             <span className="muted" style={{ fontSize: 12 }}>
-              Up to {ads.rewarded.coins.reduce((a, b) => a + b, 0)} coins a day. Coins are only for play — never sold or cashed out.
+              Up to {ads.rewarded.coins.reduce((a, b) => a + b, 0)} coins a round. Coins are only for play — never sold or cashed out.
             </span>
+          </div>
+          <div className="sd-two">
+            <label className="field">
+              Start again costs (Aurex)
+              <input type="number" min={0} max={1000} value={ads.rewarded.resetAurex ?? 10} onChange={(e) => set({ rewarded: { ...ads.rewarded, resetAurex: num(e.target.value, 0, 1000) } })} />
+            </label>
+            <label className="field">
+              Restarts a day (0 = off)
+              <input type="number" min={0} max={20} value={ads.rewarded.maxResets ?? 3} onChange={(e) => set({ rewarded: { ...ads.rewarded, maxResets: num(e.target.value, 0, 20) } })} />
+            </label>
           </div>
         </div>
       </div>

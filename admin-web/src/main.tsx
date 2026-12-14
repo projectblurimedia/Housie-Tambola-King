@@ -13,7 +13,7 @@ import { AuditPage, SettingsPage } from '@/pages/ConfigPages';
 import { CrashesPage } from '@/pages/CrashesPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { PremiumPage } from '@/pages/PremiumPage';
-import { AdsPage, PlansPage } from '@/pages/MonetisePages';
+import { AdsPage, OffersPage, PlansPage } from '@/pages/MonetisePages';
 
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -37,6 +37,7 @@ const router = createBrowserRouter([
       { path: 'premium', element: <Navigate to="/store" replace /> },
       { path: 'plans', element: <PlansPage /> },
       { path: 'ads', element: <AdsPage /> },
+      { path: 'offers', element: <OffersPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
