@@ -44,6 +44,8 @@ export interface StoreOffer {
   nameTe: string | null;
   endsAt: string;
   popup: boolean;
+  /** Every time on offer with its offer price (migration 20270218000001); older servers send only duration / price. */
+  prices?: { duration: DurationCode; price: number; was: number | null }[];
 }
 
 export const DEFAULT_DURATIONS: StoreDuration[] = [

@@ -2235,6 +2235,8 @@
     "title": "Offers",
     "popupTitle": "Special offer for you",
     "details": "Offer details",
-    "tapToSee": "Tap to see it"
+    "tapToSee": "Tap to see it",
+    "nTimes": "{{n}} times on offer",
+    "chooseFrom": "Choose a time · from"
   }
 }

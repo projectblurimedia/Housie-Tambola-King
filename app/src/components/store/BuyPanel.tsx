@@ -35,6 +35,7 @@ export function untilText(iso: string): string {
 export function BuyPanel({ it, name, onBought, onNeedAurex }: { it: StoreItem; name: string; onBought?: () => void; onNeedAurex: () => void }) {
   const { t } = useTranslation();
   const durations = useWalletStore((w) => w.durations);
+  const [rowW, setRowW] = useState(0);
   const owned = useWalletStore((w) => w.owned.find((o) => o.code === it.code && (!o.expiresAt || new Date(o.expiresAt).getTime() > Date.now())) ?? null);
   const balance = useWalletStore((w) => w.aurex);
   const options = useMemo(() => durations.map((d) => ({ d, price: priceFor(it, d) })).filter((o): o is { d: (typeof durations)[number]; price: number } => o.price != null), [durations, it]);
@@ -75,6 +76,8 @@ export function BuyPanel({ it, name, onBought, onNeedAurex }: { it: StoreItem; n
     }
   };
 
+  const cols = options.length <= 4 ? Math.max(1, options.length) : options.length <= 6 ? 3 : 4;
+  const chipW = rowW ? Math.floor((rowW - 8 * (cols - 1)) / cols) : undefined;
   return (
     <View style={{ gap: 10, alignSelf: 'stretch' }}>
       {owned?.expiresAt ? (
@@ -86,11 +89,12 @@ export function BuyPanel({ it, name, onBought, onNeedAurex }: { it: StoreItem; n
           </T>
         </View>
       ) : null}
-      <View style={styles.chips}>
+      {/* Even grid (owner, 2026-12-14): same width for every time, rows line up. */}
+      <View style={styles.chips} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>
         {options.map(({ d, price }) => {
           const on = d.code === chosen.d.code;
           return (
-            <Pressable key={d.code} onPress={withTap(() => setSel(d.code))} style={({ pressed }) => [styles.chipWrap, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+            <Pressable key={d.code} onPress={withTap(() => setSel(d.code))} style={({ pressed }) => [{ width: chipW }, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
               <LinearGradient colors={on ? GOLD : ['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.06)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.chip, !on && styles.chipOff]}>
                 <T style={[styles.chipDur, { color: on ? '#3B1D00' : '#FFFFFF' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
                   {t(`store.dur.${d.code}`)}
@@ -141,8 +145,7 @@ export function BuyPanel({ it, name, onBought, onNeedAurex }: { it: StoreItem; n
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  chipWrap: { minWidth: 74 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-start', alignSelf: 'stretch' },
   chip: { borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10, alignItems: 'center', gap: 3 },
   chipOff: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   chipDur: { fontFamily: fonts.semibold, fontSize: 12.5 },

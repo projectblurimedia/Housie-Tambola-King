@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import catalog from './premiumCatalog.json';
 import { errorText, rpc } from '@/lib/supabase';
 import { useAsync } from '@/lib/useAsync';
@@ -57,6 +57,8 @@ export interface StoreOffer {
   code: string;
   duration: string;
   price: number;
+  /** Offer price for each time on offer (migration 20270218000001). */
+  prices?: Record<string, number>;
   title: string | null;
   titleTe: string | null;
   startsAt: string;
@@ -242,13 +244,14 @@ interface DragProps {
   onDragEnd: () => void;
 }
 
-function ItemCard({ item, onEdit, drag }: { item: StoreItem; onEdit: () => void; drag: DragProps }) {
-  const shown = priceOf(item);
+const ItemCard = memo(function ItemCard({ item, durations, onEdit, drag }: { item: StoreItem; durations: StoreDuration[]; onEdit: (code: string) => void; drag: DragProps }) {
+  const all = durations.map((d) => durPrice(item, d)).filter((p): p is number => p != null);
+  const shown = all.length ? Math.min(...all) : null;
   return (
     <button
       type="button"
       className={`store-card${item.active ? '' : ' off'}${drag.dragging ? ' dragging' : ''}${drag.over ? ' drop-here' : ''}`}
-      onClick={onEdit}
+      onClick={() => onEdit(item.code)}
       title={drag.canDrag ? 'Click to edit · drag to move' : 'Edit'}
       draggable={drag.canDrag}
       onDragStart={(e) => {
@@ -286,12 +289,40 @@ function ItemCard({ item, onEdit, drag }: { item: StoreItem; onEdit: () => void;
         <div className="store-foot">
           <span className="store-code">{item.code}</span>
           <span className="store-price">
-            {item.salePrice != null ? <s>{item.price}</s> : null}
-            <span className="price-pill">{priceText(shown)}</span>
+            {shown == null ? <span className="muted" style={{ fontSize: 12 }}>Not sold</span> : <span className="price-pill">from {priceText(shown)}</span>}
           </span>
         </div>
       </div>
     </button>
+  );
+},
+(a, b) => a.item === b.item && a.durations === b.durations && a.drag.canDrag === b.drag.canDrag && a.drag.dragging === b.drag.dragging && a.drag.over === b.drag.over);
+
+/** What players pay: pick any time that is on (1 day first) to see its price — nothing to set here. */
+function PlayersSee({ item, durations }: { item: StoreItem; durations: StoreDuration[] }) {
+  const on = durations.map((d) => ({ d, p: durPrice(item, d) })).filter((x): x is { d: StoreDuration; p: number } => x.p != null);
+  const [pick, setPick] = useState('1d');
+  const cur = on.find((x) => x.d.code === pick) ?? on[0];
+  return (
+    <div className="see">
+      <div className="see-head">
+        <span>Players see</span>
+        {cur ? (
+          <span className="price-pill see-price">
+            {cur.p} <AurexIcon size={14} />
+          </span>
+        ) : (
+          <span className="muted">Not sold</span>
+        )}
+      </div>
+      <div className="see-chips">
+        {on.map((x) => (
+          <button key={x.d.code} type="button" className={`see-chip${cur?.d.code === x.d.code ? ' on' : ''}`} onClick={() => setPick(x.d.code)}>
+            {DUR_LABEL[x.d.code] ?? x.d.code}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -337,7 +368,6 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
   const [busy, setBusy] = useState(false);
   const dirty = JSON.stringify(draft) !== JSON.stringify(item);
   const kindTitle = KINDS.find((k) => k.kind === item.kind)?.title ?? item.kind;
-  const saleBad = draft.salePrice != null && draft.salePrice >= draft.price;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -399,13 +429,7 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
               <Preview item={draft} />
               {draft.badge ? <span className={`store-badge ${draft.badge}`}>{draft.badge.toUpperCase()}</span> : null}
             </div>
-            <div className="sd-pricecard">
-              <span className="muted">Players see</span>
-              <span className="store-price big">
-                {draft.salePrice != null ? <s>{draft.price}</s> : null}
-                <span className="price-pill">{priceText(priceOf(draft))}</span>
-              </span>
-            </div>
+            <PlayersSee item={draft} durations={durations} />
           </div>
 
           <div className="sd-form">
@@ -415,46 +439,6 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
                 Name in the app
                 <input value={draft.name} maxLength={60} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
               </label>
-            </section>
-
-            <section>
-              <h4>Price</h4>
-              <div className="sd-two">
-                <label className="field">
-                  Price
-                  <span className="sd-money">
-                    <i><AurexIcon size={18} /></i>
-                    <input type="number" inputMode="numeric" min={0} value={draft.price} onChange={(e) => setDraft({ ...draft, price: num(e.target.value) })} />
-                  </span>
-                </label>
-                <label className="field">
-                  Sale price
-                  <span className="sd-money">
-                    <i><AurexIcon size={18} /></i>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      placeholder="No sale"
-                      value={draft.salePrice ?? ''}
-                      onChange={(e) => setDraft({ ...draft, salePrice: e.target.value === '' ? null : num(e.target.value) })}
-                    />
-                  </span>
-                </label>
-              </div>
-              <div className="sd-quick">
-                {[0, 29, 49, 79, 99, 149].map((p) => (
-                  <button key={p} type="button" className={`chip${draft.price === p ? ' on' : ''}`} onClick={() => setDraft({ ...draft, price: p })}>
-                    {priceText(p)}
-                  </button>
-                ))}
-                {draft.salePrice != null ? (
-                  <button type="button" className="chip" onClick={() => setDraft({ ...draft, salePrice: null })}>
-                    Remove sale
-                  </button>
-                ) : null}
-              </div>
-              {saleBad ? <div className="sd-warn">The sale price should be lower than the price.</div> : null}
             </section>
 
             <section>
@@ -484,7 +468,7 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
                   })}
               </div>
               <div className="muted" style={{ fontSize: 12 }}>
-                Switch each time on or off for this item only (it shows in every player's app). Empty price = worked out from the price above and the share set under Times on sale.{' '}
+                Switch each time on or off for this item only — players see the change at once. Each box shows the price players pay; type a new one to change it.{' '}
                 {draft.durOn && Object.keys(draft.durOn).length ? (
                   <button type="button" className="linkish" onClick={() => setDraft({ ...draft, durOn: null })}>
                     Follow the Store-wide switches again
@@ -529,7 +513,7 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
           <button className="btn ghost" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn" disabled={!dirty || busy || saleBad} onClick={save}>
+          <button className="btn" disabled={!dirty || busy} onClick={save}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </div>
@@ -711,17 +695,27 @@ export function PremiumPage() {
   const closeEdit = useCallback(() => setEditing(null), []);
   const [dragCode, setDragCode] = useState<string | null>(null);
   const [overCode, setOverCode] = useState<string | null>(null);
+  // Cards are memoised, so the drop reads the newest values from refs (never an old render's copy).
+  const dragRef = useRef<string | null>(null);
+  const dataRef = useRef(data);
+  dataRef.current = data;
 
   if (loading && !data) return <p className="muted">Loading…</p>;
   if (error || !data) return <NotReady error={error} />;
 
   // Drag a card onto another one: it takes that place and the rest move along (one save for the whole kind).
-  const moveTo = async (list: StoreItem[], target: string) => {
-    const from = dragCode;
+  const moveTo = async (target: string) => {
+    const from = dragRef.current;
+    const data = dataRef.current;
+    dragRef.current = null;
     setDragCode(null);
     setOverCode(null);
-    if (!from || from === target) return;
-    const codes = list.map((i) => i.code);
+    if (!from || from === target || !data) return;
+    const kindOf = data.items.find((i) => i.code === target)?.kind;
+    const codes = data.items
+      .filter((i) => i.kind === kindOf)
+      .sort((x, y) => x.sort - y.sort)
+      .map((i) => i.code);
     const a = codes.indexOf(from);
     const b = codes.indexOf(target);
     if (a < 0 || b < 0) return;
@@ -835,19 +829,24 @@ export function PremiumPage() {
           <div className={`store-grid${g.kind === 'theme' ? ' three' : ''}`}>
             {[...g.items]
               .sort((a, b) => a.sort - b.sort)
-              .map((it, _n, list) => (
+              .map((it) => (
                 <ItemCard
                   key={it.code}
                   item={it}
-                  onEdit={() => setEditing(it.code)}
+                  durations={data.durations ?? []}
+                  onEdit={setEditing}
                   drag={{
                     canDrag: !q.trim(),
                     dragging: dragCode === it.code,
                     over: overCode === it.code && dragCode !== it.code,
-                    onDragStart: () => setDragCode(it.code),
-                    onDragOver: () => overCode !== it.code && setOverCode(it.code),
-                    onDrop: () => moveTo(list, it.code),
+                    onDragStart: () => {
+                      dragRef.current = it.code;
+                      setDragCode(it.code);
+                    },
+                    onDragOver: () => setOverCode(it.code),
+                    onDrop: () => moveTo(it.code),
                     onDragEnd: () => {
+                      dragRef.current = null;
                       setDragCode(null);
                       setOverCode(null);
                     },

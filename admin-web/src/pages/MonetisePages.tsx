@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorText, rpc } from '@/lib/supabase';
 import { useToast } from '@/components/Toast';
 import { AurexIcon } from '@/components/AurexIcon';
@@ -63,14 +63,16 @@ export function OffersPage() {
   const state = (o: StoreOffer) => (!o.active ? 'Off' : new Date(o.endsAt).getTime() < now ? 'Ended' : new Date(o.startsAt).getTime() > now ? 'Starts later' : 'Live');
   const save = async (o: Partial<StoreOffer>) => {
     try {
-      const id = await rpc<string>('admin_save_offer', { p: o });
-      const full = { ...o, id } as StoreOffer;
+      const id = await rpc<string>('admin_save_offer', { p: { ...o, active: true } });
+      const first = (data.durations ?? []).find((d) => o.prices && d.code in o.prices);
+      const full = { ...o, id, duration: first?.code ?? o.duration, price: first ? o.prices![first.code] : o.price } as StoreOffer;
       const offers = o.id ? data.offers.map((x) => (x.id === o.id ? full : x)) : [full, ...(data.offers ?? [])];
       setData({ ...data, offers });
       setEdit(null);
       toast('Offer saved');
     } catch (err) {
-      toast(errorText(err), true);
+      const m = (err as { message?: string })?.message;
+      toast(m === 'OFFER_EXISTS' ? 'This look already has an offer running or coming — edit that one instead.' : errorText(err), true);
     }
   };
   const remove = async (o: StoreOffer) => {
@@ -87,7 +89,7 @@ export function OffersPage() {
   const fresh = (): Partial<StoreOffer> => {
     const start = new Date();
     const end = new Date(start.getTime() + 24 * 3600_000);
-    return { code: items.find((i) => i.kind === 'bundle')?.code ?? items[0]?.code, duration: '1m', price: undefined, title: "Today's offer", startsAt: day(start), endsAt: day(end), popup: true, active: true };
+    return { code: undefined, prices: {}, title: "Today's offer", startsAt: day(start), endsAt: day(end), popup: true, active: true };
   };
   return (
     <>
@@ -104,21 +106,30 @@ export function OffersPage() {
       <div className="offer-grid">
         {(data.offers ?? []).map((o) => {
           const it = byCode.get(o.code);
-          const d = (data.durations ?? []).find((x) => x.code === o.duration);
-          const normal = it && d ? durPrice(it, d) : null;
           const st = state(o);
           return (
             <div key={o.id} className={`offer-card ${st === 'Live' ? 'live' : ''}`}>
               <div className="offer-top">
                 <span className={`offer-state s-${st.replace(/ /g, '').toLowerCase()}`}>{st}</span>
-                {normal && normal > o.price ? <span className="offer-off">{Math.round((1 - o.price / normal) * 100)}% OFF</span> : null}
               </div>
               <div className="offer-title">{o.title || "Today's offer"}</div>
-              <div className="offer-item">
-                {it?.name ?? o.code} · {DUR_LABEL[o.duration] ?? o.duration}
-              </div>
-              <div className="offer-price">
-                {normal ? <s>{normal}</s> : null} <span className="ax-price">{o.price} <AurexIcon size={16} /></span>
+              <div className="offer-item">{it?.name ?? o.code}</div>
+              <div className="offer-times">
+                {(data.durations ?? [])
+                  .filter((x) => (o.prices ?? { [o.duration]: o.price })[x.code] != null)
+                  .map((x) => {
+                    const p = (o.prices ?? { [o.duration]: o.price })[x.code];
+                    const was = it ? durPrice(it, x) : null;
+                    return (
+                      <span key={x.code} className="offer-time">
+                        <b>{DUR_LABEL[x.code] ?? x.code}</b>
+                        {was && was > p ? <s>{was}</s> : null}
+                        <span className="ax-price">
+                          {p} <AurexIcon size={14} />
+                        </span>
+                      </span>
+                    );
+                  })}
               </div>
               <div className="muted" style={{ fontSize: 12 }}>
                 {new Date(o.startsAt).toLocaleString()} → {new Date(o.endsAt).toLocaleString()}
@@ -136,21 +147,113 @@ export function OffersPage() {
           );
         })}
       </div>
-      {edit ? <OfferDialog offer={edit} items={items} durations={data.durations ?? []} onClose={() => setEdit(null)} onSave={save} /> : null}
+      {edit ? <OfferDialog offer={edit} items={items.filter((i) => !(data.offers ?? []).some((x) => x.code === i.code && x.id !== edit.id && new Date(x.endsAt).getTime() > now))} durations={data.durations ?? []} onClose={() => setEdit(null)} onSave={save} /> : null}
     </>
   );
 }
 
+const KIND_LABEL: Record<string, string> = {
+  bundle: 'Theme pack',
+  theme: 'App theme',
+  pass: 'Pass',
+  frame: 'Profile ring',
+  badge: 'Name badge',
+  ticket: 'Ticket',
+  celebration: 'Celebration',
+  snakes: 'Snakes board',
+  chamma: 'Ashta Chamma',
+  biz: 'Business board',
+  draw: 'Draw & Guess',
+  showBack: 'Show card back',
+  spyCard: 'Spy card',
+};
+
+/** A clean dropdown that stays inside its box: search on top, looks grouped by kind, scrolls inside. */
+function LookPicker({ items, value, onChange }: { items: StoreData['items']; value?: string; onChange: (code: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', off);
+    return () => document.removeEventListener('mousedown', off);
+  }, [open]);
+  const sel = items.find((i) => i.code === value);
+  const needle = q.trim().toLowerCase();
+  const groups = useMemo(() => {
+    const m = new Map<string, StoreData['items']>();
+    for (const i of items) {
+      if (needle && !`${i.name} ${i.code} ${KIND_LABEL[i.kind] ?? i.kind}`.toLowerCase().includes(needle)) continue;
+      m.set(i.kind, [...(m.get(i.kind) ?? []), i]);
+    }
+    return [...m.entries()];
+  }, [items, needle]);
+  return (
+    <div className="pick" ref={box}>
+      <button type="button" className={`pick-btn${open ? ' open' : ''}`} onClick={() => setOpen(!open)}>
+        {sel ? (
+          <>
+            <span className="pick-kind">{KIND_LABEL[sel.kind] ?? sel.kind}</span>
+            <span className="pick-name">{sel.name}</span>
+            <span className="pick-code">{sel.code}</span>
+          </>
+        ) : (
+          <span className="pick-ph">Choose a look…</span>
+        )}
+        <span className="pick-arrow" aria-hidden>
+          ▾
+        </span>
+      </button>
+      {open ? (
+        <div className="pick-pop">
+          <input autoFocus className="pick-search" placeholder="Search looks" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="pick-list">
+            {groups.length === 0 ? <div className="pick-empty">Nothing found (a look that already has an offer is not listed).</div> : null}
+            {groups.map(([kind, list]) => (
+              <div key={kind}>
+                <div className="pick-group">{KIND_LABEL[kind] ?? kind}</div>
+                {list.map((i) => (
+                  <button
+                    key={i.code}
+                    type="button"
+                    className={`pick-item${i.code === value ? ' on' : ''}`}
+                    onClick={() => {
+                      onChange(i.code);
+                      setOpen(false);
+                      setQ('');
+                    }}
+                  >
+                    <span>{i.name}</span>
+                    <em>{i.code}</em>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function OfferDialog({ offer, items, durations, onClose, onSave }: { offer: Partial<StoreOffer>; items: StoreData['items']; durations: StoreDuration[]; onClose: () => void; onSave: (o: Partial<StoreOffer>) => void }) {
-  const [d, setD] = useState(offer);
+  const [d, setD] = useState<Partial<StoreOffer>>({ ...offer, prices: offer.prices ?? (offer.duration && offer.price != null ? { [offer.duration]: offer.price } : {}) });
   const it = items.find((i) => i.code === d.code);
   const durs = durations.filter((x) => !(it?.kind === 'pass' && x.code === 'perm'));
-  const dur = durations.find((x) => x.code === d.duration);
-  const normal = it && dur ? durPrice(it, dur) : null;
-  const bad = !d.code || !d.duration || !d.endsAt || d.price == null || d.price < 0 || (d.startsAt && d.endsAt && d.startsAt >= d.endsAt);
+  const prices = d.prices ?? {};
+  const picked = Object.keys(prices);
+  const missing = picked.some((k) => !(prices[k] >= 0) || Number.isNaN(prices[k]));
+  const bad = !d.code || picked.length === 0 || missing || !d.endsAt || (d.startsAt && d.endsAt && d.startsAt >= d.endsAt);
+  const toggle = (code: string) => {
+    const next = { ...prices };
+    if (code in next) delete next[code];
+    else next[code] = NaN;
+    setD({ ...d, prices: next });
+  };
   return (
     <div className="sd-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sd" role="dialog" aria-modal="true" style={{ maxWidth: 560 }}>
+      <div className="sd" role="dialog" aria-modal="true" style={{ maxWidth: 600 }}>
         <div className="sd-head">
           <div>
             <div className="sd-kicker">Offer</div>
@@ -160,70 +263,74 @@ function OfferDialog({ offer, items, durations, onClose, onSave }: { offer: Part
             ✕
           </button>
         </div>
-        <div className="sd-form of-form" style={{ padding: 18 }}>
-          <label className="field">
-            Look on offer
-            <select value={d.code} onChange={(e) => setD({ ...d, code: e.target.value })}>
-              {items.map((i) => (
-                <option key={i.code} value={i.code}>
-                  {i.kind} · {i.name} ({i.code})
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="of-two">
+        <div className="sd-form of-form" style={{ padding: 18, overflowY: 'auto' }}>
+          <section>
+            <h4>Look on offer</h4>
+            <LookPicker items={items} value={d.code} onChange={(code) => setD({ ...d, code })} />
+          </section>
+          <section>
+            <h4>Times and offer prices</h4>
+            {!it ? (
+              <div className="muted" style={{ fontSize: 13 }}>
+                Choose a look first.
+              </div>
+            ) : (
+              <div className="trow-grid">
+                {durs.map((x) => {
+                  const on = x.code in prices;
+                  const normal = durPrice({ ...it, durOn: { ...(it.durOn ?? {}), [x.code]: true } }, x);
+                  const v = prices[x.code];
+                  return (
+                    <div key={x.code} className={`trow${on ? ' on' : ''}`}>
+                      <div className="trow-head">
+                        <span className="trow-name">{DUR_LABEL[x.code] ?? x.code}</span>
+                        <button type="button" className={`tog${on ? ' on' : ''}`} onClick={() => toggle(x.code)} aria-pressed={on} aria-label={DUR_LABEL[x.code]}>
+                          <i />
+                        </button>
+                      </div>
+                      <label className="trow-price">
+                        <AurexIcon size={18} />
+                        <input
+                          type="number"
+                          min={0}
+                          disabled={!on}
+                          placeholder={on ? 'offer price' : 'not on offer'}
+                          value={on && !Number.isNaN(v) ? v : ''}
+                          onChange={(e) => setD({ ...d, prices: { ...prices, [x.code]: e.target.value === '' ? NaN : Math.max(0, Math.round(Number(e.target.value))) } })}
+                        />
+                        <em>AX</em>
+                      </label>
+                      {normal != null ? <div className="trow-hint">Normally {normal} AX</div> : null}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {missing ? <div className="sd-warn">Type an offer price for every time that is on.</div> : null}
+          </section>
+          <section>
+            <h4>Title and dates</h4>
             <label className="field">
-              Time
-              <select value={d.duration} onChange={(e) => setD({ ...d, duration: e.target.value })}>
-                {durs.map((x) => (
-                  <option key={x.code} value={x.code}>
-                    {DUR_LABEL[x.code] ?? x.code}
-                  </option>
-                ))}
-              </select>
+              Title
+              <input maxLength={60} value={d.title ?? ''} onChange={(e) => setD({ ...d, title: e.target.value })} />
             </label>
-            <label className="field">
-              Offer price (Aurex)
-              <span className="sd-money">
-                <i><AurexIcon size={16} /></i>
-                <input
-                  type="number"
-                  min={0}
-                  placeholder={normal ? `normally ${normal}` : 'price'}
-                  value={d.price ?? ''}
-                  onChange={(e) => setD({ ...d, price: e.target.value === '' ? undefined : Math.max(0, Math.round(Number(e.target.value))) })}
-                />
-              </span>
-            </label>
-          </div>
-          <label className="field">
-            Title
-            <input maxLength={60} value={d.title ?? ''} onChange={(e) => setD({ ...d, title: e.target.value })} />
-          </label>
-          <div className="of-two">
-            <label className="field">
-              Starts
-              <input type="datetime-local" value={d.startsAt ?? ''} onChange={(e) => setD({ ...d, startsAt: e.target.value })} />
-            </label>
-            <label className="field">
-              Ends
-              <input type="datetime-local" value={d.endsAt ?? ''} onChange={(e) => setD({ ...d, endsAt: e.target.value })} />
-            </label>
-          </div>
-          <div className="of-two">
+            <div className="of-two">
+              <label className="field">
+                Starts
+                <input type="datetime-local" value={d.startsAt ?? ''} onChange={(e) => setD({ ...d, startsAt: e.target.value })} />
+              </label>
+              <label className="field">
+                Ends
+                <input type="datetime-local" value={d.endsAt ?? ''} onChange={(e) => setD({ ...d, endsAt: e.target.value })} />
+              </label>
+            </div>
             <div className="of-switch">
               <span>Pop-up when the app opens</span>
               <button type="button" className={`tog${d.popup ? ' on' : ''}`} onClick={() => setD({ ...d, popup: !d.popup })} aria-pressed={!!d.popup} aria-label="Pop-up">
                 <i />
               </button>
             </div>
-            <div className="of-switch">
-              <span>Offer on</span>
-              <button type="button" className={`tog${d.active !== false ? ' on' : ''}`} onClick={() => setD({ ...d, active: d.active === false })} aria-pressed={d.active !== false} aria-label="Offer on">
-                <i />
-              </button>
-            </div>
-          </div>
+          </section>
         </div>
         <div className="sd-foot">
           <span style={{ flex: 1 }} />

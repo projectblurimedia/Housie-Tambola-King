@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { refreshWallet } from '@/services/billing';
 import { useReveal } from '@/hooks/useReveal';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AurexIcon } from '@/components/AurexIcon';
 import { Ionicons } from '@expo/vector-icons';
@@ -723,14 +723,17 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
   const { width, height } = useWindowDimensions();
   const [play, setPlay] = useState(0);
   const [drawn, setDrawn] = useState(false);
+  const fade = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     setPlay(Date.now());
     setDrawn(false);
     if (!it) return;
-    // Let the window fade in before drawing a big board.
-    const id = setTimeout(() => setDrawn(true), 120);
+    // Quick native fade (the Modal's own fade was slow on Android), then draw the big picture.
+    fade.setValue(0);
+    Animated.timing(fade, { toValue: 1, duration: 140, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    const id = setTimeout(() => setDrawn(true), 40);
     return () => clearTimeout(id);
-  }, [it]);
+  }, [it, fade]);
   const big = Math.min(width - 56, 420);
   const personal = !!it && PERSONAL.includes(it.kind);
 
@@ -817,8 +820,8 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
   };
 
   return (
-    <Modal transparent visible={!!it} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.previewBack}>
+    <Modal transparent visible={!!it} animationType="none" onRequestClose={onClose} statusBarTranslucent hardwareAccelerated>
+      <Animated.View style={[styles.previewBack, { opacity: fade }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common.close')} />
         <View style={{ maxHeight: height - 60, alignSelf: 'center' }}>
           <LinearGradient colors={[heroGradient[2], heroGradient[0]]} style={[styles.previewCard, { width: big + 28 }]}>
@@ -852,7 +855,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
             ) : null}
           </LinearGradient>
         </View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
