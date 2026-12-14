@@ -2025,7 +2025,14 @@
         "Daily bonus ads stay — watch them only if you want coins",
         "Timed: 1 day to 1 year"
       ]
-    }
+    },
+    "useTitle": "Use {{name}}?",
+    "useBody": "It changes how the app looks for you. You can switch back any time.",
+    "usePackBody": "Sets this pack's theme, ticket, celebration, card looks, ring and badge at once.",
+    "stopTitle": "Stop using {{name}}?",
+    "stopBody": "You go back to the normal look. It stays yours — use it again any time.",
+    "stopConfirm": "Stop using",
+    "choose": "Choose time"
   },
   "aurex": {
     "title": "Aurex",
@@ -2037,7 +2044,10 @@
     "pending": "Payment pending — your Aurex will be added as soon as Google confirms it.",
     "added": "+{{count}} Aurex added!",
     "failed": "The payment did not go through.",
-    "bonus": "bonus"
+    "bonus": "bonus",
+    "confirmTitle": "Buy {{n}} Aurex?",
+    "confirmBody": "You pay {{price}} with Google Play for {{n}} Aurex. Aurex is only for looks in this app and cannot be cashed out.",
+    "confirmPay": "Pay {{price}}"
   },
   "moderation": {
     "reportMessage": "Report message",

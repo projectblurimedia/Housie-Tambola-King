@@ -26,7 +26,7 @@ export function PlansPage() {
   return (
     <>
       <TimesPanel data={data} setData={setData} />
-      <PassesPanel data={data} />
+      <PassesPanel data={data} setData={setData} />
       <h3 className="sec-title">Premium membership</h3>
       <PlannedNote>
         Premium (monthly / yearly) turns on with Google Play subscriptions. Premium = no ads, choose your own tickets free and one theme pack
@@ -117,36 +117,94 @@ function TimesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData
   );
 }
 
-/** The two passes (All-in-one, Remove ads): their prices per time live on the Store page (kind Passes). */
-function PassesPanel({ data }: { data: StoreData }) {
+/** The two passes (All-in-one, Remove ads): switch each time on / off (1 day … 1 year) and set its Aurex price, right here. */
+function PassesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData) => void }) {
   const passes = data.items.filter((i) => i.kind === 'pass');
-  const active = (data.durations ?? []).filter((d) => d.active && d.code !== 'perm');
   return (
-    <div className="plan-grid" style={{ marginBottom: 20 }}>
-      {passes.map((p) => (
-        <div key={p.code} className="plan-card pass">
-          <div className="plan-head">
-            <span className="plan-crown">{p.key === 'noads' ? '🚫' : '🔑'}</span>
-            <div>
-              <div className="plan-name">{p.name}</div>
-              <div className="muted" style={{ fontSize: 12 }}>
-                {p.key === 'noads' ? 'No banners, sponsored cards or full-screen ads (daily bonus ads stay).' : 'Every theme, pack, ring, badge, ticket and board while it lasts — not Premium perks.'}
-              </div>
-            </div>
+    <>
+      <h3 className="sec-title">Passes</h3>
+      <div className="plan-grid" style={{ marginBottom: 20 }}>
+        {passes.map((p) => (
+          <PassEditor key={p.code + JSON.stringify(p.prices) + JSON.stringify(data.durations)} pass={p} data={data} setData={setData} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+function PassEditor({ pass, data, setData }: { pass: StoreData['items'][number]; data: StoreData; setData: (d: StoreData) => void }) {
+  const toast = useToast();
+  const times = (data.durations ?? []).filter((d) => d.code !== 'perm');
+  const [on, setOn] = useState<Record<string, boolean>>(Object.fromEntries(times.map((d) => [d.code, d.active])));
+  const [prices, setPrices] = useState<Record<string, number>>({ ...(pass.prices ?? {}) });
+  const [busy, setBusy] = useState(false);
+  const durDirty = times.some((d) => on[d.code] !== d.active);
+  const dirty = durDirty || JSON.stringify(prices) !== JSON.stringify(pass.prices ?? {});
+  const missing = times.filter((d) => on[d.code] && !(prices[d.code] > 0));
+  const save = async () => {
+    setBusy(true);
+    try {
+      await rpc('admin_set_item_prices', { p_code: pass.code, p_prices: prices });
+      if (durDirty) await rpc('admin_set_durations', { p_list: times.map((d) => ({ code: d.code, active: on[d.code], factor: d.factor })) });
+      setData({
+        ...data,
+        items: data.items.map((x) => (x.code === pass.code ? { ...x, prices } : x)),
+        durations: (data.durations ?? []).map((d) => (d.code in on ? { ...d, active: on[d.code] } : d)),
+      });
+      toast(`${pass.name} saved`);
+    } catch (err) {
+      toast(errorText(err), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className={`pass-card ${pass.key ?? ''}`}>
+      <div className="pass-head">
+        <span className="pass-ico">{pass.key === 'noads' ? '🚫' : '🔑'}</span>
+        <div>
+          <div className="pass-name">{pass.name}</div>
+          <div className="muted" style={{ fontSize: 12.5 }}>
+            {pass.key === 'noads' ? 'No banners, sponsored cards or full-screen ads. The daily bonus stays.' : 'Every theme, pack, ring, badge, ticket and board while it lasts — not Premium perks.'}
           </div>
-          <div className="pass-prices">
-            {active.map((d) => {
-              const v = durPrice(p, d);
-              return (
-                <span key={d.code} className="chip">
-                  {DUR_LABEL[d.code]} · {v == null ? '—' : <span className="ax-price">{v} <AurexIcon size={14} /></span>}
-                </span>
-              );
-            })}
-          </div>
-          <a className="btn small ghost" href="/store">Edit prices in Store → Passes</a>
         </div>
-      ))}
+      </div>
+      <div className="pass-rows">
+        {times.map((d) => (
+          <div key={d.code} className={`pass-row${on[d.code] ? '' : ' off'}`}>
+            <button type="button" className={`sd-switch${on[d.code] ? ' on' : ''}`} onClick={() => setOn({ ...on, [d.code]: !on[d.code] })} aria-pressed={on[d.code]}>
+              <span />
+              {DUR_LABEL[d.code] ?? d.code}
+            </button>
+            <span className="sd-money">
+              <i><AurexIcon size={16} /></i>
+              <input
+                type="number"
+                min={0}
+                placeholder="price"
+                value={prices[d.code] ?? ''}
+                onChange={(e) => {
+                  const next = { ...prices };
+                  if (e.target.value === '') delete next[d.code];
+                  else next[d.code] = Math.max(0, Math.round(Number(e.target.value)));
+                  setPrices(next);
+                }}
+              />
+            </span>
+          </div>
+        ))}
+      </div>
+      {missing.length ? <div className="sd-warn">Set a price for {missing.map((d) => DUR_LABEL[d.code]).join(', ')} — a pass time without a price is not sold.</div> : null}
+      <div className="muted" style={{ fontSize: 12 }}>Switching a time on or off here changes it for the whole Store (every look).</div>
+      <div className="pass-foot">
+        <button className="btn ghost small" disabled={!dirty || busy} onClick={() => { setOn(Object.fromEntries(times.map((d) => [d.code, d.active]))); setPrices({ ...(pass.prices ?? {}) }); }}>
+          Undo
+        </button>
+        <span style={{ flex: 1 }} />
+        <button className="btn small" disabled={!dirty || busy} onClick={save}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+      </div>
     </div>
   );
 }

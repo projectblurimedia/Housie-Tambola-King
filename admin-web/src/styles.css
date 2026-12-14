@@ -764,3 +764,37 @@ tbody tr:nth-child(n + 6) { animation-delay: 0.15s; }
 .offer-price { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; }
 .offer-price s { color: var(--muted); font-size: 14px; font-weight: 500; }
 .sd select { width: 100%; }
+
+/* ---------- 2026-12-14 round 2: compact cards, hover kept inside the card, calm menu ---------- */
+/* Dashboard numbers: one compact row (icon + value), not a tall box. */
+.grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.stat { flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; }
+.stat .value { font-size: 24px; }
+.stat::after { width: 90px; height: 90px; right: -30px; top: -30px; }
+/* Hover stays inside every card: a gold edge and a soft inner light — no lift, no big shadow outside. */
+.stat:hover, .store-card:hover, .store-card:focus-visible, .plan-card:hover, .offer-card:hover, .time-card:hover {
+  transform: none;
+  border-color: rgba(245, 197, 66, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(245, 197, 66, 0.35), inset 0 0 28px rgba(245, 197, 66, 0.08);
+}
+.stat, .store-card, .plan-card, .offer-card, .time-card { transition: border-color 0.2s, box-shadow 0.2s; }
+.panel::after { background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgba(245, 197, 66, 0.07), transparent 70%); }
+/* Menu: a quiet hover — light wash + gold text, the icon only brightens. */
+.nav-item:hover { background: rgba(255, 255, 255, 0.035); transform: none; color: #fde68a; }
+.nav-item:hover .nav-icon { transform: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); filter: brightness(1.12); }
+.nav-item.active:hover { color: #fff; }
+
+/* Passes on the Plans page */
+.pass-card { display: grid; gap: 14px; padding: 18px; border-radius: 20px; border: 1.5px solid rgba(245, 197, 66, 0.55); position: relative; overflow: hidden;
+  background: radial-gradient(420px circle at 100% 0%, rgba(245, 197, 66, 0.14), transparent 60%), var(--glass-strong); transition: border-color 0.2s, box-shadow 0.2s; }
+.pass-card.noads { background: radial-gradient(420px circle at 100% 0%, rgba(52, 211, 153, 0.14), transparent 60%), var(--glass-strong); }
+.pass-card:hover { border-color: rgba(253, 230, 138, 0.85); box-shadow: inset 0 0 28px rgba(245, 197, 66, 0.08); }
+.pass-head { display: flex; gap: 14px; align-items: center; }
+.pass-ico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 26px; background: var(--gold-gradient); box-shadow: 0 6px 18px rgba(245, 183, 0, 0.3); flex-shrink: 0; }
+.pass-name { font-size: 18px; font-weight: 700; }
+.pass-rows { display: grid; gap: 8px; }
+.pass-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--row-hover); }
+.pass-row.off { opacity: 0.55; }
+.pass-row .sd-switch { justify-self: start; }
+.pass-row .sd-money input { width: 90px; }
+.pass-foot { display: flex; gap: 8px; align-items: center; }

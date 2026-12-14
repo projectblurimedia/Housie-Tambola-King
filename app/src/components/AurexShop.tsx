@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { AurexIcon } from '@/components/AurexIcon';
+import { ConfirmModal } from '@/components/ConfirmModal';
 import { Row, T } from '@/components/ui';
 import { buyPack, connectBilling, playPrices, refreshWallet } from '@/services/billing';
 import { errorMessage } from '@/localization/errorMessages';
@@ -21,6 +22,18 @@ export function AurexShop({ onNone }: { onNone: React.ReactNode }) {
   const packs = useWalletStore((s) => s.packs);
   const [prices, setPrices] = useState<Record<string, string> | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // Real money: always ask first (owner, 2026-12-14).
+  const [ask, setAsk] = useState<{ productId: string; aurex: number; price: string } | null>(null);
+  const buy = async (productId: string) => {
+    setBusy(productId);
+    try {
+      await buyPack(productId);
+    } catch (e) {
+      showToast({ variant: 'error', title: errorMessage(e) });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   useEffect(() => {
     let live = true;
@@ -46,16 +59,7 @@ export function AurexShop({ onNone }: { onNone: React.ReactNode }) {
         <Pressable
           key={p.productId}
           disabled={!!busy}
-          onPress={async () => {
-            setBusy(p.productId);
-            try {
-              await buyPack(p.productId);
-            } catch (e) {
-              showToast({ variant: 'error', title: errorMessage(e) });
-            } finally {
-              setBusy(null);
-            }
-          }}
+          onPress={() => setAsk({ productId: p.productId, aurex: p.aurex + p.bonus, price: prices[p.productId] })}
           style={({ pressed }) => [styles.cell, { opacity: pressed ? 0.85 : 1 }]}
         >
           <LinearGradient colors={i === sellable.length - 1 ? ['#FDE68A', '#F5B700', '#B87400'] : ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.06)']} style={styles.card}>
@@ -82,6 +86,19 @@ export function AurexShop({ onNone }: { onNone: React.ReactNode }) {
           </LinearGradient>
         </Pressable>
       ))}
+      <ConfirmModal
+        visible={!!ask}
+        icon="card"
+        title={t('aurex.confirmTitle', { n: ask?.aurex ?? 0 })}
+        message={t('aurex.confirmBody', { n: ask?.aurex ?? 0, price: ask?.price ?? '' })}
+        confirmLabel={t('aurex.confirmPay', { price: ask?.price ?? '' })}
+        onConfirm={() => {
+          const a = ask;
+          setAsk(null);
+          if (a) buy(a.productId);
+        }}
+        onCancel={() => setAsk(null)}
+      />
     </View>
   );
 }

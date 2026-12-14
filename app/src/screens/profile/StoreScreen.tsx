@@ -26,6 +26,7 @@ import { fromPrice, storeService, type StoreItem } from '@/services/storeService
 import { useLookAccess, type LookKind } from '@/services/lookAccess';
 import { BuyPanel, untilText } from '@/components/store/BuyPanel';
 import { CoinsModal } from '@/components/CoinsModal';
+import { ConfirmModal } from '@/components/ConfirmModal';
 import { useWalletStore } from '@/state/walletStore';
 import { STORE_KINDS, type StoreKind } from '@/data/storeCatalog';
 import { useMe } from '@/hooks/useMe';
@@ -140,11 +141,18 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     (it.kind === 'badge' && myBadge === it.key) ||
     (it.kind === 'bundle' && settings.appTheme === `pk_${it.key}`);
 
+  // Every switch asks first (owner, 2026-12-14): "Use X?" / "Stop using X?".
+  const [askUse, setAskUse] = useState<{ it: StoreItem; on: boolean } | null>(null);
   const use = (it: StoreItem) => {
     if (!canItem(it)) {
       setPreview(it);
       return;
     }
+    const on = inUse(it);
+    if (on && it.kind === 'theme' && it.key === 'velvet') return; // the default theme cannot be switched off
+    setAskUse({ it, on });
+  };
+  const applyUse = (it: StoreItem) => {
     const on = inUse(it);
     switch (it.kind) {
       case 'theme':
@@ -243,7 +251,10 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
       </ScrollView>
 
       <View style={[styles.grid, { marginTop: spacing.md }]}>
-        {list.map((it, i) => (
+        {kind === 'pass'
+          ? list.map((it) => <PassCard key={it.code} it={it} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={setPreview} />)
+          : null}
+        {kind !== 'pass' && list.map((it, i) => (
           <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} ready={i < shown} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} onPreview={setPreview} />
         ))}
       </View>
@@ -280,6 +291,19 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         onClose={() => setPreview(null)}
         isOn={(x) => canItem(x) && inUse(x)}
         onUseOne={use}
+      />
+      <ConfirmModal
+        visible={!!askUse}
+        icon={askUse?.on ? 'close-circle' : askUse?.it.kind === 'bundle' ? 'color-palette' : 'sparkles'}
+        title={askUse ? t(askUse.on ? 'store.stopTitle' : 'store.useTitle', { name: nameOf(askUse.it) }) : ''}
+        message={askUse ? t(askUse.on ? 'store.stopBody' : askUse.it.kind === 'bundle' ? 'store.usePackBody' : 'store.useBody') : ''}
+        confirmLabel={askUse?.on ? t('store.stopConfirm') : t('store.use')}
+        onConfirm={() => {
+          const a = askUse;
+          setAskUse(null);
+          if (a) applyUse(a.it);
+        }}
+        onCancel={() => setAskUse(null)}
       />
     </Screen>
   );
@@ -689,7 +713,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
         return <PassInfo k={it.key} w={big} />;
       case 'bundle':
         return (
-          <ScrollView style={{ height: previewHeight('bundle', big, height) }} showsVerticalScrollIndicator={false} removeClippedSubviews>
+          <ScrollView style={{ height: previewHeight('bundle', big, height) }} showsVerticalScrollIndicator={false} removeClippedSubviews nestedScrollEnabled>
             <T variant="tiny" color="rgba(255,255,255,0.8)" center style={{ marginBottom: 8 }}>
               {t('store.packIncludes')}
             </T>
@@ -735,7 +759,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
         return <DrawLookThumb index={Number(it.key)} size={Math.min(big, 320)} />;
       case 'theme':
         return (
-          <View style={{ transform: [{ scale: 1.9 }], marginVertical: 50 }}>
+          <View style={{ transform: [{ scale: 1.45 }], marginVertical: 26 }}>
             <ItemArt it={it} w={120} />
           </View>
         );
@@ -779,6 +803,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
                 <Ionicons name="close" size={20} color="#fff" />
               </Pressable>
             </Row>
+            <ScrollView style={{ maxHeight: height - 150 }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} nestedScrollEnabled bounces={false}>
             <View style={{ alignItems: 'center' }}>{body()}</View>
             {it?.kind === 'celebration' || canUse ? (
               <Row gap={8} style={{ marginTop: 14 }}>
@@ -797,6 +822,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
                 <BuyPanel it={it} name={name} onNeedAurex={onNeedAurex} />
               </View>
             ) : null}
+            </ScrollView>
           </LinearGradient>
         </View>
       </View>
@@ -810,7 +836,7 @@ function previewHeight(kind: StoreKind, big: number, screenH: number): number {
     case 'pass':
       return 170;
     case 'bundle':
-      return Math.max(260, screenH - 230);
+      return Math.max(240, Math.min(420, Math.round(screenH * 0.42)));
     case 'celebration':
       return 300;
     case 'snakes':
@@ -822,7 +848,7 @@ function previewHeight(kind: StoreKind, big: number, screenH: number): number {
     case 'draw':
       return Math.min(big, 320);
     case 'theme':
-      return 196;
+      return 150;
     case 'ticket':
       return 150;
     case 'showBack':
@@ -882,7 +908,13 @@ const styles = StyleSheet.create({
   ownedPill: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: '#16A34A', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2, marginTop: 2 },
   passIcon: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
   passIconBig: { width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.6)' },
-  passTitle: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 15 },
+  passTitle: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 17, lineHeight: 23 },
+  passRim: { borderRadius: 22, padding: 1.5 },
+  passCard: { borderRadius: 20.5, padding: 14, gap: 12, overflow: 'hidden' },
+  passGlow: { position: 'absolute', right: -50, top: -60, width: 170, height: 170, borderRadius: 85, backgroundColor: 'rgba(253,230,138,0.16)' },
+  passPerks: { gap: 6, padding: 10, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.22)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.25)' },
+  passBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#FDE68A', borderRadius: 999, paddingLeft: 12, paddingRight: 8, paddingVertical: 6 },
+  passBtnText: { color: '#3B1D00', fontFamily: fonts.bold, fontSize: 13, includeFontPadding: false },
   ownedPillText: { color: '#FFFFFF', fontFamily: fonts.semibold, fontSize: 11 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 18, borderWidth: 1.5, borderColor: '#F5C542' },
   heroIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
@@ -946,6 +978,70 @@ function PassArt({ k, w, h }: { k: string; w: number; h: number }) {
         {t(`store.passShort.${k}`)}
       </T>
     </LinearGradient>
+  );
+}
+
+/** A pass in the Store list: one full-width card (owner, 2026-12-14: the small tile was cut off). */
+function PassCard({ it, name, price, tag, onPress }: { it: StoreItem; name: string; price: string; tag: string | null; onPress: (it: StoreItem) => void }) {
+  const { t } = useTranslation();
+  const p = PASS_LOOK[it.key] ?? PASS_LOOK.all;
+  const perks = (t(`store.passPerks.${it.key}`, { returnObjects: true }) as unknown as string[]) ?? [];
+  return (
+    <Pressable onPress={withTap(() => onPress(it))} style={({ pressed }) => [{ width: '100%', marginBottom: spacing.sm }, pressed && { transform: [{ scale: 0.985 }] }]} accessibilityRole="button">
+      <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.passRim}>
+        <LinearGradient colors={p.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.passCard}>
+          <View style={styles.passGlow} />
+          <Row gap={12} style={{ alignItems: 'center' }}>
+            <LinearGradient colors={GOLD} style={styles.passIcon}>
+              <Ionicons name={p.icon} size={28} color="#3B1D00" />
+            </LinearGradient>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T style={styles.passTitle} numberOfLines={1}>
+                {name}
+              </T>
+              <T variant="tiny" color="rgba(255,255,255,0.88)" numberOfLines={2}>
+                {t(`store.passShort.${it.key}`)}
+              </T>
+            </View>
+          </Row>
+          <View style={styles.passPerks}>
+            {(Array.isArray(perks) ? perks : []).slice(0, 3).map((l, i) => (
+              <Row key={i} gap={6} style={{ alignItems: 'flex-start' }}>
+                <Ionicons name="checkmark-circle" size={15} color="#FDE68A" style={{ marginTop: 1 }} />
+                <T variant="tiny" color="#FFFFFF" style={{ flex: 1 }} numberOfLines={2}>
+                  {l}
+                </T>
+              </Row>
+            ))}
+          </View>
+          <Row gap={8} style={{ alignItems: 'center' }}>
+            {tag ? (
+              <View style={[styles.ownedPill, { marginTop: 0 }]}>
+                <Ionicons name="checkmark-circle" size={12} color="#fff" />
+                <T style={styles.ownedPillText}>{tag}</T>
+              </View>
+            ) : (
+              <Row gap={6} style={{ alignItems: 'center' }}>
+                <T variant="tiny" color="rgba(255,255,255,0.8)">
+                  {t('store.from')}
+                </T>
+                <View style={[styles.pricePill, { paddingVertical: 3, paddingHorizontal: 10 }]}>
+                  <AurexIcon size={14} />
+                  <T style={[styles.priceText, { fontSize: 14 }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {price}
+                  </T>
+                </View>
+              </Row>
+            )}
+            <View style={{ flex: 1 }} />
+            <View style={styles.passBtn}>
+              <T style={styles.passBtnText}>{t(tag ? 'store.addTime' : 'store.choose')}</T>
+              <Ionicons name="chevron-forward" size={15} color="#3B1D00" />
+            </View>
+          </Row>
+        </LinearGradient>
+      </LinearGradient>
+    </Pressable>
   );
 }
 
