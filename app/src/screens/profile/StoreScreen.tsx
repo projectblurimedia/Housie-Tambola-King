@@ -301,7 +301,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         onConfirm={() => {
           const a = askUse;
           setAskUse(null);
-          if (a) applyUse(a.it);
+          // Let the window close first, then switch (a theme redraws the whole app).
+          if (a) setTimeout(() => applyUse(a.it), 80);
         }}
         onCancel={() => setAskUse(null)}
       />
@@ -313,56 +314,54 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
 const Tile = React.memo(function Tile({ it, w, on, ready, name, price, tag, onPress, onPreview }: { it: StoreItem; w: number; on: boolean; ready: boolean; name: string; price: string; tag: string | null; onPress: (it: StoreItem) => void; onPreview: (it: StoreItem) => void }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
+  // One clean card (owner, 2026-12-14): picture on top, name + one status line inside the card.
   return (
-    <View style={{ width: w }}>
-      <Pressable onPress={withTap(() => onPress(it))} style={({ pressed }) => [pressed && { transform: [{ scale: 0.97 }] }]}>
-        <LinearGradient colors={on ? GOLD : [colors.border, colors.border]} style={styles.ring}>
-          <View style={[styles.art, { backgroundColor: colors.surface, height: artHeight(it.kind, w) }]} renderToHardwareTextureAndroid>
+    <Pressable onPress={withTap(() => onPress(it))} style={({ pressed }) => [{ width: w }, pressed && { transform: [{ scale: 0.97 }] }]}>
+      <LinearGradient colors={on ? GOLD : [colors.border, colors.border]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
+        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+          <View style={[styles.art, { height: artHeight(it.kind, w) }]} renderToHardwareTextureAndroid>
             {ready ? <ItemArt it={it} w={w - 4} /> : <ActivityIndicator color="#F5B700" />}
+            {it.badge ? (
+              <View style={[styles.badge, { backgroundColor: it.badge === 'sale' ? '#DC2626' : it.badge === 'hot' ? '#EA580C' : '#16A34A' }]}>
+                <T style={styles.badgeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {t(`store.badge.${it.badge}`)}
+                </T>
+              </View>
+            ) : null}
+            <Pressable onPress={withTap(() => onPreview(it))} hitSlop={10} style={styles.eye} accessibilityLabel={t('store.preview')}>
+              <Ionicons name={it.kind === 'celebration' ? 'play' : 'eye'} size={13} color="#fff" />
+            </Pressable>
           </View>
-          {it.badge ? (
-            <View style={[styles.badge, { backgroundColor: it.badge === 'sale' ? '#DC2626' : it.badge === 'hot' ? '#EA580C' : '#16A34A' }]}>
-              <T style={styles.badgeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {t(`store.badge.${it.badge}`)}
-              </T>
-            </View>
-          ) : null}
-          <Pressable onPress={withTap(() => onPreview(it))} hitSlop={10} style={styles.eye} accessibilityLabel={t('store.preview')}>
-            <Ionicons name={it.kind === 'celebration' ? 'play' : 'eye'} size={14} color="#3B1D00" />
-          </Pressable>
-          {on ? (
-            <View style={styles.tick}>
-              <Ionicons name="checkmark" size={12} color="#fff" />
-            </View>
-          ) : null}
-        </LinearGradient>
-      </Pressable>
-      <T variant="tiny" style={{ fontFamily: fonts.semibold, marginTop: 4 }} numberOfLines={1}>
-        {name}
-      </T>
-      {tag ? (
-        <View style={styles.ownedPill}>
-          <Ionicons name="checkmark-circle" size={12} color="#FFFFFF" />
-          <T style={styles.ownedPillText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-            {tag}
-          </T>
+          <View style={styles.foot}>
+            <T style={[styles.tileName, { color: colors.text }]} numberOfLines={1}>
+              {name}
+            </T>
+            {on ? (
+              <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.state}>
+                <Ionicons name="checkmark-circle" size={12} color="#3B1D00" />
+                <T style={[styles.stateText, { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                  {t('store.inUse')}
+                </T>
+              </LinearGradient>
+            ) : tag ? (
+              <View style={[styles.state, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderWidth: 1 }]}>
+                <View style={styles.dot} />
+                <T style={[styles.stateText, { color: colors.textMuted }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                  {tag}
+                </T>
+              </View>
+            ) : (
+              <View style={[styles.state, { backgroundColor: '#FDE68A' }]}>
+                {/^[0-9]+$/.test(price) ? <AurexIcon size={12} /> : null}
+                <T style={[styles.stateText, { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                  {!it.free && /^[0-9]+$/.test(price) ? `${t('store.from')} ${price}` : price}
+                </T>
+              </View>
+            )}
+          </View>
         </View>
-      ) : (
-      <Row gap={4}>
-        {!it.free ? (
-          <T variant="tiny" muted>
-            {t('store.from')}
-          </T>
-        ) : null}
-        <View style={styles.pricePill}>
-          {/^[0-9]+$/.test(price) ? <AurexIcon size={12} /> : null}
-          <T style={styles.priceText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            {price}
-          </T>
-        </View>
-      </Row>
-      )}
-    </View>
+      </LinearGradient>
+    </Pressable>
   );
 });
 
@@ -803,26 +802,34 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
                 <Ionicons name="close" size={20} color="#fff" />
               </Pressable>
             </Row>
-            <ScrollView style={{ maxHeight: height - 150 }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} nestedScrollEnabled bounces={false}>
-            <View style={{ alignItems: 'center' }}>{body()}</View>
-            {it?.kind === 'celebration' || canUse ? (
-              <Row gap={8} style={{ marginTop: 14 }}>
-                {it?.kind === 'celebration' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ flex: 1 }} /> : null}
-                {canUse && personal ? (
-                  <Button title={inUse ? t('store.inUse') : it?.kind === 'bundle' ? t('store.applyPack') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" onPress={onUse} style={{ flex: 1 }} />
-                ) : canUse ? (
-                  <T variant="tiny" color="rgba(255,255,255,0.75)" center style={{ flex: 1 }}>
-                    {t('store.pickWhenCreating')}
-                  </T>
-                ) : null}
-              </Row>
+            <ScrollView style={{ maxHeight: height - (it && !it.free ? 380 : 220) }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} nestedScrollEnabled bounces={false}>
+              <View style={{ alignItems: 'center' }}>{body()}</View>
+              {it?.kind === 'celebration' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ alignSelf: 'stretch', marginTop: 12 }} /> : null}
+            </ScrollView>
+            {/* Always at the bottom (owner, 2026-12-14): Use / In use, or what to do to get it. */}
+            {personal ? (
+              <View style={{ marginTop: 14 }}>
+                {canUse ? (
+                  <Button title={inUse ? t('store.inUse') : it?.kind === 'bundle' ? t('store.applyPack') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" onPress={onUse} />
+                ) : (
+                  <View style={styles.lockRow}>
+                    <Ionicons name="lock-closed" size={15} color="#FDE68A" />
+                    <T variant="tiny" color="#FDE68A" style={{ fontFamily: fonts.semibold }}>
+                      {t('store.buyToUse')}
+                    </T>
+                  </View>
+                )}
+              </View>
+            ) : canUse ? (
+              <T variant="tiny" color="rgba(255,255,255,0.75)" center style={{ marginTop: 12 }}>
+                {t('store.pickWhenCreating')}
+              </T>
             ) : null}
             {it && !it.free ? (
-              <View style={{ marginTop: 14 }}>
+              <View style={{ marginTop: 12 }}>
                 <BuyPanel it={it} name={name} onNeedAurex={onNeedAurex} />
               </View>
             ) : null}
-            </ScrollView>
           </LinearGradient>
         </View>
       </View>
@@ -908,6 +915,7 @@ const styles = StyleSheet.create({
   ownedPill: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: '#16A34A', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2, marginTop: 2 },
   passIcon: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
   passIconBig: { width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.6)' },
+  lockRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)', backgroundColor: 'rgba(0,0,0,0.25)' },
   passTitle: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 17, lineHeight: 23 },
   passRim: { borderRadius: 22, padding: 1.5 },
   passCard: { borderRadius: 20.5, padding: 14, gap: 12, overflow: 'hidden' },
@@ -924,11 +932,17 @@ const styles = StyleSheet.create({
   tabCount: { borderRadius: 999, paddingHorizontal: 6, minWidth: 20, alignItems: 'center' },
   tabCountText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, rowGap: spacing.md },
-  ring: { borderRadius: 14, padding: 2 },
-  art: { borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  ring: { borderRadius: 16, padding: 1.5 },
+  card: { borderRadius: 14.5, overflow: 'hidden' },
+  art: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  foot: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 8, gap: 5 },
+  tileName: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17 },
+  state: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, maxWidth: '100%' },
+  stateText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 15, includeFontPadding: false },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#22C55E' },
   badge: { position: 'absolute', left: 6, top: 6, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   badgeText: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 13, color: '#fff', letterSpacing: 0.6 },
-  eye: { position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF', elevation: 3 },
+  eye: { position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.42)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)' },
   tick: { position: 'absolute', right: 6, bottom: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
   pricePill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 },
   priceText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 16, color: '#3B1D00' },

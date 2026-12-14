@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { errorText, rpc } from '@/lib/supabase';
 import { useToast } from '@/components/Toast';
 import { AurexIcon } from '@/components/AurexIcon';
-import { DUR_LABEL, NotReady, durPrice, useStore, type AdSettings, type StoreData, type StoreDuration, type StoreOffer, type StorePlan } from './PremiumPage';
+import { DUR_LABEL, NotReady, durPrice, useStore, type AdSettings, type StoreDuration, type StoreOffer, type StorePlan, type StoreData } from './PremiumPage';
 
 function PlannedNote({ children }: { children: React.ReactNode }) {
   return (
@@ -25,12 +25,9 @@ export function PlansPage() {
   if (error || !data) return <NotReady error={error} />;
   return (
     <>
-      <TimesPanel data={data} setData={setData} />
-      <PassesPanel data={data} setData={setData} />
-      <h3 className="sec-title">Premium membership</h3>
       <PlannedNote>
-        Premium (monthly / yearly) turns on with Google Play subscriptions. Premium = no ads, choose your own tickets free and one theme pack
-        while it lasts. Remove ads and All-in-one are timed passes above (sold for Aurex in the app's Store) — nothing is "forever".
+        Premium (monthly / yearly) turns on with Google Play subscriptions: no ads, choose your own tickets free and one theme pack while it lasts.
+        Everything sold for Aurex (looks, theme packs, All-in-one and Remove-ads passes, the times on sale) is set on the Store page.
       </PlannedNote>
       <div className="plan-grid">
         {data.plans.map((p) => (
@@ -50,162 +47,6 @@ export function PlansPage() {
         ))}
       </div>
     </>
-  );
-}
-
-/** Which times are sold (1 day … 1 year, for good) and the share of the "for good" price each one costs by default. */
-function TimesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData) => void }) {
-  const toast = useToast();
-  const [list, setList] = useState<StoreDuration[]>(data.durations ?? []);
-  const [busy, setBusy] = useState(false);
-  const dirty = JSON.stringify(list) !== JSON.stringify(data.durations ?? []);
-  const save = async () => {
-    setBusy(true);
-    try {
-      await rpc('admin_set_durations', { p_list: list.map((d) => ({ code: d.code, active: d.active, factor: d.factor })) });
-      setData({ ...data, durations: list });
-      toast('Times saved');
-    } catch (err) {
-      toast(errorText(err), true);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="panel" style={{ marginBottom: 16 }}>
-      <div className="row" style={{ justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          <strong>Times sold in the Store</strong>
-          <div className="muted" style={{ fontSize: 13 }}>
-            Every look (themes, packs, rings, badges, tickets, boards…) can be bought for these times. Buying again adds to the time left.
-            Share = part of the "For good" price, used when an item has no own price for that time (Store → Edit → Price for each time).
-          </div>
-        </div>
-        <button className="btn small" disabled={!dirty || busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save times'}
-        </button>
-      </div>
-      <div className="times-grid">
-        {list.map((d, i) => (
-          <div key={d.code} className={`time-card${d.active ? ' on' : ''}`}>
-            <button type="button" className={`sd-switch${d.active ? ' on' : ''}`} onClick={() => setList(list.map((x, j) => (j === i ? { ...x, active: !x.active } : x)))} aria-pressed={d.active}>
-              <span />
-              {DUR_LABEL[d.code] ?? d.code}
-            </button>
-            {d.code === 'perm' ? (
-              <div className="muted" style={{ fontSize: 12 }}>Full price · not for passes</div>
-            ) : (
-              <label className="field" style={{ margin: 0 }}>
-                Share of full price
-                <span className="row" style={{ gap: 6 }}>
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={Math.round(d.factor * 100)}
-                    onChange={(e) => setList(list.map((x, j) => (j === i ? { ...x, factor: Math.min(1, Math.max(0.01, (Number(e.target.value) || 1) / 100)) } : x)))}
-                    style={{ width: 70 }}
-                  />
-                  %
-                </span>
-              </label>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** The two passes (All-in-one, Remove ads): switch each time on / off (1 day … 1 year) and set its Aurex price, right here. */
-function PassesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData) => void }) {
-  const passes = data.items.filter((i) => i.kind === 'pass');
-  return (
-    <>
-      <h3 className="sec-title">Passes</h3>
-      <div className="plan-grid" style={{ marginBottom: 20 }}>
-        {passes.map((p) => (
-          <PassEditor key={p.code + JSON.stringify(p.prices) + JSON.stringify(data.durations)} pass={p} data={data} setData={setData} />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function PassEditor({ pass, data, setData }: { pass: StoreData['items'][number]; data: StoreData; setData: (d: StoreData) => void }) {
-  const toast = useToast();
-  const times = (data.durations ?? []).filter((d) => d.code !== 'perm');
-  const [on, setOn] = useState<Record<string, boolean>>(Object.fromEntries(times.map((d) => [d.code, d.active])));
-  const [prices, setPrices] = useState<Record<string, number>>({ ...(pass.prices ?? {}) });
-  const [busy, setBusy] = useState(false);
-  const durDirty = times.some((d) => on[d.code] !== d.active);
-  const dirty = durDirty || JSON.stringify(prices) !== JSON.stringify(pass.prices ?? {});
-  const missing = times.filter((d) => on[d.code] && !(prices[d.code] > 0));
-  const save = async () => {
-    setBusy(true);
-    try {
-      await rpc('admin_set_item_prices', { p_code: pass.code, p_prices: prices });
-      if (durDirty) await rpc('admin_set_durations', { p_list: times.map((d) => ({ code: d.code, active: on[d.code], factor: d.factor })) });
-      setData({
-        ...data,
-        items: data.items.map((x) => (x.code === pass.code ? { ...x, prices } : x)),
-        durations: (data.durations ?? []).map((d) => (d.code in on ? { ...d, active: on[d.code] } : d)),
-      });
-      toast(`${pass.name} saved`);
-    } catch (err) {
-      toast(errorText(err), true);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className={`pass-card ${pass.key ?? ''}`}>
-      <div className="pass-head">
-        <span className="pass-ico">{pass.key === 'noads' ? '🚫' : '🔑'}</span>
-        <div>
-          <div className="pass-name">{pass.name}</div>
-          <div className="muted" style={{ fontSize: 12.5 }}>
-            {pass.key === 'noads' ? 'No banners, sponsored cards or full-screen ads. The daily bonus stays.' : 'Every theme, pack, ring, badge, ticket and board while it lasts — not Premium perks.'}
-          </div>
-        </div>
-      </div>
-      <div className="pass-rows">
-        {times.map((d) => (
-          <div key={d.code} className={`pass-row${on[d.code] ? '' : ' off'}`}>
-            <button type="button" className={`sd-switch${on[d.code] ? ' on' : ''}`} onClick={() => setOn({ ...on, [d.code]: !on[d.code] })} aria-pressed={on[d.code]}>
-              <span />
-              {DUR_LABEL[d.code] ?? d.code}
-            </button>
-            <span className="sd-money">
-              <i><AurexIcon size={16} /></i>
-              <input
-                type="number"
-                min={0}
-                placeholder="price"
-                value={prices[d.code] ?? ''}
-                onChange={(e) => {
-                  const next = { ...prices };
-                  if (e.target.value === '') delete next[d.code];
-                  else next[d.code] = Math.max(0, Math.round(Number(e.target.value)));
-                  setPrices(next);
-                }}
-              />
-            </span>
-          </div>
-        ))}
-      </div>
-      {missing.length ? <div className="sd-warn">Set a price for {missing.map((d) => DUR_LABEL[d.code]).join(', ')} — a pass time without a price is not sold.</div> : null}
-      <div className="muted" style={{ fontSize: 12 }}>Switching a time on or off here changes it for the whole Store (every look).</div>
-      <div className="pass-foot">
-        <button className="btn ghost small" disabled={!dirty || busy} onClick={() => { setOn(Object.fromEntries(times.map((d) => [d.code, d.active]))); setPrices({ ...(pass.prices ?? {}) }); }}>
-          Undo
-        </button>
-        <span style={{ flex: 1 }} />
-        <button className="btn small" disabled={!dirty || busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save'}
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -246,7 +87,7 @@ export function OffersPage() {
   const fresh = (): Partial<StoreOffer> => {
     const start = new Date();
     const end = new Date(start.getTime() + 24 * 3600_000);
-    return { code: items.find((i) => i.kind === 'bundle')?.code ?? items[0]?.code, duration: '1m', price: 99, title: "Today's offer", titleTe: 'ఈ రోజు ఆఫర్', startsAt: day(start), endsAt: day(end), popup: true, active: true };
+    return { code: items.find((i) => i.kind === 'bundle')?.code ?? items[0]?.code, duration: '1m', price: 99, title: "Today's offer", startsAt: day(start), endsAt: day(end), popup: true, active: true };
   };
   return (
     <>
@@ -346,16 +187,10 @@ function OfferDialog({ offer, items, durations, onClose, onSave }: { offer: Part
               <input type="number" min={0} value={d.price ?? 0} onChange={(e) => setD({ ...d, price: Math.max(0, Math.round(Number(e.target.value) || 0)) })} />
             </label>
           </div>
-          <div className="sd-two">
-            <label className="field">
-              Title (English)
-              <input maxLength={60} value={d.title ?? ''} onChange={(e) => setD({ ...d, title: e.target.value })} />
-            </label>
-            <label className="field">
-              Title (Telugu)
-              <input maxLength={80} value={d.titleTe ?? ''} onChange={(e) => setD({ ...d, titleTe: e.target.value })} />
-            </label>
-          </div>
+          <label className="field">
+            Title
+            <input maxLength={60} value={d.title ?? ''} onChange={(e) => setD({ ...d, title: e.target.value })} />
+          </label>
           <div className="sd-two">
             <label className="field">
               Starts

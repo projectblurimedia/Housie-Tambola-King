@@ -19,6 +19,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from './Auth';
+import { TopbarSlot, useTopbarSlotRef } from './Topbar';
 
 interface NavItem {
   to: string;
@@ -44,9 +45,9 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Store',
     items: [
-      { to: '/store', label: 'Store', sub: 'Every premium look with its price — edit anything', icon: faGem, gradient: 'linear-gradient(135deg,#b45309,#facc15)' },
+      { to: '/store', label: 'Store', sub: 'Looks, packs, passes, times and prices', icon: faGem, gradient: 'linear-gradient(135deg,#b45309,#facc15)' },
       { to: '/offers', label: 'Offers', sub: 'Today\'s offer pop-up and Profile → Offers', icon: faTag, gradient: 'linear-gradient(135deg,#be123c,#fb7185)' },
-      { to: '/plans', label: 'Plans', sub: 'Times, passes and Premium', icon: faCrown, gradient: 'linear-gradient(135deg,#7c3aed,#f5b700)' },
+      { to: '/plans', label: 'Plans', sub: 'Premium membership', icon: faCrown, gradient: 'linear-gradient(135deg,#7c3aed,#f5b700)' },
       { to: '/ads', label: 'Ads', sub: 'AdMob, daily bonus and limits', icon: faRectangleAd, gradient: 'linear-gradient(135deg,#0f766e,#22d3ee)' },
     ],
   },
@@ -137,6 +138,7 @@ export function Layout() {
     });
   };
 
+  const [slot, setSlot] = useTopbarSlotRef();
   return (
     <div className={`shell${drawerOpen ? ' nav-open' : ''}${collapsed ? ' collapsed' : ''}`}>
       <div className="sky" aria-hidden>
@@ -195,9 +197,12 @@ export function Layout() {
             <h1>{current.label}</h1>
             <p>{current.sub}</p>
           </div>
+          <div className="topbar-actions" ref={setSlot} />
         </header>
         <div className="content">
-          <Outlet />
+          <TopbarSlot value={slot}>
+            <Outlet />
+          </TopbarSlot>
         </div>
       </main>
     </div>

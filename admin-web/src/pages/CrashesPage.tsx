@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { rpc, when } from '@/lib/supabase';
 import { useAsync } from '@/lib/useAsync';
+import { TopbarRefresh } from '@/components/Topbar';
 
 interface CrashRow {
   id: number;
@@ -36,9 +37,7 @@ export function CrashesPage() {
         <div className="muted">
           {data ? `${data.total} reports · ${data.last24h} in the last 24 hours` : ' '}
         </div>
-        <button className="btn ghost small" onClick={reload}>
-          Refresh
-        </button>
+        <TopbarRefresh onClick={reload} busy={loading} />
       </div>
       <div className="panel">
         {loading && !data ? <p className="muted">Loading…</p> : null}

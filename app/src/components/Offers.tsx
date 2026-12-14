@@ -49,7 +49,8 @@ function useOfferName(o: StoreOffer) {
   const { t, i18n } = useTranslation();
   const te = i18n.language === 'te';
   const item = (te ? o.nameTe : o.name) || o.name || o.code;
-  const title = (te ? o.titleTe : o.title) || o.title || t('offers.todays');
+  // The admin site writes English only (owner, 2026-12-14): Telugu players see the Telugu "Today's offer".
+  const title = te ? o.titleTe || t('offers.todays') : o.title || t('offers.todays');
   return { item, title };
 }
 

@@ -798,3 +798,22 @@ tbody tr:nth-child(n + 6) { animation-delay: 0.15s; }
 .pass-row .sd-switch { justify-self: start; }
 .pass-row .sd-money input { width: 90px; }
 .pass-foot { display: flex; gap: 8px; align-items: center; }
+
+/* ---------- 2026-12-14 round 3: selected menu item, header actions ---------- */
+/* Selected item: a dark glass pill with a fine gold edge, gold text and a small glowing dot — no loud gradient wash. */
+.nav-item.active {
+  color: #fde68a;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)) padding-box,
+    linear-gradient(135deg, rgba(253, 230, 138, 0.55), rgba(253, 230, 138, 0.08) 45%, rgba(253, 230, 138, 0.35)) border-box;
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.nav-item.active::before { top: 50%; bottom: auto; left: auto; right: 12px; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #fde68a; box-shadow: 0 0 8px #f5c542, 0 0 2px #fff; }
+.nav-item.active .nav-label { font-weight: 600; }
+.nav-item.active:hover { color: #fde68a; }
+.collapsed .nav-item.active::before { display: none; }
+/* Header right side: the page's Refresh (and other) buttons */
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.topbar-refresh { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 640px) { .topbar-refresh span { display: none; } }

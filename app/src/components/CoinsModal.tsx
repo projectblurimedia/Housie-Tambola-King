@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, StyleSheet, View , ScrollView, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +29,7 @@ export function CoinsModal({ visible, coins, onClose, aurex = false }: { visible
     return () => loop.stop();
   }, [visible, pop, spin]);
   // aurex: the same window for the Store currency (owner, 2026-12-12) — balance, what it is for, coming soon.
+  const winH = useWindowDimensions().height;
   const rows: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }[] = aurex
     ? [
         { icon: 'diamond', text: t('aurex.what') },
@@ -62,12 +63,13 @@ export function CoinsModal({ visible, coins, onClose, aurex = false }: { visible
               <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
                 <View style={styles.rays} pointerEvents="none">
                   <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
-                    <Rays size={560} opacity={0.12} count={22} />
+                    <Rays size={1500} opacity={0.12} count={30} />
                   </Animated.View>
                 </View>
                 <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityLabel={t('common.close')}>
                   <Ionicons name="close" size={18} color="#fff" />
                 </Pressable>
+                <ScrollView style={{ maxHeight: winH * 0.8, alignSelf: 'stretch' }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} bounces={false}>
                 {aurex ? <AurexIcon size={76} /> : <CoinIcon size={76} />}
                 <T style={styles.amount} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {coins.toLocaleString('en-IN')}
@@ -91,6 +93,7 @@ export function CoinsModal({ visible, coins, onClose, aurex = false }: { visible
                 <View style={{ alignSelf: 'stretch', marginTop: spacing.md }}>
                   <Button title={t('common.ok')} onPress={onClose} />
                 </View>
+                </ScrollView>
               </LinearGradient>
             </LinearGradient>
           </Pressable>
@@ -104,7 +107,8 @@ const styles = StyleSheet.create({
   back: { flex: 1, backgroundColor: 'rgba(3,7,18,0.72)', alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   edge: { borderRadius: 28, padding: 2 },
   card: { borderRadius: 26, padding: spacing.lg, paddingTop: spacing.xl, alignItems: 'center', overflow: 'hidden' },
-  rays: { position: 'absolute', top: -200, left: '50%', marginLeft: -280 },
+  // Centred on the card and big enough to reach every corner however tall the card grows (owner, 2026-12-14).
+  rays: { position: 'absolute', top: '50%', left: '50%', marginTop: -750, marginLeft: -750 },
   close: { position: 'absolute', top: 12, right: 12, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
   amount: { fontFamily: fonts.display, fontSize: 40, lineHeight: 50, color: '#FDE68A', marginTop: 8 },
   list: { alignSelf: 'stretch', gap: 10, marginTop: spacing.md, padding: spacing.md, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },

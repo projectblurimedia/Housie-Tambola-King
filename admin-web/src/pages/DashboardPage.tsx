@@ -13,6 +13,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { rpc } from '@/lib/supabase';
 import { useAsync } from '@/lib/useAsync';
+import { TopbarRefresh } from '@/components/Topbar';
 
 interface Dashboard {
   players: number;
@@ -49,11 +50,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 14 }}>
-        <button className="btn ghost small" onClick={reload}>
-          Refresh
-        </button>
-      </div>
+      <TopbarRefresh onClick={reload} busy={loading} />
       <div className="grid">
         {stats.map(([label, value, icon, gradient]) => (
           <div key={label} className="panel stat">

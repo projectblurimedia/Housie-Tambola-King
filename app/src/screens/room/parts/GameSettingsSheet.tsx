@@ -85,7 +85,10 @@ function SettingToggle({
  * Game settings (gear in the game header): calling speed for everyone (host), the caller
  * voice (on/off, English or Telugu, which voice) and this phone's sounds and vibration.
  */
-export function GameSettingsSheet({
+export const GameSettingsSheet = React.memo(GameSettingsSheetInner, (a, b) => a.visible === b.visible && a.isHost === b.isHost && a.onClose === b.onClose && a.state.room.id === b.state.room.id && a.state.room.callIntervalSeconds === b.state.room.callIntervalSeconds);
+
+/** Memoised above: the live game re-renders on every called number; the sheet only needs the room id + speed. */
+function GameSettingsSheetInner({
   visible,
   state,
   isHost,
@@ -121,8 +124,10 @@ export function GameSettingsSheet({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <Pressable style={[styles.card, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+      {/* The card is a plain View with the close-tap layer beside it: a Pressable round the list took the scroll touches (it stuck). */}
+      <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common.close')} />
+        <View style={[styles.card, { backgroundColor: colors.surface }]}>
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
             <HeaderStars avoid={(w, h) => [{ x1: w - 60, y1: 0, x2: w, y2: h }]} />
             <GoldLine />
@@ -135,7 +140,7 @@ export function GameSettingsSheet({
             <IconButton icon="close" color="#fff" onPress={onClose} />
           </LinearGradient>
 
-          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: spacing.md, gap: spacing.md }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: spacing.md, gap: spacing.md }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" overScrollMode="never">
             {/* Owner, 2026-12-09: every player picks how their own tickets are struck + the hint. */}
             <Section icon="finger-print" tint={themeTints()[0]} title={t('game.strikeTitle')}>
               <Row gap={spacing.sm}>
@@ -262,8 +267,8 @@ export function GameSettingsSheet({
               <SettingToggle icon="pulse" label={t('profile.haptics')} value={haptics} onChange={(v) => set({ haptics: v })} />
             </Section>
           </ScrollView>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { errorText, rpc, rupees, when } from '@/lib/supabase';
 import { useAsync } from '@/lib/useAsync';
 import { useToast } from '@/components/Toast';
+import { TopbarRefresh } from '@/components/Topbar';
 
 interface RoomRow {
   id: string;
@@ -46,11 +47,7 @@ export function RoomsPage() {
 
   return (
     <>
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
-        <button className="btn ghost small" onClick={reload}>
-          Refresh
-        </button>
-      </div>
+      <TopbarRefresh onClick={reload} busy={loading} />
       <select
         value={status}
         onChange={(e) => {

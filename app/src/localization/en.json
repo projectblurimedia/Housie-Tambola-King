@@ -2032,7 +2032,8 @@
     "stopTitle": "Stop using {{name}}?",
     "stopBody": "You go back to the normal look. It stays yours — use it again any time.",
     "stopConfirm": "Stop using",
-    "choose": "Choose time"
+    "choose": "Choose time",
+    "buyToUse": "Buy it below to use it"
   },
   "aurex": {
     "title": "Aurex",
@@ -2047,7 +2048,10 @@
     "bonus": "bonus",
     "confirmTitle": "Buy {{n}} Aurex?",
     "confirmBody": "You pay {{price}} with Google Play for {{n}} Aurex. Aurex is only for looks in this app and cannot be cashed out.",
-    "confirmPay": "Pay {{price}}"
+    "confirmPay": "Pay {{price}}",
+    "bestValue": "BEST VALUE",
+    "popular": "POPULAR",
+    "name": "Aurex"
   },
   "moderation": {
     "reportMessage": "Report message",

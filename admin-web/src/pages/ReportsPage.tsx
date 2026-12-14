@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { errorText, rpc, when } from '@/lib/supabase';
 import { useAsync } from '@/lib/useAsync';
 import { useToast } from '@/components/Toast';
+import { TopbarRefresh } from '@/components/Topbar';
 
 interface Person {
   id: string;
@@ -93,9 +94,7 @@ export function ReportsPage() {
             All
           </button>
         </div>
-        <button className="btn ghost small" onClick={reload}>
-          Refresh
-        </button>
+        <TopbarRefresh onClick={reload} busy={loading} />
       </div>
       <p className="muted" style={{ marginTop: -4, marginBottom: 14, fontSize: 13 }}>
         3 different players reporting the same person within 24 hours mutes their chat for 24 hours automatically until you decide. Closed reports are kept for a year.

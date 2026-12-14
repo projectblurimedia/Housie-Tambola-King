@@ -100,6 +100,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
   const autoHint = useSettingsStore((s) => s.autoHint) && !autoRule && !autoStrike;
   const isHost = room.hostId === me.id;
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
   const struckSets = useMemo(
     () =>
       state.myTickets.map((tk) =>
@@ -574,7 +575,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
         </Pressable>
       ) : null}
       {room.chatEnabled ? <RoomChat state={state} meId={me.id} showFab={false} open={chatOpen} onClose={() => setChatOpen(false)} /> : null}
-      <GameSettingsSheet visible={settingsOpen} state={state} isHost={isHost} onClose={() => setSettingsOpen(false)} />
+      <GameSettingsSheet visible={settingsOpen} state={state} isHost={isHost} onClose={closeSettings} />
       <ConfirmModal
         visible={confirmShare}
         icon="camera"
