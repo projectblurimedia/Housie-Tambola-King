@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { gma, requestOptions, unitFor, useAdsStore } from '@/services/ads';
+import { adRetryDelay, gma, noteAdFail, requestOptions, unitFor, useAdsStore } from '@/services/ads';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
 
 type NativeAdT = import('react-native-google-mobile-ads').NativeAd;
@@ -17,25 +17,33 @@ export function SponsoredCard({ style }: { style?: object }) {
   const { colors } = useThemeColors();
   useAdsStore((s) => s.ready && s.config?.enabled);
   const [ad, setAd] = useState<NativeAdT | null>(null);
+  const [tries, setTries] = useState(0);
   const m = gma();
   const unit = unitFor('list_native');
   useEffect(() => {
     if (!m || !unit) return;
     let alive = true;
     let loaded: NativeAdT | null = null;
+    let retry: ReturnType<typeof setTimeout> | null = null;
     m.NativeAd.createForAdRequest(unit, requestOptions())
       .then((a) => {
         loaded = a;
         if (alive) setAd(a);
         else a.destroy();
       })
-      .catch(() => undefined);
+      .catch((e: unknown) => {
+        if (!alive) return;
+        noteAdFail('list_native', e);
+        const wait = adRetryDelay(tries);
+        if (wait != null) retry = setTimeout(() => alive && setTries((n) => n + 1), wait);
+      });
     return () => {
       alive = false;
+      if (retry) clearTimeout(retry);
       loaded?.destroy();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unit]);
+  }, [unit, tries]);
   if (!m || !ad) return null;
   const { NativeAdView, NativeAsset, NativeAssetType } = m;
   return (

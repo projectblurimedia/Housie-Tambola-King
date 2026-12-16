@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { gma, requestOptions, unitFor, useAdsStore, type AdKey } from '@/services/ads';
+import { adRetryDelay, gma, noteAdFail, requestOptions, unitFor, useAdsStore, type AdKey } from '@/services/ads';
 import { useThemeColors } from '@/theme';
 
 /** Closed banners stay closed until the app is opened again. */
@@ -31,9 +31,21 @@ export function AdBanner({ placement, inset = true }: { placement: Extract<AdKey
   useAdsStore((s) => s.ready && s.config?.enabled); // re-render once ads are ready
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const [hidden, setHidden] = useState(closed.has(placement));
   const m = gma();
   const unit = unitFor(placement);
+  // No ad yet (common while AdMob learns a new app): try again a little later instead of giving up.
+  useEffect(() => {
+    if (!failed) return;
+    const wait = adRetryDelay(tries);
+    if (wait == null) return;
+    const id = setTimeout(() => {
+      setTries((n) => n + 1);
+      setFailed(false);
+    }, wait);
+    return () => clearTimeout(id);
+  }, [failed, tries]);
   if (!m || !unit || failed || hidden) return null;
   const { BannerAd, BannerAdSize, TestIds } = m;
   // Test mode hands back the adaptive test unit; the fixed-size banner needs its own test id.
@@ -51,7 +63,10 @@ export function AdBanner({ placement, inset = true }: { placement: Extract<AdKey
     >
       <View style={{ paddingLeft: left, paddingTop: 6 }}>
         <View style={{ width: AD_W, height: AD_H }}>
-          <BannerAd unitId={unitId} size={BannerAdSize.BANNER} requestOptions={requestOptions()} onAdLoaded={() => setLoaded(true)} onAdFailedToLoad={() => setFailed(true)} />
+          <BannerAd key={tries} unitId={unitId} size={BannerAdSize.BANNER} requestOptions={requestOptions()} onAdLoaded={() => setLoaded(true)} onAdFailedToLoad={(e: unknown) => {
+              noteAdFail(placement, e);
+              setFailed(true);
+            }} />
         </View>
       </View>
       {loaded ? (

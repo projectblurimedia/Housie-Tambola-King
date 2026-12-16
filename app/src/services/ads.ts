@@ -71,6 +71,22 @@ export async function startAds(force = false): Promise<void> {
   await starting;
 }
 
+/**
+ * A live ad that fails to load is written once per session to the admin site's Crashes page
+ * ("AdMob home_banner: 3 no-fill …"), so the reason (no fill, app not approved yet, bad unit id) can be seen.
+ */
+export function noteAdFail(key: AdKey, e: unknown): void {
+  if (useAdsStore.getState().config?.testMode) return;
+  const err = e as { code?: string | number; message?: string } | undefined;
+  const msg = `AdMob ${key}: ${err?.code ?? ''} ${err?.message ?? String(e)}`.slice(0, 300);
+  import('./crashReporter').then((c) => c.reportCrash(new Error(msg))).catch(() => undefined);
+}
+
+/** Wait before trying a failed banner / sponsored ad again: 30 s, 60 s, 2 min, 4 min, then stop. */
+export function adRetryDelay(tries: number): number | null {
+  return tries < 4 ? 30_000 * 2 ** tries : null;
+}
+
 /** The unit to load for a placement, or null when it is off (test IDs in test mode). */
 export function unitFor(key: AdKey): string | null {
   const m = gma();
@@ -187,7 +203,8 @@ export function preloadActionAd(): void {
     cur.loaded = true;
     if (act === cur) useActionAdStore.setState({ ready: actionAllowed() });
   });
-  cur.ad.addAdEventListener(m.AdEventType.ERROR, () => {
+  cur.ad.addAdEventListener(m.AdEventType.ERROR, (e: unknown) => {
+    noteAdFail('between_games', e);
     if (act === cur) {
       act = null;
       useActionAdStore.setState({ ready: false });
@@ -261,7 +278,8 @@ export function preloadRewarded(): void {
       r.loaded = true;
       r.waiters.splice(0).forEach((w) => w(true));
     }),
-    ad.addAdEventListener(m.AdEventType.ERROR, () => {
+    ad.addAdEventListener(m.AdEventType.ERROR, (e: unknown) => {
+      noteAdFail('coins_reward', e);
       r.failed = true;
       r.waiters.splice(0).forEach((w) => w(false));
     }),
