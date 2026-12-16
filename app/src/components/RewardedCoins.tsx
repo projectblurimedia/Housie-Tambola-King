@@ -203,7 +203,7 @@ export function RewardedCoins({ fallback }: { fallback: React.ReactNode }) {
             <Row gap={6}>
               <Row gap={2}>
                 <T style={styles.btnText}>{t('ads.get')} {r.next ?? 0}</T>
-                <CoinIcon size={22} />
+                <CoinIcon size={16} />
               </Row>
               <AdTag inRow />
             </Row>
@@ -340,7 +340,7 @@ export function DailyBonusCard() {
                   <Row gap={6}>
                     <Row gap={2}>
                       <T style={bonus.btnText}>{t('ads.get')} {r.next ?? 0}</T>
-                      <CoinIcon size={18} />
+                      <CoinIcon size={15} />
                     </Row>
                     <AdTag dark inRow />
                   </Row>
