@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { T } from '@/components/ui';
 import { fonts } from '@/theme';
-import { PREMIUM_CHAMMA_FROM } from './chammaLooks';
 
 /**
  * A row of board-look tiles (free first, premium ones with a diamond). Used for the premium board
@@ -18,8 +17,11 @@ export function LookPicker({
   name,
   renderPreview,
   allowed,
+  ids,
 }: {
   count: number;
+  /** The look numbers to list (sparse sets, e.g. Colour Rush decks); else 0 … count − 1. */
+  ids?: number[];
   premiumFrom: number;
   value: number;
   onChange: (i: number) => void;
@@ -30,7 +32,7 @@ export function LookPicker({
 }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 8 }}>
-      {Array.from({ length: count }, (_, i) => {
+      {(ids ?? Array.from({ length: count }, (_, i) => i)).map((i) => {
         if (allowed && !allowed(i)) return null;
         const active = value === i;
         return (
@@ -58,8 +60,6 @@ export function LookPicker({
   );
 }
 
-export { ChammaLookThumb } from './ChammaThumb';
-export { PREMIUM_CHAMMA_FROM };
 
 const styles = StyleSheet.create({
   tile: { width: 92, alignItems: 'center', gap: 4 },

@@ -73,7 +73,6 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | RPC | Args | Returns | Errors |
 |---|---|---|---|
 | `create_party` | `p_kind, p_rounds (3–20; board games 1), p_entry (0–10,000 coins), p_options (Snakes & Ladders: {board 0–14: easy 0–4, medium 5–9, hard 10–14; theme 0–8 board design (9–19 premium, 20–33 theme-pack boards, admin only); icons true/false pictures in squares}; any game: {stake: 'amount', amount ₹} = ₹ Amount, score only (entry forced to 0); Ashta Chamma: {start enter·board, safe corners·straight, teams, needCut, look 0–24 (1–10 premium, 11–24 theme packs, admin only)}; Business also look 0–30 (premium boards 1–16, theme packs 17–30, admin only); Draw & Guess also look 0–24 (premium papers 1–10, theme packs 11–24, admin only))` | `{id, code}` | `INVALID_PARTY_KIND`, `INVALID_ROUNDS`, `INVALID_ENTRY`, `NOT_ENOUGH_COINS`, `TOO_MANY_OPEN_PARTIES` (3) |
-| `chamma_move_group` | `p_game, p_pawn, p_count` (1 = one pawn; n = n pawns from that square together / bring n in on an 8) | — | `NOT_NOW`, `NOT_YOUR_TURN`, `INVALID_PAWN`, `INVALID_MOVE` |
 | `join_party` | `p_code` | `{id, status: member/pending, kind}` — public game = in at once; private = a request the host answers (lobby only) | `PARTY_NOT_FOUND`, `PARTY_STARTED`, `PARTY_FULL`, `NOT_ENOUGH_COINS` |
 | `join_party_by_code` | `p_code` | party id — older apps; a private game raises `JOIN_APPROVAL_NEEDED` | as join_party + `JOIN_APPROVAL_NEEDED` |
 | `party_join_status` | `p_game` | `{status: member/pending/rejected/cancelled/none, kind, title, host, started}` — the waiting player polls it | – |
@@ -109,10 +108,12 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `biz_bid` | `p_game, p_amount` | – (phase auction, 15 s: more than the top bid, no more than my cash; +4 s per bid; state.auction.bids = last 6 bids {by, n}, newest first) | `NOT_NOW`, `BID_TOO_LOW`, `NOT_ENOUGH_CASH` |
 | `biz_vote_kick` | `p_game, p_target` | – (3+ players still in; out when every other player has voted) | `NOT_NOW` |
 | `biz_trade` / `biz_trade_reply` | `p_game, p_to, p_give[], p_give_cash, p_get[], p_get_cash` / `p_accept` | – / reply returns 'accepted', 'declined' or 'stale' (one open offer at a time; places without houses; an offer whose places changed owner / got houses / a mortgage, or whose cash is gone, is cancelled as 'stale' and nothing moves) | `TRADE_PENDING`, `INVALID_TRADE` |
-| `set_party_options` | `p_game, p_category ('colors'·'fruits'·'animals'·'flowers'·'sweets'·'vehicles'·'custom'), p_items [{e, n}] (custom: 3–10), p_title` | – (Show, host, lobby) | `INVALID_CATEGORY`, `NOT_HOST`, `NOT_NOW` |
-| `snakes_roll` | `p_game` | – (your turn; die 1–6, ladders / snakes, 6 = again) | `NOT_YOUR_TURN`, `NOT_NOW` |
-| `chamma_throw` | `p_game` | – (4 seeds; none up = 8) | `NOT_YOUR_TURN`, `NOT_NOW` |
-| `chamma_move` | `p_game, p_pawn (0–3)` | – | `INVALID_PAWN`, `INVALID_MOVE`, `NOT_YOUR_TURN` |
+| `set_party_options` | `p_game, p_category ('colors'·'symbols'·'custom'), p_items [{e, n}] (custom: 3–10, Premium only), p_title` | – (Show, host, lobby) | `INVALID_CATEGORY`, `PREMIUM_ONLY`, `NOT_HOST`, `NOT_NOW` |
+| `ludo_roll` | `p_game` | – (Royal Pachisi, your turn; die 1–6; a 6 brings a token out and rolls again, three 6s lose the turn; one legal move = played at once) | `NOT_YOUR_TURN`, `NOT_NOW` |
+| `ludo_move` | `p_game, p_token (0–3)` | – (capture / home = roll again) | `INVALID_MOVE`, `NOT_YOUR_TURN`, `NOT_NOW` |
+| `rush_play` | `p_game, p_index (card in my hand), p_color (0–3, wild cards), p_last (say "Last card!" when going to 1)` | – (Colour Rush; same colour / number, skip, reverse, +2, wild, wild +4; forgetting Last card = +2) | `INVALID_CARD`, `CANT_PLAY_CARD`, `PICK_A_COLOUR`, `NOT_YOUR_TURN`, `NOT_NOW` |
+| `rush_draw` | `p_game` | – (draw 1, or the +2 / +4 pile) | `NOT_YOUR_TURN`, `NOT_NOW` |
+| `rush_pass` | `p_game` | – (keep the card just drawn) | `NOT_YOUR_TURN`, `NOT_NOW` |
 | `send_party_chat` / `get_party_chat` | `p_game` (+ `p_body` 1–200, `p_reply?` a message of this game) — messages carry `replyTo` | message / last 80 since I joined (broadcast `chat` on party:<id>) | `INVALID_MESSAGE`, `CHAT_TOO_FAST`, `NOT_A_MEMBER` |
 | `party_nudge` | `p_game` | – (acts on a passed deadline; pg_cron `party-tick` does too) | – |
 

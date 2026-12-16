@@ -539,7 +539,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
           </View>
         ) : null}
         {tab === 'players' ? <PlayersPanel state={state} me={me} /> : null}
-        {tab === 'standings' ? <StandingsList roomId={room.id} meId={me.id} settle /> : null}
+        {tab === 'standings' ? <StandingsList roomId={room.id} meId={me.id} settle roomName={room.title} /> : null}
         {/* Out of the game on every tab (owner, 2026-12-16). */}
         <View style={{ paddingHorizontal: tab === 'tickets' ? spacing.xs : 0 }}>
           <LeaveRoomButton label={t('game.exitScreen')} sub={t('game.leaveSub')} onPress={leave} />

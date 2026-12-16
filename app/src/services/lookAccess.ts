@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { STORE_ITEMS, type StoreKind } from '@/data/storeCatalog';
 import { FREE_THEMES } from '@/theme/colors';
-import { PACK_BIZ_FROM, PACK_CHAMMA_FROM, PACK_DRAW_FROM, PACK_SNAKES_FROM, THEME_PACKS } from '@/theme/themePacks';
+import { PACK_BIZ_FROM, PACK_DRAW_FROM, PACK_LUDO_FROM, PACK_RUSH_FROM, THEME_PACKS } from '@/theme/themePacks';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useWalletStore } from '@/state/walletStore';
 import type { OwnedLook } from './walletService';
@@ -28,10 +28,10 @@ export function packIndexOf(kind: LookKind, key: string): number {
       const v = Number(key.slice(1));
       return v >= 40 && v < 40 + THEME_PACKS.length ? v - 40 : -1;
     }
-    case 'snakes':
-      return n >= PACK_SNAKES_FROM && n < PACK_SNAKES_FROM + THEME_PACKS.length ? n - PACK_SNAKES_FROM : -1;
-    case 'chamma':
-      return n >= PACK_CHAMMA_FROM && n < PACK_CHAMMA_FROM + THEME_PACKS.length ? n - PACK_CHAMMA_FROM : -1;
+    case 'rush':
+      return n >= PACK_RUSH_FROM && n < PACK_RUSH_FROM + THEME_PACKS.length ? n - PACK_RUSH_FROM : -1;
+    case 'ludo':
+      return n >= PACK_LUDO_FROM && n < PACK_LUDO_FROM + THEME_PACKS.length ? n - PACK_LUDO_FROM : -1;
     case 'biz':
       return n >= PACK_BIZ_FROM && n < PACK_BIZ_FROM + THEME_PACKS.length ? n - PACK_BIZ_FROM : -1;
     case 'draw':
@@ -41,12 +41,11 @@ export function packIndexOf(kind: LookKind, key: string): number {
   }
 }
 
-/** Free looks: the free themes, no ring / badge / set, Snakes boards 0–8, the first board of the rest. */
+/** Free looks: the free themes, no ring / badge / set, the first board / deck of each game. */
 export function isFreeLook(kind: LookKind, key: string | null | undefined): boolean {
   if (key == null || key === '') return true;
   if (kind === 'theme') return (FREE_THEMES as readonly string[]).includes(key);
-  if (kind === 'snakes') return Number(key) <= 8;
-  if (kind === 'chamma' || kind === 'biz' || kind === 'draw') return Number(key) <= 0;
+  if (kind === 'ludo' || kind === 'rush' || kind === 'biz' || kind === 'draw') return Number(key) <= 0;
   return false;
 }
 

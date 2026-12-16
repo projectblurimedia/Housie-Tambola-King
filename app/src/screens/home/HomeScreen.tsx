@@ -675,7 +675,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xl }}>
           <SectionHeading icon="sparkles" title={t('party.homeTitle')} />
           <View style={styles.partyGrid}>
-            {(['draw', 'spy', 'biz', 'snakes', 'chamma', 'show'] as PartyKind[]).map((k, i) => (
+            {(['draw', 'spy', 'rush', 'biz', 'ludo', 'show'] as PartyKind[]).map((k, i) => (
               <PartyCard
                 key={k}
                 kind={k}

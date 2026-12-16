@@ -1,30 +1,40 @@
-import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Modal, PixelRatio, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Defs, LinearGradient as SvgGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { Avatar } from '@/components/Avatar';
 import { formatRupees } from '@/components/Money';
-import { HeaderStars } from '@/components/HeaderStars';
-import { Row, T } from '@/components/ui';
-import { settleUp } from '@/game/engine/settle';
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { BackButton, Row, T } from '@/components/ui';
+import { canSharePictures, sharePng } from '@/components/StandingsShare';
+import { settleUp, type Transfer } from '@/game/engine/settle';
+import { showToast } from '@/state/toastStore';
+import { playUiSound } from '@/services/sounds';
 import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import type { StandingRow } from '@/types/api';
-import { NetAmount } from './StandingsList';
 
 /**
- * ₹ Amount rooms: a "Split money" button under the standings that opens who pays whom, so every
- * player's +/− comes out even in the fewest payments. "Another way" re-pairs people (same count).
- * Amounts are for scoring only — players settle in cash among themselves outside the app.
+ * ₹ Amount rooms: a "Split money" card above the standings opens a full page of who pays whom, so
+ * every player's +/− comes out even in the fewest payments. "Another way" re-pairs people (same
+ * count); the header's share button sends the plan as a picture. Amounts are for scoring only —
+ * players settle in cash among themselves outside the app.
  */
-export function SettleUpButton({ rows, meId }: { rows: StandingRow[]; meId?: string }) {
+export function SettleUpButton({ rows, meId, roomName }: { rows: StandingRow[]; meId?: string; roomName?: string }) {
   const { t } = useTranslation();
-  const { colors } = useThemeColors();
   const [open, setOpen] = useState(false);
   if (!rows.some((r) => Math.round(Number(r.net) * 100) !== 0)) return null;
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
+      <Pressable
+        onPress={() => {
+          playUiSound('tap');
+          setOpen(true);
+        }}
+        style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}
+      >
         <LinearGradient colors={[heroGradient[1], heroGradient[2]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.btn}>
           <View style={styles.btnIcon}>
             <Ionicons name="swap-horizontal" size={20} color="#3B1D00" />
@@ -38,104 +48,227 @@ export function SettleUpButton({ rows, meId }: { rows: StandingRow[]; meId?: str
           <Ionicons name="chevron-forward" size={18} color="#FDE68A" />
         </LinearGradient>
       </Pressable>
-      <SettleModal open={open} onClose={() => setOpen(false)} rows={rows} meId={meId} borderColor={colors.border} />
+      {open ? <SettlePage onClose={() => setOpen(false)} rows={rows} meId={meId} roomName={roomName} /> : null}
     </>
   );
 }
 
-function SettleModal({ open, onClose, rows, meId }: { open: boolean; onClose: () => void; rows: StandingRow[]; meId?: string; borderColor: string }) {
+function SettlePage({ onClose, rows, meId, roomName }: { onClose: () => void; rows: StandingRow[]; meId?: string; roomName?: string }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
   const [seed, setSeed] = useState(0);
   const byId = useMemo(() => new Map(rows.map((r) => [r.userId, r])), [rows]);
   const plan = useMemo(() => settleUp(rows.map((r) => ({ id: r.userId, net: Number(r.net) })), seed), [rows, seed]);
-  const sorted = useMemo(() => [...rows].filter((r) => Math.round(Number(r.net) * 100) !== 0).sort((a, b) => Number(b.net) - Number(a.net)), [rows]);
   const name = (id: string) => (id === meId ? t('common.you') : (byId.get(id)?.name ?? '?'));
+  const pic = useSettlePicture(plan, (id) => byId.get(id)?.name ?? '?', roomName);
+
   return (
-    <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={[styles.sheet, { backgroundColor: colors.background }]}>
-          <LinearGradient colors={[...heroGradient] as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
-            <HeaderStars few />
-            <View style={styles.headIcon}>
-              <Ionicons name="swap-horizontal" size={22} color="#3B1D00" />
-            </View>
-            <T style={styles.headTitle}>{t('settle.title')}</T>
-            <T style={styles.headSub}>{t('settle.sub', { count: plan.length })}</T>
-            <Pressable onPress={onClose} hitSlop={8} style={styles.close} accessibilityLabel={t('common.close')}>
-              <Ionicons name="close" size={18} color="#fff" />
-            </Pressable>
-          </LinearGradient>
-          <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.md }} showsVerticalScrollIndicator={false}>
-            {/* Everyone's +/− at a glance. */}
-            <View style={styles.chips}>
-              {sorted.map((r) => (
-                <View key={r.userId} style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <Avatar avatarKey={r.avatarKey} size={26} />
-                  <T variant="small" numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.semibold }}>
-                    {name(r.userId)}
-                  </T>
-                  <NetAmount value={Number(r.net)} size={13} />
-                </View>
-              ))}
-            </View>
-            {plan.length === 0 ? (
-              <T muted center>
-                {t('settle.even')}
-              </T>
-            ) : (
-              plan.map((p, i) => {
-                const from = byId.get(p.from);
-                const to = byId.get(p.to);
-                const mine = p.from === meId || p.to === meId;
-                return (
-                  <View key={`${seed}-${i}`} style={[styles.pay, { backgroundColor: colors.surface, borderColor: mine ? colors.primary : colors.border, borderWidth: mine ? 2 : 1 }]}>
-                    <View style={styles.side}>
-                      <Avatar avatarKey={from?.avatarKey ?? 'a1'} size={40} />
-                      <T variant="small" numberOfLines={1} center style={{ fontFamily: fonts.semibold }}>
-                        {name(p.from)}
-                      </T>
-                      <T variant="tiny" center style={{ color: colors.error }}>
-                        {t('settle.pays')}
-                      </T>
-                    </View>
-                    <View style={styles.mid}>
-                      <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.amount}>
-                        <T style={styles.amountText}>{formatRupees(p.amount)}</T>
-                      </LinearGradient>
-                      <Row gap={2} style={{ justifyContent: 'center' }}>
-                        <View style={[styles.dash, { backgroundColor: colors.border }]} />
-                        <Ionicons name="arrow-forward" size={18} color={colors.primary} />
-                      </Row>
-                    </View>
-                    <View style={styles.side}>
-                      <Avatar avatarKey={to?.avatarKey ?? 'a1'} size={40} />
-                      <T variant="small" numberOfLines={1} center style={{ fontFamily: fonts.semibold }}>
-                        {name(p.to)}
-                      </T>
-                      <T variant="tiny" center style={{ color: colors.success }}>
-                        {t('settle.gets')}
-                      </T>
-                    </View>
-                  </View>
-                );
-              })
-            )}
-            {plan.length > 1 ? (
-              <Pressable onPress={() => setSeed((s) => s + 1 + Math.floor(Math.random() * 1000))} style={({ pressed }) => [styles.again, { borderColor: colors.primary, opacity: pressed ? 0.7 : 1 }]}>
-                <Ionicons name="refresh" size={18} color={colors.primary} />
-                <T style={{ color: colors.primary, fontFamily: fonts.semibold }}>{t('settle.another')}</T>
+    <Modal visible animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <LinearGradient colors={[...heroGradient] as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.head, { paddingTop: insets.top + 10 }]}>
+          <HeaderStars few />
+          <View style={styles.side42}>
+            <BackButton onPress={onClose} accessibilityLabel={t('common.back')} />
+          </View>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <T style={styles.headTitle} numberOfLines={1}>
+              {t('settle.title')}
+            </T>
+            <T style={styles.headSub} numberOfLines={1}>
+              {t('settle.sub', { count: plan.length })}
+            </T>
+          </View>
+          <View style={styles.side42}>
+            {plan.length ? (
+              <Pressable
+                onPress={() => {
+                  playUiSound('tap');
+                  pic.share();
+                }}
+                disabled={pic.busy}
+                hitSlop={8}
+                accessibilityLabel={t('common.share')}
+                style={({ pressed }) => [styles.round, (pressed || pic.busy) && { opacity: 0.7 }]}
+              >
+                <Ionicons name="share-social" size={19} color="#fff" />
               </Pressable>
             ) : null}
-            <T variant="tiny" muted center>
-              {t('settle.note')}
+          </View>
+        </LinearGradient>
+        <GoldLine />
+        <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.md, paddingBottom: insets.bottom + spacing.xl }} showsVerticalScrollIndicator={false}>
+          {plan.length === 0 ? (
+            <T muted center style={{ marginTop: spacing.xl }}>
+              {t('settle.even')}
             </T>
-          </ScrollView>
-        </View>
+          ) : (
+            plan.map((p, i) => {
+              const from = byId.get(p.from);
+              const to = byId.get(p.to);
+              const mine = p.from === meId || p.to === meId;
+              return (
+                <View key={`${seed}-${i}`} style={[styles.pay, { backgroundColor: colors.surface, borderColor: mine ? colors.primary : colors.border, borderWidth: mine ? 2 : 1 }]}>
+                  <View style={styles.sideCol}>
+                    <Avatar avatarKey={from?.avatarKey ?? 'a1'} size={44} />
+                    <T variant="small" numberOfLines={1} center style={{ fontFamily: fonts.semibold }}>
+                      {name(p.from)}
+                    </T>
+                    <T variant="tiny" center style={{ color: colors.error }}>
+                      {t('settle.pays')}
+                    </T>
+                  </View>
+                  <View style={styles.mid}>
+                    <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.amount}>
+                      <T style={styles.amountText}>{formatRupees(p.amount)}</T>
+                    </LinearGradient>
+                    <Row gap={2} style={{ justifyContent: 'center' }}>
+                      <View style={[styles.dash, { backgroundColor: colors.border }]} />
+                      <Ionicons name="arrow-forward" size={18} color={colors.primary} />
+                    </Row>
+                  </View>
+                  <View style={styles.sideCol}>
+                    <Avatar avatarKey={to?.avatarKey ?? 'a1'} size={44} />
+                    <T variant="small" numberOfLines={1} center style={{ fontFamily: fonts.semibold }}>
+                      {name(p.to)}
+                    </T>
+                    <T variant="tiny" center style={{ color: colors.success }}>
+                      {t('settle.gets')}
+                    </T>
+                  </View>
+                </View>
+              );
+            })
+          )}
+          {plan.length > 1 ? (
+            <Pressable
+              onPress={() => {
+                playUiSound('tap');
+                setSeed((s) => s + 1 + Math.floor(Math.random() * 1000));
+              }}
+              style={({ pressed }) => [styles.again, { borderColor: colors.primary, opacity: pressed ? 0.7 : 1 }]}
+            >
+              <Ionicons name="refresh" size={18} color={colors.primary} />
+              <T style={{ color: colors.primary, fontFamily: fonts.semibold }}>{t('settle.another')}</T>
+            </Pressable>
+          ) : null}
+          <T variant="tiny" muted center>
+            {t('settle.note')}
+          </T>
+        </ScrollView>
+        {pic.element}
       </View>
     </Modal>
   );
+}
+
+const PW = 360;
+const PROW = 64;
+const PX = PixelRatio.get();
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+/** The plan as a phone-shaped picture for the share sheet (same look as the standings picture). */
+function useSettlePicture(plan: Transfer[], nameOf: (id: string) => string, roomName?: string) {
+  const { t } = useTranslation();
+  const [on, setOn] = useState(false);
+  const svg = useRef<React.ComponentRef<typeof Svg>>(null);
+  const top = 150;
+  const H = Math.max(Math.round((PW * 16) / 9), top + plan.length * PROW + 70);
+  const rowsTop = top + Math.round((H - (top + plan.length * PROW + 70)) * 0.4);
+
+  const share = () => {
+    if (on) return;
+    if (!canSharePictures()) {
+      showToast({ variant: 'info', title: t('standings.shareNeedsUpdate') });
+      return;
+    }
+    setOn(true);
+  };
+
+  useEffect(() => {
+    if (!on) return;
+    const id = setTimeout(() => {
+      const node = svg.current as unknown as { toDataURL?: (cb: (b64: string) => void) => void } | null;
+      if (!node?.toDataURL) {
+        setOn(false);
+        return;
+      }
+      node.toDataURL((b64) => {
+        sharePng(b64, `split-${Date.now()}.png`, t('settle.title'))
+          .catch(() => showToast({ variant: 'error', title: t('standings.shareFailed') }))
+          .finally(() => setOn(false));
+      });
+    }, 150);
+    return () => clearTimeout(id);
+  }, [on, t]);
+
+  const element = on ? (
+    <View pointerEvents="none" style={{ position: 'absolute', left: -6000, top: 0, opacity: 0 }}>
+      <Svg ref={svg} width={(PW * 3) / PX} height={(H * 3) / PX} viewBox={`0 0 ${PW} ${H}`}>
+        <Defs>
+          <SvgGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#1E1B4B" />
+            <Stop offset="0.55" stopColor="#111827" />
+            <Stop offset="1" stopColor="#030712" />
+          </SvgGradient>
+          <SvgGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FFF1A8" />
+            <Stop offset="0.5" stopColor="#F5B700" />
+            <Stop offset="1" stopColor="#B45309" />
+          </SvgGradient>
+        </Defs>
+        <Rect x={0} y={0} width={PW} height={H} fill="url(#bg)" />
+        <Rect x={5} y={5} width={PW - 10} height={H - 10} rx={22} fill="none" stroke="url(#gold)" strokeWidth={2.5} />
+        <SvgText x={PW / 2} y={rowsTop - 110} fill="#FDE68A" fontSize={11} fontWeight="700" letterSpacing={3} textAnchor="middle">
+          HOUSIE TAMBOLA KING
+        </SvgText>
+        <SvgText x={PW / 2} y={rowsTop - 72} fill="url(#gold)" fontSize={28} fontWeight="900" letterSpacing={1} textAnchor="middle">
+          {t('settle.title').toUpperCase()}
+        </SvgText>
+        {roomName ? (
+          <SvgText x={PW / 2} y={rowsTop - 44} fill="#FFFFFF" fontSize={16} fontWeight="700" textAnchor="middle">
+            {clip(roomName, 30)}
+          </SvgText>
+        ) : null}
+        <SvgText x={PW / 2} y={rowsTop - 22} fill="rgba(255,255,255,0.7)" fontSize={12} textAnchor="middle">
+          {t('settle.sub', { count: plan.length })}
+        </SvgText>
+        {plan.map((p, i) => {
+          const y = rowsTop + i * PROW;
+          return (
+            <React.Fragment key={i}>
+              <Rect x={16} y={y} width={PW - 32} height={PROW - 10} rx={14} fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.16)" strokeWidth={1} />
+              <SvgText x={30} y={y + 22} fill="#FFFFFF" fontSize={14} fontWeight="700">
+                {clip(nameOf(p.from), 13)}
+              </SvgText>
+              <SvgText x={30} y={y + 40} fill="#F87171" fontSize={11}>
+                {t('settle.pays')}
+              </SvgText>
+              <Rect x={PW / 2 - 46} y={y + 9} width={92} height={24} rx={12} fill="url(#gold)" />
+              <SvgText x={PW / 2} y={y + 26} fill="#3B1D00" fontSize={14} fontWeight="900" textAnchor="middle">
+                {formatRupees(p.amount)}
+              </SvgText>
+              <Path d={`M ${PW / 2 - 30} ${y + 43} H ${PW / 2 + 24} M ${PW / 2 + 18} ${y + 38} L ${PW / 2 + 25} ${y + 43} L ${PW / 2 + 18} ${y + 48}`} stroke="#818CF8" strokeWidth={2} fill="none" />
+              <SvgText x={PW - 30} y={y + 22} fill="#FFFFFF" fontSize={14} fontWeight="700" textAnchor="end">
+                {clip(nameOf(p.to), 13)}
+              </SvgText>
+              <SvgText x={PW - 30} y={y + 40} fill="#4ADE80" fontSize={11} textAnchor="end">
+                {t('settle.gets')}
+              </SvgText>
+            </React.Fragment>
+          );
+        })}
+        <SvgText x={PW / 2} y={H - 46} fill="rgba(255,255,255,0.6)" fontSize={10} textAnchor="middle">
+          {t('settle.note')}
+        </SvgText>
+        <SvgText x={PW / 2} y={H - 26} fill="rgba(253,230,138,0.85)" fontSize={11} fontWeight="700" textAnchor="middle">
+          {t('standings.shareFooter')}
+        </SvgText>
+      </Svg>
+    </View>
+  ) : null;
+
+  return { share, element, busy: on };
 }
 
 const styles = StyleSheet.create({
@@ -143,17 +276,13 @@ const styles = StyleSheet.create({
   btnIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F5B700', alignItems: 'center', justifyContent: 'center' },
   btnTitle: { fontFamily: fonts.bold, fontSize: 16, color: '#fff' },
   btnSub: { fontSize: 12, color: 'rgba(255,255,255,0.75)' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(3,7,18,0.6)', justifyContent: 'center', padding: spacing.md },
-  sheet: { borderRadius: 22, overflow: 'hidden', maxHeight: '86%' },
-  head: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.md, paddingHorizontal: spacing.xl, borderBottomWidth: 2, borderBottomColor: '#F5B700' },
-  headIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#F5B700', alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  headTitle: { fontFamily: fonts.bold, fontSize: 19, color: '#fff' },
-  headSub: { fontSize: 12, color: 'rgba(255,255,255,0.78)', textAlign: 'center', marginTop: 2 },
-  close: { position: 'absolute', top: 12, right: 12, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingLeft: 4, paddingRight: 10, borderRadius: 999, borderWidth: 1, maxWidth: '100%' },
+  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingBottom: 12, gap: spacing.sm },
+  side42: { width: 42, height: 42 },
+  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
+  headTitle: { fontFamily: fonts.bold, fontSize: 18, color: '#fff' },
+  headSub: { fontSize: 12, color: 'rgba(255,255,255,0.78)', marginTop: 1 },
   pay: { flexDirection: 'row', alignItems: 'center', padding: spacing.sm, borderRadius: radius.lg },
-  side: { width: 86, alignItems: 'center', gap: 2 },
+  sideCol: { width: 90, alignItems: 'center', gap: 2 },
   mid: { flex: 1, alignItems: 'center', gap: 6 },
   amount: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#FFF7CC' },
   amountText: { fontFamily: fonts.bold, fontSize: 16, color: '#3B1D00' },

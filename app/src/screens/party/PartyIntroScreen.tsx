@@ -27,20 +27,14 @@ import { fonts, radius, spacing, ThemeOverride, useThemeColors } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
 import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { RulesModal } from './parts/RulesModal';
-import { MiniBoard } from './parts/SnakesBoard';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
-import { BOARD_DESIGNS, PREMIUM_DESIGN_FROM, designTile } from './parts/snakesThemes';
-import { THEME_PACKS, PACK_BIZ_FROM, PACK_CHAMMA_FROM, PACK_DRAW_FROM, PACK_SNAKES_FROM } from '@/theme/themePacks';
 import { useSettingsStore, type GameBoardKind } from '@/state/settingsStore';
 import { useLookAccess } from '@/services/lookAccess';
 import { PremiumLabel } from '@/components/PremiumLabel';
-import { ChammaLookThumb, LookPicker, PREMIUM_CHAMMA_FROM } from './parts/LookPicker';
 import { BIZ_LOOK_KEYS, PREMIUM_BIZ_FROM } from './parts/bizLooks';
 import { DRAW_LOOKS, PREMIUM_DRAW_FROM } from './parts/drawLooks';
 import { DrawLookThumb } from './parts/DrawThumb';
-import { CHAMMA_LOOKS } from './parts/chammaLooks';
 import { CodeInput } from './parts/CodeInput';
-import { SNL_BOARDS, SNL_LEVELS, SNL_PER_LEVEL, snlLevelOf } from '@/game/engine/board';
 import { BIZ_MAP_IDS, BIZ_MAPS, type BizMapId } from '@/game/engine/biz';
 import { BizMapPreview } from './parts/BizBoard';
 import { ChoiceTile } from '@/screens/room/CreateRoomScreen';
@@ -55,28 +49,6 @@ import { showActionAd, useActionAd } from '@/services/ads';
 
 const COIN_PRESETS = [50, 100, 250, 500, 1000];
 const AMOUNT_PRESETS = [10, 20, 50, 100, 200];
-const SAFE_CELLS = {
-  corners: new Set([22, 14, 2, 10, 12, 6, 8, 16, 18]),
-  straight: new Set([22, 14, 2, 10, 12, 7, 11, 13, 17]),
-};
-
-/** A tiny 5×5 board showing which squares are safe in a layout. */
-function SafeDiagram({ mode, on }: { mode: 'corners' | 'straight'; on: boolean }) {
-  return (
-    <View style={styles.diagram}>
-      {Array.from({ length: 25 }, (_, i) => (
-        <View
-          key={i}
-          style={[
-            styles.diagramCell,
-            { backgroundColor: SAFE_CELLS[mode].has(i) ? (on ? '#FDE68A' : '#F59E0B') : on ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.08)' },
-          ]}
-        />
-      ))}
-    </View>
-  );
-}
-
 /** One of a few choices: the chosen one turns gold with a tick (the page itself is in the game's colours, so gold stands out). */
 function Choice({
   active,
@@ -120,88 +92,6 @@ function Choice({
     </Pressable>
   );
 }
-
-/** A party game's details: what it is, how it goes, then create (with its options) or join. */
-/** Easy / Medium / Hard: each in its own colours (green, amber, red) with its badge; the chosen one
- * lifts a little with a gold rim and a tick, the others dim. */
-const LEVEL_ICON = { easy: 'leaf', medium: 'flash', hard: 'flame' } as const;
-
-/**
- * Easy / Medium / Hard as one sliding switch: a dark rounded track, a gold highlight that slides
- * to the chosen level, and in each part its icon, name, and the board's snakes / ladders.
- */
-function LevelSwitch({ value, items, onChange }: { value: number; items: { key: keyof typeof LEVEL_ICON; title: string; snakes: number; ladders: number }[]; onChange: (i: number) => void }) {
-  const [w, setW] = useState(0);
-  const slide = useRef(new Animated.Value(value)).current;
-  useEffect(() => {
-    Animated.spring(slide, { toValue: value, friction: 8, tension: 120, useNativeDriver: true }).start();
-  }, [value, slide]);
-  const part = w / items.length;
-  return (
-    <View style={styles.lsTrack} onLayout={(e) => setW(e.nativeEvent.layout.width - 8)}>
-      {part > 0 ? (
-        <Animated.View style={[styles.lsThumb, { width: part, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, part] }) }] }]}>
-          <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        </Animated.View>
-      ) : null}
-      {items.map((it, i) => {
-        const on = i === value;
-        return (
-          <Pressable key={it.key} onPress={() => onChange(i)} style={styles.lsPart} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-            <Row gap={5}>
-              <Ionicons name={LEVEL_ICON[it.key]} size={15} color={on ? '#3B1D00' : '#FDE68A'} />
-              <T style={[styles.lsName, { color: on ? '#3B1D00' : '#FFFFFF' }]} numberOfLines={1} maxFontSizeMultiplier={1}>
-                {it.title}
-              </T>
-            </Row>
-            <T style={[styles.lsStat, { color: on ? 'rgba(59,29,0,0.8)' : 'rgba(255,255,255,0.75)' }]} numberOfLines={1} maxFontSizeMultiplier={1}>
-              🐍 {it.snakes} · 🪜 {it.ladders}
-            </T>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-/**
- * A board design as a light card (no heavy drawing): the design's frame, a 5 × 5 mosaic of its
- * square colours, its picture in the middle and its name. The chosen one gets a gold ring + tick.
- */
-const DesignCard = React.memo(function DesignCard({ index, active, premium, name, pictures, onPress }: { index: number; active: boolean; premium?: boolean; name: string; pictures: boolean; onPress: () => void }) {
-  const d = BOARD_DESIGNS[index];
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [{ alignItems: 'center', gap: 4, width: 104 }, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="radio" accessibilityState={{ selected: active }}>
-      <LinearGradient colors={active ? ['#FFF1A8', '#F5B700', '#B87400'] : ['transparent', 'transparent']} style={styles.designRing}>
-        <View style={[styles.designFrame, { backgroundColor: d.frame, borderColor: d.edge }]}>
-          <View style={styles.mosaic}>
-            {Array.from({ length: 25 }, (_, i) => (
-              <View key={i} style={[styles.mosaicTile, { backgroundColor: designTile(d, 76 + i) }]} />
-            ))}
-          </View>
-          {premium ? (
-            <View style={styles.premiumGem}>
-              <Ionicons name="diamond" size={10} color="#3B1D00" />
-            </View>
-          ) : null}
-          <View style={styles.designBadge}>
-            <T style={{ fontSize: 18, lineHeight: 24 }} maxFontSizeMultiplier={1}>
-              {pictures ? d.icons[0] : d.topIcon}
-            </T>
-          </View>
-        </View>
-      </LinearGradient>
-      <T variant="tiny" style={{ fontFamily: active ? fonts.bold : fonts.medium }} numberOfLines={1}>
-        {name}
-      </T>
-      {active ? (
-        <View style={styles.designTick}>
-          <Ionicons name="checkmark" size={12} color="#fff" />
-        </View>
-      ) : null}
-    </Pressable>
-  );
-});
 
 export function PartyIntroScreen({ navigation, route }: ScreenProps<'PartyIntro'>) {
   // The whole page in the game's own colours (cards, text, pop-ups) — not just the header.
@@ -249,9 +139,12 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const board = isBoardGame(kind);
   const [rounds, setRounds] = useState(5);
   const [stake, setStake] = useState<'free' | 'coins' | 'amount'>('free');
-  // Ashta Chamma: one game or a series of games (most wins takes it).
-  const [series, setSeries] = useState(false);
-  const [seriesGames, setSeriesGames] = useState(3);
+  // Royal Pachisi / Colour Rush: one game or a series (most wins takes it).
+  const [boardGames, setBoardGames] = useState(1);
+  const [ludoOpts, setLudoOpts] = useState({ maxPlayers: 4, stars: true });
+  const [rushOpts, setRushOpts] = useState({ maxPlayers: 6, hand: 7, stack: true });
+  // Show: 4 or 5 cards a hand.
+  const [showCards, setShowCards] = useState(4);
   // Draw & Guess: players, rounds, seconds to draw, hint letters, words to choose from.
   const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 100, hints: 2, choices: 3 });
   // Find the Spy: players, rounds, seconds to write a word, seconds to vote.
@@ -262,28 +155,16 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const [lookPreview, setLookPreview] = useState<'grout' | 'gold' | null>(null);
   const [entry, setEntry] = useState(50);
   const [amount, setAmount] = useState('10');
-  const [boardNo, setBoardNo] = useState(SNL_PER_LEVEL); // medium, board 1
-  const level = snlLevelOf(boardNo);
   const { can } = useLookAccess();
   // My boards (owner, 2026-12-16): chosen in Profile → Looks → Game boards (else my theme pack's,
   // else the free one) — no premium pickers on Create.
   const myBoards = useMyBoards();
-  const design = myBoards.snakes;
-  const chammaLookNo = myBoards.chamma;
+  const ludoLookNo = myBoards.ludo;
+  const rushDeckNo = myBoards.rush;
   const bizLookNo = myBoards.biz;
   const drawLookNo = myBoards.draw;
   const changeBoard = (game: GameBoardKind) => navigation.navigate('Looks', { which: 'boards', game });
-  const [pictures, setPictures] = useState(true);
-  const opened = useAfterOpen();
   const { width: screenW } = useWindowDimensions();
-  /** The one big preview: as wide as the page allows. */
-  const previewSize = Math.min(screenW - spacing.lg * 2 - 8, 380);
-  const [opts, setOpts] = useState<Required<Pick<PartyOptions, 'start' | 'safe' | 'teams' | 'needCut'>>>({
-    start: 'enter',
-    safe: 'corners',
-    teams: false,
-    needCut: true,
-  });
   const [code, setCode] = useState('');
   // Public by default, like Housie rooms.
   const [isPublic, setIsPublic] = useState(true);
@@ -330,10 +211,12 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
     setBusy('create');
     try {
       const kindOpts =
-        kind === 'chamma'
-          ? { ...opts, look: chammaLookNo }
-          : kind === 'snakes'
-            ? { board: boardNo, theme: design, icons: pictures }
+        kind === 'ludo'
+          ? { maxPlayers: capP(ludoOpts.maxPlayers), stars: ludoOpts.stars, look: ludoLookNo }
+          : kind === 'rush'
+            ? { maxPlayers: capP(rushOpts.maxPlayers), hand: rushOpts.hand, stack: rushOpts.stack, look: rushDeckNo }
+            : kind === 'show'
+              ? { cards: showCards }
             : kind === 'draw'
               ? { maxPlayers: capP(drawOpts.maxPlayers), drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices, look: drawLookNo }
               : kind === 'spy'
@@ -342,7 +225,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                 ? { maxPlayers: capP(bizOpts.maxPlayers), map: bizOpts.map, cash: bizOpts.cash, maxRounds: 0, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent, auction: bizOpts.auction, mortgage: bizOpts.mortgage, board: bizOpts.board, shuffle: bizOpts.shuffle, evenBuild: bizOpts.evenBuild, look: bizLookNo }
                 : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
-      const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'spy' ? spyOpts.rounds : kind === 'biz' || board ? 1 : rounds;
+      const games = board ? boardGames : kind === 'draw' ? drawOpts.rounds : kind === 'spy' ? spyOpts.rounds : kind === 'biz' ? 1 : rounds;
       const res = await partyService.create(kind, games, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor, public: isPublic, title: roomName.trim() || undefined });
       // Back from the game goes to the game's page, not to this form.
       await showActionAd();
@@ -737,141 +620,43 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           ) : null}
         </View>
 
-        {/* Snakes & Ladders: level → pictures → design (light cards) → placement (5 buttons) → one
-            big preview of exactly what's chosen. Only that one board is drawn, so nothing lags. */}
-        {kind === 'snakes' ? (
-          <View>
-            <OptionSection icon="speedometer" title={t('party.snakes.level')} accent={secAccent} style={{ marginBottom: 8 }} />
-            <View style={{ marginBottom: spacing.md }}>
-              <LevelSwitch
-                value={SNL_LEVELS.indexOf(level)}
-                items={SNL_LEVELS.map((lv, li) => {
-                  const b = SNL_BOARDS[li * SNL_PER_LEVEL + (boardNo % SNL_PER_LEVEL)];
-                  return { key: lv, title: t('party.snakes.' + lv), snakes: Object.keys(b.snakes).length, ladders: Object.keys(b.ladders).length };
-                })}
-                onChange={(li) => setBoardNo(li * SNL_PER_LEVEL + (boardNo % SNL_PER_LEVEL))}
-              />
-            </View>
-
-            <Row gap={spacing.md} style={styles.picRow}>
-              <View style={{ flex: 1 }}>
-                <T variant="bodyMedium">{t('party.snakes.pictures')}</T>
-                <T variant="tiny" muted>
-                  {t('party.snakes.picturesDesc')}
-                </T>
-              </View>
-              <Toggle value={pictures} onValueChange={setPictures} tint="#F5B700" />
-            </Row>
-
-            <OptionSection icon="color-palette" title={t('party.snakes.design')} accent={secAccent} style={{ marginTop: spacing.md }} />
-            <View style={{ marginTop: spacing.sm }}>
-              <MyBoardRow kind="snakes" accent={look.colors} onChange={() => changeBoard('snakes')} />
-            </View>
-
-            <OptionSection icon="git-network" title={t('party.snakes.chooseBoard')} accent={secAccent} style={{ marginTop: spacing.md }} />
-            <T variant="tiny" muted>
-              {t('party.snakes.chooseBoardDesc')}
-            </T>
-            <Row gap={spacing.sm} style={{ marginTop: spacing.sm }}>
-              {Array.from({ length: SNL_PER_LEVEL }, (_, k) => {
-                const idx = SNL_BOARDS.findIndex((_b, i) => snlLevelOf(i) === level) + k;
-                const on = boardNo === idx;
-                return (
-                  <Pressable key={k} onPress={() => setBoardNo(idx)} style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.95 }] }]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-                    {on ? (
-                      <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} style={styles.placeBtn}>
-                        <T style={[styles.placeNum, { color: '#3B1D00' }]} maxFontSizeMultiplier={1}>
-                          {k + 1}
-                        </T>
-                      </LinearGradient>
-                    ) : (
-                      <View style={[styles.placeBtn, { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }]}>
-                        <T style={[styles.placeNum, { color: colors.text }]} maxFontSizeMultiplier={1}>
-                          {k + 1}
-                        </T>
-                      </View>
-                    )}
-                  </Pressable>
-                );
-              })}
-            </Row>
-
-            {/* The one big preview: exactly the board everyone will play on. */}
-            <View style={{ alignItems: 'center', marginTop: spacing.md }}>
-              {opened ? (
-                <MiniBoard design={design} board={SNL_BOARDS[boardNo]} size={previewSize} icons={pictures} />
-              ) : (
-                <View style={[styles.placeholder, { width: previewSize, height: previewSize + 10, backgroundColor: colors.surfaceAlt }]}>
-                  <ActivityIndicator color={colors.primary} />
-                </View>
-              )}
-            </View>
+        {/* Royal Pachisi options */}
+        {kind === 'ludo' ? (
+          <View style={{ gap: 10 }}>
+            <OptionSection icon="dice" title={t('party.ludo.optGame')} accent={secAccent} />
+            <OptionGrid>
+              <StepCard icon="people" colors={['#FCA5A5', '#DC2626']} title={t('party.draw.optPlayers')} value={Math.min(ludoOpts.maxPlayers, capP(4))} min={2} max={capP(4)} onChange={(v) => setLudoOpts({ ...ludoOpts, maxPlayers: v })} />
+              <StepCard icon="trophy" colors={['#FDE68A', '#F59E0B']} title={t('party.board.optGames')} value={boardGames} min={1} max={10} show={(v) => (v === 1 ? t('party.board.oneGame') : String(v))} onChange={setBoardGames} />
+              <RuleCard icon="star" colors={['#FDE68A', '#D97706']} title={t('party.ludo.optStars')} desc={t('party.ludo.optStarsDesc')} value={ludoOpts.stars} onChange={(v) => setLudoOpts({ ...ludoOpts, stars: v })} />
+            </OptionGrid>
+            <OptionSection icon="color-palette" title={t('party.ludo.optLook')} accent={secAccent} />
+            <MyBoardRow kind="ludo" accent={look.colors} onChange={() => changeBoard('ludo')} />
           </View>
         ) : null}
 
-        {/* Ashta Chamma rules */}
-        {kind === 'chamma' ? (
-          <>
-            <View>
-              <OptionSection icon="trophy" title={t('party.chamma.optGames')} accent={secAccent} style={{ marginBottom: 8 }} />
-              <Row gap={spacing.sm}>
-                <Choice active={!series} colors={look.colors} title={t('party.chamma.oneGame')} desc={t('party.chamma.oneGameDesc')} onPress={() => setSeries(false)} />
-                <Choice active={series} colors={look.colors} title={t('party.chamma.series')} desc={t('party.chamma.seriesDesc')} onPress={() => setSeries(true)} />
-              </Row>
-              {series ? (
-                <Row gap={spacing.md} style={{ marginTop: spacing.sm, alignItems: 'center' }}>
-                  <T variant="small" style={{ flex: 1 }}>
-                    {t('party.chamma.seriesGames')}
-                  </T>
-                  <Stepper value={seriesGames} min={2} max={10} onChange={setSeriesGames} width={36} />
-                </Row>
-              ) : null}
-            </View>
-            <View>
-              <OptionSection icon="play" title={t('party.chamma.optStart')} accent={secAccent} style={{ marginBottom: 8 }} />
-              <Row gap={spacing.sm}>
-                <Choice active={opts.start === 'enter'} colors={look.colors} title={t('party.chamma.startEnter')} desc={t('party.chamma.startEnterDesc')} onPress={() => setOpts({ ...opts, start: 'enter' })} />
-                <Choice active={opts.start === 'board'} colors={look.colors} title={t('party.chamma.startBoard')} desc={t('party.chamma.startBoardDesc')} onPress={() => setOpts({ ...opts, start: 'board' })} />
-              </Row>
-            </View>
-            <View>
-              <OptionSection icon="shield-checkmark" title={t('party.chamma.optSafe')} accent={secAccent} style={{ marginBottom: 8 }} />
-              <Row gap={spacing.sm}>
-                {(['corners', 'straight'] as const).map((m) => (
-                  <Choice
-                    key={m}
-                    active={opts.safe === m}
-                    colors={look.colors}
-                    title={t(`party.chamma.safe_${m}`)}
-                    desc={t(`party.chamma.safe_${m}_desc`)}
-                    onPress={() => setOpts({ ...opts, safe: m })}
-                  >
-                    <SafeDiagram mode={m} on={opts.safe === m} />
-                  </Choice>
-                ))}
-              </Row>
-            </View>
-            <Row gap={spacing.md}>
-              <View style={{ flex: 1 }}>
-                <T variant="bodyMedium">{t('party.chamma.optTeams')}</T>
-                <T variant="tiny" muted>
-                  {t('party.chamma.optTeamsDesc')}
-                </T>
-              </View>
-              <Toggle value={opts.teams} onValueChange={(teams) => setOpts({ ...opts, teams })} />
-            </Row>
-            <View>
-              <OptionSection icon="cut" title={t('party.chamma.optInside')} accent={secAccent} style={{ marginBottom: 8 }} />
-              <Row gap={spacing.sm}>
-                <Choice active={opts.needCut} colors={look.colors} title={t('party.chamma.cutNeeded')} desc={t('party.chamma.cutNeededDesc')} onPress={() => setOpts({ ...opts, needCut: true })} />
-                <Choice active={!opts.needCut} colors={look.colors} title={t('party.chamma.cutNotNeeded')} desc={t('party.chamma.cutNotNeededDesc')} onPress={() => setOpts({ ...opts, needCut: false })} />
-              </Row>
-            </View>
-            <View style={{ gap: 8 }}>
-              <OptionSection icon="color-palette" title={t('party.chamma.optLook')} accent={secAccent} />
-              <MyBoardRow kind="chamma" accent={look.colors} onChange={() => changeBoard('chamma')} />
-            </View>
-          </>
+        {/* Colour Rush options */}
+        {kind === 'rush' ? (
+          <View style={{ gap: 10 }}>
+            <OptionSection icon="flash" title={t('party.rush.optGame')} accent={secAccent} />
+            <OptionGrid>
+              <StepCard icon="people" colors={['#FCA5A5', '#DC2626']} title={t('party.draw.optPlayers')} value={Math.min(rushOpts.maxPlayers, capP(8))} min={2} max={capP(8)} onChange={(v) => setRushOpts({ ...rushOpts, maxPlayers: v })} />
+              <StepCard icon="trophy" colors={['#FDE68A', '#F59E0B']} title={t('party.board.optGames')} value={boardGames} min={1} max={10} show={(v) => (v === 1 ? t('party.board.oneGame') : String(v))} onChange={setBoardGames} />
+              <ChoiceCard icon="albums" colors={['#93C5FD', '#2563EB']} title={t('party.rush.optHand')} options={[7, 5]} value={rushOpts.hand} show={(v) => t('party.rush.handN', { count: v })} onChange={(v) => setRushOpts({ ...rushOpts, hand: v })} />
+              <RuleCard icon="layers" colors={['#86EFAC', '#16A34A']} title={t('party.rush.optStack')} desc={t('party.rush.optStackDesc')} value={rushOpts.stack} onChange={(v) => setRushOpts({ ...rushOpts, stack: v })} />
+            </OptionGrid>
+            <OptionSection icon="color-palette" title={t('party.rush.optDeck')} accent={secAccent} />
+            <MyBoardRow kind="rush" accent={look.colors} onChange={() => changeBoard('rush')} />
+          </View>
+        ) : null}
+
+        {/* Show: 4 or 5 cards a hand */}
+        {kind === 'show' ? (
+          <View style={{ gap: 10 }}>
+            <OptionSection icon="albums" title={t('party.show.optCards')} accent={secAccent} />
+            <OptionGrid>
+              <ChoiceCard icon="albums" colors={['#93C5FD', '#2563EB']} title={t('party.show.optCards')} desc={t('party.show.optCardsDesc')} options={[4, 5]} value={showCards} show={(v) => t('party.show.cardsN', { count: v })} onChange={setShowCards} />
+            </OptionGrid>
+          </View>
         ) : null}
 
         {/* Same plain gold button as Housie's Start game. */}
@@ -958,24 +743,10 @@ const styles = StyleSheet.create({
   previewCard: { borderRadius: 24, padding: spacing.md, borderWidth: 1.5, borderColor: 'rgba(240,171,252,0.6)' },
   mapTick: { position: 'absolute', right: 6, top: 6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#16A34A', borderWidth: 1.5, borderColor: '#fff' },
   optPill: { paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1.5, justifyContent: 'center' },
-  lsTrack: { flexDirection: 'row', padding: 4, borderRadius: 20, backgroundColor: 'rgba(15,23,42,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
-  lsThumb: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: 16, overflow: 'hidden', borderWidth: 1.5, borderColor: '#FFF7D6' },
-  lsPart: { flex: 1, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  lsName: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 },
-  lsStat: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 14 },
   amountFrame: { borderRadius: 16, padding: 2 },
   amountInner: { borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 60 },
   amountRupee: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34 },
   amountInput: { fontFamily: fonts.display, fontSize: 30, height: 56, paddingVertical: 0, textAlign: 'center' },
-  designRing: { borderRadius: 14, padding: 3 },
-  designFrame: { width: 94, height: 94, borderRadius: 11, borderWidth: 2, padding: 4, alignItems: 'center', justifyContent: 'center' },
-  mosaic: { width: 80, height: 80, flexDirection: 'row', flexWrap: 'wrap', borderRadius: 4, overflow: 'hidden' },
-  mosaicTile: { width: 16, height: 16, borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.12)' },
-  designBadge: { position: 'absolute', width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
-  premiumGem: { position: 'absolute', left: 4, top: 4, zIndex: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
-  designTick: { position: 'absolute', right: 2, top: 2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
-  placeBtn: { height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  placeNum: { fontFamily: fonts.display, fontSize: 20, lineHeight: 25 },
   heroEdge: { borderRadius: 28, padding: 2 },
   hero: { borderRadius: 26, padding: spacing.lg, paddingTop: spacing.sm, overflow: 'hidden' },
   heroRays: { position: 'absolute', top: -400, left: '50%', marginLeft: -500 }, // centre 100 px down; radius 500 reaches every corner of the card
@@ -998,12 +769,8 @@ const styles = StyleSheet.create({
   choice: { borderRadius: radius.md, padding: spacing.sm, alignItems: 'center', minHeight: 70, justifyContent: 'center' },
   choiceOn: { borderWidth: 2, borderColor: '#FFFFFF' },
   choiceTick: { position: 'absolute', right: 5, top: 5, width: 18, height: 18, borderRadius: 9, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
-  diagram: { width: 46, height: 46, flexDirection: 'row', flexWrap: 'wrap', gap: 1.5 },
-  diagramCell: { width: 8, height: 8, borderRadius: 2 },
   boardEdge: { borderRadius: 11, padding: 3 },
   eye: { position: 'absolute', right: 8, top: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
-  placeholder: { borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  picRow: { alignItems: 'center', marginTop: spacing.xs, paddingVertical: spacing.sm },
   boardTick: { position: 'absolute', right: 8, top: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
   joinBtn: { height: 50, borderRadius: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   joinText: { fontFamily: fonts.display, fontSize: 16, lineHeight: 22, color: '#fff' },

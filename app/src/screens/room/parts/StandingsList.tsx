@@ -33,7 +33,7 @@ export function NetAmount({ value, size = 18 }: { value: number; size?: number }
 
 /** Room/series scoreboard: each player's +/− (best first); tap a row for the details. */
 /** settle: show Split money (only inside the room, where its ₹ / coins mode is known). */
-export function StandingsList({ roomId, meId, settle }: { roomId: string; meId?: string; settle?: boolean }) {
+export function StandingsList({ roomId, meId, settle, roomName }: { roomId: string; meId?: string; settle?: boolean; roomName?: string }) {
   // Free rooms: only wins count; no amounts.
   const mode = useStakeStore((st) => st.mode);
   const free = mode === 'free';
@@ -51,6 +51,8 @@ export function StandingsList({ roomId, meId, settle }: { roomId: string; meId?:
 
   return (
     <View style={{ gap: spacing.sm }}>
+      {/* ₹ Amount rooms: who pays whom to settle up (cash, outside the app) — above the standings. */}
+      {amount && settle ? <SettleUpButton rows={rows} meId={meId} roomName={roomName} /> : null}
       {rows.map((r, i) => {
         const expanded = open === r.userId;
         const isMe = r.userId === meId;
@@ -126,8 +128,6 @@ export function StandingsList({ roomId, meId, settle }: { roomId: string; meId?:
           </Card>
         );
       })}
-      {/* ₹ Amount rooms: who pays whom to settle up (cash, outside the app). */}
-      {amount && settle ? <SettleUpButton rows={rows} meId={meId} /> : null}
       {/* Free rooms have no money: no game-by-game money table. */}
       {ledger.data?.length && !free ? <GameByGame games={ledger.data} players={rows} meId={meId} /> : null}
     </View>

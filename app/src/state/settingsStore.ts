@@ -76,7 +76,7 @@ interface SettingsState {
 }
 
 /** The looks that belong to an account (theme, tickets, celebration, card looks). */
-export type GameBoardKind = 'snakes' | 'chamma' | 'biz' | 'draw';
+export type GameBoardKind = 'ludo' | 'rush' | 'biz' | 'draw';
 export type Looks = Pick<SettingsState, 'appTheme' | 'ticketSet' | 'celebration' | 'showBack' | 'spyCard' | 'gameBoards' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor'>;
 export const DEFAULT_LOOKS: Looks = {
   appTheme: 'velvet',

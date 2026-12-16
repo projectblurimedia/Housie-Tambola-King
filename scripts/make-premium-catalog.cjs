@@ -52,17 +52,15 @@ import { celebrationPosterChildren } from '@/components/Celebration';
 import { scenePoster, SceneBg } from '@/components/celebrations/ScenePlayer';
 export { SCENE_CODES, SCENE_BY_CODE } from '@/components/celebrations/sim';
 import Svg, { G } from 'react-native-svg';
-import { BoardArt } from '@/screens/party/parts/SnakesBoard';
 import { StillDie } from '@/screens/party/parts/Die3D';
 import { Pawn } from '@/screens/party/parts/BoardBits';
 import { DrawLookThumb } from '@/screens/party/parts/DrawThumb';
-import { SNL_BOARDS } from '@/game/engine/board';
-import { ChammaLookThumb } from '@/screens/party/parts/ChammaThumb';
+import { LudoLookThumb } from '@/screens/party/parts/LudoArt';
+export { ludoDie } from '@/screens/party/parts/LudoBoard';
 export { APP_THEMES } from '@/theme/colors';
 export { TICKET_SETS } from '@/theme/premiumTickets';
-export { BOARD_DESIGNS, designTile } from '@/screens/party/parts/snakesThemes';
-export { CHAMMA_LOOKS, sideColors } from '@/screens/party/parts/chammaLooks';
-export { designPawns } from '@/screens/party/parts/SnakesBoard';
+export { LUDO_LOOKS, sideColors } from '@/screens/party/parts/ludoLooks';
+export { RUSH_DECKS } from '@/screens/party/parts/rushDecks';
 export { BIZ_LOOKS } from '@/screens/party/parts/bizLooks';
 export { cardBackXml, spyCardXml } from '@/theme/premiumCards';
 export { frameXml } from '@/theme/premiumFrames';
@@ -75,14 +73,21 @@ export const celebSvg = (kind) => {
   return svg(React.createElement(Svg, { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H }, celebrationPosterChildren(kind, W, H)));
 };
 export const sceneAt = (code, W, H, t) => svg(React.createElement(Svg, { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H }, scenePoster(code, W, H, t)));
-export const snakesSvg = (design, size = 220) => svg(React.createElement(BoardArt, { size, board: SNL_BOARDS[5], design, icons: true, idPrefix: 'a' + design }));
 export const dieSvg = (design, top) => inner(svg(React.createElement(StillDie, { top, size: 40, design })));
 export const pawnSvg = (color, dark) => inner(svg(React.createElement(Pawn, { color, dark, size: 26 })));
 const inner = (h) => { const a = h.indexOf('<svg'); const b = h.lastIndexOf('</svg>'); return a < 0 ? '' : h.slice(a, b + 6); };
 export const drawSvg = (index) => svg(React.createElement(DrawLookThumb, { index, size: 150 }));
-export const chammaSvg = (index) => svg(React.createElement(ChammaLookThumb, { index, size: 110 }));
+export const ludoSvg = (index) => svg(React.createElement(LudoLookThumb, { index, size: 150 }));
 `;
 const tmp = path.join(shimDir, 'out.cjs');
+/** A Colour Rush deck as a picture: its card back and three cards in the deck's colours, fanned. */
+function rushSvg(D) {
+  const card = (x, rot, fill, label, dark) => '<g transform="translate(' + x + ' 30) rotate(' + rot + ' 24 35)"><rect width="48" height="71" rx="6" fill="' + (dark ? '#111' : '#fff') + '" stroke="' + D.edge + '" stroke-width="1.5"/><rect x="4" y="4" width="40" height="63" rx="4" fill="' + fill + '"/><ellipse cx="24" cy="35.5" rx="15" ry="22" fill="' + D.gem + '" transform="rotate(-22 24 35.5)"/><text x="24" y="43" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="20" fill="' + fill + '">' + label + '</text></g>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 130"><defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + D.felt[0] + '"/><stop offset="1" stop-color="' + D.felt[1] + '"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + D.back[0] + '"/><stop offset="1" stop-color="' + D.back[1] + '"/></linearGradient></defs>'
+    + '<rect width="150" height="130" rx="10" fill="url(#f)"/>'
+    + '<g transform="translate(8 26) rotate(-14 24 35)"><rect width="48" height="71" rx="6" fill="url(#b)" stroke="' + D.edge + '" stroke-width="2"/><text x="24" y="43" text-anchor="middle" font-size="22">' + D.emblem + '</text></g>'
+    + card(42, -10, D.suits[0], '7') + card(64, 0, D.suits[2], '+2') + card(88, 12, D.suits[3], '⇄') + '</svg>';
+}
 /** A Business look as a picture: ring of squares with country strips, corners, the middle drawing and two dice. */
 function bizSvg(L) {
   const N = 11, U = 150 / N, strips = ['#DC2626', '#2563EB', '#16A34A', '#F59E0B', '#9333EA', '#0891B2', '#DB2777', '#65A30D'];
@@ -162,15 +167,12 @@ const items = m.STORE_ITEMS.map((it) => {
     out.ticket = { frame: t.theme.frame, paper: t.theme.paper, cell: t.theme.cell, cellBorder: t.theme.cellBorder, ink: t.theme.ink, blankCell: t.theme.blankCell, strike: m.strikeSvg(t.mark, t.markColors) };
   } else if (it.kind === 'celebration') {
     out.svg = m.celebSvg(it.key);
-  } else if (it.kind === 'snakes') {
-    const d = m.BOARD_DESIGNS[Number(it.key)];
-    out.board = { frame: d.frame, edge: d.edge, icon: d.icons[0], tiles: Array.from({ length: 25 }, (_, i) => m.designTile(d, 76 + i)) };
-    out.svg = m.snakesSvg(Number(it.key));
-    out.die = [m.dieSvg(Number(it.key), 6), m.dieSvg(Number(it.key), 3)];
-    out.pawns = m.designPawns(Number(it.key)).slice(0, 6).map((p) => m.pawnSvg(p.hex, p.dark));
-  } else if (it.kind === 'chamma') {
-    out.svg = m.chammaSvg(Number(it.key));
-    out.pawns = m.sideColors(m.CHAMMA_LOOKS[Number(it.key)]).map((p) => m.pawnSvg(p.hex, p.dark));
+  } else if (it.kind === 'rush') {
+    out.svg = rushSvg(m.RUSH_DECKS[Number(it.key)]);
+  } else if (it.kind === 'ludo') {
+    out.svg = m.ludoSvg(Number(it.key));
+    out.die = [m.dieSvg(m.ludoDie(Number(it.key)), 6), m.dieSvg(m.ludoDie(Number(it.key)), 3)];
+    out.pawns = m.sideColors(m.LUDO_LOOKS[Number(it.key)]).map((p) => m.pawnSvg(p.hex, p.dark));
   } else if (it.kind === 'biz') {
     out.svg = bizSvg(m.BIZ_LOOKS[Number(it.key)]);
   } else if (it.kind === 'draw') {
@@ -202,13 +204,6 @@ if (fs.existsSync(chrome)) {
   const dir = path.join(root, 'app', 'assets', 'store');
   fs.mkdirSync(dir, { recursive: true });
   const N = 640;
-  for (const it of items.filter((x) => x.kind === 'snakes')) {
-    const html = path.join(os.tmpdir(), 'snl_' + it.key + '.html');
-    fs.writeFileSync(html, '<html><body style="margin:0;background:#000">' + m.snakesSvg(Number(it.key), N) + '</body></html>');
-    const out = path.join(dir, 'snakes_' + it.key + '.jpg');
-    execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--screenshot=' + out, '--window-size=' + N + ',' + N, 'file:///' + html.split(path.sep).join('/')], { stdio: 'ignore' });
-    console.log('wrote', path.relative(root, out), Math.round(fs.statSync(out).size / 1024) + ' KB');
-  }
   // Theme packs (2026-12-11): every pack board as a picture, so the pack preview on the phone shows
   // images instead of drawing four boards (it froze): Snakes 20–33, Ashta Chamma 11–24, Business 17–30, Draw 11–24.
   const shot = (name, svgText, n) => {
@@ -219,12 +214,10 @@ if (fs.existsSync(chrome)) {
     execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--screenshot=' + out, '--window-size=' + n + ',' + n, 'file:///' + html.split(path.sep).join('/')], { stdio: 'ignore' });
   };
   for (let i = 0; i < m.THEME_PACKS.length; i++) {
-    shot('pack_snakes_' + i, m.snakesSvg(20 + i, 480), 480);
-    shot('pack_chamma_' + i, m.chammaSvg(11 + i), 360);
     shot('pack_biz_' + i, bizSvg(m.BIZ_LOOKS[17 + i]), 360);
     shot('pack_draw_' + i, m.drawSvg(11 + i), 360);
   }
-  console.log('wrote', m.THEME_PACKS.length * 4, 'pack board pictures');
+  console.log('wrote', m.THEME_PACKS.length * 2, 'pack board pictures');
 }
 })().catch((e) => {
   console.error(e);

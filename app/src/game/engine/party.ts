@@ -39,7 +39,7 @@ export const showColor = (n: number) => SHOW_COLORS[((n % SHOW_COLORS.length) + 
 
 /** Four cards of one colour — a SHOW. */
 export function isShowHand(hand: readonly number[] | null | undefined): boolean {
-  return !!hand && hand.length === 4 && hand.every((c) => c === hand[0]);
+  return !!hand && hand.length >= 4 && hand.every((c) => c === hand[0]);
 }
 
 /**
@@ -68,11 +68,7 @@ export function nextSeatPlayer<T extends { seat: number }>(players: readonly T[]
 /** Show's built-in card categories (names are translated: party.items.<key>, "A|B|C…"). */
 export const SHOW_CATEGORIES = {
   colors: ['', '', '', '', '', '', '', '', '', ''],
-  fruits: ['🍎', '🍌', '🍇', '🍊', '🥭', '🍉', '🍍', '🍓', '🍒', '🥥'],
-  animals: ['🐘', '🐅', '🦁', '🐒', '🐄', '🐎', '🦚', '🐍', '🐇', '🐻'],
-  flowers: ['🌹', '🌻', '🌷', '🌸', '🌼', '🌺', '🏵️', '💐', '🍀', '🌿'],
-  sweets: ['🍬', '🍫', '🍩', '🍰', '🍪', '🍨', '🍯', '🥧', '🧁', '🍮'],
-  vehicles: ['🚗', '🚌', '🚲', '🏍️', '🚂', '✈️', '🚢', '🛺', '🚜', '🚁'],
+  symbols: ['⭐', '❤️', '💎', '🍀', '🌙', '☀️', '⚡', '🔥', '🎵', '👑'],
 } as const;
 export type ShowCategoryKey = keyof typeof SHOW_CATEGORIES;
 export const SHOW_CATEGORY_KEYS = Object.keys(SHOW_CATEGORIES) as ShowCategoryKey[];

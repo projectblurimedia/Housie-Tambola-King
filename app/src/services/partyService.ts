@@ -13,15 +13,16 @@ async function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<
   }
 }
 
-export type PartyKind = 'spy' | 'show' | 'snakes' | 'chamma' | 'draw' | 'biz';
+/** ludo = Royal Pachisi, rush = Colour Rush (own names for the classic games). */
+export type PartyKind = 'spy' | 'show' | 'ludo' | 'rush' | 'draw' | 'biz';
 
 /** Players per game: [min, max]. Board games are one game (no rounds). */
-export const PARTY_LIMITS: Record<PartyKind, [number, number]> = { spy: [3, 12], show: [3, 10], snakes: [2, 10], chamma: [2, 4], draw: [2, 12], biz: [2, 6] };
+export const PARTY_LIMITS: Record<PartyKind, [number, number]> = { spy: [3, 12], show: [3, 10], ludo: [2, 4], rush: [2, 8], draw: [2, 12], biz: [2, 6] };
 /** Turn-based games: one game or a series of games (wins), no rounds of points. */
-export const isBoardGame = (k: PartyKind) => k === 'snakes' || k === 'chamma';
+export const isBoardGame = (k: PartyKind) => k === 'ludo' || k === 'rush';
 export type PartyStatus = 'lobby' | 'playing' | 'finished' | 'closed';
 /** lobby · spy: clue, vote, reveal · show: pass, show, reveal · done */
-export type PartyPhase = 'lobby' | 'clue' | 'vote' | 'pass' | 'show' | 'reveal' | 'turn' | 'throw' | 'move' | 'choose' | 'draw' | 'roll' | 'buy' | 'act' | 'auction' | 'done';
+export type PartyPhase = 'lobby' | 'clue' | 'vote' | 'pass' | 'show' | 'reveal' | 'turn' | 'throw' | 'move' | 'choose' | 'draw' | 'roll' | 'buy' | 'act' | 'auction' | 'play' | 'drawn' | 'done';
 
 
 
@@ -66,35 +67,45 @@ export interface PartyRoundState {
   results?: ShowResult[];
   // Board games
   order?: string[];
+  /** Business: each player's square. */
+  pos?: Record<string, number>;
   turn?: string;
   winnerId?: string;
-  /** Snakes & Ladders: square per player (0 = not on the board yet). */
-  pos?: Record<string, number>;
-  roll?: number;
+  /** Royal Pachisi: the roll waiting to be moved, sixes in a row, token progress per player
+   *  (-1 yard, 0–50 track, 51–55 home column, 56 home), seat side 0–3, safe stars on. */
+  roll?: number | null;
   sixes?: number;
-  /** Last move (both board games); at = server time in seconds. */
+  tokens?: Record<string, number[]>;
+  sides?: Record<string, number>;
+  stars?: boolean;
+  /** Royal Pachisi: the last roll (lost = third six, none = nothing could move). */
+  rolled?: { userId: string; roll: number; lost?: boolean; none?: boolean; at: number };
+  /** Last move; at = server time in seconds. Pachisi: token / roll / captured; Colour Rush: action. */
   last?: {
     userId: string;
     at: number;
     roll?: number;
-    from: number;
-    mid?: number;
-    to: number;
-    pawn?: number;
-    throw?: number;
-    captured?: { userId: string; pawn: number }[];
-    /** Ashta Chamma: a second pawn (8 bringing two in), and every pawn that moved as a group. */
-    pawn2?: number | null;
-    pawns?: number[];
-    count?: number;
-  };
-  /** Ashta Chamma */
-  pawns?: Record<string, number[]>;
-  cut?: Record<string, boolean>;
-  sides?: Record<string, number>;
-  throw?: number | null;
-  seeds?: boolean[];
-  thrownAt?: number;
+    from?: number;
+    to?: number;
+    token?: number;
+    captured?: { userId: string; token: number; from: number }[];
+    action?: 'play' | 'draw';
+    card?: number;
+    color?: number;
+    n?: number;
+    penalty?: boolean;
+  } | null;
+  /** Colour Rush: face-up card, current colour, direction (1 / -1), +2 / +4 waiting, cards per player,
+   *  the index of a just-drawn playable card, stacking on. */
+  top?: number;
+  dir?: number;
+  pending?: number;
+  pendingKind?: '2' | '4' | null;
+  counts?: Record<string, number>;
+  drawnIdx?: number;
+  stack?: boolean;
+  /** Show: cards in a hand (4 or 5). */
+  cards?: number;
   /** Board-game series: games won so far, and who won the last game. */
   wins?: Record<string, number>;
   roundWinners?: string[] | null;
@@ -103,11 +114,6 @@ export interface PartyRoundState {
   misses?: Record<string, number>;
   winners?: string[];
   payout?: { pot: number; each: number };
-  /** Ashta Chamma options (copied in at the start). */
-  start?: 'enter' | 'board';
-  safe?: 'corners' | 'straight';
-  teams?: boolean;
-  needCut?: boolean;
   /** Draw & Guess: who draws, the turn (0 …) of turns, who guessed (in order) and their points,
    *  the word as blanks + hint letters, when the turn ends (server seconds), the word at the reveal. */
   drawer?: string;
@@ -171,23 +177,22 @@ export interface ShowItem {
 
 /** Show's card category: built-in, or the host's own items. */
 export interface PartyOptions {
-  // Snakes & Ladders: layout (level + 1 of 5), board design (0–8) and pictures in the squares
-  /** Snakes: board layout 0–14; Business: 'grout' | 'gold' look */
+  /** Business: 'grout' | 'gold' look */
   board?: number | string;
   /** Business: random play order (default on) or the order they joined. */
   shuffle?: boolean;
-  theme?: number;
-  icons?: boolean;
   // Play for ₹ Amount (score only; no coins move)
   stake?: 'amount';
   amount?: number;
   /** Public = listed on the game's page for anyone to join; private (default) = code only. */
   public?: boolean;
-  // Ashta Chamma
-  start?: 'enter' | 'board';
-  safe?: 'corners' | 'straight';
-  teams?: boolean;
-  needCut?: boolean;
+  // Royal Pachisi: safe star squares (default on)
+  stars?: boolean;
+  // Colour Rush: cards dealt (7 or 5), +2 / +4 stacking (default on)
+  hand?: number;
+  stack?: boolean;
+  // Show: cards in a hand (4 or 5)
+  cards?: number;
   // Draw & Guess / Business: seat limit chosen by the host
   maxPlayers?: number;
   // Find the Spy: seconds to write a word, seconds to vote
@@ -210,7 +215,7 @@ export interface PartyOptions {
   jailRent?: boolean;
   /** Business: mortgage places (on) or sell them back to the bank for half (off) */
   mortgage?: boolean;
-  /** Ashta Chamma board look 0–10 / Business board look 0–12 (0 = free; premium = admin preview) */
+  /** Board look (0 = free): Pachisi board 1–24, Colour Rush cards 9–33, Business, Draw & Guess. */
   look?: number;
   // Show
   category?: string;
@@ -372,11 +377,22 @@ export const partyService = {
   async setOptions(id: string, category: string, items: ShowItem[] | null, title: string | null): Promise<void> {
     unwrap(await supabase.rpc('set_party_options', { p_game: id, p_category: category, p_items: items, p_title: title }));
   },
-  async roll(id: string): Promise<void> {
-    unwrap(await supabase.rpc('snakes_roll', { p_game: id }));
+  /** Royal Pachisi: roll the die / move a token with the roll. */
+  async ludoRoll(id: string): Promise<void> {
+    unwrap(await supabase.rpc('ludo_roll', { p_game: id }));
   },
-  async throwSeeds(id: string): Promise<void> {
-    unwrap(await supabase.rpc('chamma_throw', { p_game: id }));
+  async ludoMove(id: string, token: number): Promise<void> {
+    unwrap(await supabase.rpc('ludo_move', { p_game: id, p_token: token }));
+  },
+  /** Colour Rush: play card n of my hand (a wild takes a colour 0–3; last = I called "Last card!"). */
+  async rushPlay(id: string, index: number, color: number | null, last: boolean): Promise<void> {
+    unwrap(await supabase.rpc('rush_play', { p_game: id, p_index: index, p_color: color, p_last: last }));
+  },
+  async rushDraw(id: string): Promise<void> {
+    unwrap(await supabase.rpc('rush_draw', { p_game: id }));
+  },
+  async rushPass(id: string): Promise<void> {
+    unwrap(await supabase.rpc('rush_pass', { p_game: id }));
   },
   /** Draw & Guess: the drawer picks word n of the choices. */
   async drawChoose(id: string, index: number): Promise<void> {
@@ -444,10 +460,6 @@ export const partyService = {
   /** 'accepted' / 'declined', or 'stale': the offer was out of date and is cancelled. */
   async bizTradeReply(id: string, accept: boolean): Promise<string> {
     return String(unwrap(await supabase.rpc('biz_trade_reply', { p_game: id, p_accept: accept })) ?? '');
-  },
-  /** Move one pawn, or a group of count pawns from its square (Ashta Chamma pairs / triples). */
-  async movePawn(id: string, pawn: number, count = 1): Promise<void> {
-    unwrap(await supabase.rpc('chamma_move_group', { p_game: id, p_pawn: pawn, p_count: count }));
   },
   async chat(id: string): Promise<PartyChatMessage[]> {
     return ((unwrap(await supabase.rpc('get_party_chat', { p_game: id })) as PartyChatMessage[] | null) ?? []);

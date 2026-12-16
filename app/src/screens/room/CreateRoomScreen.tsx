@@ -244,16 +244,16 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
         </View>
       </Step>
 
-      <Step n={2} title={t('create.type')} hint={t('create.typeHint')}>
+      <Step n={2} title={t('create.visibility')} hint={t('create.joinHint')}>
         <Row gap={spacing.sm} style={{ alignItems: 'stretch' }}>
-          {(['series', 'normal'] as RoomKind[]).map((k) => (
+          {(['public', 'private'] as RoomVisibility[]).map((v) => (
             <ChoiceTile
-              key={k}
-              active={kind === k}
-              icon={k === 'series' ? 'layers' : 'grid'}
-              title={t(`kind.${k}`)}
-              desc={k === 'series' ? t('create.seriesDesc') : t('create.normalDesc')}
-              onPress={() => setKind(k)}
+              key={v}
+              active={visibility === v}
+              icon={v === 'public' ? 'earth' : 'lock-closed'}
+              title={t(`visibility.${v}`)}
+              desc={v === 'public' ? t('create.publicDesc') : t('create.privateDesc')}
+              onPress={() => setVisibility(v)}
             />
           ))}
         </Row>
@@ -276,16 +276,16 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
         ) : null}
       </Step>
 
-      <Step n={3} title={t('create.visibility')} hint={t('create.joinHint')}>
+      <Step n={3} title={t('create.type')} hint={t('create.typeHint')}>
         <Row gap={spacing.sm} style={{ alignItems: 'stretch' }}>
-          {(['public', 'private'] as RoomVisibility[]).map((v) => (
+          {(['series', 'normal'] as RoomKind[]).map((k) => (
             <ChoiceTile
-              key={v}
-              active={visibility === v}
-              icon={v === 'public' ? 'earth' : 'lock-closed'}
-              title={t(`visibility.${v}`)}
-              desc={v === 'public' ? t('create.publicDesc') : t('create.privateDesc')}
-              onPress={() => setVisibility(v)}
+              key={k}
+              active={kind === k}
+              icon={k === 'series' ? 'layers' : 'grid'}
+              title={t(`kind.${k}`)}
+              desc={k === 'series' ? t('create.seriesDesc') : t('create.normalDesc')}
+              onPress={() => setKind(k)}
             />
           ))}
         </Row>

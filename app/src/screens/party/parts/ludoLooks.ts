@@ -1,11 +1,14 @@
-import { CHAMMA_COLORS } from '@/game/engine/board';
 import { pawnSet } from './BoardBits';
 import { THEME_PACKS, rgba } from '@/theme/themePacks';
 /**
- * Ashta Chamma board looks. 0 = the free walnut board; 1–10 = the premium boards C01–C10
- * (admin preview for now — the server keeps everyone else on 0). Purely visual.
+ * Royal Pachisi board looks (the old Ashta Chamma looks, owner 2026-12-16). 0 = the free board;
+ * 1–10 = the premium boards C01–C10; 11–24 = theme packs. Purely visual: squares, safe squares
+ * (stars), the centre, the frame and the four token colours.
  */
-export type ChammaLook = {
+/** Classic token colours for sides 0–3 (red, green, yellow, blue). */
+export const LUDO_COLORS = pawnSet(['#E53935', '#2E9E44', '#F2B705', '#1E6FD9']);
+
+export type LudoLook = {
   key: string;
   /** Page behind the squares and the frame fill. */
   bg: string;
@@ -31,8 +34,8 @@ export type ChammaLook = {
   pawns?: [string, string, string, string];
 };
 
-export const CHAMMA_LOOKS: ChammaLook[] = [
-  { key: 'walnut', bg: '#1C120C', border: '#F5D06F', sq: ['#33241B', '#33241B'], safe: ['#5C4331', '#5C4331'], home: ['#FDE68A', '#FDE68A'], x: '#F3E3C3', petal: '#FDE68A', petalFill: 'rgba(60,40,20,0.85)', deco: 'none', decoColor: '#FDE68A', swatch: ['#5C4331', '#1C120C'] },
+export const LUDO_LOOKS: LudoLook[] = [
+  { key: 'walnut', bg: '#3B1A06', border: '#F5D06F', sq: ['#FFFDF7', '#F6EEDD'], safe: ['#FDE68A', '#F5D06F'], home: ['#FDE68A', '#D97706'], x: '#7C4A1E', petal: '#7C4A1E', petalFill: 'rgba(253,230,138,0.9)', deco: 'none', decoColor: '#B45309', swatch: ['#F6EEDD', '#3B1A06'] },
   { key: 'whiteMarble', bg: '#A8A29E', border: '#D4AF37', sq: ['#FFFFFF', '#F5F5F4'], safe: ['#FEF3C7', '#FDE68A'], home: ['#FDE68A', '#F59E0B'], x: '#B45309', petal: '#B45309', petalFill: 'rgba(253,230,138,0.9)', deco: 'inlay', decoColor: '#D4AF37', swatch: ['#FFFFFF', '#D6D3D1'], pawns: ['#E11D48', '#16A34A', '#2563EB', '#F59E0B'] },
   { key: 'rosewood', bg: '#1C0303', border: '#FACC15', sq: ['#9F1239', '#7F1D1D'], safe: ['#B91C1C', '#991B1B'], home: ['#FCD34D', '#B45309'], x: '#FACC15', petal: '#FACC15', petalFill: 'rgba(69,10,10,0.9)', deco: 'inlay', decoColor: '#FACC15', swatch: ['#9F1239', '#450A0A'], pawns: ['#FDE68A', '#22C55E', '#60A5FA', '#F472B6'] },
   { key: 'slate', bg: '#111827', border: '#9CA3AF', sq: ['#4B5563', '#374151'], safe: ['#4B5563', '#374151'], home: ['#6B7280', '#374151'], x: '#F9FAFB', petal: '#F9FAFB', petalFill: 'rgba(31,41,55,0.9)', deco: 'dots', decoColor: '#9CA3AF', swatch: ['#4B5563', '#111827'], pawns: ['#F87171', '#4ADE80', '#60A5FA', '#FACC15'] },
@@ -43,8 +46,8 @@ export const CHAMMA_LOOKS: ChammaLook[] = [
   { key: 'ivory', bg: '#0C0A09', border: '#FEF3C7', sq: ['#FFFBEB', '#FEF3C7'], safe: ['#FDE68A', '#FCD34D'], home: ['#FDE68A', '#B45309'], x: '#1C1917', petal: '#1C1917', petalFill: 'rgba(254,243,199,0.9)', deco: 'inlay', decoColor: '#FEF3C7', swatch: ['#FFFBEB', '#1C1917'], pawns: ['#DC2626', '#16A34A', '#2563EB', '#CA8A04'] },
   { key: 'sandstone', bg: '#78350F', border: '#FED7AA', sq: ['#FED7AA', '#FDBA74'], safe: ['#FDBA74', '#FB923C'], home: ['#FFF7ED', '#F59E0B'], x: '#7C2D12', petal: '#7C2D12', petalFill: 'rgba(254,215,170,0.9)', deco: 'dots', decoColor: '#7C2D12', swatch: ['#FED7AA', '#C2410C'], pawns: ['#BE123C', '#15803D', '#1E40AF', '#6D28D9'] },
   { key: 'neon', bg: '#05050C', border: '#22D3EE', sq: ['#16162B', '#0B0B1A'], safe: ['#1E1B4B', '#16162B'], home: ['#22D3EE', '#1E1B4B'], x: '#22D3EE', petal: '#F472B6', petalFill: 'rgba(30,27,75,0.9)', deco: 'dots', decoColor: '#F472B6', swatch: ['#1E1B4B', '#05050C'], pawns: ['#F472B6', '#A3E635', '#22D3EE', '#FACC15'] },
-  // Theme packs (PACK_CHAMMA_FROM + i).
-  ...THEME_PACKS.map((p): ChammaLook => ({
+  // Theme packs (PACK_LUDO_FROM + i).
+  ...THEME_PACKS.map((p): LudoLook => ({
     key: `pk_${p.id}`,
     bg: p.hero[0],
     border: p.metal[1],
@@ -61,16 +64,16 @@ export const CHAMMA_LOOKS: ChammaLook[] = [
   })),
 ];
 
-export const PREMIUM_CHAMMA_FROM = 1;
+export const PREMIUM_LUDO_FROM = 1;
 
-export function chammaLook(i: number | undefined | null): ChammaLook {
-  return CHAMMA_LOOKS[Math.max(0, Math.min(CHAMMA_LOOKS.length - 1, Math.floor(Number(i) || 0)))];
+export function ludoLook(i: number | undefined | null): LudoLook {
+  return LUDO_LOOKS[Math.max(0, Math.min(LUDO_LOOKS.length - 1, Math.floor(Number(i) || 0)))];
 }
 
 const SIDE_CACHE = new Map<string, { hex: string; dark: string }[]>();
 /** Pawn colours for sides 0–3 on this board (matched to the board on premium looks). */
-export function sideColors(look: ChammaLook): readonly { hex: string; dark: string }[] {
-  if (!look.pawns) return CHAMMA_COLORS;
+export function sideColors(look: LudoLook): readonly { hex: string; dark: string }[] {
+  if (!look.pawns) return LUDO_COLORS;
   let c = SIDE_CACHE.get(look.key);
   if (!c) SIDE_CACHE.set(look.key, (c = pawnSet(look.pawns)));
   return c;

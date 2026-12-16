@@ -39,7 +39,7 @@ const RANK: [string, string][] = [
 export const canSharePictures = () => !!requireOptionalNativeModule('ExpoSharing') && !!requireOptionalNativeModule('FileSystem');
 
 /** Saves a PNG (base64) in the cache and opens the share sheet with it (WhatsApp etc.). */
-async function sharePng(b64: string, name: string, dialogTitle: string) {
+export async function sharePng(b64: string, name: string, dialogTitle: string) {
   const { File, Paths } = await import('expo-file-system');
   const Sharing = await import('expo-sharing');
   const file = new File(Paths.cache, name);

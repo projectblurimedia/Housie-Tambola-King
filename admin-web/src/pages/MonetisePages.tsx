@@ -163,8 +163,8 @@ const KIND_LABEL: Record<string, string> = {
   badge: 'Name badge',
   ticket: 'Ticket',
   celebration: 'Celebration',
-  snakes: 'Snakes board',
-  chamma: 'Ashta Chamma',
+  rush: 'Colour Rush deck',
+  ludo: 'Royal Pachisi board',
   biz: 'Business board',
   draw: 'Draw & Guess',
   showBack: 'Show card back',
@@ -529,7 +529,7 @@ function LimitsCard() {
   const rows: { key: keyof Limits; title: string; desc: string; min: number; max: number }[] = [
     { key: 'housiePlayers', title: 'Housie players', desc: 'Max players in a room they host', min: 2, max: 100 },
     { key: 'housieTickets', title: 'Housie tickets', desc: 'Max tickets each player may take', min: 1, max: 10 },
-    { key: 'partyPlayers', title: 'Party game players', desc: 'Also capped by each game (Ashta Chamma 4, Business 6 …)', min: 2, max: 100 },
+    { key: 'partyPlayers', title: 'Party game players', desc: 'Also capped by each game (Royal Pachisi 4, Business 6 …)', min: 2, max: 100 },
   ];
   const save = async () => {
     setBusy(true);

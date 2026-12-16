@@ -17,8 +17,8 @@ import type { ScreenProps } from '@/navigation/types';
 import { PartyFinished, PartyLobby, ScoreStrip, useNow } from './parts/PartyCommon';
 import { SpyBoard } from './parts/SpyBoard';
 import { ShowBoard } from './parts/ShowBoard';
-import { SnakesBoard } from './parts/SnakesBoard';
-import { ChammaBoard } from './parts/ChammaBoard';
+import { LudoBoard } from './parts/LudoBoard';
+import { RushBoard } from './parts/RushBoard';
 import { DrawBoard, type DrawFeedItem } from './parts/DrawBoard';
 import { BizBoard, BizColorButton } from './parts/BizBoard';
 import { CategoryPicker } from './parts/CategoryPicker';
@@ -94,7 +94,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
       const cur = qc.getQueryData<PartyState>(partyKey(partyId));
       const names = e.winners.map((id) => (id === cur?.me.userId ? t('party.you') : cur?.players.find((p) => p.userId === id)?.name ?? '')).filter(Boolean);
       buzz('success');
-      showToast({ variant: 'success', title: t('party.chamma.roundWon', { name: names.join(' & '), n: e.roundNo }) });
+      showToast({ variant: 'success', title: t('party.board.roundWon', { name: names.join(' & '), n: e.roundNo }) });
     }
     if (e.type === 'closed' && !leaving.current) {
       leaving.current = true;
@@ -196,14 +196,14 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
 
   // Game over: the result stays (owner, 2026-12-01: no leaving by itself — the game is saved in
   // Your games like a Housie room); the host can Play again.
-  // Snakes & Ladders: the winning roll keeps the board on screen until the pawn has walked to 100
-  // and the win is celebrated there (SnakesBoard onWinShown) — only then the result and winner card.
+  // Royal Pachisi: the winning move keeps the board on screen until the last token has walked home
+  // (LudoBoard onWinShown) — only then the result and winner card.
   const wasPlaying = useRef(false);
   if (state?.game.status === 'playing') wasPlaying.current = true;
   const lastMove = (state?.game.state as { last?: { at?: number; to?: number } } | undefined)?.last;
   const [celebratedAt, setCelebratedAt] = useState<number | undefined>(undefined);
   const holdWin =
-    state?.game.kind === 'snakes' && state.game.status === 'finished' && wasPlaying.current && lastMove?.to === 100 && celebratedAt !== lastMove?.at;
+    state?.game.kind === 'ludo' && state.game.status === 'finished' && wasPlaying.current && lastMove?.to === 56 && celebratedAt !== lastMove?.at;
   useEffect(() => {
     if (!holdWin) return;
     // Never hold longer than the longest walk + celebration.
@@ -336,16 +336,32 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               onClue={(text) => act(() => partyService.spyClue(partyId, text))}
               onVote={(id) => act(() => partyService.spyVote(partyId, id))}
             />
-          ) : g.kind === 'snakes' ? (
-            <SnakesBoard
+          ) : g.kind === 'ludo' ? (
+            <LudoBoard
               state={state}
               onWinShown={() => setCelebratedAt(lastMove?.at)}
               seconds={seconds}
               busy={busy}
               onRoll={() => {
                 buzz('light');
-                act(() => partyService.roll(partyId));
+                act(() => partyService.ludoRoll(partyId));
               }}
+              onMove={(token) => {
+                buzz('light');
+                return act(() => partyService.ludoMove(partyId, token));
+              }}
+            />
+          ) : g.kind === 'rush' ? (
+            <RushBoard
+              state={state}
+              seconds={seconds}
+              busy={busy}
+              onPlay={(index, color, last) => {
+                buzz('light');
+                return act(() => partyService.rushPlay(partyId, index, color, last));
+              }}
+              onDraw={() => act(() => partyService.rushDraw(partyId))}
+              onPass={() => act(() => partyService.rushPass(partyId))}
             />
           ) : g.kind === 'draw' ? (
             <DrawBoard
@@ -406,20 +422,6 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                   buzz('light');
                   act(() => partyService.bizBid(partyId, amount));
                 },
-              }}
-            />
-          ) : g.kind === 'chamma' ? (
-            <ChammaBoard
-              state={state}
-              seconds={seconds}
-              busy={busy}
-              onThrow={() => {
-                buzz('light');
-                act(() => partyService.throwSeeds(partyId));
-              }}
-              onMove={(pawn, count) => {
-                buzz('light');
-                return act(() => partyService.movePawn(partyId, pawn, count));
               }}
             />
           ) : (

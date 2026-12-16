@@ -12,17 +12,19 @@ import { StrikeMark } from '@/components/StrikeMark';
 import { CelebrationPoster, MovingPoster, isCelebration, type CelebrationKey } from '@/components/Celebration';
 import { SnapSvg } from '@/components/SnapSvg';
 import { CardBack, SpyCard } from '@/components/PremiumCards';
-import { ChammaLookThumb } from '@/screens/party/parts/ChammaThumb';
-import { CHAMMA_LOOKS, sideColors } from '@/screens/party/parts/chammaLooks';
-import { BOARD_DESIGNS } from '@/screens/party/parts/snakesThemes';
-import { designPawns } from '@/screens/party/parts/SnakesBoard';
+import { LudoLookThumb } from '@/screens/party/parts/LudoArt';
+import { LUDO_LOOKS, sideColors } from '@/screens/party/parts/ludoLooks';
+import { ludoDie } from '@/screens/party/parts/LudoBoard';
+import { RUSH_DECKS } from '@/screens/party/parts/rushDecks';
+import { RushBack, RushCard, RushDeckThumb } from '@/screens/party/parts/RushCards';
+import { PACK_LUDO_FROM, PACK_RUSH_FROM } from '@/theme/themePacks';
 import { StillDie } from '@/screens/party/parts/Die3D';
 import { Pawn, Token } from '@/screens/party/parts/BoardBits';
 import { BizMapPreview } from '@/screens/party/parts/BizBoard';
 import { BIZ_LOOK_KEYS } from '@/screens/party/parts/bizLooks';
 import { DRAW_LOOKS } from '@/screens/party/parts/drawLooks';
 import { DrawLookThumb } from '@/screens/party/parts/DrawThumb';
-import { PACK_BOARD_IMAGES, SNAKES_STORE_IMAGES } from '@/data/storeImages';
+import { PACK_BOARD_IMAGES } from '@/data/storeImages';
 import { fromPrice, storeService, type StoreItem } from '@/services/storeService';
 import { useLookAccess, type LookKind } from '@/services/lookAccess';
 import { BuyPanel, untilText } from '@/components/store/BuyPanel';
@@ -53,8 +55,8 @@ const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']
   theme: 'color-palette',
   ticket: 'grid',
   celebration: 'sparkles',
-  snakes: 'git-network',
-  chamma: 'apps',
+  rush: 'albums',
+  ludo: 'dice',
   biz: 'business',
   draw: 'brush',
   showBack: 'albums',
@@ -65,7 +67,7 @@ const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']
 };
 const packOf = (key: string) => THEME_PACKS.findIndex((p) => p.id === key);
 /** Big drawings get two tiles a row; the rest three. */
-const WIDE: StoreKind[] = ['bundle', 'badge', 'snakes', 'chamma', 'biz', 'draw'];
+const WIDE: StoreKind[] = ['bundle', 'badge', 'rush', 'ludo', 'biz', 'draw'];
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
 /** Looks you use from your Profile (the rest are picked when creating a game). */
 const PERSONAL: StoreKind[] = ['bundle', 'theme', 'frame', 'badge', 'ticket', 'celebration', 'showBack', 'spyCard'];
@@ -400,7 +402,7 @@ const Tile = React.memo(function Tile({ it, w, on, can, ready, name, price, tag,
   );
 });
 
-const artHeight = (k: StoreKind, w: number) => (k === 'snakes' ? w + 34 : k === 'chamma' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? Math.round(w * 1.15) : k === 'bundle' ? PACK_H : 96);
+const artHeight = (k: StoreKind, w: number) => (k === 'rush' ? Math.round(w * 0.72) + 14 : k === 'ludo' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? Math.round(w * 1.15) : k === 'bundle' ? PACK_H : 96);
 
 function itemName(t: (k: string) => string, it: StoreItem): string {
   switch (it.kind) {
@@ -410,10 +412,10 @@ function itemName(t: (k: string) => string, it: StoreItem): string {
       return t(`premium.tickets.${it.key}`);
     case 'celebration':
       return t(`premium.celebrations.${it.key}`);
-    case 'snakes':
-      return t(`party.snakes.designs.${BOARD_DESIGNS[Number(it.key)]?.key}`);
-    case 'chamma':
-      return t(`party.chamma.looks.${CHAMMA_LOOKS[Number(it.key)]?.key}`);
+    case 'rush':
+      return t(`party.rush.decks.${RUSH_DECKS[Number(it.key)]?.key}`);
+    case 'ludo':
+      return t(`party.ludo.looks.${LUDO_LOOKS[Number(it.key)]?.key}`);
     case 'biz':
       return t(`party.biz.looks.${BIZ_LOOK_KEYS[Number(it.key)]}`);
     case 'draw':
@@ -435,38 +437,14 @@ function itemName(t: (k: string) => string, it: StoreItem): string {
   }
 }
 
-/** A premium Snakes board as its ready-made picture (assets/store), in the design's frame — nothing drawn on the phone. */
-function BoardPicture({ design, size }: { design: number; size: number }) {
-  const d = BOARD_DESIGNS[design] ?? BOARD_DESIGNS[0];
-  const src = SNAKES_STORE_IMAGES[design];
+/** A Royal Pachisi look's die and its four matching pawns. */
+function LudoKit({ look, size }: { look: number; size: number }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: 10, padding: 4, backgroundColor: d.frame, borderWidth: 2, borderColor: d.edge }}>
-      {/* Exact size: an Image without a width is drawn at the picture's own 640 px and overflows. */}
-      {src ? <Image source={src} style={{ width: size - 12, height: size - 12, borderRadius: 5 }} resizeMode="cover" fadeDuration={0} /> : null}
-    </View>
-  );
-}
-
-/** A Snakes design's own die and pawns in a row (tiles and preview). */
-function SnakesKit({ design, die, pawn }: { design: number; die: number; pawn: number }) {
-  const pawns = designPawns(design).slice(0, 4);
-  return (
-    <Row gap={6} style={{ justifyContent: 'center' }}>
-      <StillDie top={6} size={die} design={design} />
-      <View style={{ width: 4 }} />
-      {pawns.map((p, i) => (
-        <Pawn key={i} color={p.hex} dark={p.dark} size={pawn} />
-      ))}
-    </Row>
-  );
-}
-
-/** An Ashta Chamma look's four matching pawns. */
-function ChammaKit({ look, size }: { look: number; size: number }) {
-  return (
-    <Row gap={5} style={{ justifyContent: 'center' }}>
-      {sideColors(CHAMMA_LOOKS[look] ?? CHAMMA_LOOKS[0]).map((p, i) => (
-        <Token key={i} color={p.hex} dark={p.dark} size={size} />
+    <Row gap={5} style={{ justifyContent: 'center', alignItems: 'center' }}>
+      <StillDie top={6} size={size * 1.15} design={ludoDie(look)} />
+      <View style={{ width: 2 }} />
+      {sideColors(LUDO_LOOKS[look] ?? LUDO_LOOKS[0]).map((p, i) => (
+        <Pawn key={i} color={p.hex} dark={p.dark} size={size * 0.85} />
       ))}
     </Row>
   );
@@ -499,21 +477,17 @@ export const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w
       return <TicketArt k={it.key} w={w} h={h} />;
     case 'celebration':
       return isCelebration(it.key) ? <SnapSvg id={`cel-${it.key}-${w}`} w={w} h={Math.round(w * 1.15)} render={(ref) => <CelebrationPoster kind={it.key as CelebrationKey} width={w} height={Math.round(w * 1.15)} svgRef={ref} />} /> : null;
-    case 'snakes': {
-      const d = Number(it.key);
-      const s = w - 10;
+    case 'rush':
       return (
-        <View style={{ alignItems: 'center', paddingVertical: 5, gap: 5 }}>
-          <BoardPicture design={d} size={s} />
-          <SnakesKit design={d} die={20} pawn={14} />
+        <View style={{ alignItems: 'center', paddingVertical: 7 }}>
+          <RushDeckThumb index={Number(it.key)} size={Math.round(w * 0.72)} />
         </View>
       );
-    }
-    case 'chamma':
+    case 'ludo':
       return (
         <View style={{ alignItems: 'center', paddingVertical: 6, gap: 6 }}>
-          <SnapSvg id={`chamma-${it.key}`} w={Math.round(w * 0.72)} h={Math.round(w * 0.72)} render={(ref) => <ChammaLookThumb index={Number(it.key)} size={Math.round(w * 0.72)} svgRef={ref} />} />
-          <ChammaKit look={Number(it.key)} size={16} />
+          <SnapSvg id={`ludo-${it.key}`} w={Math.round(w * 0.72)} h={Math.round(w * 0.72)} render={(ref) => <LudoLookThumb index={Number(it.key)} size={Math.round(w * 0.72)} svgRef={ref} />} />
+          <LudoKit look={Number(it.key)} size={16} />
         </View>
       );
     case 'biz':
@@ -622,8 +596,8 @@ function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: numbe
     { label: t('store.kinds.ticket'), h: 124, full: true, item: one('ticket', key), draw: () => <TicketArt k={key} w={w - 16} h={96} scale={1.25} /> },
     { label: t('store.kinds.showBack'), h: 96, item: one('showBack', key), draw: () => <CardBack kind={key} width={62} /> },
     { label: t('store.kinds.spyCard'), h: 112, item: one('spyCard', key), draw: () => <SpyCard kind={key} width={80} word="MANGO" /> },
-    { label: t('store.kinds.snakes'), h: thumb, draw: () => <Image source={PACK_BOARD_IMAGES[i]["snakes"]} style={{ width: thumb, height: thumb, borderRadius: 8 }} fadeDuration={0} /> },
-    { label: t('store.kinds.chamma'), h: thumb, draw: () => <Image source={PACK_BOARD_IMAGES[i]["chamma"]} style={{ width: thumb, height: thumb, borderRadius: 8 }} fadeDuration={0} /> },
+    { label: t('store.kinds.rush'), h: thumb, draw: () => <RushDeckThumb index={PACK_RUSH_FROM + i} size={thumb} /> },
+    { label: t('store.kinds.ludo'), h: thumb, draw: () => <SnapSvg id={`ludo-pk-${i}-${thumb}`} w={thumb} h={thumb} render={(ref) => <LudoLookThumb index={PACK_LUDO_FROM + i} size={thumb} svgRef={ref} />} /> },
     { label: t('store.kinds.biz'), h: thumb, draw: () => <Image source={PACK_BOARD_IMAGES[i]["biz"]} style={{ width: thumb, height: thumb, borderRadius: 8 }} fadeDuration={0} /> },
     { label: t('store.kinds.draw'), h: thumb, draw: () => <Image source={PACK_BOARD_IMAGES[i]["draw"]} style={{ width: thumb, height: thumb, borderRadius: 8 }} fadeDuration={0} /> },
   ];
@@ -759,34 +733,30 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
         );
       case 'celebration':
         return isCelebration(it.key) ? <WinnerMock kind={it.key} w={big} play={play} /> : null;
-      case 'snakes': {
+      case 'rush': {
         const d = Number(it.key);
+        const cw = Math.min(70, big / 5.2);
         return (
           <View style={{ alignItems: 'center', gap: 12 }}>
-            <BoardPicture design={d} size={big} />
-            {/* Its dice and pawns side by side */}
-            <Row gap={8} style={{ alignSelf: 'stretch', alignItems: 'stretch' }}>
-              <KitRow label={t('store.dice')} style={{ flex: 0.8 }}>
-                <StillDie top={6} size={34} design={d} />
-                <StillDie top={3} size={34} design={d} />
-              </KitRow>
-              <KitRow label={t('store.pawns')} style={{ flex: 1.2 }}>
-                {designPawns(d)
-                  .slice(0, 4)
-                  .map((p, i) => (
-                    <Pawn key={i} color={p.hex} dark={p.dark} size={24} />
-                  ))}
-              </KitRow>
+            <Row style={{ justifyContent: 'center' }}>
+              {[16 + 7, 32 + 3, 64, 48 + 12, 65].map((c, k) => (
+                <View key={c} style={{ marginLeft: k ? -cw * 0.3 : 0, transform: [{ rotate: `${(k - 2) * 7}deg` }, { translateY: Math.abs(k - 2) * 5 }] }}>
+                  <RushCard card={c} w={cw} deck={d} />
+                </View>
+              ))}
             </Row>
+            <KitRow label={t('store.cardBack')}>
+              <RushBack w={cw * 0.9} deck={d} />
+            </KitRow>
           </View>
         );
       }
-      case 'chamma':
+      case 'ludo':
         return (
           <View style={{ alignItems: 'center', gap: 12 }}>
-            <ChammaLookThumb index={Number(it.key)} size={Math.min(big, 320)} />
+            <LudoLookThumb index={Number(it.key)} size={Math.min(big, 320)} />
             <KitRow label={t('store.pawns')}>
-              <ChammaKit look={Number(it.key)} size={28} />
+              <LudoKit look={Number(it.key)} size={28} />
             </KitRow>
           </View>
         );
@@ -869,9 +839,9 @@ function previewHeight(kind: StoreKind, big: number, screenH: number): number {
       return Math.max(240, Math.min(420, Math.round(screenH * 0.42)));
     case 'celebration':
       return 300;
-    case 'snakes':
-      return big + 88;
-    case 'chamma':
+    case 'rush':
+      return 250;
+    case 'ludo':
       return Math.min(big, 320) + 82;
     case 'biz':
       return big;

@@ -1099,7 +1099,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
         {tab === 'players' ? (
           <PlayersPanel state={state} me={me.data} />
         ) : null}
-        {tab === 'standings' ? <StandingsList roomId={roomId} meId={me.data.id} settle /> : null}
+        {tab === 'standings' ? <StandingsList roomId={roomId} meId={me.data.id} settle roomName={state.room.title} /> : null}
         {/* Leave (players) / dismiss or end (host) — on every tab (owner, 2026-12-16). */}
         {!ended && state.game ? (
           isHost ? (

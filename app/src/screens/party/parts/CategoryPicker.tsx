@@ -9,6 +9,8 @@ import { Button, IconButton, Row, T } from '@/components/ui';
 import { SHOW_CATEGORIES, SHOW_CATEGORY_KEYS, SHOW_COLORS, type ShowCategoryKey } from '@/game/engine/party';
 import type { PartyOptions, ShowItem } from '@/services/partyService';
 import { usePartyStore, type CustomCategory } from '@/state/partyStore';
+import { useSettingsStore } from '@/state/settingsStore';
+import { useNavigation } from '@react-navigation/native';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import { GOLD_EDGE } from './Premium';
 
@@ -27,18 +29,6 @@ function itemsOf(options: PartyOptions | undefined, t: TFunction): ShowItem[] {
   return Array.from({ length: 10 }, (_, i) => showItem(options, i, t));
 }
 
-/** A small preview chip: colour dot (colours) or emoji + name. */
-function ItemChip({ item, index, colorsCat }: { item: ShowItem; index: number; colorsCat: boolean }) {
-  const { colors } = useThemeColors();
-  return (
-    <View style={[styles.itemChip, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
-      {colorsCat ? <View style={[styles.dot, { backgroundColor: SHOW_COLORS[index % 10].hex }]} /> : <T style={{ fontSize: 14 }}>{item.e}</T>}
-      <T variant="tiny" numberOfLines={1}>
-        {item.n}
-      </T>
-    </View>
-  );
-}
 
 /**
  * Show's card category in the lobby. The host picks a built-in set (Colours, Fruits, Animals…)
@@ -64,6 +54,9 @@ export function CategoryPicker({
   const [deleting, setDeleting] = useState<CustomCategory | null>(null);
   const current = options.category ?? 'colors';
   const items = itemsOf(options, t);
+  // Custom cards are a Premium feature (the server checks too: PREMIUM_ONLY).
+  const premium = useSettingsStore((s) => !!s.lastMe?.isPremium || s.lastMe?.role === 'admin' || !!s.lastMe?.premiumPreview);
+  const navigation = useNavigation<any>();
   const tooFew = current === 'custom' && items.length < players;
 
   const tile = (key: string, title: string, emojis: string[], selected: boolean, onPress: () => void, onLong?: () => void) => (
@@ -106,7 +99,7 @@ export function CategoryPicker({
               () => onPick(k, null, null),
             ),
           )}
-          {custom.map((c) =>
+          {premium ? custom.map((c) =>
             tile(
               c.id,
               c.title,
@@ -115,7 +108,17 @@ export function CategoryPicker({
               () => onPick('custom', c.items, c.title),
               () => setDeleting(c),
             ),
-          )}
+          ) : null}
+          {!premium ? (
+            <Pressable onPress={() => navigation.navigate('Premium')}>
+              <View style={[styles.tile, styles.newTile, { borderColor: '#F5B700' }]}>
+                <Ionicons name="diamond" size={22} color="#F5B700" />
+                <T variant="tiny" color="#F5B700" style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
+                  {t('party.customPremium')}
+                </T>
+              </View>
+            </Pressable>
+          ) : (
           <Pressable onPress={() => setEditing({ id: String(Date.now()), title: '', items: [{ e: '', n: '' }, { e: '', n: '' }, { e: '', n: '' }] })}>
             <View style={[styles.tile, styles.newTile, { borderColor: colors.primary }]}>
               <Ionicons name="add-circle" size={24} color={colors.primary} />
@@ -124,13 +127,9 @@ export function CategoryPicker({
               </T>
             </View>
           </Pressable>
+          )}
         </ScrollView>
       ) : null}
-      <View style={styles.preview}>
-        {items.map((it, i) => (
-          <ItemChip key={i} item={it} index={i} colorsCat={current === 'colors'} />
-        ))}
-      </View>
       {tooFew ? (
         <T variant="tiny" color={colors.error} style={{ marginTop: 4 }}>
           {t('party.needItems', { count: players })}

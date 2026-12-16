@@ -1,11 +1,11 @@
 // Every premium look in the app with its store code and default price (₹). The live prices, sale
 // prices, badges and on/off come from the server (store_items, edited in the admin site); these
 // defaults are used until they load. Generated once from the premium modules — keep codes stable.
-export type StoreKind = 'theme' | 'ticket' | 'celebration' | 'snakes' | 'chamma' | 'showBack' | 'spyCard' | 'biz' | 'draw' | 'frame' | 'badge' | 'bundle' | 'pass';
+export type StoreKind = 'theme' | 'ticket' | 'celebration' | 'rush' | 'ludo' | 'showBack' | 'spyCard' | 'biz' | 'draw' | 'frame' | 'badge' | 'bundle' | 'pass';
 export interface StoreDefault {
   code: string;
   kind: StoreKind;
-  /** The app's key for the look (snakes / chamma / biz / draw: the look index). */
+  /** The app's key for the look (rush / ludo / biz / draw: the look index). */
   key: string;
   price: number;
 }
@@ -126,27 +126,27 @@ export const STORE_ITEMS: StoreDefault[] = [
   { code: 'W15-A', kind: 'celebration', key: 'W15-A', price: 49 },
   { code: 'W16-A', kind: 'celebration', key: 'W16-A', price: 49 },
   { code: 'W16-B', kind: 'celebration', key: 'W16-B', price: 49 },
-  { code: 'N01', kind: 'snakes', key: '9', price: 49 },
-  { code: 'N02', kind: 'snakes', key: '10', price: 49 },
-  { code: 'N03', kind: 'snakes', key: '11', price: 49 },
-  { code: 'N04', kind: 'snakes', key: '12', price: 49 },
-  { code: 'N06', kind: 'snakes', key: '13', price: 49 },
-  { code: 'N07', kind: 'snakes', key: '14', price: 49 },
-  { code: 'N08', kind: 'snakes', key: '15', price: 49 },
-  { code: 'N09', kind: 'snakes', key: '16', price: 49 },
-  { code: 'N10', kind: 'snakes', key: '17', price: 49 },
-  { code: 'N11', kind: 'snakes', key: '18', price: 49 },
-  { code: 'N12', kind: 'snakes', key: '19', price: 49 },
-  { code: 'C01', kind: 'chamma', key: '1', price: 49 },
-  { code: 'C02', kind: 'chamma', key: '2', price: 49 },
-  { code: 'C03', kind: 'chamma', key: '3', price: 49 },
-  { code: 'C04', kind: 'chamma', key: '4', price: 49 },
-  { code: 'C05', kind: 'chamma', key: '5', price: 49 },
-  { code: 'C06', kind: 'chamma', key: '6', price: 49 },
-  { code: 'C07', kind: 'chamma', key: '7', price: 49 },
-  { code: 'C08', kind: 'chamma', key: '8', price: 49 },
-  { code: 'C09', kind: 'chamma', key: '9', price: 49 },
-  { code: 'C10', kind: 'chamma', key: '10', price: 49 },
+  { code: 'N01', kind: 'rush', key: '9', price: 49 },
+  { code: 'N02', kind: 'rush', key: '10', price: 49 },
+  { code: 'N03', kind: 'rush', key: '11', price: 49 },
+  { code: 'N04', kind: 'rush', key: '12', price: 49 },
+  { code: 'N06', kind: 'rush', key: '13', price: 49 },
+  { code: 'N07', kind: 'rush', key: '14', price: 49 },
+  { code: 'N08', kind: 'rush', key: '15', price: 49 },
+  { code: 'N09', kind: 'rush', key: '16', price: 49 },
+  { code: 'N10', kind: 'rush', key: '17', price: 49 },
+  { code: 'N11', kind: 'rush', key: '18', price: 49 },
+  { code: 'N12', kind: 'rush', key: '19', price: 49 },
+  { code: 'C01', kind: 'ludo', key: '1', price: 49 },
+  { code: 'C02', kind: 'ludo', key: '2', price: 49 },
+  { code: 'C03', kind: 'ludo', key: '3', price: 49 },
+  { code: 'C04', kind: 'ludo', key: '4', price: 49 },
+  { code: 'C05', kind: 'ludo', key: '5', price: 49 },
+  { code: 'C06', kind: 'ludo', key: '6', price: 49 },
+  { code: 'C07', kind: 'ludo', key: '7', price: 49 },
+  { code: 'C08', kind: 'ludo', key: '8', price: 49 },
+  { code: 'C09', kind: 'ludo', key: '9', price: 49 },
+  { code: 'C10', kind: 'ludo', key: '10', price: 49 },
   { code: 'K01', kind: 'showBack', key: 'royalRed', price: 29 },
   { code: 'K03', kind: 'showBack', key: 'goldFoil', price: 29 },
   { code: 'K04', kind: 'showBack', key: 'neon', price: 29 },
@@ -204,4 +204,4 @@ export const STORE_ITEMS: StoreDefault[] = [
   { code: 'R12', kind: 'draw', key: '9', price: 29 },
   { code: 'R14', kind: 'draw', key: '10', price: 29 },
 ];
-export const STORE_KINDS: StoreKind[] = ['pass', 'bundle', 'theme', 'frame', 'badge', 'ticket', 'celebration', 'snakes', 'chamma', 'biz', 'draw', 'showBack', 'spyCard'];
+export const STORE_KINDS: StoreKind[] = ['pass', 'bundle', 'theme', 'frame', 'badge', 'ticket', 'celebration', 'rush', 'ludo', 'biz', 'draw', 'showBack', 'spyCard'];

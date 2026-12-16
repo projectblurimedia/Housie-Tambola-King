@@ -256,7 +256,7 @@ export function ShowBoard({
     const prev = prevHand.current;
     const changed = hand.map((c, i) => (prev[i] !== c ? i : -1)).filter((i) => i >= 0);
     prevHand.current = hand;
-    if (changed.length && changed.length < 4) setFreshSlots(changed);
+    if (changed.length && changed.length < hand.length) setFreshSlots(changed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.turnNo, g.roundNo, hand.join(',')]);
 

@@ -133,7 +133,7 @@ export function ScoreStrip({ players, meId, format }: { players: PartyPlayer[]; 
 
 /** Lobby: the code to share, who's in, and Start (host, 3+) or "waiting for the host". */
 /**
- * 1 vs 1 (Snakes & Ladders, owner 2026-12-01): me and my opponent face each other across a
+ * 1 vs 1 (board games with two, owner 2026-12-01): me and my opponent face each other across a
  * glowing VS on the game's colours; an empty side pulses "Waiting for an opponent…".
  */
 function VsCard({
@@ -289,7 +289,7 @@ export function PartyLobby({
       />
       <InviteFriendsButton kind="party" targetId={state.game.id} memberIds={state.players.map((p) => p.userId)} style={{ marginTop: spacing.sm }} />
 
-      {/* Entry + pot, and the game's rules (Ashta Chamma) */}
+      {/* Entry + pot, and the game's rules */}
       <View style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={6}>
@@ -334,14 +334,14 @@ export function PartyLobby({
             ))}
           </View>
         ) : null}
-        {state.game.kind === 'chamma' ? (
+        {state.game.kind === 'ludo' || state.game.kind === 'rush' || state.game.kind === 'show' ? (
           <View style={styles.ruleChips}>
-            {[
-              t(state.game.options.start === 'board' ? 'party.chamma.startBoard' : 'party.chamma.startEnter'),
-              t(`party.chamma.safe_${state.game.options.safe ?? 'corners'}`),
-              state.game.options.teams ? t('party.chamma.optTeams') : null,
-              state.game.options.needCut === false ? t('party.chamma.noCutNeeded') : t('party.chamma.optCut'),
-            ]
+            {(state.game.kind === 'ludo'
+              ? [`👥 ${state.game.options.maxPlayers ?? 4}`, state.game.options.stars === false ? t('party.ludo.noStars') : t('party.ludo.optStars'), state.game.rounds > 1 ? t('party.board.gamesN', { count: state.game.rounds }) : null]
+              : state.game.kind === 'rush'
+                ? [`👥 ${state.game.options.maxPlayers ?? 6}`, t('party.rush.handN', { count: state.game.options.hand ?? 7 }), state.game.options.stack === false ? t('party.rush.noStack') : t('party.rush.optStack'), state.game.rounds > 1 ? t('party.board.gamesN', { count: state.game.rounds }) : null]
+                : [t('party.show.cardsN', { count: state.game.options.cards ?? 4 })]
+            )
               .filter(Boolean)
               .map((label) => (
                 <View key={label as string} style={[styles.ruleChip, { backgroundColor: colors.surfaceAlt }]}>
@@ -362,8 +362,8 @@ export function PartyLobby({
           </T>
         )}
       </Row>
-      {/* Snakes & Ladders with two (or one waiting for an opponent): a 1 vs 1 card (owner). */}
-      {state.game.kind === 'snakes' && players.length <= 2 ? (
+      {/* Royal Pachisi with two (or one waiting for an opponent): a 1 vs 1 card (owner). */}
+      {state.game.kind === 'ludo' && players.length <= 2 ? (
         <VsCard
           players={players}
           meId={state.me.userId}

@@ -60,55 +60,59 @@ ${card(108, 66, 22, 'c3', '#4ADE80,#15803D', '<path d="M-7 8 C-9 -4 0 -10 8 -8 C
 <path d="M80 6 l2.4 -7 l2.4 7 l7 2.4 l-7 2.4 l-2.4 7 l-2.4 -7 l-7 -2.4 Z" fill="#FFF7D6" transform="translate(52 6)"/>
 </svg>`;
 
-// Snakes & Ladders (owner, 2026-11-28): a tilted folk-colour board, a wooden ladder, a friendly banded
-// snake curling over it and a die.
-const snakes = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
-  <defs>
-    <linearGradient id="sb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22C55E"/><stop offset="1" stop-color="#15803D"/></linearGradient>
-    <radialGradient id="sh" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#86EFAC"/><stop offset="1" stop-color="#15803D"/></radialGradient>
-    <linearGradient id="dice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E5DCCB"/></linearGradient>
-  </defs>
-  <ellipse cx="80" cy="112" rx="62" ry="7" fill="rgba(0,0,0,0.25)"/>
-  <g transform="translate(36 14) rotate(-8 44 44)">
-    <rect x="-4" y="-4" width="96" height="96" rx="8" fill="#5D2E0B" stroke="#FDE047" stroke-width="2"/>
-    <g><rect x="0" y="0" width="22" height="22" fill="#FFD54F"/><rect x="22" y="0" width="22" height="22" fill="#FFB74D"/><rect x="44" y="0" width="22" height="22" fill="#CE93D8"/><rect x="66" y="0" width="22" height="22" fill="#81D4FA"/><rect x="0" y="22" width="22" height="22" fill="#81D4FA"/><rect x="22" y="22" width="22" height="22" fill="#AED581"/><rect x="44" y="22" width="22" height="22" fill="#F48FB1"/><rect x="66" y="22" width="22" height="22" fill="#FFD54F"/><rect x="0" y="44" width="22" height="22" fill="#FFD54F"/><rect x="22" y="44" width="22" height="22" fill="#FFB74D"/><rect x="44" y="44" width="22" height="22" fill="#CE93D8"/><rect x="66" y="44" width="22" height="22" fill="#81D4FA"/><rect x="0" y="66" width="22" height="22" fill="#81D4FA"/><rect x="22" y="66" width="22" height="22" fill="#AED581"/><rect x="44" y="66" width="22" height="22" fill="#F48FB1"/><rect x="66" y="66" width="22" height="22" fill="#FFD54F"/></g>
-    <g stroke="#3E2723" stroke-width="4.5" stroke-linecap="round"><line x1="18" y1="84" x2="30" y2="10"/><line x1="34" y1="86" x2="46" y2="12"/></g>
-    <g stroke="#B9732F" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="84" x2="30" y2="10"/><line x1="34" y1="86" x2="46" y2="12"/></g>
-    <g stroke="#E0A060" stroke-width="2.4" stroke-linecap="round"><line x1="19.0" y1="77.8" x2="35.0" y2="79.8"/><line x1="21.0" y1="65.5" x2="37.0" y2="67.5"/><line x1="23.0" y1="53.2" x2="39.0" y2="55.2"/><line x1="25.0" y1="40.8" x2="41.0" y2="42.8"/><line x1="27.0" y1="28.5" x2="43.0" y2="30.5"/><line x1="29.0" y1="16.2" x2="45.0" y2="18.2"/></g>
+// Royal Pachisi (2026-12-16): a tilted cross board with four colour yards, the centre medallion,
+// glossy pawns and a die.
+const pawn = (x: number, y: number, c: string, d: string) => `
+<g transform="translate(${x} ${y})"><ellipse cx="0" cy="9" rx="7" ry="2.6" fill="rgba(0,0,0,0.35)"/><path d="M-6 8 Q-4 -1 -2.5 -3 L2.5 -3 Q4 -1 6 8 Z" fill="${d}"/><circle cy="-6" r="5" fill="${c}" stroke="${d}" stroke-width="1"/><circle cx="-1.8" cy="-8" r="1.6" fill="#fff" opacity="0.8"/></g>`;
+const ludo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <defs><radialGradient id="lg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FDE68A" stop-opacity="0.45"/><stop offset="1" stop-color="#FDE68A" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ldie" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E5DCCB"/></linearGradient></defs>
+  <circle cx="80" cy="60" r="58" fill="url(#lg)"/>
+  <ellipse cx="80" cy="112" rx="58" ry="6" fill="rgba(0,0,0,0.25)"/>
+  <g transform="translate(34 12) rotate(-7 46 46)">
+    <rect x="-4" y="-4" width="100" height="100" rx="9" fill="#3B1A06" stroke="#F5D06F" stroke-width="2.4"/>
+    <rect x="0" y="0" width="36" height="36" rx="5" fill="#E53935"/><rect x="56" y="0" width="36" height="36" rx="5" fill="#2E9E44"/>
+    <rect x="56" y="56" width="36" height="36" rx="5" fill="#F2B705"/><rect x="0" y="56" width="36" height="36" rx="5" fill="#1E6FD9"/>
+    <rect x="7" y="7" width="22" height="22" rx="5" fill="#FFFDF7"/><rect x="63" y="7" width="22" height="22" rx="5" fill="#FFFDF7"/>
+    <rect x="63" y="63" width="22" height="22" rx="5" fill="#FFFDF7"/><rect x="7" y="63" width="22" height="22" rx="5" fill="#FFFDF7"/>
+    <rect x="36" y="0" width="20" height="92" fill="#FFFDF7"/><rect x="0" y="36" width="92" height="20" fill="#FFFDF7"/>
+    <rect x="42.7" y="6" width="6.6" height="30" fill="#2E9E44" opacity="0.75"/><rect x="42.7" y="56" width="6.6" height="30" fill="#F2B705" opacity="0.75"/>
+    <rect x="6" y="42.7" width="30" height="6.6" fill="#E53935" opacity="0.75"/><rect x="56" y="42.7" width="30" height="6.6" fill="#1E6FD9" opacity="0.75"/>
+    <g stroke="#C9B48A" stroke-width="0.6"><line x1="42.67" y1="0" x2="42.67" y2="92"/><line x1="0" y1="42.67" x2="92" y2="42.67"/><line x1="49.34" y1="0" x2="49.34" y2="92"/><line x1="0" y1="49.34" x2="92" y2="49.34"/></g>
+    <polygon points="36,36 46,46 36,56" fill="#E53935"/><polygon points="36,36 46,46 56,36" fill="#2E9E44"/><polygon points="56,36 46,46 56,56" fill="#F2B705"/><polygon points="36,56 46,46 56,56" fill="#1E6FD9"/>
+    <circle cx="46" cy="46" r="5.5" fill="#FDE68A" stroke="#B45309" stroke-width="1"/>
+    ${pawn(14, 14, '#EF4444', '#991B1B')}${pawn(70, 18, '#22C55E', '#166534')}${pawn(46, 24, '#EF4444', '#991B1B')}${pawn(76, 72, '#FACC15', '#A16207')}${pawn(22, 70, '#3B82F6', '#1E3A8A')}
   </g>
-  <path d="M118 30 C 96 26, 84 44, 98 56 S 116 80, 92 92 S 52 96, 46 108" stroke="rgba(0,0,0,0.25)" stroke-width="13" fill="none" stroke-linecap="round" transform="translate(2 3)"/>
-  <path d="M118 30 C 96 26, 84 44, 98 56 S 116 80, 92 92 S 52 96, 46 108" stroke="#14532D" stroke-width="13" fill="none" stroke-linecap="round"/>
-  <path d="M118 30 C 96 26, 84 44, 98 56 S 116 80, 92 92 S 52 96, 46 108" stroke="url(#sb)" stroke-width="10.5" fill="none" stroke-linecap="round"/>
-  <path d="M118 30 C 96 26, 84 44, 98 56 S 116 80, 92 92 S 52 96, 46 108" stroke="#FDE047" stroke-width="10.5" fill="none" stroke-dasharray="4 7"/>
-  <path d="M118 30 C 96 26, 84 44, 98 56 S 116 80, 92 92 S 52 96, 46 108" stroke="#fff" stroke-opacity="0.45" stroke-width="2.5" fill="none" transform="translate(-2 -2)"/>
-  <ellipse cx="122" cy="28" rx="13" ry="11" fill="url(#sh)" stroke="#14532D" stroke-width="1.6"/>
-  <circle cx="118" cy="24" r="3.6" fill="#fff" stroke="#14532D" stroke-width="0.8"/><circle cx="119" cy="24" r="1.9" fill="#111"/>
-  <circle cx="127" cy="23" r="3.6" fill="#fff" stroke="#14532D" stroke-width="0.8"/><circle cx="128" cy="23" r="1.9" fill="#111"/>
-  <path d="M120 32 Q124 35 129 31" stroke="#14532D" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-  <path d="M134 28 L142 27 l3 -3 M142 27 l3 3" stroke="#DC2626" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-  <g transform="translate(16 74) rotate(-14 13 13)">
-    <rect width="26" height="26" rx="6" fill="url(#dice)" stroke="#B9AB92" stroke-width="1.2"/>
-    <circle cx="7" cy="7" r="2.4" fill="#1F2937"/><circle cx="19" cy="7" r="2.4" fill="#1F2937"/><circle cx="13" cy="13" r="2.4" fill="#1F2937"/><circle cx="7" cy="19" r="2.4" fill="#1F2937"/><circle cx="19" cy="19" r="2.4" fill="#1F2937"/>
+  <g transform="translate(118 80) rotate(14)">
+    <rect x="-13" y="-13" width="26" height="26" rx="6" fill="url(#ldie)" stroke="#B9AB92" stroke-width="1.2"/>
+    <circle cx="-6" cy="-6" r="2.4" fill="#1F2937"/><circle cx="6" cy="-6" r="2.4" fill="#1F2937"/><circle cx="-6" cy="0" r="2.4" fill="#1F2937"/><circle cx="6" cy="0" r="2.4" fill="#1F2937"/><circle cx="-6" cy="6" r="2.4" fill="#1F2937"/><circle cx="6" cy="6" r="2.4" fill="#1F2937"/>
   </g>
 </svg>`;
 
-const seed = (x: number, y: number, r: number, up: boolean) => `
+// Colour Rush (2026-12-16): three of our own cards fanned (lightning band, tilted gem) over a back.
+const rcard = (x: number, y: number, r: number, c1: string, c2: string, val: string) => `
 <g transform="translate(${x} ${y}) rotate(${r})">
-  <ellipse cx="1.5" cy="2.5" rx="11" ry="8" fill="#000" opacity="0.3"/>
-  <ellipse cx="0" cy="0" rx="11" ry="8" fill="${up ? 'url(#in)' : 'url(#sh)'}" stroke="#2B1405" stroke-width="1"/>
-  ${up ? '<path d="M-6 0 Q0 -3 6 0" stroke="#92400E" stroke-width="1.4" fill="none" opacity="0.7"/>' : '<ellipse cx="-3.5" cy="-3" rx="4" ry="2" fill="#fff" opacity="0.35"/>'}
+  <rect x="-19" y="-28" width="38" height="56" rx="6" fill="rgba(0,0,0,0.3)" transform="translate(2 3)"/>
+  <rect x="-19" y="-28" width="38" height="56" rx="6" fill="#FFFFFF"/>
+  <rect x="-16.5" y="-25.5" width="33" height="51" rx="4.5" fill="${c1}"/>
+  <path d="M-30 6 L30 -22 L30 -14 L-30 14 Z" fill="#fff" opacity="0.16"/>
+  <rect x="-10" y="-10" width="20" height="20" rx="4" fill="#FFFDF5" transform="rotate(45)"/>
+  <text x="0" y="6" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="17" fill="${c2}">${val}</text>
+  <text x="-11" y="-16" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="7" fill="#fff">${val}</text>
 </g>`;
-// Ashta Chamma (owner, 2026-11-28): a tilted walnut 5×5 board with chalk crosses on the safe squares,
-// four pawns in the players' colours and four tamarind seeds thrown in front.
-const chamma = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
-  <ellipse cx="80" cy="110" rx="60" ry="7" fill="rgba(0,0,0,0.25)"/>
-  <g transform="translate(36 10) rotate(7 45 45)">
-    <rect x="-5" y="-5" width="100" height="100" rx="9" fill="#2A1A10" stroke="#F5D06F" stroke-width="2.2"/>
-    <rect x="1" y="1" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="19" y="1" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="37" y="1" width="16" height="16" rx="2.5" fill="#6B4A33"/><path d="M38 2 L52 16 M52 2 L38 16" stroke="#F3E3C3" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/><rect x="55" y="1" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="73" y="1" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="1" y="19" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="19" y="19" width="16" height="16" rx="2.5" fill="#6B4A33"/><path d="M20 20 L34 34 M34 20 L20 34" stroke="#F3E3C3" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/><rect x="37" y="19" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="55" y="19" width="16" height="16" rx="2.5" fill="#6B4A33"/><path d="M56 20 L70 34 M70 20 L56 34" stroke="#F3E3C3" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/><rect x="73" y="19" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="1" y="37" width="16" height="16" rx="2.5" fill="#6B4A33"/><path d="M2 38 L16 52 M16 38 L2 52" stroke="#F3E3C3" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/><rect x="19" y="37" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="37" y="37" width="16" height="16" rx="2.5" fill="#6B4A33"/><path d="M38 38 L52 52 M52 38 L38 52" stroke="#F3E3C3" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/><rect x="55" y="37" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="73" y="37" width="16" height="16" rx="2.5" fill="#6B4A33"/><path d="M74 38 L88 52 M88 38 L74 52" stroke="#F3E3C3" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/><rect x="1" y="55" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="19" y="55" width="16" height="16" rx="2.5" fill="#6B4A33"/><path d="M20 56 L34 70 M34 56 L20 70" stroke="#F3E3C3" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/><rect x="37" y="55" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="55" y="55" width="16" height="16" rx="2.5" fill="#6B4A33"/><path d="M56 56 L70 70 M70 56 L56 70" stroke="#F3E3C3" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/><rect x="73" y="55" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="1" y="73" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="19" y="73" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="37" y="73" width="16" height="16" rx="2.5" fill="#6B4A33"/><path d="M38 74 L52 88 M52 74 L38 88" stroke="#F3E3C3" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/><rect x="55" y="73" width="16" height="16" rx="2.5" fill="#4A3224"/><rect x="73" y="73" width="16" height="16" rx="2.5" fill="#4A3224"/>
-    <circle cx="45" cy="45" r="5" fill="#FDE68A" opacity="0.85"/>
-    <g transform="translate(45 81)"><ellipse cx="0" cy="7" rx="7" ry="2.5" fill="rgba(0,0,0,0.35)"/><circle r="6.5" fill="#991B1B"/><circle r="5.2" fill="#EF4444"/><ellipse cx="-1.8" cy="-2.2" rx="2.2" ry="1.4" fill="#fff" opacity="0.7"/></g><g transform="translate(81 45)"><ellipse cx="0" cy="7" rx="7" ry="2.5" fill="rgba(0,0,0,0.35)"/><circle r="6.5" fill="#166534"/><circle r="5.2" fill="#22C55E"/><ellipse cx="-1.8" cy="-2.2" rx="2.2" ry="1.4" fill="#fff" opacity="0.7"/></g><g transform="translate(45 9)"><ellipse cx="0" cy="7" rx="7" ry="2.5" fill="rgba(0,0,0,0.35)"/><circle r="6.5" fill="#A16207"/><circle r="5.2" fill="#FACC15"/><ellipse cx="-1.8" cy="-2.2" rx="2.2" ry="1.4" fill="#fff" opacity="0.7"/></g><g transform="translate(27 63)"><ellipse cx="0" cy="7" rx="7" ry="2.5" fill="rgba(0,0,0,0.35)"/><circle r="6.5" fill="#1E3A8A"/><circle r="5.2" fill="#3B82F6"/><ellipse cx="-1.8" cy="-2.2" rx="2.2" ry="1.4" fill="#fff" opacity="0.7"/></g>
+const rush = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <defs><radialGradient id="rg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FDBA74" stop-opacity="0.5"/><stop offset="1" stop-color="#FDBA74" stop-opacity="0"/></radialGradient>
+  <linearGradient id="rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B0764"/><stop offset="1" stop-color="#0F0524"/></linearGradient></defs>
+  <circle cx="80" cy="60" r="58" fill="url(#rg)"/>
+  <ellipse cx="80" cy="110" rx="56" ry="6" fill="rgba(0,0,0,0.25)"/>
+  <g transform="translate(40 58) rotate(-24)">
+    <rect x="-19" y="-28" width="38" height="56" rx="6" fill="#F5D06F"/><rect x="-16.5" y="-25.5" width="33" height="51" rx="4.5" fill="url(#rb)"/>
+    <circle r="11" fill="rgba(0,0,0,0.3)" stroke="#F5D06F" stroke-width="1.6"/><path d="M2 -8 L-5 2 L0 2 L-2 9 L5 -1 L0 -1 Z" fill="#F5D06F"/>
   </g>
-  <g transform="translate(24 92) rotate(-20)"><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="rgba(0,0,0,0.3)" transform="translate(1 2)"/><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="#7A4A1C"/><rect x="-7" y="-4.6" width="14" height="9.2" rx="4.4" fill="#F3E2B8"/></g><g transform="translate(42 104) rotate(15)"><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="rgba(0,0,0,0.3)" transform="translate(1 2)"/><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="#3A1A07"/><rect x="-7" y="-4.6" width="14" height="9.2" rx="4.4" fill="#7B3A12"/><rect x="-5" y="-3.6" width="5" height="2" rx="1" fill="#fff" opacity="0.35"/></g><g transform="translate(122 98) rotate(-10)"><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="rgba(0,0,0,0.3)" transform="translate(1 2)"/><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="#7A4A1C"/><rect x="-7" y="-4.6" width="14" height="9.2" rx="4.4" fill="#F3E2B8"/></g><g transform="translate(138 86) rotate(30)"><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="rgba(0,0,0,0.3)" transform="translate(1 2)"/><rect x="-8.5" y="-6" width="17" height="12" rx="5.5" fill="#3A1A07"/><rect x="-7" y="-4.6" width="14" height="9.2" rx="4.4" fill="#7B3A12"/><rect x="-5" y="-3.6" width="5" height="2" rx="1" fill="#fff" opacity="0.35"/></g>
+  ${rcard(64, 58, -10, '#E5383B', '#E5383B', '7')}
+  ${rcard(90, 56, 6, '#1F6FEB', '#1F6FEB', '+2')}
+  ${rcard(116, 62, 20, '#1FA34A', '#1FA34A', '5')}
+  <path d="M80 6 l2.4 -7 l2.4 7 l7 2.4 l-7 2.4 l-2.4 7 l-2.4 -7 l-7 -2.4 Z" fill="#FFF7D6" transform="translate(46 10)"/>
 </svg>`;
 
 const draw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
@@ -144,4 +148,4 @@ const biz = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
 <g transform="translate(26 92)"><circle r="11" fill="#F5B700" stroke="#92400E" stroke-width="2"/><text x="-4" y="5" font-family="Arial" font-weight="bold" font-size="13" fill="#7C2D12">₹</text></g>
 </svg>`;
 
-export const GAME_ART: Record<PartyKind, string> = { spy, show, snakes, chamma, draw, biz };
+export const GAME_ART: Record<PartyKind, string> = { spy, show, ludo, rush, draw, biz };

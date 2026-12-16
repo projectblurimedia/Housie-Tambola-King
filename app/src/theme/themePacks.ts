@@ -1,12 +1,12 @@
 /**
  * Theme packs (owner's 14 picks, 2026-12-11, from the packs gallery): one topic per pack, and every
  * look of the pack is made from the same palette + motif — app theme, profile ring, ticket with its
- * strike, winner celebration, Snakes & Ladders / Ashta Chamma / Business / Draw & Guess boards, Show
+ * strike, winner celebration, Colour Rush deck / Royal Pachisi / Business / Draw & Guess boards, Show
  * card back and Spy card. The Store sells a pack as a whole (store_items kind 'bundle', PK01…PK14);
  * admin accounts can apply it now, everyone else sees "Coming soon".
  *
  * Index rule (keep stable — the server stores the board numbers in party_games.options):
- * pack i → Snakes design PACK_SNAKES_FROM + i, Ashta Chamma look PACK_CHAMMA_FROM + i,
+ * pack i → Colour Rush deck PACK_RUSH_FROM + i, Royal Pachisi look PACK_LUDO_FROM + i,
  * Business look PACK_BIZ_FROM + i, Draw look PACK_DRAW_FROM + i, profile ring F(40 + i).
  */
 
@@ -41,12 +41,12 @@ export interface ThemePack {
   app: { primary: string; primaryDark: string; primaryLight: string; page: string; pageAlt: string; pageBorder: string; dark?: DarkSurfaces };
   /** Ticket: frame gradient, paper, number cell + border, ink, blank cell, line colour; strike mark + colours. */
   ticket: { frame: string[]; paper: string; cell: string; cellBorder: string; ink: string; blankCell: string; line: string; mark: string; markColors: [string, string] };
-  /** Snakes & Ladders: square colours, pictures, snakes / ladders style and the six pawns. */
+  /** Colour Rush deck: card colours (tiles), frame (grout), emblem (topIcon); the rest is the old board data. */
   snakes: { tiles: string[]; grout: string; numC: string; top: string; topIcon: string; icons: string[]; snake: 'bands' | 'dots' | 'python' | 'cute' | 'neon'; ladder: 'rope' | 'rainbow' | 'gold' | 'candy' | 'white' };
   pawns: [string, string, string, string, string, string];
   /** Board die: face gradient, edge, border, pip look. */
   die: { face: [string, string]; edge: string; border?: string; pip: 'dot' | 'flower' | 'diamond' | 'sparkle' | 'drop' | 'glow'; pipColor: string; oneColor?: string; shine?: boolean };
-  /** Ashta Chamma decoration. */
+  /** Royal Pachisi board decoration. */
   chammaDeco: 'none' | 'inlay' | 'dots' | 'kolam';
   /** Draw & Guess paper extras. */
   draw: { paper: [string] | [string, string]; ink: string; deco?: 'grid' | 'stars' | 'dust'; decoColor?: string; grad?: string[]; glow?: boolean; glitter?: string };
@@ -261,8 +261,10 @@ export const THEME_PACKS: ThemePack[] = [
 ];
 
 /** First index of the pack boards in each board list (after the earlier premium looks). */
-export const PACK_SNAKES_FROM = 20;
-export const PACK_CHAMMA_FROM = 11;
+/** Colour Rush card deck of pack i (the pack's old Snakes design slot). */
+export const PACK_RUSH_FROM = 20;
+/** Royal Pachisi board of pack i (the pack's old Ashta Chamma look slot). */
+export const PACK_LUDO_FROM = 11;
 export const PACK_BIZ_FROM = 17;
 export const PACK_DRAW_FROM = 11;
 export const packFrameCode = (i: number) => `F${40 + i}`;

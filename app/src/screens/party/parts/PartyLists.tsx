@@ -147,7 +147,7 @@ function PartyResult({ game, onClose }: { game: MyParty | null; onClose: () => v
   const [busy, setBusy] = useState(false);
   const kind = (game?.kind ?? 'show') as PartyKind;
   const look = PARTY_LOOK[kind];
-  const board = kind === 'snakes' || kind === 'chamma';
+  const board = kind === 'ludo' || kind === 'rush';
   const rows = game?.standings ?? [];
   const meId = useMe().data?.id;
   const winners = game?.winners ?? [];
@@ -260,7 +260,7 @@ export function PartyGameRow({ game, onPress }: { game: MyParty; onPress: () => 
     if (!game.historyId) return null;
     const rows = game.standings ?? [];
     if (meId && (game.winners ?? []).includes(meId)) return { won: true, text: `🏆 ${t('party.youWon').replace(/!$/, '')}` };
-    const board = game.kind === 'snakes' || game.kind === 'chamma';
+    const board = game.kind === 'ludo' || game.kind === 'rush';
     const at = rows.findIndex((r) => r.userId === meId);
     if (!board && at >= 0) return { won: false, text: t('party.placeOf', { n: at + 1, total: rows.length }) };
     const w = winnerNames(game);
