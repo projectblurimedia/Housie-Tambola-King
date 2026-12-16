@@ -35,6 +35,7 @@ import { CoinFlyHost } from '@/components/CoinFly';
 import { WinnerOverlay } from '@/components/WinnerOverlay';
 import { OfflineWatch } from '@/components/OfflineWatch';
 import { StoreSync } from '@/components/StoreSync';
+import { AchievementWatch } from '@/components/AchievementWatch';
 import { ModerationHost, handleBanned } from '@/components/ModerationHost';
 import { setMusicPlaying } from '@/services/sounds';
 import { UpdateOverlay } from '@/components/UpdateOverlay';
@@ -493,6 +494,7 @@ export default function App() {
         <MusicController route={introDone ? routeName : undefined} />
         {IS_CONFIGURED && sessionReady ? <LooksSync /> : null}
         {IS_CONFIGURED && sessionReady ? <StoreSync /> : null}
+        {IS_CONFIGURED && sessionReady ? <AchievementWatch /> : null}
         {IS_CONFIGURED && sessionReady ? <LooksGuard /> : null}
         {showUpdateOverlay ? <UpdateOverlay progress={downloadProgress} /> : null}
         {introDone ? (

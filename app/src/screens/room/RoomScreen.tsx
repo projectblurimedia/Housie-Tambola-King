@@ -817,11 +817,15 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
 
   /** Read inside the realtime handler (which is created before the first fetch). */
   const checkClaimsRef = useRef(false);
+  const spoken = useRef<{ game: string; index: number }>({ game: '', index: 0 });
   const isHostRef = useRef(false);
   const onEvent = useCallback(
     (e: RoomEvent) => {
       switch (e.type) {
         case 'call':
+          // Each number is spoken once per game: a rebuilt live channel can deliver the same call twice.
+          if (spoken.current.game === e.gameId && e.index <= spoken.current.index) break;
+          spoken.current = { game: e.gameId, index: e.index };
           caller.announce(e.n);
           break;
         case 'prize':
@@ -1095,7 +1099,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
         {tab === 'players' ? (
           <PlayersPanel state={state} me={me.data} />
         ) : null}
-        {tab === 'standings' ? <StandingsList roomId={roomId} meId={me.data.id} /> : null}
+        {tab === 'standings' ? <StandingsList roomId={roomId} meId={me.data.id} settle /> : null}
         {/* Leave (players) / dismiss or end (host) — on every tab (owner, 2026-12-16). */}
         {!ended && state.game ? (
           isHost ? (

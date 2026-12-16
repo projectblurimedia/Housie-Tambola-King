@@ -118,8 +118,12 @@ export type ClaimRule = 'normal' | 'fastest' | 'auto';
 export const claimRule = (room: Pick<Room, 'checkClaims' | 'claimMode'>): ClaimRule =>
   room.claimMode === 'fair' ? 'auto' : room.checkClaims ? 'normal' : 'fastest';
 
+/** Reactions on a chat message: each emoji with who picked it (most used first). */
+export type ChatReaction = { e: string; users: string[] };
+
 export interface ChatMessage {
   id: number;
+  reactions?: ChatReaction[] | null;
   userId: string;
   name: string;
   avatarKey: string;
@@ -301,4 +305,13 @@ export interface MyRoomSummary {
 export interface AppSettings {
   min_app_version: string;
   maintenance_message: string | null;
+}
+
+/** A free name badge earned by playing (G60–G67), with my progress towards it. */
+export interface Achievement {
+  code: string;
+  kind: 'prizes' | 'fullHouse' | 'games' | 'partyWins';
+  goal: number;
+  have: number;
+  earned: boolean;
 }

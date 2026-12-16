@@ -811,7 +811,8 @@
     "INVALID_OFFER": "This offer is not valid.",
     "LIMIT_PLAYERS": "That many players needs Premium.",
     "LIMIT_TICKETS": "That many tickets needs Premium.",
-    "INVALID_LIMITS": "Those limits are not valid."
+    "INVALID_LIMITS": "Those limits are not valid.",
+    "BADGE_NOT_EARNED": "Reach the goal first to wear this badge."
   },
   "update": {
     "title": "Updating app…",
@@ -1928,7 +1929,15 @@
       "G52": "Phoenix",
       "G53": "Neon Rider",
       "G19": "Housie Pro",
-      "G20": "Tambola Star"
+      "G20": "Tambola Star",
+      "G60": "First Prize",
+      "G61": "Prize Hunter",
+      "G62": "Century",
+      "G63": "Legend 500",
+      "G64": "Full House Hero",
+      "G65": "Regular",
+      "G66": "Veteran",
+      "G67": "Party Star"
     },
     "badgeTitle": "Name badge",
     "badgeHint": "A badge beside your name in rooms, chats and the players list — everyone sees it. Tap to wear it, tap again to take it off."
@@ -2260,5 +2269,37 @@
   "limits": {
     "premiumPlayers": "Premium: up to {{count}} players",
     "premiumTickets": "Premium: up to {{count}} tickets each"
+  },
+  "settle": {
+    "button": "Split money",
+    "buttonSub": "Who pays whom to settle up",
+    "title": "Who pays whom",
+    "sub_one": "{{count}} payment settles everyone",
+    "sub_other": "{{count}} payments settle everyone",
+    "pays": "pays",
+    "gets": "gets",
+    "another": "Another way",
+    "even": "Everyone is even — nothing to pay.",
+    "note": "Amounts are for scoring only — settle in cash among yourselves."
+  },
+  "achievements": {
+    "title": "Earned by playing",
+    "sub": "Free badges — reach the goal to wear one",
+    "goal": {
+      "prizes_one": "Win your first prize",
+      "prizes_other": "Win {{count}} prizes",
+      "fullHouse_one": "Win a Full Housie",
+      "fullHouse_other": "Win {{count}} Full Housies",
+      "games_one": "Play a game",
+      "games_other": "Play {{count}} games",
+      "partyWins_one": "Win a party game",
+      "partyWins_other": "Win {{count}} party games"
+    },
+    "wearing": "Wearing it",
+    "tapToWear": "Earned — tap to wear",
+    "unlocked": "New badge unlocked! 🏅",
+    "haveSome_one": "You have earned {{count}} badge 🏅",
+    "haveSome_other": "You have earned {{count}} badges 🏅",
+    "wearHint": "Wear it in Profile → Name badge"
   }
 }

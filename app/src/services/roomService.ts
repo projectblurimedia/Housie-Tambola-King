@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { PrizeType } from '@/game/engine/ticket';
 import type {
+  ChatReaction,
   ChatMessage,
   ChatRead,
   CoinLedgerRow,
@@ -142,6 +143,11 @@ export const roomService = {
   /** "I'm typing" — the server tells the room; called at most every few seconds. */
   async chatTyping(roomId: string): Promise<void> {
     unwrap(await supabase.rpc('chat_typing', { p_room: roomId }));
+  },
+
+  /** React to a message (same emoji again = take it off); returns the message's reactions. */
+  async reactChat(id: number, emoji: string): Promise<ChatReaction[]> {
+    return (unwrap(await supabase.rpc('react_chat', { p_id: id, p_emoji: emoji })) as ChatReaction[] | null) ?? [];
   },
 
   async deleteChatMessage(id: number): Promise<void> {

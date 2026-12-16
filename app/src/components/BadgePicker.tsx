@@ -12,7 +12,8 @@ import { profileService } from '@/services/profileService';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import { playUiSound } from '@/services/sounds';
-import { ALL_BADGES } from '@/theme/premiumBadges';
+import { ALL_BADGES, isAchievementBadge } from '@/theme/premiumBadges';
+import { AchievementList } from './AchievementList';
 import { splitAvatarKey } from '@/theme/premiumFrames';
 import { useLookAccess } from '@/services/lookAccess';
 import { StoreLink } from './StoreLink';
@@ -21,7 +22,7 @@ import { spacing, useThemeColors } from '@/theme';
 /** Profile → Name badge (premium): the pill shown beside my name everywhere; tap to wear, tap again to take off. */
 export function BadgePicker() {
   const { can } = useLookAccess();
-  const list = ALL_BADGES.filter((x) => can('badge', x.code));
+  const list = ALL_BADGES.filter((x) => !isAchievementBadge(x.code) && can('badge', x.code));
   const revealed = useReveal(list.length, true, 40, 4);
   const { t } = useTranslation();
   const { colors } = useThemeColors();
@@ -42,6 +43,7 @@ export function BadgePicker() {
 
   return (
     <View style={{ gap: spacing.md }}>
+      <AchievementList worn={badge} busy={busy} disabled={save.isPending} onWear={(c) => save.mutate(badge === c ? null : c)} />
       <PremiumLabel />
       <T variant="tiny" muted>
         {t('premium.badgeHint')}

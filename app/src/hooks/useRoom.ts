@@ -3,7 +3,7 @@ import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { roomService } from '@/services/roomService';
 import { useChatLiveStore } from '@/state/chatLiveStore';
-import type { ChatMessage, RoomState, Winner } from '@/types/api';
+import type { ChatMessage, ChatReaction, RoomState, Winner } from '@/types/api';
 import type { PrizeType } from '@/game/engine/ticket';
 
 export type RoomEvent =
@@ -245,6 +245,10 @@ export function useRoom(roomId: string, onEvent?: (event: RoomEvent) => void) {
       .on('broadcast', { event: 'chat_deleted' }, ({ payload }) => {
         const id = (payload as { id: number }).id;
         qc.setQueryData<ChatMessage[]>(chatKey(roomId), (old) => old?.map((m) => (m.id === id ? { ...m, deleted: true, body: '' } : m)));
+      })
+      .on('broadcast', { event: 'chat_react' }, ({ payload }) => {
+        const p = payload as { id: number; reactions: ChatReaction[] };
+        qc.setQueryData<ChatMessage[]>(chatKey(roomId), (old) => old?.map((m) => (m.id === Number(p.id) ? { ...m, reactions: p.reactions } : m)));
       })
       .on('broadcast', { event: 'player_issue' }, ({ payload }) => {
         emit({ type: 'player_issue', ...(payload as { userId: string; name: string; text: string }) });

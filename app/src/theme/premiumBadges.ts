@@ -43,7 +43,20 @@ export const PACK_BADGES: NameBadgeSpec[] = THEME_PACKS.map((p, i) => ({
   border: p.metal[1],
   ...PACK_BADGE_LOOK[p.id],
 }));
-export const ALL_BADGES: NameBadgeSpec[] = [...NAME_BADGES, ...PACK_BADGES];
+/** Free badges earned by playing (G60–G67; goals on the server, _achievements) — never sold. */
+export const ACHIEVEMENT_BADGES: NameBadgeSpec[] = [
+  { code: 'G60', emoji: '🥉', bg: ['#FDE7C7', '#C2773A'], fg: '#3B1D06', border: '#8A4B1C' },
+  { code: 'G61', emoji: '🎯', bg: ['#DCFCE7', '#16A34A'], fg: '#052E16', border: '#166534' },
+  { code: 'G62', emoji: '💯', bg: ['#FEE2E2', '#DC2626'], fg: '#FFFFFF', border: '#7F1D1D' },
+  { code: 'G63', emoji: '🌠', bg: ['#1E1B4B', '#7C3AED'], fg: '#FDE68A', border: '#FDE68A' },
+  { code: 'G64', emoji: '🏡', bg: ['#2D2005', '#B8860B'], fg: '#FFF7CF', border: '#F2CF63' },
+  { code: 'G65', emoji: '🎮', bg: ['#E0F2FE', '#0284C7'], fg: '#FFFFFF', border: '#075985' },
+  { code: 'G66', emoji: '🛡️', bg: ['#334155', '#0F172A'], fg: '#E2E8F0', border: '#94A3B8' },
+  { code: 'G67', emoji: '🎊', bg: ['#FCE7F3', '#C026D3'], fg: '#FFFFFF', border: '#701A75' },
+];
+export const isAchievementBadge = (code: string | null | undefined) => !!code && /^G6[0-7]$/.test(code);
+
+export const ALL_BADGES: NameBadgeSpec[] = [...NAME_BADGES, ...PACK_BADGES, ...ACHIEVEMENT_BADGES];
 
 export const badgeSpec = (code: string | null | undefined): NameBadgeSpec | null =>
   (code && ALL_BADGES.find((b) => b.code === code)) || null;

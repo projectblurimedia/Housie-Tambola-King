@@ -12,6 +12,7 @@ import { roomService } from '@/services/roomService';
 import { standingsKey } from '@/hooks/useRoom';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import type { LedgerGame, StandingRow } from '@/types/api';
+import { SettleUpButton } from './SettleUp';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
@@ -31,9 +32,12 @@ export function NetAmount({ value, size = 18 }: { value: number; size?: number }
 }
 
 /** Room/series scoreboard: each player's +/− (best first); tap a row for the details. */
-export function StandingsList({ roomId, meId }: { roomId: string; meId?: string }) {
+/** settle: show Split money (only inside the room, where its ₹ / coins mode is known). */
+export function StandingsList({ roomId, meId, settle }: { roomId: string; meId?: string; settle?: boolean }) {
   // Free rooms: only wins count; no amounts.
-  const free = useStakeStore((st) => st.mode) === 'free';
+  const mode = useStakeStore((st) => st.mode);
+  const free = mode === 'free';
+  const amount = mode === 'amount';
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const [open, setOpen] = useState<string | null>(null);
@@ -122,6 +126,8 @@ export function StandingsList({ roomId, meId }: { roomId: string; meId?: string 
           </Card>
         );
       })}
+      {/* ₹ Amount rooms: who pays whom to settle up (cash, outside the app). */}
+      {amount && settle ? <SettleUpButton rows={rows} meId={meId} /> : null}
       {/* Free rooms have no money: no game-by-game money table. */}
       {ledger.data?.length && !free ? <GameByGame games={ledger.data} players={rows} meId={meId} /> : null}
     </View>

@@ -26,6 +26,7 @@ import { NameBadge } from '@/components/NameBadge';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { IconButton, Row, T } from '@/components/ui';
 import { appendChat, chatKey } from '@/hooks/useRoom';
+import { myReaction, ReactionBar, ReactionChips, withMyReaction } from '@/components/ChatReactions';
 import { roomService } from '@/services/roomService';
 import { errorMessage } from '@/localization/errorMessages';
 import { ModActions } from '@/components/ModActions';
@@ -292,6 +293,20 @@ export function RoomChat({
     onError: (err) => showToast({ variant: 'error', title: errorMessage(err) }),
   });
 
+  // Reactions: my chip shows at once, the server's answer (and everyone's broadcast) settles it.
+  const react = (id: number, emoji: string) => {
+    const key = chatKey(roomId);
+    const before = qc.getQueryData<ChatMessage[]>(key);
+    qc.setQueryData<ChatMessage[]>(key, (old) => old?.map((m) => (m.id === id ? { ...m, reactions: withMyReaction(m.reactions, meId, emoji) } : m)));
+    roomService
+      .reactChat(id, emoji)
+      .then((list) => qc.setQueryData<ChatMessage[]>(key, (old) => old?.map((m) => (m.id === id ? { ...m, reactions: list } : m))))
+      .catch((err) => {
+        if (before) qc.setQueryData(key, before);
+        showToast({ variant: 'error', title: errorMessage(err) });
+      });
+  };
+
   const others = state.members.filter((m) => m.userId !== meId);
   /** Who (other than me) has read up to this message. */
   const seenBy = (id: number) => others.filter((m) => (reads[m.userId] ?? 0) >= id);
@@ -464,6 +479,9 @@ export function RoomChat({
                       </Row>
                     </View>
                   </Pressable>
+                  {!item.deleted && !hidden ? (
+                    <ReactionChips reactions={item.reactions} meId={meId} mine={mine} onToggle={readOnly ? undefined : (e) => react(item.id, e)} />
+                  ) : null}
                   </SwipeReply>
                 );
               }}
@@ -522,6 +540,16 @@ export function RoomChat({
         <Pressable style={[styles.infoBackdrop, { backgroundColor: colors.overlay }]} onPress={() => setPicked(null)}>
           {picked ? (
             <Pressable style={[styles.infoCard, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+              {!readOnly ? (
+                <ReactionBar
+                  current={myReaction(picked.reactions, meId)}
+                  onPick={(e) => {
+                    const id = picked.id;
+                    setPicked(null);
+                    react(id, e);
+                  }}
+                />
+              ) : null}
               <View style={[styles.infoQuote, { backgroundColor: colors.surfaceAlt }]}>
                 <T variant="tiny" color={colors.primary}>
                   {picked.userId === meId ? t('common.you') : picked.name}

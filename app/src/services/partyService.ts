@@ -260,6 +260,7 @@ export interface PartyChatMessage {
   replyTo?: import('@/types/api').ChatReplyTo | null;
   /** Deleted for everyone by its sender. */
   deleted?: boolean;
+  reactions?: import('@/types/api').ChatReaction[] | null;
 }
 
 /** A public game waiting in the lobby (listed on the game's page). */
@@ -458,6 +459,10 @@ export const partyService = {
   },
   async markChatRead(id: string, lastId: number): Promise<void> {
     unwrap(await supabase.rpc('mark_party_chat_read', { p_game: id, p_last_id: lastId }));
+  },
+  /** React to a message (same emoji again = take it off); returns the message's reactions. */
+  async reactChat(messageId: number, emoji: string): Promise<import('@/types/api').ChatReaction[]> {
+    return (unwrap(await supabase.rpc('react_party_chat', { p_id: messageId, p_emoji: emoji })) as import('@/types/api').ChatReaction[] | null) ?? [];
   },
   async deleteChat(messageId: number): Promise<void> {
     unwrap(await supabase.rpc('delete_party_chat_message', { p_id: messageId }));

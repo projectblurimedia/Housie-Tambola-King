@@ -23,6 +23,7 @@ import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { ReplyBar, ReplyQuote, SwipeReply, replyOf } from '@/components/ChatReply';
 import type { ChatReplyTo } from '@/types/api';
+import { myReaction, ReactionBar, ReactionChips, withMyReaction } from '@/components/ChatReactions';
 
 /**
  * Party game chat, the same as the Housie room chat: a floating button (in the game's
@@ -114,6 +115,19 @@ export function PartyChat({
   const seenBy = (mid: number) => others.filter((p) => (reads[p.userId] ?? 0) >= mid);
   const [picked, setPicked] = useState<PartyChatMessage | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Reactions: my chip shows at once, the server's answer (and everyone's broadcast) settles it.
+  const react = (mid: number, emoji: string) => {
+    const key = partyChatKey(partyId);
+    const before = qc.getQueryData<PartyChatMessage[]>(key);
+    qc.setQueryData<PartyChatMessage[]>(key, (old) => old?.map((m) => (m.id === mid ? { ...m, reactions: withMyReaction(m.reactions, meId, emoji) } : m)));
+    partyService
+      .reactChat(mid, emoji)
+      .then((list) => qc.setQueryData<PartyChatMessage[]>(key, (old) => old?.map((m) => (m.id === mid ? { ...m, reactions: list } : m))))
+      .catch((err) => {
+        if (before) qc.setQueryData(key, before);
+        showToast({ variant: 'error', title: errorMessage(err) });
+      });
+  };
   const remove = async (mid: number) => {
     try {
       await partyService.deleteChat(mid);
@@ -335,6 +349,7 @@ export function PartyChat({
                       </Row>
                     </View>
                   </Pressable>
+                  {!item.deleted && !hidden ? <ReactionChips reactions={item.reactions} meId={meId} mine={mine} onToggle={(e) => react(item.id, e)} /> : null}
                   </SwipeReply>
                 );
               }}
@@ -379,6 +394,14 @@ export function PartyChat({
         <Pressable style={[styles.infoBackdrop, { backgroundColor: colors.overlay }]} onPress={() => setPicked(null)}>
           {picked ? (
             <Pressable style={[styles.infoCard, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+              <ReactionBar
+                current={myReaction(picked.reactions, meId)}
+                onPick={(e) => {
+                  const mid = picked.id;
+                  setPicked(null);
+                  react(mid, e);
+                }}
+              />
               <View style={[styles.infoQuote, { backgroundColor: colors.surfaceAlt }]}>
                 <T variant="tiny" color={colors.primary}>
                   {picked.userId === meId ? t('common.you') : picked.name}

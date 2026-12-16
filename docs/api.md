@@ -83,6 +83,8 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `get_party_chat_reads` | `p_game` | `[{userId, lastReadId}]` | `NOT_A_MEMBER` |
 | `mark_party_chat_read` | `p_game, p_last_id` | – (broadcast chat_read) | – |
 | `delete_party_chat_message` | `p_id` | – (broadcast chat_deleted) | `NOT_YOUR_MESSAGE` |
+| `react_chat` / `react_party_chat` | `p_id, p_emoji` — one reaction per player (same emoji again = off, another = replace); get_chat / get_party_chat messages carry `reactions` | `[{e, users}]` (broadcast `chat_react` {id, reactions}) | `MESSAGE_NOT_FOUND`, `NOT_IN_ROOM`, `INVALID_INPUT` |
+| `get_my_achievements` | – — free badges earned by playing (G60–G67) with progress; an earned one can be worn with `set_my_badge` | `[{code, kind, goal, have, earned}]` | `BADGE_NOT_EARNED` (set_my_badge) |
 | `spy_typing` | `p_game` | – (speaker only; broadcast spy_typing) | – |
 | `get_my_parties` | – | my party games: lobby / playing ones I'm in + my saved finished games (party_history: historyId, finishedAt, standings, winners; kept for the room clean-up days) | – |
 | `hide_party_history` | `p_id` | – (removes a finished game from my Your games only) | – |

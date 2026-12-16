@@ -9,6 +9,7 @@ import { useSettingsStore } from '@/state/settingsStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { TICKET_SETS, isTicketSet, type MarkKind } from '@/theme/premiumTickets';
 import { StrikeMark } from './StrikeMark';
+import { Ionicons } from '@expo/vector-icons';
 
 interface Props {
   cells: Cells;
@@ -226,6 +227,24 @@ function Cell({
   );
 }
 
+/** Over a finished line: a light wash of the paper colour and a green tick badge at the right end. */
+function RowDone({ paper }: { paper: string }) {
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(pop, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start();
+  }, [pop]);
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: paper, opacity: pop.interpolate({ inputRange: [0, 1], outputRange: [0, 0.42] }), borderRadius: 8 }]} />
+      <Animated.View style={[styles.doneBadge, { opacity: pop, transform: [{ translateY: -10 }, { scale: pop }] }]}>
+        <LinearGradient colors={['#34D399', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.doneBadgeFill}>
+          <Ionicons name="checkmark" size={13} color="#fff" />
+        </LinearGradient>
+      </Animated.View>
+    </View>
+  );
+}
+
 /** A 3×9 housie ticket of round number chips, lines between rows and column groups. */
 export const TicketView = memo(function TicketView({
   cells,
@@ -317,7 +336,11 @@ export const TicketView = memo(function TicketView({
             <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1} style={[styles.brand, { color: theme.brand }]}>♛ HOUSIE TAMBOLA KING</Text>
           )}
         </View>
-        {[0, 1, 2].map((r) => (
+        {[0, 1, 2].map((r) => {
+          // A finished line (all 5 numbers struck) is washed out lightly with a tick on its right.
+          const rowNums = cells.slice(r * COLS, r * COLS + COLS).filter((n) => n > 0);
+          const lineDone = rowNums.length > 0 && rowNums.every((n) => marked.has(n));
+          return (
           <View key={r}>
             {r > 0 ? <View style={[styles.hLine, { backgroundColor: theme.divider }]} /> : null}
             <View style={styles.row}>
@@ -364,9 +387,11 @@ export const TicketView = memo(function TicketView({
                   </View>
                 </React.Fragment>
               ))}
+              {lineDone ? <RowDone paper={theme.paper} /> : null}
             </View>
           </View>
-        ))}
+          );
+        })}
       </View>
     </LinearGradient>
   );
@@ -423,6 +448,8 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   row: { flexDirection: 'row', alignItems: 'center' },
+  doneBadge: { position: 'absolute', right: -3, top: '50%', width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: '#fff', overflow: 'hidden', elevation: 3, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
+  doneBadgeFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   group: { flex: 3, flexDirection: 'row' },
   hLine: {
     height: 1.5,

@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import type { AppSettings, Me } from '@/types/api';
+import type { Achievement, AppSettings, Me } from '@/types/api';
 import { unwrap } from './errors';
 
 export type Language = 'en' | 'te';
@@ -31,6 +31,11 @@ export const profileService = {
   },
 
   /** Premium name badge beside my name (null = none); kept with the avatar so every phone sees it. */
+  /** Free badges earned by playing, with my progress. */
+  async achievements(): Promise<Achievement[]> {
+    return (unwrap(await supabase.rpc('get_my_achievements', {})) as Achievement[] | null) ?? [];
+  },
+
   async setBadge(badge: string | null): Promise<Me> {
     return unwrap(await supabase.rpc('set_my_badge', { p_badge: badge })) as Me;
   },

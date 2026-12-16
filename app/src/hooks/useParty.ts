@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { usePartyTyping } from '@/state/partyTypingStore';
 import { toAppError } from '@/services/errors';
 import { partyService, type PartyChatMessage, type PartyState } from '@/services/partyService';
+import type { ChatReaction } from '@/types/api';
 
 export const partyKey = (id: string) => ['party', id] as const;
 export const partyChatKey = (id: string) => ['partyChat', id] as const;
@@ -118,6 +119,10 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
     channel.on('broadcast', { event: 'chat_deleted' }, ({ payload }) => {
       const mid = Number((payload as { id: number }).id);
       qc.setQueryData<PartyChatMessage[]>(partyChatKey(id), (old) => old?.map((m) => (m.id === mid ? { ...m, deleted: true, body: '' } : m)));
+    });
+    channel.on('broadcast', { event: 'chat_react' }, ({ payload }) => {
+      const p = payload as { id: number; reactions: ChatReaction[] };
+      qc.setQueryData<PartyChatMessage[]>(partyChatKey(id), (old) => old?.map((m) => (m.id === Number(p.id) ? { ...m, reactions: p.reactions } : m)));
     });
     channel.on('broadcast', { event: 'chat' }, ({ payload }) => {
       const msg = payload as PartyChatMessage;
