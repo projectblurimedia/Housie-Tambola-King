@@ -2128,7 +2128,8 @@
     "resetFor": "Start again for",
     "resetTitle": "Start the daily bonus again?",
     "resetBody": "Pay {{n}} Aurex to watch the bonus ads again today ({{left}} restarts left today).",
-    "resetConfirm": "Start again"
+    "resetConfirm": "Start again",
+    "get": "Get"
   },
   "friends": {
     "title": "Friends",

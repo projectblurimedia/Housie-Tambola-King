@@ -110,8 +110,8 @@ export interface SponsoredSlot {
 }
 
 /**
- * Mixes sponsored slots into a list: after the first N items, then every M (admin Ads page).
- * Lists with fewer than N items get none, so short lists never end on an ad.
+ * Mixes sponsored slots into a list: after the first N items, then every M (admin Ads page);
+ * a list shorter than N gets one after its last item.
  */
 export function withSponsored<T>(items: T[]): Array<T | SponsoredSlot> {
   const { config, ready } = useAdsStore.getState();
@@ -125,6 +125,8 @@ export function withSponsored<T>(items: T[]): Array<T | SponsoredSlot> {
     const done = i + 1;
     if (done === first || (done > first && (done - first) % every === 0)) out.push({ sponsored: n++ });
   });
+  // A short list (fewer than N items) still gets one card, after its last item.
+  if (items.length > 0 && items.length < first) out.push({ sponsored: n++ });
   return out;
 }
 

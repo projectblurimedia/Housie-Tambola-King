@@ -49,7 +49,7 @@ import { Rays } from '@/components/Wordmark';
 import { GOLD_EDGE } from './parts/Premium';
 import { AdBanner } from '@/components/AdBanner';
 import { SponsoredCard } from '@/components/SponsoredCard';
-import { isSponsored, withSponsored } from '@/services/ads';
+import { isSponsored, useAdsStore, withSponsored } from '@/services/ads';
 import { ChoiceCard, DropCard, DropScope, OptionGrid, OptionSection, RuleCard, StepCard } from './parts/CreateOptions';
 import { showActionAd, useActionAd } from '@/services/ads';
 
@@ -235,6 +235,7 @@ export function PartyJoinScreen({ navigation, route }: ScreenProps<'PartyJoin'>)
  * waiting, your games. create = the Create screen: all the options and Create.
  */
 function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 'intro' | 'create' | 'join'; navigation: ScreenProps<'PartyIntro'>['navigation'] }) {
+  useAdsStore((s) => s.ready && s.config?.enabled); // sponsored cards appear once ads are ready
   const { t } = useTranslation();
   const showAd = useActionAd();
   const limits = usePlayLimits();

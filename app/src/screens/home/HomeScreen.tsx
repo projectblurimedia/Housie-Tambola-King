@@ -34,7 +34,7 @@ import { AdBanner } from '@/components/AdBanner';
 import { SponsoredCard } from '@/components/SponsoredCard';
 import { DailyBonusCard } from '@/components/RewardedCoins';
 import { OfferPopup } from '@/components/Offers';
-import { isSponsored, withSponsored } from '@/services/ads';
+import { isSponsored, useAdsStore, withSponsored } from '@/services/ads';
 import type { ScreenProps } from '@/navigation/types';
 import { showActionAd, useActionAd } from '@/services/ads';
 
@@ -430,6 +430,7 @@ function openMyRoom(navigation: ScreenProps<'Home'>['navigation'] | ScreenProps<
  * not to Home) — a real screen in the stack instead of a pop-up that closed when a room opened.
  */
 export function MyRoomsScreen({ navigation }: ScreenProps<'MyRooms'>) {
+  useAdsStore((s) => s.ready && s.config?.enabled); // sponsored cards appear once ads are ready
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const insets = useSafeAreaInsets();

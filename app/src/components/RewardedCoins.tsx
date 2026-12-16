@@ -21,6 +21,7 @@ import { walletService } from '@/services/walletService';
 import { useWalletStore } from '@/state/walletStore';
 import { refreshWallet } from '@/services/billing';
 import { errorMessage } from '@/localization/errorMessages';
+import { AdTag } from '@/components/AdTag';
 
 /**
  * Coins window: "Watch an ad → +N coins" (owner's plan: 5 a day, 50 → 250). The server gives the
@@ -200,10 +201,10 @@ export function RewardedCoins({ fallback }: { fallback: React.ReactNode }) {
             <ActivityIndicator color="#F5B700" />
           ) : (
             <Row gap={8}>
-              <Ionicons name="play-circle" size={22} color="#F5B700" />
-              <T style={styles.btnText}>{t('ads.watchFor')}</T>
+              <T style={styles.btnText}>{t('ads.get')}</T>
               <CoinIcon size={22} />
               <T style={styles.btnText}>+{r.next ?? 0}</T>
+              <AdTag />
             </Row>
           )}
         </Pressable>
@@ -336,10 +337,10 @@ export function DailyBonusCard() {
                   <ActivityIndicator color="#3B1D00" />
                 ) : (
                   <Row gap={8}>
-                    <Ionicons name="play-circle" size={20} color="#3B1D00" />
-                    <T style={bonus.btnText}>{t('ads.unlockNext', { n: r.today + 1 })}</T>
+                    <T style={bonus.btnText}>{t('ads.get')}</T>
                     <CoinIcon size={18} />
                     <T style={bonus.btnText}>+{r.next ?? 0}</T>
+                    <AdTag dark />
                   </Row>
                 )}
               </LinearGradient>

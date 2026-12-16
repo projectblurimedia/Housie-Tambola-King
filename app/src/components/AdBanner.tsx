@@ -34,7 +34,9 @@ export function AdBanner({ placement, inset = true }: { placement: Extract<AdKey
   const [tries, setTries] = useState(0);
   const [hidden, setHidden] = useState(closed.has(placement));
   const m = gma();
-  const unit = unitFor(placement);
+  // A failed try switches to the other banner unit (one unit can get no ads while the other does).
+  const other = placement === 'home_banner' ? 'lists_banner' : 'home_banner';
+  const unit = (tries % 2 === 1 ? unitFor(other) : null) ?? unitFor(placement);
   // No ad yet (common while AdMob learns a new app): try again a little later instead of giving up.
   useEffect(() => {
     if (!failed) return;

@@ -17,11 +17,12 @@ import { fonts, spacing, useThemeColors } from '@/theme';
 import type { PublicRoomSummary } from '@/types/api';
 import { AdBanner } from '@/components/AdBanner';
 import { SponsoredCard } from '@/components/SponsoredCard';
-import { isSponsored, withSponsored } from '@/services/ads';
+import { isSponsored, useAdsStore, withSponsored } from '@/services/ads';
 import type { ScreenProps } from '@/navigation/types';
 import { showActionAd, useActionAd } from '@/services/ads';
 
 export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
+  useAdsStore((s) => s.ready && s.config?.enabled); // sponsored cards appear once ads are ready
   const { t } = useTranslation();
   const showAd = useActionAd();
   const { colors } = useThemeColors();
