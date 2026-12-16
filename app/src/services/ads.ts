@@ -1,4 +1,5 @@
-import { Platform, TurboModuleRegistry } from 'react-native';
+import { BackHandler, Platform, TurboModuleRegistry } from 'react-native';
+import { useEffect } from 'react';
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase';
 import { unwrap } from './errors';
@@ -115,6 +116,15 @@ export const isSponsored = (x: unknown): x is SponsoredSlot => typeof x === 'obj
 
 export const requestOptions = () => ({ requestNonPersonalizedAdsOnly: !useAdsStore.getState().personalized });
 
+/**
+ * While a full-screen ad is up (and a moment after it closes) the phone's Back button must not reach
+ * the app: closing an ad with Back also popped the screen under it — "joined, then it went back".
+ */
+function holdBack(): () => void {
+  const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+  return () => setTimeout(() => sub.remove(), 900);
+}
+
 // ── Interstitial between games: every N finished games and at least M minutes apart ──
 let gamesSince = 0;
 let lastShown = 0;
@@ -138,25 +148,87 @@ export function afterGame(gameId: string): void {
     off();
     gamesSince = 0;
     lastShown = Date.now();
-    ad.show().catch(() => undefined);
+    const release = holdBack();
+    const offs = [ad.addAdEventListener(m.AdEventType.CLOSED, () => (offs.forEach((o) => o()), release())), ad.addAdEventListener(m.AdEventType.ERROR, () => (offs.forEach((o) => o()), release()))];
+    ad.show().catch(() => (offs.forEach((o) => o()), release()));
   });
   ad.load();
 }
 
-/** One interstitial after creating / joining a game (Housie or party), when the admin has it on; same minimum gap as between games. */
-export function afterCreateJoin(): void {
+// ── Full-screen ad on Create / Join (owner, 2026-12-16: ads only when a game is created / joined or
+// after it ends — never in the middle). The ad is loaded ahead, the button shows an "AD" tag while
+// one is ready, and it plays right after the create / join succeeds, before the game opens.
+interface ActionAd {
+  ad: ReturnType<Gma['InterstitialAd']['createForAdRequest']>;
+  loaded: boolean;
+  at: number;
+}
+let act: ActionAd | null = null;
+export const useActionAdStore = create<{ ready: boolean }>(() => ({ ready: false }));
+function actionAllowed(): boolean {
+  const c = useAdsStore.getState().config;
+  const cfg = c?.interstitial ?? {};
+  return !!c?.enabled && !c.noAds && !!cfg.onCreateJoin && Date.now() - lastShown >= (cfg.minMinutes ?? 10) * 60_000;
+}
+export function preloadActionAd(): void {
   const m = gma();
   const unit = unitFor('between_games');
-  const cfg = useAdsStore.getState().config?.interstitial ?? {};
-  if (!m || !unit || !cfg.onCreateJoin) return;
-  if (Date.now() - lastShown < (cfg.minMinutes ?? 10) * 60_000) return;
-  lastShown = Date.now(); // claim the slot now, so a quick second join does not stack ads
-  const ad = m.InterstitialAd.createForAdRequest(unit, requestOptions());
-  const off = ad.addAdEventListener(m.AdEventType.LOADED, () => {
-    off();
-    setTimeout(() => ad.show().catch(() => undefined), 600);
+  if (!m || !unit || !actionAllowed()) {
+    useActionAdStore.setState({ ready: false });
+    return;
+  }
+  if (act && Date.now() - act.at < 50 * 60_000 && (act.loaded || Date.now() - act.at < 60_000)) {
+    useActionAdStore.setState({ ready: act.loaded });
+    return;
+  }
+  const cur: ActionAd = { ad: m.InterstitialAd.createForAdRequest(unit, requestOptions()), loaded: false, at: Date.now() };
+  act = cur;
+  cur.ad.addAdEventListener(m.AdEventType.LOADED, () => {
+    cur.loaded = true;
+    if (act === cur) useActionAdStore.setState({ ready: actionAllowed() });
   });
-  ad.load();
+  cur.ad.addAdEventListener(m.AdEventType.ERROR, () => {
+    if (act === cur) {
+      act = null;
+      useActionAdStore.setState({ ready: false });
+    }
+  });
+  cur.ad.load();
+}
+/** Plays the loaded ad (if any and allowed) and resolves once it is closed — then the game opens. */
+export function showActionAd(): Promise<void> {
+  const m = gma();
+  const cur = act;
+  if (!m || !cur?.loaded || !actionAllowed()) return Promise.resolve();
+  act = null;
+  useActionAdStore.setState({ ready: false });
+  lastShown = Date.now();
+  return new Promise((resolve) => {
+    let done = false;
+    const offs: (() => void)[] = [];
+    const release = holdBack();
+    const finish = () => {
+      if (done) return;
+      done = true;
+      offs.forEach((o) => o());
+      release();
+      // Open the game a beat after the ad has gone, so no stray Back lands on the new screen.
+      setTimeout(resolve, 250);
+    };
+    offs.push(cur.ad.addAdEventListener(m.AdEventType.CLOSED, finish));
+    offs.push(cur.ad.addAdEventListener(m.AdEventType.ERROR, finish));
+    cur.ad.show().catch(finish);
+    setTimeout(finish, 120_000);
+  });
+}
+/** True while a Create / Join button should show its "AD" tag (loads one when the screen opens). */
+export function useActionAd(): boolean {
+  const ready = useActionAdStore((st) => st.ready);
+  const cfg = useAdsStore((st) => st.config);
+  useEffect(() => {
+    preloadActionAd();
+  }, [cfg]);
+  return ready && !!cfg?.enabled && !cfg.noAds;
 }
 
 // ── Rewarded: coins are given by the server (AdMob → admob-ssv), never by the phone ──

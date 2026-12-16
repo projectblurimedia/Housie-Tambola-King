@@ -1,4 +1,5 @@
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { LeaveRoomButton } from '@/components/LeaveRoomButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { markPlayed } from '@/services/ads';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -537,8 +538,12 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
             ) : null}
           </View>
         ) : null}
-        {tab === 'players' ? <PlayersPanel state={state} me={me} onLeave={leave} /> : null}
+        {tab === 'players' ? <PlayersPanel state={state} me={me} /> : null}
         {tab === 'standings' ? <StandingsList roomId={room.id} meId={me.id} /> : null}
+        {/* Out of the game on every tab (owner, 2026-12-16). */}
+        <View style={{ paddingHorizontal: tab === 'tickets' ? spacing.xs : 0 }}>
+          <LeaveRoomButton label={t('game.exitScreen')} sub={t('game.leaveSub')} onPress={leave} />
+        </View>
       </ScrollView>
       {/* Floating buttons (owner, 2026-12-06): room chat bottom-right as in every game; the host's pause / resume bottom-left. Ask to pause is the ✋ in the header. */}
       {room.chatEnabled && !chatOpen ? (

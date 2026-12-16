@@ -25,7 +25,7 @@ import type { Me, RoomMember, RoomState } from '@/types/api';
  * player — their profile card. The host's card for another player has "Make host" (owner,
  * 2026-12-09), so the host can hand the room over and then leave mid-series.
  */
-export function PlayersPanel({ state, me, onLeave }: { state: RoomState; me: Me; onLeave: () => void }) {
+export function PlayersPanel({ state, me }: { state: RoomState; me: Me }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const qc = useQueryClient();
@@ -108,8 +108,6 @@ export function PlayersPanel({ state, me, onLeave }: { state: RoomState; me: Me;
         </Pressable>
       ))}
       <Spacer />
-      {/* The host runs the room: end / dismiss it from the Play tab, or make someone else host first. */}
-      {isHost ? null : <Button title={t('room.leave')} variant="ghost" icon="exit-outline" onPress={onLeave} />}
 
       <PlayerCard
         member={profile}

@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { usePlayLimits } from '@/services/limits';
+import { PlanHint } from '@/components/PlanHint';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,7 +20,7 @@ import type { ClaimRule, RoomKind, RoomVisibility } from '@/types/api';
 import { RuleOptions, RulePicker } from './parts/RoomSettingsModal';
 import type { ScreenProps } from '@/navigation/types';
 import { RotatingPlaceholder } from '@/components/RotatingPlaceholder';
-import { afterCreateJoin } from '@/services/ads';
+import { showActionAd, useActionAd } from '@/services/ads';
 
 /**
  * Prizes are NOT chosen here: the host switches each prize on/off and sets its amount in the
@@ -151,6 +153,8 @@ function SettingLine({
 
 export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
   const { t } = useTranslation();
+  const showAd = useActionAd();
+  const limits = usePlayLimits();
   const { colors } = useThemeColors();
   const qc = useQueryClient();
   const [title, setTitle] = useState('');
@@ -187,7 +191,7 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
         title: title.trim(),
         kind,
         visibility,
-        maxPlayers,
+        maxPlayers: Math.min(maxPlayers, limits.housiePlayers),
         ticketPrice: stake === 'free' ? 0 : stake === 'coins' ? Math.round(priceNum) : priceNum,
         callIntervalSeconds: speed,
         seriesLength: kind === 'series' ? (limitGames ? seriesLength : 0) : 1,
@@ -200,10 +204,10 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
         checkSeconds,
         lateClaimCalls,
         stakeMode: stake,
-        maxTickets,
+        maxTickets: Math.min(maxTickets, limits.housieTickets),
       });
       qc.invalidateQueries({ queryKey: ['myRooms'] });
-      afterCreateJoin();
+      await showActionAd();
       navigation.replace('Room', { roomId });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
@@ -287,8 +291,9 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
         </Row>
         <View style={{ marginTop: spacing.sm }}>
           <SettingLine icon="people" title={t('create.maxPlayers')}>
-            <Stepper value={maxPlayers} min={2} max={100} onChange={setMaxPlayers} width={44} />
+            <Stepper value={Math.min(maxPlayers, limits.housiePlayers)} min={2} max={limits.housiePlayers} onChange={setMaxPlayers} width={44} />
           </SettingLine>
+          <PlanHint limits={limits} what="players" />
         </View>
       </Step>
 
@@ -311,8 +316,9 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
           ))}
         </Row>
         <SettingLine icon="layers" title={t('create.maxTickets')} desc={t('create.maxTicketsDesc')}>
-          <Stepper value={maxTickets} min={1} max={10} onChange={setMaxTickets} width={36} />
+          <Stepper value={Math.min(maxTickets, limits.housieTickets)} min={1} max={limits.housieTickets} onChange={setMaxTickets} width={36} />
         </SettingLine>
+        <PlanHint limits={limits} what="tickets" />
         {stake === 'free' ? null : (
         <>
         <T variant="smallBold" muted style={{ marginTop: spacing.md, marginBottom: 6 }}>
@@ -391,7 +397,7 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
       </Step>
 
       <Spacer h={spacing.lg} />
-      <Button title={t('create.create')} variant="gold" icon="sparkles" onPress={create} loading={loading} disabled={!valid} />
+      <Button title={t('create.create')} variant="gold" icon="sparkles" onPress={create} loading={loading} disabled={!valid} ad={showAd} />
       {!valid ? (
         <T variant="tiny" muted center style={{ marginTop: 6 }}>
           {t('create.nameNeeded')}

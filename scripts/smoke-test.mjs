@@ -348,26 +348,27 @@ try {
     p_ticket_price: 25, p_call_interval_seconds: 3, p_series_length: 1, p_prizes: prizes,
   });
   await host.rpc('set_stake_mode', { p_room: croom.roomId, p_mode: 'coins' });
-  await host.rpc('set_max_tickets', { p_room: croom.roomId, p_max: 6 });
+  check(await expectError(host.rpc('set_max_tickets', { p_room: croom.roomId, p_max: 6 }), 'LIMIT_TICKETS'), 'a free host cannot go past 4 tickets');
+  await host.rpc('set_max_tickets', { p_room: croom.roomId, p_max: 4 });
   const cj = await friend.rpc('join_room_by_code', { p_code: croom.code });
   check(cj.status === 'pending', 'private room: joining waits for the host');
   await host.rpc('respond_join_request', { p_room: croom.roomId, p_user: friendId, p_accept: true });
   let cstate = await friend.rpc('get_room_state', { p_room: croom.roomId });
-  check(cstate.room.stakeMode === 'coins' && cstate.room.maxTickets === 6, 'coins room with a 6-ticket limit');
+  check(cstate.room.stakeMode === 'coins' && cstate.room.maxTickets === 4, 'coins room with a 4-ticket limit');
   const cgame = cstate.game.id;
   await host.rpc('open_tickets', { p_game: cgame });
   const before = await coinsOf(friend);
-  check(await expectError(friend.rpc('set_my_tickets', { p_game: cgame, p_count: 7 }), 'INVALID_TICKET_COUNT'), 'more than the room limit is refused');
-  const bought = await friend.rpc('set_my_tickets', { p_game: cgame, p_count: 6 });
-  check((await coinsOf(friend)) === before - 150, `6 tickets × 25 coins taken (${before} → ${await coinsOf(friend)})`);
+  check(await expectError(friend.rpc('set_my_tickets', { p_game: cgame, p_count: 5 }), 'INVALID_TICKET_COUNT'), 'more than the room limit is refused');
+  const bought = await friend.rpc('set_my_tickets', { p_game: cgame, p_count: 4 });
+  check((await coinsOf(friend)) === before - 100, `4 tickets × 25 coins taken (${before} → ${await coinsOf(friend)})`);
   // Few repeats: a player's first 5 tickets share (almost) no numbers; with 6 a few are unavoidable
   // (a ticket needs 5 numbers from 1–29, which has only 29).
   let first5 = 0;
-  for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
     const a = new Set(bought[i].cells.filter((n) => n > 0));
     first5 += bought[j].cells.filter((n) => n > 0 && a.has(n)).length;
   }
-  check(first5 <= 2, `a player's first 5 tickets share ${first5} numbers`);
+  check(first5 <= 2, `a player's 4 tickets share ${first5} numbers`);
   let shared = 0, pairs = 0;
   for (let i = 0; i < bought.length; i++) for (let j = i + 1; j < bought.length; j++) {
     const a = new Set(bought[i].cells.filter((n) => n > 0));

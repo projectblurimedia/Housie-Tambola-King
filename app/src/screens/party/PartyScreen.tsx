@@ -288,7 +288,13 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               <Ionicons name="exit-outline" size={20} color="#fff" />
             </Pressable>
           ) : null}
-          <PartyMenu kind={g.kind} onRules={() => setRulesOpen(true)} onLeave={g.status === 'finished' ? undefined : () => setConfirm('leave')} />
+          <PartyMenu
+            kind={g.kind}
+            onRules={() => setRulesOpen(true)}
+            onLeave={g.status === 'finished' ? undefined : () => setConfirm('leave')}
+            players={state.players.map((p) => ({ userId: p.userId, name: p.name, avatarKey: p.avatarKey, score: g.status === 'lobby' ? undefined : p.score }))}
+            meId={state.me.userId}
+          />
         </Row>
       }>
       {g.status === 'lobby' ? <JoinRequests state={state} onChanged={() => party.refetch()} /> : null}

@@ -119,6 +119,8 @@ Private channel `party:<id>` (members only): `players`, `picked {userId, text?}`
 ## Realtime
 Private channel `room:<roomId>` (members only, receive-only). Events: `call {gameId, n, index, nextCallAt}`, `prize {gameId, prize, amount, callIndex, winners[{userId, name, avatarKey, ticketSerial, numbers}]}`, `prize_settled {gameId, prize, each, winners, amount, callIndex, winnerList[…, amount]}` (check rooms announce on this), `claim_check {gameId, prize, callIndex, winners, deadline, round, earlier}` (`earlier` = a late claim replaced the previous winners), `speed {seconds}`, `paused {gameId, paused}`, `phase {gameId, phase}`, `chat {id, userId, name, avatarKey, body, at}`, `ready {gameId, userIds}`, `check_ack {gameId, round, userIds}`, `final_check {gameId, deadline, round}`, `room_settings`, `lobby {gameId, ticketCount, playerCount, pot}`, `members {memberCount, joined?}`, `state {gameId, gameNo, status}`, `game {gameId, gameNo}` (next lobby opened), `room_ended {reason}`.
 
+| `get_play_limits` | — | `{premium, housiePlayers, housieTickets, partyPlayers, all}` — max players / tickets for rooms and games I host. Rooms over the limit raise `LIMIT_PLAYERS` / `LIMIT_TICKETS` (trigger on rooms); party seats are capped by `_party_cap` | — |
+
 ## Admin RPCs (`role = admin`)
 `admin_dashboard`, `admin_list_players`, `admin_get_player`, `admin_set_ban`, `admin_set_role`, `admin_list_rooms`, `admin_end_room`. `app_settings` is edited directly under admin-only RLS (audit-logged).
 
@@ -135,6 +137,8 @@ Private channel `room:<roomId>` (members only, receive-only). Events: `call {gam
 | `admin_set_store_item` | `p_code, p_name, p_name_te, p_price, p_sale_price, p_badge (new·hot·sale), p_active, p_sort` | — | `FORBIDDEN`, `INVALID_STORE_ITEM`, `NOT_FOUND` |
 | `admin_set_store_plan` | `p_code, p_name, p_price, p_perks, p_active` | — | `FORBIDDEN`, `INVALID_STORE_ITEM`, `NOT_FOUND` |
 | `admin_set_ad_settings` | `p_settings jsonb` (planned AdMob set-up) | — | `FORBIDDEN`, `INVALID_AD_SETTINGS` |
+| `admin_get_limits` / `admin_set_limits` | `p jsonb` `{housiePlayers, housieTickets, partyPlayers: {free, premium}}` | the limits | `FORBIDDEN`, `INVALID_LIMITS` |
+| `admin_list_payments` | `p_kind` all / money / aurex, `p_search`, `p_limit`, `p_offset` | `{rows: [{kind, at, userId, name, phone, item, ref, inr, aurex, status}], totals}` | `FORBIDDEN` |
 
 store_items holds 159 built looks (141 + 18 profile rings) (owner's final list, 2026-12-10) + 14 theme packs (kind bundle PK01–PK14, item_key = pack id; 2026-12-11) + their 14 rings F40–F53 (active = false: only sold inside the pack) (themes, ticket sets, celebrations, Snakes / Ashta Chamma / Business boards, Draw & Guess papers, Show backs, Spy cards; item_key = the app's key or look index) and 38 planned ones (frames, badges, packs; built = false).
 

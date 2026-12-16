@@ -275,7 +275,9 @@
     "makeHostConfirm": "Make {{name}} the host? They will run the room and the games. You can then leave the room.",
     "makeHostTip": "Tap a player to make them host — then you can leave without ending the room.",
     "youAreHost": "You are the host now 👑",
-    "newHost": "{{name}} is the host now 👑"
+    "newHost": "{{name}} is the host now 👑",
+    "endSub": "Only the host can end the room",
+    "leaveSub": "You can come back while the room is open"
   },
   "lobby": {
     "howManyTickets": "How many tickets this game?",
@@ -451,7 +453,9 @@
     "strikeManualDesc": "You tap the called numbers on your tickets. A finished prize is claimed at once.",
     "strikeAutoDesc": "The app strikes every called number on your tickets and claims a finished prize at once — shared wins still count.",
     "autoStrikeOn": "Auto strike is on — numbers are struck for you.",
-    "hintOffDesc": "Off: no numbers glow on your tickets."
+    "hintOffDesc": "Off: no numbers glow on your tickets.",
+    "exitScreen": "Exit game screen",
+    "leaveSub": "The game keeps running — come back any time"
   },
   "winner": {
     "title": "WINNER!",
@@ -804,7 +808,10 @@
     "OFFER_ENDED": "This offer has ended.",
     "BONUS_NOT_DONE": "Finish today's bonus ads first.",
     "BONUS_RESET_LIMIT": "No more restarts today. Come back tomorrow!",
-    "INVALID_OFFER": "This offer is not valid."
+    "INVALID_OFFER": "This offer is not valid.",
+    "LIMIT_PLAYERS": "That many players needs Premium.",
+    "LIMIT_TICKETS": "That many tickets needs Premium.",
+    "INVALID_LIMITS": "Those limits are not valid."
   },
   "update": {
     "title": "Updating app…",
@@ -1611,7 +1618,8 @@
     "cancelRequest": "Cancel request",
     "hostGame": "{{name}}'s game",
     "namePlaceholderList": "Friends game|Family game|Office game|Party night",
-    "shareMessageRoom": "Play {{game}} with me in \"{{room}}\"! Code: {{code}}\n{{link}}"
+    "shareMessageRoom": "Play {{game}} with me in \"{{room}}\"! Code: {{code}}\n{{link}}",
+    "playersSection": "Players · {{count}} — tap to add a friend"
   },
   "offline": {
     "title": "No internet connection",
@@ -1701,7 +1709,9 @@
     "room": "Room",
     "gameInRoom": "Game {{n}} in this room",
     "partyWinner": "Winner",
-    "date": "Date"
+    "date": "Date",
+    "playersGames_one": "{{count}} game",
+    "playersGames_other": "{{count}} games"
   },
   "premium": {
     "label": "PREMIUM",
@@ -2238,5 +2248,16 @@
     "tapToSee": "Tap to see it",
     "nTimes": "{{n}} times on offer",
     "chooseFrom": "Choose a time · from"
+  },
+  "boards": {
+    "title": "Game boards",
+    "rowValue": "Snakes, Ashta Chamma, Business, Draw",
+    "hint": "The board used in every game you create — all players see it. Not chosen: your theme pack's board.",
+    "yourBoard": "Your board",
+    "change": "Change"
+  },
+  "limits": {
+    "premiumPlayers": "Premium: up to {{count}} players",
+    "premiumTickets": "Premium: up to {{count}} tickets each"
   }
 }

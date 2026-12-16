@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { usePlayLimits } from '@/services/limits';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -432,6 +433,10 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
   const [speed, setSpeed] = useState(room.callIntervalSeconds);
   const [stake, setStake] = useState<'free' | 'coins' | 'amount'>(room.stakeMode ?? 'amount');
   const [maxTickets, setMaxTickets] = useState(room.maxTickets ?? 3);
+  const limits = usePlayLimits();
+  // Never below what the room already has (an older / handed-over room keeps its numbers).
+  const playersMax = Math.max(limits.housiePlayers, room.maxPlayers);
+  const ticketsMax = Math.max(limits.housieTickets, room.maxTickets ?? 3);
   const isSeries = room.kind === 'series';
   /** Series: 0 = no limit; the game in the lobby is number gamesPlayed + 1. */
   const [limitGames, setLimitGames] = useState(room.seriesLength > 0);
@@ -534,7 +539,7 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
                   {t('create.maxTicketsDesc')}
                 </T>
               </View>
-              <Stepper value={maxTickets} min={1} max={10} onChange={setMaxTickets} width={44} />
+              <Stepper value={maxTickets} min={1} max={ticketsMax} onChange={setMaxTickets} width={44} />
             </Row>
 
             {stake === 'free' ? null : (
@@ -568,7 +573,7 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
 
             <Row style={{ justifyContent: 'space-between', marginTop: spacing.lg }}>
               <T variant="bodyMedium">{t('create.maxPlayers')}</T>
-              <Stepper value={maxPlayers} min={Math.max(2, room.memberCount)} max={100} onChange={setMaxPlayers} width={44} />
+              <Stepper value={maxPlayers} min={Math.max(2, room.memberCount)} max={playersMax} onChange={setMaxPlayers} width={44} />
             </Row>
 
             {/* Caller speed: seconds between numbers (the host can also change it during a game). */}

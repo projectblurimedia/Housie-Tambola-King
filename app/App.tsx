@@ -1,4 +1,5 @@
 import '@/localization/i18n';
+import { PlayerCardHost } from '@/components/PlayerCardHost';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus, Linking, Platform, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -99,10 +100,18 @@ function onAppStateChange(status: AppStateStatus) {
  */
 function MusicController({ route }: { route?: string }) {
   const music = useSettingsStore((s) => s.music);
-  const [active, setActive] = useState(AppState.currentState === 'active');
+  // On a cold start Android often reports 'unknown' (not 'active') and sends no change event
+  // when it becomes active — the music then never started on a new install (owner, 2026-12-16).
+  // Only background / inactive count as away.
+  const [active, setActive] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => setActive(s === 'active'));
-    return () => sub.remove();
+    const sub = AppState.addEventListener('change', (s) => setActive(s !== 'background' && s !== 'inactive'));
+    // Ask again a moment after start (the first answer can be stale).
+    const id = setTimeout(() => setActive(AppState.currentState !== 'background' && AppState.currentState !== 'inactive'), 1500);
+    return () => {
+      sub.remove();
+      clearTimeout(id);
+    };
   }, []);
   const quiet = route === 'Room' || route === 'Caller';
   useEffect(() => {
@@ -479,6 +488,7 @@ export default function App() {
         <ToastHost />
         <CoinFlyHost />
         <OfflineWatch />
+        {IS_CONFIGURED && sessionReady ? <PlayerCardHost /> : null}
         {IS_CONFIGURED && sessionReady ? <ModerationHost /> : null}
         <MusicController route={introDone ? routeName : undefined} />
         {IS_CONFIGURED && sessionReady ? <LooksSync /> : null}

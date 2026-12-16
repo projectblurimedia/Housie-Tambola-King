@@ -36,7 +36,7 @@ import { DailyBonusCard } from '@/components/RewardedCoins';
 import { OfferPopup } from '@/components/Offers';
 import { isSponsored, withSponsored } from '@/services/ads';
 import type { ScreenProps } from '@/navigation/types';
-import { afterCreateJoin } from '@/services/ads';
+import { showActionAd, useActionAd } from '@/services/ads';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -546,13 +546,24 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const refresh = () => Promise.all([me.refetch(), publicRooms.refetch(), myRooms.refetch(), myParties.refetch(), qcHome.invalidateQueries({ queryKey: ['friends'] })]);
 
   const [confirmRoom, setConfirmRoom] = useState<PublicRoomSummary | null>(null);
+  const showAd = useActionAd();
   const [joining, setJoining] = useState(false);
   const joinPublic = async (room: PublicRoomSummary) => {
     setJoining(true);
-    await roomService.joinPublic(room.id).catch(() => undefined);
+    try {
+      const res = await roomService.joinPublic(room.id);
+      if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
+    } catch (err) {
+      // Full / closed / gone: say so and stay here (it used to open the room anyway, then bounce back).
+      setJoining(false);
+      setConfirmRoom(null);
+      showToast({ variant: 'error', title: errorMessage(err) });
+      publicRooms.refetch();
+      return;
+    }
     setJoining(false);
     setConfirmRoom(null);
-    afterCreateJoin();
+    await showActionAd();
     navigation.navigate('Room', { roomId: room.id });
   };
   // Members go straight in; anyone else confirms "Join this room?" first.
@@ -727,6 +738,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         })}
         confirmLabel={t('join.join')}
         loading={joining}
+        confirmAd={showAd}
         onConfirm={() => confirmRoom && joinPublic(confirmRoom)}
         onCancel={() => setConfirmRoom(null)}
       />

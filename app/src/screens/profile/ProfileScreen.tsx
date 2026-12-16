@@ -306,6 +306,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           { which: 'showBack', icon: 'albums', tint: tints[5], value: settings.showBack ? t(`premium.showBacks.${settings.showBack}`) : '' },
           { which: 'spyCard', icon: 'eye', tint: tints[0], value: settings.spyCard ? t(`premium.spyCards.${settings.spyCard}`) : '' },
         ] as Look[]),
+    { which: 'boards', icon: 'game-controller', tint: tints[1], value: t('boards.rowValue') },
   ];
   const [coinsOpen, setCoinsOpen] = useState(false);
   const [aurexOpen, setAurexOpen] = useState(false);

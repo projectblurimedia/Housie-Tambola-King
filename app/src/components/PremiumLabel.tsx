@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { T } from './ui';
 import { fonts } from '@/theme';
 
-/** "PREMIUM · admin preview" strip above the premium designs (only the admin sees them for now). */
+/** "PREMIUM" pill above the premium designs (owner, 2026-12-16: no "only the admin sees these" note). */
 export function PremiumLabel() {
   const { t } = useTranslation();
   return (
@@ -15,9 +15,6 @@ export function PremiumLabel() {
         <Ionicons name="diamond" size={11} color="#3B1D00" />
         <T style={styles.pillText}>{t('premium.label')}</T>
       </LinearGradient>
-      <T variant="tiny" muted style={{ flex: 1 }} numberOfLines={2}>
-        {t('premium.adminOnly')}
-      </T>
     </View>
   );
 }

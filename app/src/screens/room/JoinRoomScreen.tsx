@@ -19,10 +19,11 @@ import { AdBanner } from '@/components/AdBanner';
 import { SponsoredCard } from '@/components/SponsoredCard';
 import { isSponsored, withSponsored } from '@/services/ads';
 import type { ScreenProps } from '@/navigation/types';
-import { afterCreateJoin } from '@/services/ads';
+import { showActionAd, useActionAd } from '@/services/ads';
 
 export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
   const { t } = useTranslation();
+  const showAd = useActionAd();
   const { colors } = useThemeColors();
   const [code, setCode] = useState(route.params?.code ?? '');
   const [error, setError] = useState<string>();
@@ -47,7 +48,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
     try {
       const res = await roomService.joinByCode(code);
       if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
-      afterCreateJoin();
+      await showActionAd();
       navigation.replace('Room', { roomId: res.roomId });
     } catch (err) {
       // Not a Housie room? It may be a party game's code — same links.
@@ -55,7 +56,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
         try {
           const res = await partyService.join(code);
           if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
-          afterCreateJoin();
+          await showActionAd();
           navigation.replace('Party', { partyId: res.id, kind: res.kind });
           return;
         } catch (partyErr) {
@@ -78,7 +79,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
         const res = await roomService.joinPublic(room.id);
         if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
       }
-      afterCreateJoin();
+      await showActionAd();
       navigation.replace('Room', { roomId: room.id });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
@@ -117,7 +118,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
                     style={{ fontFamily: fonts.bold, fontSize: 24, letterSpacing: 6, textAlign: 'center', height: 56 }}
                   />
                 </View>
-                <Button title={t('join.join')} onPress={joinCode} loading={loading} disabled={code.length !== 6} style={{ height: 56 }} />
+                <Button title={t('join.join')} onPress={joinCode} loading={loading} disabled={code.length !== 6} style={{ height: 56 }} ad={showAd} />
               </Row>
             </Card>
             <T variant="h2" style={{ marginTop: spacing.lg, marginBottom: spacing.sm }}>
@@ -179,6 +180,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
         message={t('join.confirmMessage', { host: confirmRoom?.hostName ?? '—', price: formatRupees(confirmRoom?.ticketPrice ?? 0), count: confirmRoom?.memberCount ?? 0, max: confirmRoom?.maxPlayers ?? 0 })}
         confirmLabel={t('join.join')}
         loading={joining !== null}
+        confirmAd={showAd}
         onConfirm={() => confirmRoom && joinPublic(confirmRoom)}
         onCancel={() => setConfirmRoom(null)}
       />

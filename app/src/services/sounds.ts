@@ -220,6 +220,7 @@ export function withTap<A extends unknown[]>(fn?: (...args: A) => void): ((...ar
 const MUSIC_SOURCE: number = require('../../assets/sounds/music_party.wav');
 type LoopPlayer = Player & { loop?: boolean; pause?: () => void; setActiveForLockScreen?: (active: boolean) => void };
 let musicPlayer: LoopPlayer | null = null;
+let musicWanted = false;
 /**
  * Builds before 1.2.2 show the looping music as an "unknown song" media notification (the audio
  * library registered every player with Android; fixed natively in 1.2.2 — patches/expo-audio).
@@ -240,6 +241,7 @@ function musicSafeBuild(): boolean {
 
 /** Background music on / off (looped, soft). */
 export function setMusicPlaying(on: boolean) {
+  musicWanted = on;
   const mod = loadAudio();
   if (!mod) return;
   if (on && !musicSafeBuild()) return;
@@ -257,6 +259,15 @@ export function setMusicPlaying(on: boolean) {
       }
       musicPlayer.volume = 0.22;
       musicPlayer.play();
+      // A brand-new install can still be setting up audio when the first play() comes: try again.
+      const p = musicPlayer;
+      setTimeout(() => {
+        try {
+          if (musicWanted && p === musicPlayer && !(p as LoopPlayer & { playing?: boolean }).playing) p.play();
+        } catch {
+          // ignore
+        }
+      }, 2500);
     } else musicPlayer?.pause?.();
   } catch {
     // No audio in this build.

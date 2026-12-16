@@ -1,4 +1,5 @@
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
+import { AdTag } from './AdTag';
 import { withTap } from '@/services/sounds';
 /**
  * Small shared building blocks. Anything used on 2+ screens lives here or in its own file
@@ -218,10 +219,13 @@ export function Button({
   icon,
   style,
   small,
+  ad,
 }: {
   title: string;
   onPress?: () => void;
   variant?: ButtonVariant;
+  /** Shows an "AD" tag: an ad plays after this action (Create / Join). */
+  ad?: boolean;
   loading?: boolean;
   disabled?: boolean;
   icon?: IconName;
@@ -239,6 +243,7 @@ export function Button({
         <>
           {icon ? <Ionicons name={icon} size={small ? 16 : 20} color={fg} style={{ marginRight: 8 }} /> : null}
           <Text style={[small ? typography.smallBold : typography.h3, { color: fg }]}>{title}</Text>
+          {ad ? <AdTag dark={variant === 'gold' || variant === 'secondary' || variant === 'ghost'} /> : null}
         </>
       )}
     </View>

@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { withTap } from '@/services/sounds';
+import { openPlayerCard } from '@/state/playerCardStore';
 import { Animated, Easing, Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -447,7 +449,7 @@ export function PlayerChip({
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   return (
-    <View style={styles.chip}>
+    <Pressable style={styles.chip} disabled={me} onPress={withTap(() => openPlayerCard({ userId: player.userId, name: player.name, avatarKey: player.avatarKey }))}>
       <View>
         <Avatar avatarKey={player.avatarKey} size={52} ring={me ? '#FDE68A' : undefined} />
         {host ? (
@@ -460,7 +462,7 @@ export function PlayerChip({
       <T variant="tiny" numberOfLines={1} color={me ? colors.primary : undefined} style={{ marginTop: 4, maxWidth: 70 }}>
         {me ? t('party.you') : player.name}
       </T>
-    </View>
+    </Pressable>
   );
 }
 
@@ -640,8 +642,8 @@ export function PartyFinished({
           const mine = p.userId === me;
           const won = winnerIds.includes(p.userId) || (!winnerIds.length && i === 0);
           return (
+            <Pressable key={p.userId} disabled={mine} onPress={withTap(() => openPlayerCard({ userId: p.userId, name: p.name, avatarKey: p.avatarKey, chips: scoreText(p) ? [scoreText(p) as string] : undefined }))}>
             <LinearGradient
-              key={p.userId}
               colors={mine ? ['rgba(253,230,138,0.24)', 'rgba(253,230,138,0.06)'] : ['rgba(255,255,255,0.11)', 'rgba(255,255,255,0.03)']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
@@ -667,6 +669,7 @@ export function PartyFinished({
                 </View>
               ) : null}
             </LinearGradient>
+            </Pressable>
           );
         })}
       </View>

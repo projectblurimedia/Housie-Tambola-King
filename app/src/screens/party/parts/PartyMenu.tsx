@@ -6,6 +6,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { IconButton, T, Toggle } from '@/components/ui';
 import { HeaderStars } from '@/components/HeaderStars';
+import { Avatar } from '@/components/Avatar';
+import { openPlayerCard } from '@/state/playerCardStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { playUiSound, withTap } from '@/services/sounds';
 import type { PartyKind } from '@/services/partyService';
@@ -25,7 +27,20 @@ const SOUNDS: { key: SoundKey; icon: keyof typeof Ionicons.glyphMap; colors: [st
  * header in the game's colours (badge, name, subtitle, ✕), then rows — rules, the four sound
  * switches — and a red Leave game button at the bottom while you are in a game.
  */
-export function PartyMenu({ kind, onRules, onLeave }: { kind: PartyKind; onRules: () => void; onLeave?: () => void }) {
+export function PartyMenu({
+  kind,
+  onRules,
+  onLeave,
+  players = [],
+  meId,
+}: {
+  kind: PartyKind;
+  onRules: () => void;
+  onLeave?: () => void;
+  /** Everyone in the game: tap one → their card with Add friend (owner, 2026-12-16). */
+  players?: { userId: string; name: string; avatarKey: string; score?: number }[];
+  meId?: string;
+}) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -118,6 +133,25 @@ export function PartyMenu({ kind, onRules, onLeave }: { kind: PartyKind; onRules
               </View>
               <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </Pressable>
+
+            {players.length ? (
+              <>
+                <T style={[styles.section, { color: colors.textMuted, marginTop: spacing.sm }]}>{t('party.playersSection', { count: players.length })}</T>
+                {players.map((p) => (
+                  <Pressable
+                    key={p.userId}
+                    onPress={withTap(then(() => openPlayerCard({ userId: p.userId, name: p.name, avatarKey: p.avatarKey, chips: p.score !== undefined ? [`⭐ ${p.score}`] : undefined })))}
+                    style={({ pressed }) => [styles.item, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.8 }]}
+                  >
+                    <Avatar avatarKey={p.avatarKey} size={36} />
+                    <T style={[styles.itemTitle, { color: colors.text, flex: 1 }]} numberOfLines={1}>
+                      {p.userId === meId ? `${p.name} (${t('common.you')})` : p.name}
+                    </T>
+                    {p.userId !== meId ? <Ionicons name="person-add" size={16} color={look.colors[1]} /> : null}
+                  </Pressable>
+                ))}
+              </>
+            ) : null}
 
             <T style={[styles.section, { color: colors.textMuted, marginTop: spacing.sm }]}>{t('party.soundsSection')}</T>
             {SOUNDS.map((it) => (

@@ -8,10 +8,11 @@ import { FramePicker } from '@/components/FramePicker';
 import { BadgePicker } from '@/components/BadgePicker';
 import { CelebrationPicker } from '@/components/CelebrationPicker';
 import { PremiumCardsPicker } from '@/components/PremiumCards';
+import { GameBoardsPicker } from '@/screens/party/parts/GameBoards';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
 import type { ScreenProps } from '@/navigation/types';
 
-export type LooksKind = 'theme' | 'ticket' | 'frame' | 'badge' | 'celebration' | 'showBack' | 'spyCard';
+export type LooksKind = 'theme' | 'ticket' | 'frame' | 'badge' | 'celebration' | 'showBack' | 'spyCard' | 'boards';
 
 export const LOOKS_TITLE: Record<LooksKind, string> = {
   theme: 'appTheme.title',
@@ -21,6 +22,7 @@ export const LOOKS_TITLE: Record<LooksKind, string> = {
   celebration: 'premium.celebrationTitle',
   showBack: 'premium.showBackTitle',
   spyCard: 'premium.spyCardTitle',
+  boards: 'boards.title',
 };
 
 /**
@@ -49,6 +51,8 @@ export function LooksScreen({ route }: ScreenProps<'Looks'>) {
           <BadgePicker />
         ) : which === 'celebration' ? (
           <CelebrationPicker />
+        ) : which === 'boards' ? (
+          <GameBoardsPicker />
         ) : (
           <PremiumCardsPicker which={which} />
         )}

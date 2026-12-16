@@ -48,6 +48,8 @@ interface SettingsState {
   /** Premium Show card back / Find the Spy card, drawn on this phone only; null = the free look. Admin preview. */
   showBack: string | null;
   spyCard: string | null;
+  /** My board for each party game (owner, 2026-12-16): used when I create a game; unset = my theme pack's board, else the free one. */
+  gameBoards: Partial<Record<GameBoardKind, number>>;
   /** Number cell shape on tickets. */
   ticketShape: TicketShape;
   ticketTheme: TicketThemeKey;
@@ -69,18 +71,20 @@ interface SettingsState {
   isHydrated: boolean;
   setLanguage: (language: SupportedLanguage) => void;
   confirmLanguage: () => void;
-  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor' | 'strikeMode' | 'autoHint' | 'hintMode' | 'ticketSet' | 'celebration' | 'showBack' | 'spyCard'>>) => void;
+  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor' | 'strikeMode' | 'autoHint' | 'hintMode' | 'ticketSet' | 'celebration' | 'showBack' | 'spyCard' | 'gameBoards'>>) => void;
   setVoiceFor: (language: SupportedLanguage, voiceId: string | null) => void;
 }
 
 /** The looks that belong to an account (theme, tickets, celebration, card looks). */
-export type Looks = Pick<SettingsState, 'appTheme' | 'ticketSet' | 'celebration' | 'showBack' | 'spyCard' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor'>;
+export type GameBoardKind = 'snakes' | 'chamma' | 'biz' | 'draw';
+export type Looks = Pick<SettingsState, 'appTheme' | 'ticketSet' | 'celebration' | 'showBack' | 'spyCard' | 'gameBoards' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor'>;
 export const DEFAULT_LOOKS: Looks = {
   appTheme: 'velvet',
   ticketSet: null,
   celebration: null,
   showBack: null,
   spyCard: null,
+  gameBoards: {},
   ticketShape: 'box',
   ticketTheme: 'purple',
   strikeColor: 'purple',
@@ -93,6 +97,7 @@ function pickLooks(s: Looks): Looks {
     celebration: s.celebration,
     showBack: s.showBack,
     spyCard: s.spyCard,
+    gameBoards: s.gameBoards ?? {},
     ticketShape: s.ticketShape,
     ticketTheme: s.ticketTheme,
     strikeColor: s.strikeColor,
@@ -120,6 +125,7 @@ export const useSettingsStore = create<SettingsState>()(
       celebration: null,
       showBack: null,
       spyCard: null,
+      gameBoards: {},
       ticketShape: 'box',
       ticketTheme: 'purple',
       strikeColor: 'purple',

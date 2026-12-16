@@ -11,6 +11,7 @@ import {
   faFlag,
   faCrown,
   faGem,
+  faReceipt,
   faTag,
   faRectangleAd,
   faRightFromBracket,
@@ -45,6 +46,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Store',
     items: [
+      { to: '/payments', label: 'Payments', sub: 'Aurex bought with ₹ and every Aurex spend', icon: faReceipt, gradient: 'linear-gradient(135deg,#047857,#34d399)' },
       { to: '/store', label: 'Store', sub: 'Looks, packs, passes, times and prices', icon: faGem, gradient: 'linear-gradient(135deg,#b45309,#facc15)' },
       { to: '/offers', label: 'Offers', sub: 'Today\'s offer pop-up and Profile → Offers', icon: faTag, gradient: 'linear-gradient(135deg,#be123c,#fb7185)' },
       { to: '/plans', label: 'Plans', sub: 'Premium membership', icon: faCrown, gradient: 'linear-gradient(135deg,#7c3aed,#f5b700)' },

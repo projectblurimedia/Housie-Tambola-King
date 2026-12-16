@@ -1,4 +1,5 @@
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
+import { LeaveRoomButton } from '@/components/LeaveRoomButton';
 import { accentGradient, seriesGradient } from '@/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -321,13 +322,13 @@ function LobbyPanel({
   me,
   onOpenPicker,
   onEndSeries,
-  onLeave,
+  onOpenReady,
 }: {
   state: RoomState;
   me: Me;
   onOpenPicker: () => void;
   onEndSeries: () => void;
-  onLeave: () => void;
+  onOpenReady: () => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
@@ -379,24 +380,6 @@ function LobbyPanel({
     onError,
   });
   const openTickets = useMutation({ mutationFn: () => roomService.openTickets(game.id), onSuccess: refresh, onError });
-  // Step 3: the "get ready" card pops up once per game for players with tickets (the I'm ready
-  // button opens it again).
-  const [readyOpen, setReadyOpen] = useState(false);
-  const readyShownFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (phase === 'ready' && myTickets > 0 && !iAmReady && readyShownFor.current !== game.id) {
-      readyShownFor.current = game.id;
-      setReadyOpen(true);
-    }
-  }, [phase, myTickets, iAmReady, game.id]);
-  const ready = useMutation({
-    mutationFn: () => roomService.setReady(game.id),
-    onSuccess: () => {
-      setReadyOpen(false);
-      refresh();
-    },
-    onError,
-  });
   const start = useMutation({ mutationFn: () => roomService.start(game.id), onSuccess: refresh, onError });
 
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
@@ -428,7 +411,6 @@ function LobbyPanel({
       {state.previousGameId ? (
         <>
           <ResultsCard gameId={state.previousGameId} meId={me.id} highlight={t('results.nextGame')} />
-          {isHost ? null : <Button title={t('room.exitRoom')} variant="secondary" icon="exit-outline" onPress={onLeave} />}
         </>
       ) : null}
 
@@ -564,7 +546,7 @@ function LobbyPanel({
               </T>
             </Card>
           ) : (
-            <PulseButton title={t('lobby.readyButton')} sub={t('lobby.readySub')} icon="checkmark-done" onPress={() => setReadyOpen(true)} loading={ready.isPending} />
+            <PulseButton title={t('lobby.readyButton')} sub={t('lobby.readySub')} icon="checkmark-done" onPress={onOpenReady} />
           )
         ) : (
           <T muted center>
@@ -641,14 +623,6 @@ function LobbyPanel({
         hint={Number(game.pot) > 0 ? t('lobby.setAmountsHint', { players: game.playerCount, tickets: game.ticketCount }) : t('lobby.choosePrizesHint')}
         onSave={(amounts) => savePrizes.mutate(amounts)}
         onClose={() => setPrizeMode(null)}
-      />
-      <ReadySheet
-        visible={readyOpen && phase === 'ready' && !iAmReady && myTickets > 0}
-        state={state}
-        gameLabel={gameLabel(room, game.gameNo)}
-        busy={ready.isPending}
-        onReady={() => ready.mutate()}
-        onClose={() => setReadyOpen(false)}
       />
       <ConfirmModal
         visible={removing !== null}
@@ -776,6 +750,43 @@ function ActionTile({
   );
 }
 
+/**
+ * Step 3's "get ready" card — lives above the tabs (owner, 2026-12-16), so it pops up on the Play,
+ * Players and Standings tab alike. Once per game by itself; the I'm ready button opens it again.
+ */
+function ReadyPrompt({ state, meId, open, setOpen }: { state: RoomState; meId: string; open: boolean; setOpen: (v: boolean) => void }) {
+  const qc = useQueryClient();
+  const game = state.game!;
+  const myTickets = state.myTickets.length;
+  const iAmReady = state.readyUserIds.includes(meId);
+  const phase = game.phase;
+  const shownFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (phase === 'ready' && myTickets > 0 && !iAmReady && shownFor.current !== game.id) {
+      shownFor.current = game.id;
+      setOpen(true);
+    }
+  }, [phase, myTickets, iAmReady, game.id, setOpen]);
+  const ready = useMutation({
+    mutationFn: () => roomService.setReady(game.id),
+    onSuccess: () => {
+      setOpen(false);
+      qc.invalidateQueries({ queryKey: roomKey(state.room.id) });
+    },
+    onError: (err) => showToast({ variant: 'error', title: errorMessage(err) }),
+  });
+  return (
+    <ReadySheet
+      visible={open && phase === 'ready' && !iAmReady && myTickets > 0}
+      state={state}
+      gameLabel={gameLabel(state.room, game.gameNo)}
+      busy={ready.isPending}
+      onReady={() => ready.mutate()}
+      onClose={() => setOpen(false)}
+    />
+  );
+}
+
 export function RoomScreen(props: ScreenProps<'Room'>) {
   return (
     <ErrorBoundary onBack={() => props.navigation.goBack()}>
@@ -799,6 +810,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
   const announce = useWinnerStore((s) => s.announce);
   const [tab, setTab] = useState<Tab>('game');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [readyOpen, setReadyOpen] = useState(false);
   const promptedGame = useRef<string | null>(null);
   const [confirm, setConfirm] = useState<'leave' | 'end' | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -1075,26 +1087,25 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
                 me={me.data}
                 onOpenPicker={() => setPickerOpen(true)}
                 onEndSeries={() => setConfirm('end')}
-                onLeave={() => setConfirm('leave')}
+                onOpenReady={() => setReadyOpen(true)}
               />
-              {/* Host: dismiss a room made by mistake (or end it) — last on the Play tab, same gap above and below. */}
-              {isHost ? (
-                <Button
-                  title={endLabel}
-                  variant="danger"
-                  icon={notStarted ? 'close-circle' : 'stop-circle'}
-                  onPress={() => setConfirm('end')}
-                  style={{ marginVertical: spacing.lg }}
-                />
-              ) : null}
             </>
           )
         ) : null}
         {tab === 'players' ? (
-          <PlayersPanel state={state} me={me.data} onLeave={() => setConfirm('leave')} />
+          <PlayersPanel state={state} me={me.data} />
         ) : null}
         {tab === 'standings' ? <StandingsList roomId={roomId} meId={me.data.id} /> : null}
+        {/* Leave (players) / dismiss or end (host) — on every tab (owner, 2026-12-16). */}
+        {!ended && state.game ? (
+          isHost ? (
+            <LeaveRoomButton label={endLabel} sub={t('room.endSub')} icon={notStarted ? 'close-circle' : 'stop-circle'} onPress={() => setConfirm('end')} />
+          ) : (
+            <LeaveRoomButton label={t('room.leave')} sub={t('room.leaveSub')} onPress={() => setConfirm('leave')} />
+          )
+        ) : null}
       </ScrollView>
+      {state.game && !ended ? <ReadyPrompt state={state} meId={me.data.id} open={readyOpen} setOpen={setReadyOpen} /> : null}
 
       {state.room.chatEnabled && !ended ? <RoomChat state={state} meId={me.data.id} raised={false} /> : null}
       {/* Ended rooms: the chat history, read only. */}

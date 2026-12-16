@@ -5,6 +5,7 @@
 import { supabase, errorText, when } from '@/lib/supabase';
 import { useAsync } from '@/lib/useAsync';
 import { useToast } from '@/components/Toast';
+import { FormCard, NumBox, SetRow } from '@/components/Form';
 
 async function must<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
   const { data, error } = await p;
@@ -43,38 +44,27 @@ export function SettingsPage() {
   };
   return (
     <>
-      <div className="panel" style={{ maxWidth: 640, display: 'grid', gap: 14 }}>
-        <label className="field">
-          Minimum app version
-          <input value={data.min_app_version} onChange={(e) => setData({ ...data, min_app_version: e.target.value })} />
-        </label>
-        <label className="field">
-          Notice shown on the app home screen (empty = none)
-          <textarea
-            rows={3}
-            value={data.maintenance_message ?? ''}
-            onChange={(e) => setData({ ...data, maintenance_message: e.target.value })}
-          />
-        </label>
-        <label className="field">
-          Delete ended rooms and chat after (days)
-          <input
-            type="number"
-            min={1}
-            max={365}
-            value={data.room_retention_days ?? 30}
-            onChange={(e) => setData({ ...data, room_retention_days: Number(e.target.value) })}
-          />
-          <span className="muted" style={{ fontSize: 12 }}>
-            Runs every night. An ended room is deleted this many days after it ended, with its games, wins and chat; chat
-            older than this is deleted in open rooms too. Players see "Deletes in N days" on their rooms.
-          </span>
-        </label>
-        <div>
-          <button className="btn" onClick={save}>
-            Save settings
-          </button>
-        </div>
+      <div className="form-grid single">
+        <FormCard icon="⚙️" title="App" sub="What every player's app reads on start">
+          <SetRow title="Minimum app version" desc="Older apps are asked to update">
+            <input className="text-box" value={data.min_app_version} onChange={(e) => setData({ ...data, min_app_version: e.target.value })} />
+          </SetRow>
+          <SetRow title="Clean-up after" desc={'Ended rooms, their games, wins and chat are deleted this many days after the room ended (every night). Players see "Deletes in N days".'}>
+            <NumBox value={data.room_retention_days ?? 30} min={1} max={365} onChange={(n) => setData({ ...data, room_retention_days: n })} suffix="days" />
+          </SetRow>
+          <div className="set-row stack">
+            <div className="sr-text">
+              <div className="sr-title">Home-screen notice</div>
+              <div className="sr-desc">Shown on the app's Home screen — leave empty for none</div>
+            </div>
+            <textarea rows={3} value={data.maintenance_message ?? ''} onChange={(e) => setData({ ...data, maintenance_message: e.target.value })} />
+          </div>
+        </FormCard>
+      </div>
+      <div className="save-bar">
+        <button className="btn" onClick={save}>
+          Save settings
+        </button>
       </div>
     </>
   );

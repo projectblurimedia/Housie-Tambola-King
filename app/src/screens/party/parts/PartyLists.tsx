@@ -1,4 +1,7 @@
 import { EmptyCard } from '@/components/EmptyCard';
+import { openPlayerCard } from '@/state/playerCardStore';
+import { useMe } from '@/hooks/useMe';
+import { AdTag } from '@/components/AdTag';
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,7 +38,7 @@ function priceOf(p: PublicParty, t: (k: string) => string) {
   return t('create.stake_free');
 }
 
-export function PartyPublicCard({ game, onJoin, wide = false }: { game: PublicParty; onJoin: () => void; wide?: boolean }) {
+export function PartyPublicCard({ game, onJoin, wide = false, ad = false }: { game: PublicParty; onJoin: () => void; wide?: boolean; ad?: boolean }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const look = PARTY_LOOK[game.kind];
@@ -110,7 +113,7 @@ export function PartyPublicCard({ game, onJoin, wide = false }: { game: PublicPa
             <T variant="tiny" color="#fff">
               {t('join.join')}
             </T>
-            <Ionicons name="chevron-forward" size={12} color="#fff" />
+            {ad ? <AdTag /> : <Ionicons name="chevron-forward" size={12} color="#fff" />}
           </LinearGradient>
         </Row>
       </View>
@@ -146,6 +149,7 @@ function PartyResult({ game, onClose }: { game: MyParty | null; onClose: () => v
   const look = PARTY_LOOK[kind];
   const board = kind === 'snakes' || kind === 'chamma';
   const rows = game?.standings ?? [];
+  const meId = useMe().data?.id;
   const winners = game?.winners ?? [];
   const MEDAL = ['🥇', '🥈', '🥉'];
   const remove = async () => {
@@ -192,7 +196,13 @@ function PartyResult({ game, onClose }: { game: MyParty | null; onClose: () => v
             {rows.map((r, i) => {
               const won = winners.includes(r.userId);
               return (
-                <Row key={r.userId} gap={spacing.sm} style={[styles.resRow, { backgroundColor: won ? 'rgba(245,183,0,0.12)' : colors.surfaceAlt, borderColor: won ? 'rgba(245,183,0,0.6)' : 'transparent' }]}>
+                <Pressable
+                  key={r.userId}
+                  disabled={r.userId === meId}
+                  onPress={withTap(() => openPlayerCard({ userId: r.userId, name: r.name, avatarKey: r.avatarKey }))}
+                  style={({ pressed }) => (pressed ? { opacity: 0.85 } : null)}
+                >
+                <Row gap={spacing.sm} style={[styles.resRow, { backgroundColor: won ? 'rgba(245,183,0,0.12)' : colors.surfaceAlt, borderColor: won ? 'rgba(245,183,0,0.6)' : 'transparent' }]}>
                   <T style={{ width: 28, textAlign: 'center', fontSize: 18, lineHeight: 24 }} maxFontSizeMultiplier={1}>
                     {won ? '🏆' : !board && i < 3 && !r.left ? MEDAL[i] : `${i + 1}`}
                   </T>
@@ -210,7 +220,9 @@ function PartyResult({ game, onClose }: { game: MyParty | null; onClose: () => v
                   <T variant="smallBold" color={won ? colors.goldDark : colors.text}>
                     {board ? (game?.rounds ?? 1) > 1 ? t('party.winsN', { count: r.wins }) : '' : r.score.toLocaleString('en-IN')}
                   </T>
+                  {r.userId !== meId ? <Ionicons name="person-add" size={15} color={colors.primary} /> : null}
                 </Row>
+                </Pressable>
               );
             })}
           </ScrollView>

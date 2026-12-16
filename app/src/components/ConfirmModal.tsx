@@ -1,4 +1,5 @@
 import { accentGradient } from '@/theme';
+import { AdTag } from './AdTag';
 import React from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -17,6 +18,8 @@ interface ConfirmModalProps {
   title: string;
   message: string;
   confirmLabel: string;
+  /** "AD" tag on the confirm button (an ad plays after it). */
+  confirmAd?: boolean;
   cancelLabel?: string;
   loading?: boolean;
   onConfirm: () => void;
@@ -35,6 +38,7 @@ export function ConfirmModal({
   title,
   message,
   confirmLabel,
+  confirmAd,
   cancelLabel,
   loading,
   onConfirm,
@@ -65,9 +69,12 @@ export function ConfirmModal({
                 {loading ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.confirmText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text style={styles.confirmText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                     {confirmLabel}
                   </Text>
+                    {confirmAd ? <AdTag /> : null}
+                  </View>
                 )}
               </LinearGradient>
             </Pressable>

@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { PaymentsPage } from './pages/PaymentsPage';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import './styles.css';
@@ -38,6 +39,7 @@ const router = createBrowserRouter([
       { path: 'plans', element: <PlansPage /> },
       { path: 'ads', element: <AdsPage /> },
       { path: 'offers', element: <OffersPage /> },
+      { path: 'payments', element: <PaymentsPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

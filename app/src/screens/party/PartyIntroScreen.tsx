@@ -1,4 +1,6 @@
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { usePlayLimits } from '@/services/limits';
+import { MyBoardRow, useMyBoards } from './parts/GameBoards';
 import { EmptyCard } from '@/components/EmptyCard';
 import React, { useEffect, useRef, useState } from 'react';
 import { withTap } from '@/services/sounds';
@@ -49,7 +51,7 @@ import { AdBanner } from '@/components/AdBanner';
 import { SponsoredCard } from '@/components/SponsoredCard';
 import { isSponsored, withSponsored } from '@/services/ads';
 import { ChoiceCard, DropCard, DropScope, OptionGrid, OptionSection, RuleCard, StepCard } from './parts/CreateOptions';
-import { afterCreateJoin } from '@/services/ads';
+import { showActionAd, useActionAd } from '@/services/ads';
 
 const COIN_PRESETS = [50, 100, 250, 500, 1000];
 const AMOUNT_PRESETS = [10, 20, 50, 100, 200];
@@ -234,6 +236,9 @@ export function PartyJoinScreen({ navigation, route }: ScreenProps<'PartyJoin'>)
  */
 function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 'intro' | 'create' | 'join'; navigation: ScreenProps<'PartyIntro'>['navigation'] }) {
   const { t } = useTranslation();
+  const showAd = useActionAd();
+  const limits = usePlayLimits();
+  const capP = (n: number) => Math.min(n, limits.partyPlayers);
   const { colors } = useThemeColors();
   const me = useMe();
   const look = PARTY_LOOK[kind];
@@ -259,16 +264,14 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const [boardNo, setBoardNo] = useState(SNL_PER_LEVEL); // medium, board 1
   const level = snlLevelOf(boardNo);
   const { can } = useLookAccess();
-  const anyLook = (k: 'chamma' | 'biz' | 'draw', n: number) => Array.from({ length: n }, (_, i) => i).some((i) => i > 0 && can(k, String(i)));
-  // My applied theme pack's boards are picked by default (owner, 2026-12-11), so the game is played
-  // on them and every player sees them (the board is saved on the game).
-  const packIdx = (() => {
-    const key = useSettingsStore.getState().appTheme;
-    if (!key.startsWith('pk_')) return -1;
-    const i = THEME_PACKS.findIndex((p) => `pk_${p.id}` === key);
-    return i >= 0 && can('snakes', String(PACK_SNAKES_FROM + i)) ? i : -1;
-  })();
-  const [design, setDesign] = useState(packIdx >= 0 ? PACK_SNAKES_FROM + packIdx : 0);
+  // My boards (owner, 2026-12-16): chosen in Profile → Looks → Game boards (else my theme pack's,
+  // else the free one) — no premium pickers on Create.
+  const myBoards = useMyBoards();
+  const design = myBoards.snakes;
+  const chammaLookNo = myBoards.chamma;
+  const bizLookNo = myBoards.biz;
+  const drawLookNo = myBoards.draw;
+  const changeBoard = () => navigation.navigate('Looks', { which: 'boards' });
   const [pictures, setPictures] = useState(true);
   const opened = useAfterOpen();
   const { width: screenW } = useWindowDimensions();
@@ -280,11 +283,6 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
     teams: false,
     needCut: true,
   });
-  /** Ashta Chamma board look (premium looks: admin preview). */
-  const [chammaLookNo, setChammaLookNo] = useState(packIdx >= 0 ? PACK_CHAMMA_FROM + packIdx : 0);
-  /** Business board look and Draw & Guess paper (premium looks: admin preview). */
-  const [bizLookNo, setBizLookNo] = useState(packIdx >= 0 ? PACK_BIZ_FROM + packIdx : 0);
-  const [drawLookNo, setDrawLookNo] = useState(packIdx >= 0 ? PACK_DRAW_FROM + packIdx : 0);
   const [code, setCode] = useState('');
   // Public by default, like Housie rooms.
   const [isPublic, setIsPublic] = useState(true);
@@ -336,17 +334,17 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           : kind === 'snakes'
             ? { board: boardNo, theme: design, icons: pictures }
             : kind === 'draw'
-              ? { maxPlayers: drawOpts.maxPlayers, drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices, look: drawLookNo }
+              ? { maxPlayers: capP(drawOpts.maxPlayers), drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices, look: drawLookNo }
               : kind === 'spy'
-                ? { maxPlayers: spyOpts.maxPlayers, clueTime: spyOpts.clueTime, voteTime: spyOpts.voteTime }
+                ? { maxPlayers: capP(spyOpts.maxPlayers), clueTime: spyOpts.clueTime, voteTime: spyOpts.voteTime }
               : kind === 'biz'
-                ? { maxPlayers: bizOpts.maxPlayers, map: bizOpts.map, cash: bizOpts.cash, maxRounds: 0, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent, auction: bizOpts.auction, mortgage: bizOpts.mortgage, board: bizOpts.board, shuffle: bizOpts.shuffle, evenBuild: bizOpts.evenBuild, look: bizLookNo }
+                ? { maxPlayers: capP(bizOpts.maxPlayers), map: bizOpts.map, cash: bizOpts.cash, maxRounds: 0, vacationCash: bizOpts.vacationCash, jailRent: bizOpts.jailRent, auction: bizOpts.auction, mortgage: bizOpts.mortgage, board: bizOpts.board, shuffle: bizOpts.shuffle, evenBuild: bizOpts.evenBuild, look: bizLookNo }
                 : {};
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
       const games = kind === 'chamma' ? (series ? seriesGames : 1) : kind === 'draw' ? drawOpts.rounds : kind === 'spy' ? spyOpts.rounds : kind === 'biz' || board ? 1 : rounds;
       const res = await partyService.create(kind, games, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor, public: isPublic, title: roomName.trim() || undefined });
       // Back from the game goes to the game's page, not to this form.
-      afterCreateJoin();
+      await showActionAd();
       navigation.replace('Party', { partyId: res.id, kind });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
@@ -361,7 +359,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       const res = await partyService.join(withCode);
       // A private game asks the host first: the game's screen shows the waiting card until let in.
       if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
-      afterCreateJoin();
+      await showActionAd();
       navigation.navigate('Party', { partyId: res.id, kind: res.kind });
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
@@ -469,27 +467,14 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           <View style={{ gap: 10 }}>
             <OptionSection icon="color-palette" title={t('party.draw.optGame')} accent={secAccent} />
             <OptionGrid>
-              <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={drawOpts.maxPlayers} min={2} max={12} onChange={(v) => setDrawOpts({ ...drawOpts, maxPlayers: v })} />
+              <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={Math.min(drawOpts.maxPlayers, capP(12))} min={2} max={capP(12)} onChange={(v) => setDrawOpts({ ...drawOpts, maxPlayers: v })} />
               <StepCard icon="repeat" colors={['#A78BFA', '#7C3AED']} title={t('party.rounds')} value={drawOpts.rounds} min={1} max={10} onChange={(v) => setDrawOpts({ ...drawOpts, rounds: v })} />
               <StepCard wide icon="timer" colors={['#6EE7B7', '#059669']} title={t('party.draw.optTime')} value={drawOpts.drawTime} min={30} max={180} step={10} show={(v) => `${v}s`} onChange={(v) => setDrawOpts({ ...drawOpts, drawTime: v })} />
               <StepCard icon="bulb" colors={['#FDE68A', '#F59E0B']} title={t('party.draw.optHints')} value={drawOpts.hints} min={0} max={2} onChange={(v) => setDrawOpts({ ...drawOpts, hints: v })} />
               <StepCard icon="list" colors={['#67E8F9', '#0891B2']} title={t('party.draw.optWords')} value={drawOpts.choices} min={1} max={5} onChange={(v) => setDrawOpts({ ...drawOpts, choices: v })} />
             </OptionGrid>
-            {anyLook('draw', DRAW_LOOKS.length) ? (
-              <>
-                <OptionSection icon="brush" title={t('party.draw.optLook')} accent={secAccent} />
-                <PremiumLabel />
-                <LookPicker
-                  allowed={(i) => can('draw', String(i))}
-                  count={DRAW_LOOKS.length}
-                  premiumFrom={PREMIUM_DRAW_FROM}
-                  value={drawLookNo}
-                  onChange={setDrawLookNo}
-                  name={(i) => t(`party.draw.looks.${DRAW_LOOKS[i].key}`)}
-                  renderPreview={(i) => <DrawLookThumb index={i} />}
-                />
-              </>
-            ) : null}
+            <OptionSection icon="brush" title={t('party.draw.optLook')} accent={secAccent} />
+            <MyBoardRow kind="draw" accent={look.colors} onChange={changeBoard} />
           </View>
         ) : null}
 
@@ -498,7 +483,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           <View style={{ gap: 10 }}>
             <OptionSection icon="eye" title={t('party.spy.optGame')} accent={secAccent} />
             <OptionGrid>
-              <StepCard icon="people" colors={['#FB7185', '#9F1239']} title={t('party.spy.optPlayers')} value={spyOpts.maxPlayers} min={3} max={12} onChange={(v) => setSpyOpts({ ...spyOpts, maxPlayers: v })} />
+              <StepCard icon="people" colors={['#FB7185', '#9F1239']} title={t('party.spy.optPlayers')} value={Math.min(spyOpts.maxPlayers, capP(12))} min={3} max={capP(12)} onChange={(v) => setSpyOpts({ ...spyOpts, maxPlayers: v })} />
               <StepCard icon="repeat" colors={['#A78BFA', '#7C3AED']} title={t('party.rounds')} value={spyOpts.rounds} min={1} max={10} onChange={(v) => setSpyOpts({ ...spyOpts, rounds: v })} />
               <StepCard icon="create" colors={['#FDE68A', '#F59E0B']} title={t('party.spy.optClueTime')} value={spyOpts.clueTime} min={10} max={60} step={5} show={(v) => `${v}s`} onChange={(v) => setSpyOpts({ ...spyOpts, clueTime: v })} />
               <StepCard icon="hand-left" colors={['#FCA5A5', '#DC2626']} title={t('party.spy.optVoteTime')} value={spyOpts.voteTime} min={20} max={60} step={10} show={(v) => `${v}s`} onChange={(v) => setSpyOpts({ ...spyOpts, voteTime: v })} />
@@ -560,7 +545,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
 
             <OptionSection icon="options" title={t('party.biz.optGame')} accent={secAccent} />
             <OptionGrid top>
-              <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={bizOpts.maxPlayers} min={2} max={6} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} />
+              <StepCard icon="people" colors={['#F472B6', '#DB2777']} title={t('party.draw.optPlayers')} value={Math.min(bizOpts.maxPlayers, capP(6))} min={2} max={capP(6)} onChange={(v) => setBizOpts({ ...bizOpts, maxPlayers: v })} />
               <DropCard
                 icon="wallet"
                 colors={['#6EE7B7', '#059669']}
@@ -581,21 +566,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               <RuleCard icon="umbrella" colors={['#22D3EE', '#0E7490', '#164E63']} title={t('party.biz.optVacation')} desc={t('party.biz.optVacationDesc')} value={bizOpts.vacationCash} onChange={(v) => setBizOpts({ ...bizOpts, vacationCash: v })} />
               <RuleCard icon="lock-closed" colors={['#F472B6', '#BE185D', '#831843']} title={t('party.biz.optJailRent')} desc={t('party.biz.optJailRentDesc')} value={bizOpts.jailRent} onChange={(v) => setBizOpts({ ...bizOpts, jailRent: v })} />
             </OptionGrid>
-            {anyLook('biz', BIZ_LOOK_KEYS.length) ? (
-              <>
-                <OptionSection icon="diamond" title={t('party.biz.optLook')} accent={secAccent} />
-                <PremiumLabel />
-                <LookPicker
-                  allowed={(i) => can('biz', String(i))}
-                  count={BIZ_LOOK_KEYS.length}
-                  premiumFrom={PREMIUM_BIZ_FROM}
-                  value={bizLookNo}
-                  onChange={setBizLookNo}
-                  name={(i) => t(`party.biz.looks.${BIZ_LOOK_KEYS[i]}`)}
-                  renderPreview={(i) => <BizMapPreview id={bizOpts.map} size={78} lookNo={i} look={bizOpts.board} />}
-                />
-              </>
-            ) : null}
+            <OptionSection icon="diamond" title={t('party.biz.optLook')} accent={secAccent} />
+            <MyBoardRow kind="biz" accent={look.colors} onChange={changeBoard} />
             {/* Board look preview: the chosen map drawn in that look */}
             <Modal visible={lookPreview !== null} transparent animationType="fade" onRequestClose={() => setLookPreview(null)} statusBarTranslucent>
               <Pressable style={styles.previewBack} onPress={() => setLookPreview(null)}>
@@ -791,16 +763,9 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             </Row>
 
             <OptionSection icon="color-palette" title={t('party.snakes.design')} accent={secAccent} style={{ marginTop: spacing.md }} />
-            <T variant="tiny" muted>
-              {t('party.snakes.designDesc')}
-            </T>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.sm, paddingRight: spacing.sm }}>
-              {BOARD_DESIGNS.map((d, i) =>
-                !can('snakes', String(i)) ? null : (
-                  <DesignCard key={d.key} index={i} active={design === i} premium={i >= PREMIUM_DESIGN_FROM} name={t('party.snakes.designs.' + d.key)} pictures={pictures} onPress={() => setDesign(i)} />
-                ),
-              )}
-            </ScrollView>
+            <View style={{ marginTop: spacing.sm }}>
+              <MyBoardRow kind="snakes" accent={look.colors} onChange={changeBoard} />
+            </View>
 
             <OptionSection icon="git-network" title={t('party.snakes.chooseBoard')} accent={secAccent} style={{ marginTop: spacing.md }} />
             <T variant="tiny" muted>
@@ -901,26 +866,15 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
                 <Choice active={!opts.needCut} colors={look.colors} title={t('party.chamma.cutNotNeeded')} desc={t('party.chamma.cutNotNeededDesc')} onPress={() => setOpts({ ...opts, needCut: false })} />
               </Row>
             </View>
-            {anyLook('chamma', CHAMMA_LOOKS.length) ? (
-              <View style={{ gap: 8 }}>
-                <OptionSection icon="color-palette" title={t('party.chamma.optLook')} accent={secAccent} />
-                <PremiumLabel />
-                <LookPicker
-                  allowed={(i) => can('chamma', String(i))}
-                  count={CHAMMA_LOOKS.length}
-                  premiumFrom={PREMIUM_CHAMMA_FROM}
-                  value={chammaLookNo}
-                  onChange={setChammaLookNo}
-                  name={(i) => t(`party.chamma.looks.${CHAMMA_LOOKS[i].key}`)}
-                  renderPreview={(i) => <ChammaLookThumb index={i} />}
-                />
-              </View>
-            ) : null}
+            <View style={{ gap: 8 }}>
+              <OptionSection icon="color-palette" title={t('party.chamma.optLook')} accent={secAccent} />
+              <MyBoardRow kind="chamma" accent={look.colors} onChange={changeBoard} />
+            </View>
           </>
         ) : null}
 
         {/* Same plain gold button as Housie's Start game. */}
-        <Button title={t('party.create')} variant="gold" icon="add-circle" loading={busy === 'create'} disabled={busy !== null && busy !== 'create'} onPress={create} />
+        <Button title={t('party.create')} variant="gold" icon="add-circle" ad={showAd} loading={busy === 'create'} disabled={busy !== null && busy !== 'create'} onPress={create} />
         </View>
       ) : null}
 
@@ -941,7 +895,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           </View>
           {(publicGames.data ?? []).length ? (
             <View style={{ gap: spacing.md }}>
-              {withSponsored(publicGames.data ?? []).map((p) => (isSponsored(p) ? <SponsoredCard key={`ad-${p.sponsored}`} /> : <PartyPublicCard key={p.id} game={p} wide onJoin={() => join(p.code)} />))}
+              {withSponsored(publicGames.data ?? []).map((p) => (isSponsored(p) ? <SponsoredCard key={`ad-${p.sponsored}`} /> : <PartyPublicCard key={p.id} game={p} wide onJoin={() => join(p.code)} ad={showAd} />))}
             </View>
           ) : (
             <EmptyCard icon="earth" title={t('party.publicEmptyTitle')} hint={t('party.publicEmpty')} gradient={look.colors} />
@@ -962,7 +916,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           {(publicGames.data ?? []).length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -spacing.lg }} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
               {(publicGames.data ?? []).slice(0, 10).map((p) => (
-                <PartyPublicCard key={p.id} game={p} onJoin={() => join(p.code)} />
+                <PartyPublicCard key={p.id} game={p} onJoin={() => join(p.code)} ad={showAd} />
               ))}
             </ScrollView>
           ) : (
