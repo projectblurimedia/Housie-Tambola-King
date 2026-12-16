@@ -35,7 +35,7 @@ export function LooksScreen({ route }: ScreenProps<'Looks'>) {
   const which = route.params.which;
   const opened = useAfterOpen(350);
   return (
-    <Screen scroll title={t(LOOKS_TITLE[which])}>
+    <Screen scroll title={which === 'boards' && route.params.game ? t(`party.${route.params.game}.title`) : t(LOOKS_TITLE[which])}>
       <Card>
         {!opened ? (
           <View style={{ height: 220, alignItems: 'center', justifyContent: 'center' }}>
@@ -52,7 +52,7 @@ export function LooksScreen({ route }: ScreenProps<'Looks'>) {
         ) : which === 'celebration' ? (
           <CelebrationPicker />
         ) : which === 'boards' ? (
-          <GameBoardsPicker />
+          <GameBoardsPicker only={route.params.game} />
         ) : (
           <PremiumCardsPicker which={which} />
         )}

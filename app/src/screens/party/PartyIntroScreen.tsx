@@ -31,7 +31,7 @@ import { MiniBoard } from './parts/SnakesBoard';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { BOARD_DESIGNS, PREMIUM_DESIGN_FROM, designTile } from './parts/snakesThemes';
 import { THEME_PACKS, PACK_BIZ_FROM, PACK_CHAMMA_FROM, PACK_DRAW_FROM, PACK_SNAKES_FROM } from '@/theme/themePacks';
-import { useSettingsStore } from '@/state/settingsStore';
+import { useSettingsStore, type GameBoardKind } from '@/state/settingsStore';
 import { useLookAccess } from '@/services/lookAccess';
 import { PremiumLabel } from '@/components/PremiumLabel';
 import { ChammaLookThumb, LookPicker, PREMIUM_CHAMMA_FROM } from './parts/LookPicker';
@@ -271,7 +271,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const chammaLookNo = myBoards.chamma;
   const bizLookNo = myBoards.biz;
   const drawLookNo = myBoards.draw;
-  const changeBoard = () => navigation.navigate('Looks', { which: 'boards' });
+  const changeBoard = (game: GameBoardKind) => navigation.navigate('Looks', { which: 'boards', game });
   const [pictures, setPictures] = useState(true);
   const opened = useAfterOpen();
   const { width: screenW } = useWindowDimensions();
@@ -474,7 +474,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               <StepCard icon="list" colors={['#67E8F9', '#0891B2']} title={t('party.draw.optWords')} value={drawOpts.choices} min={1} max={5} onChange={(v) => setDrawOpts({ ...drawOpts, choices: v })} />
             </OptionGrid>
             <OptionSection icon="brush" title={t('party.draw.optLook')} accent={secAccent} />
-            <MyBoardRow kind="draw" accent={look.colors} onChange={changeBoard} />
+            <MyBoardRow kind="draw" accent={look.colors} onChange={() => changeBoard('draw')} />
           </View>
         ) : null}
 
@@ -567,7 +567,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
               <RuleCard icon="lock-closed" colors={['#F472B6', '#BE185D', '#831843']} title={t('party.biz.optJailRent')} desc={t('party.biz.optJailRentDesc')} value={bizOpts.jailRent} onChange={(v) => setBizOpts({ ...bizOpts, jailRent: v })} />
             </OptionGrid>
             <OptionSection icon="diamond" title={t('party.biz.optLook')} accent={secAccent} />
-            <MyBoardRow kind="biz" accent={look.colors} onChange={changeBoard} />
+            <MyBoardRow kind="biz" accent={look.colors} onChange={() => changeBoard('biz')} />
             {/* Board look preview: the chosen map drawn in that look */}
             <Modal visible={lookPreview !== null} transparent animationType="fade" onRequestClose={() => setLookPreview(null)} statusBarTranslucent>
               <Pressable style={styles.previewBack} onPress={() => setLookPreview(null)}>
@@ -764,7 +764,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
 
             <OptionSection icon="color-palette" title={t('party.snakes.design')} accent={secAccent} style={{ marginTop: spacing.md }} />
             <View style={{ marginTop: spacing.sm }}>
-              <MyBoardRow kind="snakes" accent={look.colors} onChange={changeBoard} />
+              <MyBoardRow kind="snakes" accent={look.colors} onChange={() => changeBoard('snakes')} />
             </View>
 
             <OptionSection icon="git-network" title={t('party.snakes.chooseBoard')} accent={secAccent} style={{ marginTop: spacing.md }} />
@@ -868,7 +868,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             </View>
             <View style={{ gap: 8 }}>
               <OptionSection icon="color-palette" title={t('party.chamma.optLook')} accent={secAccent} />
-              <MyBoardRow kind="chamma" accent={look.colors} onChange={changeBoard} />
+              <MyBoardRow kind="chamma" accent={look.colors} onChange={() => changeBoard('chamma')} />
             </View>
           </>
         ) : null}

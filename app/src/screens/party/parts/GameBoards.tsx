@@ -72,7 +72,8 @@ const SECTIONS: { kind: GameBoardKind; emoji: string; title: string; premiumFrom
 ];
 
 /** Profile → Looks → Game boards: one row of my boards per game (owned / pack / free only). */
-export function GameBoardsPicker() {
+/** All four games' boards (Profile → Looks), or only one game's when opened from that game's Create screen. */
+export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const { can } = useLookAccess();
@@ -84,7 +85,7 @@ export function GameBoardsPicker() {
       <T variant="small" muted>
         {t('boards.hint')}
       </T>
-      {SECTIONS.map((sec) => (
+      {SECTIONS.filter((sec) => !only || sec.kind === only).map((sec) => (
         <View key={sec.kind} style={{ gap: spacing.sm }}>
           <View style={styles.head}>
             <T style={{ fontSize: 18, lineHeight: 24 }} maxFontSizeMultiplier={1}>
