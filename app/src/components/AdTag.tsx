@@ -2,9 +2,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 /** "· AD" after a button's label (Create game · AD, Get 50 🪙 · AD): tapping it plays an ad first (owner, 2026-12-16). */
-export function AdTag({ dark }: { dark?: boolean }) {
+/** inRow: inside a row that already spaces its children (gap), so no extra space before the dot. */
+export function AdTag({ dark, inRow }: { dark?: boolean; inRow?: boolean }) {
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, inRow && { marginLeft: 0 }]}>
     <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={[styles.dot, { color: dark ? '#3B1D00' : '#fff' }]}>
       ·
     </Text>

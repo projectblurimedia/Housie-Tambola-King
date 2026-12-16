@@ -200,10 +200,10 @@ export function RewardedCoins({ fallback }: { fallback: React.ReactNode }) {
           {busy ? (
             <ActivityIndicator color="#F5B700" />
           ) : (
-            <Row gap={8}>
+            <Row gap={6}>
               <T style={styles.btnText}>{t('ads.get')} {r.next ?? 0}</T>
               <CoinIcon size={22} />
-              <AdTag />
+              <AdTag inRow />
             </Row>
           )}
         </Pressable>
@@ -335,10 +335,10 @@ export function DailyBonusCard() {
                 {busy ? (
                   <ActivityIndicator color="#3B1D00" />
                 ) : (
-                  <Row gap={8}>
+                  <Row gap={6}>
                     <T style={bonus.btnText}>{t('ads.get')} {r.next ?? 0}</T>
                     <CoinIcon size={18} />
-                    <AdTag dark />
+                    <AdTag dark inRow />
                   </Row>
                 )}
               </LinearGradient>
