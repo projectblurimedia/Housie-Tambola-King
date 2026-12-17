@@ -100,7 +100,7 @@ const KINDS: { kind: string; title: string; where: string }[] = [
   { kind: 'ticket', title: 'Ticket sets', where: 'Housie tickets, each with its own strike' },
   { kind: 'celebration', title: 'Winner celebrations', where: 'Plays over the winner card' },
   { kind: 'rush', title: 'Colour Rush decks', where: 'Card fronts, backs and table, chosen on Create game' },
-  { kind: 'ludo', title: 'Royal Pachisi boards', where: 'Board + its own die and pawns, chosen on Create game' },
+  { kind: 'ludo', title: 'Home Run boards', where: 'Board + its own die and pawns, chosen on Create game' },
   { kind: 'showBack', title: 'Show card backs', where: 'Cards passed round the Show table' },
   { kind: 'spyCard', title: 'Find the Spy cards', where: 'The secret word card' },
   { kind: 'biz', title: 'Business boards', where: 'Board, middle drawing and its own dice, chosen on Create game' },

@@ -109,7 +109,7 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `biz_vote_kick` | `p_game, p_target` | – (3+ players still in; out when every other player has voted) | `NOT_NOW` |
 | `biz_trade` / `biz_trade_reply` | `p_game, p_to, p_give[], p_give_cash, p_get[], p_get_cash` / `p_accept` | – / reply returns 'accepted', 'declined' or 'stale' (one open offer at a time; places without houses; an offer whose places changed owner / got houses / a mortgage, or whose cash is gone, is cancelled as 'stale' and nothing moves) | `TRADE_PENDING`, `INVALID_TRADE` |
 | `set_party_options` | `p_game, p_category ('colors'·'symbols'·'custom'), p_items [{e, n}] (custom: 3–10, Premium only), p_title` | – (Show, host, lobby) | `INVALID_CATEGORY`, `PREMIUM_ONLY`, `NOT_HOST`, `NOT_NOW` |
-| `ludo_roll` | `p_game` | – (Royal Pachisi, your turn; die 1–6; a 6 brings a token out and rolls again, three 6s lose the turn; one legal move = played at once) | `NOT_YOUR_TURN`, `NOT_NOW` |
+| `ludo_roll` | `p_game` | – (Home Run, your turn; die 1–6; a 6 brings a token out and rolls again, three 6s lose the turn; one legal move = played at once) | `NOT_YOUR_TURN`, `NOT_NOW` |
 | `ludo_move` | `p_game, p_token (0–3)` | – (capture / home = roll again) | `INVALID_MOVE`, `NOT_YOUR_TURN`, `NOT_NOW` |
 | `rush_play` | `p_game, p_index (card in my hand), p_color (0–3, wild cards), p_last (say "Last card!" when going to 1)` | – (Colour Rush; same colour / number, skip, reverse, +2, wild, wild +4; forgetting Last card = +2) | `INVALID_CARD`, `CANT_PLAY_CARD`, `PICK_A_COLOUR`, `NOT_YOUR_TURN`, `NOT_NOW` |
 | `rush_draw` | `p_game` | – (draw 1, or the +2 / +4 pile) | `NOT_YOUR_TURN`, `NOT_NOW` |

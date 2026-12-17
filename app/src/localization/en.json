@@ -1466,7 +1466,7 @@
     "shareMessageRoom": "Play {{game}} with me in \"{{room}}\"! Code: {{code}}\n{{link}}",
     "playersSection": "Players · {{count}} — tap to add a friend",
     "ludo": {
-      "title": "Royal Pachisi",
+      "title": "Home Run",
       "short": "Race your 4 tokens home",
       "tagline": "Roll, race and capture — bring all four tokens home first!",
       "step1": "2–4 players, each with 4 tokens waiting in their yard.",
@@ -1918,7 +1918,7 @@
       "G75": "Spy Catcher",
       "G76": "Tycoon",
       "G77": "Rush Master",
-      "G78": "Pachisi Champion",
+      "G78": "Home Run Champion",
       "G79": "Social Star",
       "G80": "Show Stopper"
     },
@@ -1949,7 +1949,7 @@
       "badge": "Name badges",
       "pass": "Passes",
       "rush": "Colour Rush decks",
-      "ludo": "Royal Pachisi boards"
+      "ludo": "Home Run boards"
     },
     "badge": {
       "new": "NEW",
@@ -2292,8 +2292,8 @@
       "bizWins_other": "Win {{count}} Business games",
       "rushWins_one": "Win a Colour Rush game",
       "rushWins_other": "Win {{count}} Colour Rush games",
-      "ludoWins_one": "Win a Royal Pachisi game",
-      "ludoWins_other": "Win {{count}} Royal Pachisi games",
+      "ludoWins_one": "Win a Home Run game",
+      "ludoWins_other": "Win {{count}} Home Run games",
       "showWins_one": "Win a Show game",
       "showWins_other": "Win {{count}} Show games",
       "friends_one": "Make a friend",

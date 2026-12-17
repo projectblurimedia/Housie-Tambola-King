@@ -6,8 +6,8 @@ const GAMES = {
   draw: { name: 'Draw & Guess', te: 'బొమ్మ గీయి - కనిపెట్టు', emoji: '🎨', colors: ['#3B0764', '#7E22CE'] },
   spy: { name: 'Find the Spy', te: 'గూఢచారిని పట్టుకో', emoji: '🕵️', colors: ['#4A0D2E', '#9F1239'] },
   biz: { name: 'Business', te: 'వ్యాపారం', emoji: '🏦', colors: ['#2A0B4D', '#7E22CE'] },
-  snakes: { name: 'Snakes & Ladders', te: 'పాము నిచ్చెన', emoji: '🐍', colors: ['#4A044E', '#C026D3'] },
-  chamma: { name: 'Ashta Chamma', te: 'అష్ట చమ్మ', emoji: '🌰', colors: ['#3B1A06', '#9A3412'] },
+  rush: { name: 'Colour Rush', te: 'కలర్ రష్', emoji: '🃏', colors: ['#7C2D12', '#EA580C'] },
+  ludo: { name: 'Home Run', te: 'హోమ్ రన్', emoji: '🎲', colors: ['#064E3B', '#059669'] },
   show: { name: 'Show', te: 'షో', emoji: '🃏', colors: ['#0B1E5B', '#2563EB'] },
 };
 const src = fs.readFileSync(path.join(__dirname, '../admin-web/public/join.html'), 'utf8');
