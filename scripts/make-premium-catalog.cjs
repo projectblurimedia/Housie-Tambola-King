@@ -66,6 +66,7 @@ export { cardBackXml, spyCardXml } from '@/theme/premiumCards';
 export { frameXml } from '@/theme/premiumFrames';
 export { STORE_ITEMS } from '@/data/storeCatalog';
 export { THEME_PACKS } from '@/theme/themePacks';
+export { PACK_BADGES } from '@/theme/premiumBadges';
 const svg = (el) => renderToStaticMarkup(el);
 export const strikeSvg = (kind, colors) => svg(React.createElement(StrikeMark, { kind, colors, size: 50 }));
 export const celebSvg = (kind) => {
@@ -150,6 +151,22 @@ await build({
 });
 const m = require(tmp);
 fs.rmSync(shimDir, { recursive: true, force: true });
+// Every theme pack's looks as pictures (PACK_SHEET=<file.json>), for the owner's pack review sheet.
+if (process.env.PACK_SHEET) {
+  const packs = m.THEME_PACKS.map((p, i) => {
+    const sc = m.SCENE_BY_CODE['PK-' + p.id];
+    return {
+      code: p.code, id: p.id, hero: p.hero, acc: p.acc, acc2: p.acc2, app: p.app, cards: p.cards, ticket: p.ticket, badge: m.PACK_BADGES[i],
+      ring: m.frameXml('F' + (40 + i)), strike: m.strikeSvg(p.ticket.mark, p.ticket.markColors),
+      back: m.cardBackXml('pk_' + p.id), spy: m.spyCardXml('pk_' + p.id),
+      celeb: sc ? m.sceneAt('PK-' + p.id, 360, 240, sc.poster) : m.celebSvg('PK-' + p.id),
+      ludo: m.ludoSvg(11 + i), rush: rushSvg(m.RUSH_DECKS[20 + i]), biz: bizSvg(m.BIZ_LOOKS[17 + i]), draw: m.drawSvg(11 + i),
+      die: m.dieSvg(m.ludoDie(11 + i), 6),
+    };
+  });
+  fs.writeFileSync(process.env.PACK_SHEET, JSON.stringify(packs));
+  process.exit(0);
+}
 // Check sheet of the celebration scenes (SCENE_SHOTS=<file.html>): each scene at a few moments.
 if (process.env.SCENE_SHOTS) {
   const rows = m.SCENE_CODES.map((c) => { const d = m.SCENE_BY_CODE[c]; const ts = [d.dur * 0.15, d.dur * 0.35, d.poster, d.dur * 0.7]; return '<div style="display:flex;gap:6px;align-items:center;margin:6px"><b style="color:#fff;width:60px;font:12px sans-serif">' + c + '</b>' + ts.map((t) => '<div>' + m.sceneAt(c, 150, 260, t) + '<div style="color:#aaa;font:10px sans-serif">' + t.toFixed(2) + 's</div></div>').join('') + '</div>'; }).join('');
