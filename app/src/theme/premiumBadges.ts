@@ -43,18 +43,31 @@ export const PACK_BADGES: NameBadgeSpec[] = THEME_PACKS.map((p, i) => ({
   border: p.metal[1],
   ...PACK_BADGE_LOOK[p.id],
 }));
-/** Free badges earned by playing (G60–G67; goals on the server, _achievements) — never sold. */
+/** Free badges earned by playing (G60–G80; goals on the server, _achievements) — never sold. */
 export const ACHIEVEMENT_BADGES: NameBadgeSpec[] = [
   { code: 'G60', emoji: '🥉', bg: ['#FDE7C7', '#C2773A'], fg: '#3B1D06', border: '#8A4B1C' },
-  { code: 'G61', emoji: '🎯', bg: ['#DCFCE7', '#16A34A'], fg: '#052E16', border: '#166534' },
-  { code: 'G62', emoji: '💯', bg: ['#FEE2E2', '#DC2626'], fg: '#FFFFFF', border: '#7F1D1D' },
+  { code: 'G61', emoji: '🥈', bg: ['#F1F5F9', '#94A3B8'], fg: '#0F172A', border: '#475569' },
+  { code: 'G62', emoji: '🥇', bg: ['#FEF3C7', '#D97706'], fg: '#3B1D06', border: '#92400E' },
   { code: 'G63', emoji: '🌠', bg: ['#1E1B4B', '#7C3AED'], fg: '#FDE68A', border: '#FDE68A' },
   { code: 'G64', emoji: '🏡', bg: ['#2D2005', '#B8860B'], fg: '#FFF7CF', border: '#F2CF63' },
-  { code: 'G65', emoji: '🎮', bg: ['#E0F2FE', '#0284C7'], fg: '#FFFFFF', border: '#075985' },
-  { code: 'G66', emoji: '🛡️', bg: ['#334155', '#0F172A'], fg: '#E2E8F0', border: '#94A3B8' },
-  { code: 'G67', emoji: '🎊', bg: ['#FCE7F3', '#C026D3'], fg: '#FFFFFF', border: '#701A75' },
+  { code: 'G65', emoji: '🏰', bg: ['#450A0A', '#B91C1C'], fg: '#FDE68A', border: '#F2CF63' },
+  { code: 'G66', emoji: '⚡', bg: ['#FEF9C3', '#EAB308'], fg: '#422006', border: '#A16207' },
+  { code: 'G67', emoji: '📏', bg: ['#DCFCE7', '#16A34A'], fg: '#052E16', border: '#166534' },
+  { code: 'G68', emoji: '🏛️', bg: ['#E0E7FF', '#4F46E5'], fg: '#FFFFFF', border: '#312E81' },
+  { code: 'G69', emoji: '🎮', bg: ['#E0F2FE', '#0284C7'], fg: '#FFFFFF', border: '#075985' },
+  { code: 'G70', emoji: '🛡️', bg: ['#334155', '#0F172A'], fg: '#E2E8F0', border: '#94A3B8' },
+  { code: 'G71', emoji: '🏆', bg: ['#0F172A', '#1E293B'], fg: '#FDE68A', border: '#F2CF63' },
+  { code: 'G72', emoji: '🎊', bg: ['#FCE7F3', '#C026D3'], fg: '#FFFFFF', border: '#701A75' },
+  { code: 'G73', emoji: '🎆', bg: ['#2E1065', '#A21CAF'], fg: '#FDE68A', border: '#F0ABFC' },
+  { code: 'G74', emoji: '🎨', bg: ['#FFE4E6', '#E11D48'], fg: '#FFFFFF', border: '#881337' },
+  { code: 'G75', emoji: '🕵️', bg: ['#3A0A22', '#9F1239'], fg: '#FDE68A', border: '#F2CF63' },
+  { code: 'G76', emoji: '💼', bg: ['#05010F', '#6D28D9'], fg: '#F0ABFC', border: '#F0ABFC' },
+  { code: 'G77', emoji: '🃏', bg: ['#7C2D12', '#EA580C'], fg: '#FFFFFF', border: '#FB923C' },
+  { code: 'G78', emoji: '🎲', bg: ['#064E3B', '#059669'], fg: '#FFFFFF', border: '#34D399' },
+  { code: 'G80', emoji: '📣', bg: ['#0B1E5B', '#2563EB'], fg: '#FFFFFF', border: '#60A5FA' },
+  { code: 'G79', emoji: '🤝', bg: ['#CCFBF1', '#0D9488'], fg: '#FFFFFF', border: '#115E59' },
 ];
-export const isAchievementBadge = (code: string | null | undefined) => !!code && /^G6[0-7]$/.test(code);
+export const isAchievementBadge = (code: string | null | undefined) => !!code && /^G(6[0-9]|7[0-9]|80)$/.test(code);
 
 export const ALL_BADGES: NameBadgeSpec[] = [...NAME_BADGES, ...PACK_BADGES, ...ACHIEVEMENT_BADGES];
 
