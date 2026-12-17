@@ -4,7 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { COLS, Cells } from '@/game/engine/ticket';
 import { fonts, goldGradient, radius } from '@/theme';
-import { HINT_COLORS, STRIKE_COLORS, TICKET_THEMES, TicketTheme, toPalette } from '@/theme/ticketThemes';
+import { HINT_COLORS, STRIKE_COLORS, TICKET_THEMES, TicketTheme, toHint, toPalette } from '@/theme/ticketThemes';
+import { useThemeColors } from '@/theme';
 import { useSettingsStore } from '@/state/settingsStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { TICKET_SETS, isTicketSet, type MarkKind } from '@/theme/premiumTickets';
@@ -296,13 +297,10 @@ export const TicketView = memo(function TicketView({
         'purple',
       )
     ];
-  const hint =
-    HINT_COLORS[
-      toPalette(
-        useSettingsStore((s) => s.hintColor),
-        'purple',
-      )
-    ];
+  // Hint colour: 'theme' (default) = the ticket set's own colour, else the app theme's.
+  const hintKey = toHint(useSettingsStore((s) => s.hintColor));
+  const { colors: themeColors } = useThemeColors();
+  const hint = hintKey === 'theme' ? (ticketSet ? ticketSet.markColors[0] : themeColors.primary) : HINT_COLORS[hintKey];
   const shape = (look ? look.shape : myShape) ?? 'round';
   const corner = shape === 'box' ? 4 : shape === 'soft' ? 11 : 999;
   // Numbers fit their circle at any screen width / display zoom (and ignore the phone's font

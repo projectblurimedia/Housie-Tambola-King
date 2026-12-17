@@ -132,7 +132,14 @@ export const PALETTE_SWATCH: Record<PaletteKey, [string, string]> = {
 
 export type TicketThemeKey = PaletteKey;
 export type StrikeColorKey = PaletteKey;
-export type HintColorKey = PaletteKey;
+/** 'theme' = the app theme's / ticket set's own colour (default, owner 2026-12-17). */
+export type HintColorKey = PaletteKey | 'theme';
+
+/** A saved hint colour value → 'theme' or one of the palette colours. */
+export function toHint(value: string | undefined): HintColorKey {
+  if (!value || value === 'theme') return 'theme';
+  return toPalette(value, 'purple');
+}
 
 export interface TicketCombo {
   key: string;

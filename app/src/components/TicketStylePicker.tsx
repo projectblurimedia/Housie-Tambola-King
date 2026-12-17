@@ -13,6 +13,8 @@ import {
   STRIKE_COLORS,
   TICKET_THEMES,
   toPalette,
+  toHint,
+  type HintColorKey,
 } from '@/theme/ticketThemes';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import { TicketView } from './TicketView';
@@ -74,10 +76,7 @@ export function TicketStylePicker() {
     useSettingsStore((s) => s.strikeColor),
     'purple',
   );
-  const hintColor = toPalette(
-    useSettingsStore((s) => s.hintColor),
-    'pink',
-  );
+  const hintColor = toHint(useSettingsStore((s) => s.hintColor));
   const set = useSettingsStore((s) => s.set);
   const shape = useSettingsStore((s) => s.ticketShape);
 
@@ -170,19 +169,19 @@ export function TicketStylePicker() {
           </LinearGradient>
         )}
       />
-      <Swatches<PaletteKey>
+      <Swatches<HintColorKey>
         label={t('ticketStyle.hint')}
-        keys={[...PALETTE]}
+        keys={['theme', ...PALETTE]}
         value={hintColor}
         onPick={(k) => set({ hintColor: k })}
         render={(k, selected) => (
           <View
             style={[
               styles.dot,
-              { borderColor: HINT_COLORS[k], borderWidth: 4, backgroundColor: selected ? HINT_COLORS[k] : colors.surface },
+              { borderColor: k === 'theme' ? colors.primary : HINT_COLORS[k], borderWidth: 4, backgroundColor: selected ? (k === 'theme' ? colors.primary : HINT_COLORS[k]) : colors.surface },
             ]}
           >
-            {selected ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
+            {selected ? <Ionicons name="checkmark" size={16} color="#fff" /> : k === 'theme' ? <Ionicons name="color-palette" size={14} color={colors.primary} /> : null}
           </View>
         )}
       />

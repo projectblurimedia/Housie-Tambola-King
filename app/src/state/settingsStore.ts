@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Me } from '@/types/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import i18n, { deviceLanguage, SupportedLanguage } from '@/localization/i18n';
-import { toPalette, type HintColorKey, type StrikeColorKey, type TicketShape, type TicketThemeKey } from '@/theme/ticketThemes';
+import { toHint, toPalette, type HintColorKey, type StrikeColorKey, type TicketShape, type TicketThemeKey } from '@/theme/ticketThemes';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
@@ -88,7 +88,7 @@ export const DEFAULT_LOOKS: Looks = {
   ticketShape: 'box',
   ticketTheme: 'purple',
   strikeColor: 'purple',
-  hintColor: 'purple',
+  hintColor: 'theme',
 };
 function pickLooks(s: Looks): Looks {
   return {
@@ -130,7 +130,7 @@ export const useSettingsStore = create<SettingsState>()(
       ticketTheme: 'purple',
       strikeColor: 'purple',
       // Same purple as the ticket and strike colours by default.
-      hintColor: 'purple',
+      hintColor: 'theme',
       strikeMode: 'manual',
       autoHint: true,
       hintMode: 'next',
@@ -168,7 +168,8 @@ export const useSettingsStore = create<SettingsState>()(
       // v2: vibration off by default — switched off once for everyone (they can turn it back on).
       // v3: Box is the default number shape (switched once for everyone).
       // v4: hint colour defaults to purple like ticket and strike (the old pink default moves once).
-      version: 4,
+      // v5: hint colour follows the app theme / ticket set unless the player picked one after this.
+      version: 5,
       migrate: (persisted, version) => {
         const s = (persisted ?? {}) as Record<string, unknown>;
         return {
@@ -177,10 +178,7 @@ export const useSettingsStore = create<SettingsState>()(
           ...(version < 3 ? { ticketShape: 'box' } : {}),
           ticketTheme: toPalette(s.ticketTheme as string | undefined, 'purple'),
           strikeColor: toPalette(s.strikeColor as string | undefined, 'purple'),
-          hintColor:
-            version < 4 && toPalette(s.hintColor as string | undefined, 'pink') === 'pink'
-              ? 'purple'
-              : toPalette(s.hintColor as string | undefined, 'purple'),
+          hintColor: version < 5 ? 'theme' : toHint(s.hintColor as string | undefined),
         } as never;
       },
       storage: createJSONStorage(() => AsyncStorage),
