@@ -12,6 +12,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { withTap } from '@/services/sounds';
 import type { GamePrize } from '@/types/api';
 
+/**
+ * The host's last saved prizes per room (owner, 2026-12-17): the next game opens with them again
+ * when its pot is the same as before, instead of a fresh split.
+ */
+const lastSaved = new Map<string, { gameId: string; pot: number; amounts: Partial<Record<PrizeType, number>> }>();
+
 const DEFAULT_WEIGHT: Record<PrizeType, number> = {
   fast_3: 5,
   fast_5: 10,
@@ -94,6 +100,8 @@ export function PrizeSetupModal({
   hint,
   onSave,
   onClose,
+  roomId,
+  gameId,
 }: {
   visible: boolean;
   pot: number;
@@ -105,6 +113,9 @@ export function PrizeSetupModal({
   hint?: string;
   onSave: (amounts: Partial<Record<PrizeType, number>>) => void;
   onClose: () => void;
+  /** Room + game: keep the last game's amounts when the pot has not changed. */
+  roomId?: string;
+  gameId?: string;
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
@@ -115,9 +126,18 @@ export function PrizeSetupModal({
 
   useEffect(() => {
     if (!visible) return;
+    const prev = roomId ? lastSaved.get(roomId) : undefined;
+    if (prev && prev.gameId !== gameId && Math.abs(prev.pot - pot) < 0.005 && Object.keys(prev.amounts).length) {
+      // A new game with the same pot: the prizes and amounts the host chose last game.
+      setEnabled(new Set(Object.keys(prev.amounts) as PrizeType[]));
+      setValues(Object.fromEntries(Object.entries(prev.amounts).map(([k, a]) => [k, String(a)])));
+      return;
+    }
     setEnabled(new Set(prizes.map((p) => p.prize)));
     setValues(Object.fromEntries(prizes.map((p) => [p.prize, String(Number(p.amount))])));
-  }, [visible, prizes]);
+    // Only when the sheet opens: live prize updates must not reset what the host is typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   const weightOf = (p: PrizeType) => Number(template[p] ?? prizes.find((x) => x.prize === p)?.weight ?? DEFAULT_WEIGHT[p]);
   /** Auto split (button): whole rupees by the room's proportions, the rest to Full Housie. */
@@ -411,7 +431,11 @@ export function PrizeSetupModal({
             style={{ marginTop: spacing.md }}
             loading={saving}
             disabled={!matches}
-            onPress={() => onSave(Object.fromEntries([...enabled].map((p) => [p, Number(values[p]) || 0])))}
+            onPress={() => {
+              const amounts = Object.fromEntries([...enabled].map((p) => [p, Number(values[p]) || 0])) as Partial<Record<PrizeType, number>>;
+              if (roomId && gameId) lastSaved.set(roomId, { gameId, pot, amounts });
+              onSave(amounts);
+            }}
           />
         </View>
       </KeyboardAvoidingView>
@@ -424,22 +448,24 @@ function SameRow({ on, label, onPress }: { on: boolean; label: string; onPress: 
   const { colors } = useThemeColors();
   const down = useRef<{ x: number; y: number; at: number } | null>(null);
   return (
-    // Counted on release even when the press got cancelled (owner, 2026-12-11): with the keyboard
-    // open the sheet re-lays out / the list is still scrolling to the focused box, which cancelled
-    // the tap, so it only worked after the keyboard closed. A finger that moved = a scroll, ignored.
-    <Pressable
-      onPressIn={(e) => (down.current = { y: e.nativeEvent.pageY, x: e.nativeEvent.pageX, at: Date.now() })}
-      onPressOut={(e) => {
+    // Raw touch events, not a Pressable (owner, 2026-12-17): with the keyboard open the list is
+    // still scrolling to the focused box, which took the press away (no position on the cancel
+    // event), so the tick only worked once the keyboard closed. Touch start / end always arrive.
+    <View
+      onTouchStart={(e) => (down.current = { y: e.nativeEvent.pageY, x: e.nativeEvent.pageX, at: Date.now() })}
+      onTouchEnd={(e) => {
         const d = down.current;
         down.current = null;
         if (!d) return;
-        const moved = Math.hypot(e.nativeEvent.pageX - d.x, e.nativeEvent.pageY - d.y);
-        if (moved < 12 && Date.now() - d.at < 900) withTap(onPress)?.();
+        const moved = Math.hypot((e.nativeEvent.pageX ?? d.x) - d.x, (e.nativeEvent.pageY ?? d.y) - d.y);
+        if (!(moved >= 12) && Date.now() - d.at < 900) withTap(onPress)?.();
       }}
-      hitSlop={6}
+      onTouchCancel={() => (down.current = null)}
+      accessible
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
-      style={({ pressed }) => [styles.sameRow, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary + '14' : colors.surfaceAlt }, pressed && { opacity: 0.85 }]}
+      onAccessibilityTap={onPress}
+      style={[styles.sameRow, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary + '14' : colors.surfaceAlt }]}
     >
       <Ionicons name="copy" size={15} color={on ? colors.primary : colors.textMuted} />
       <T variant="smallBold" style={{ flex: 1 }} color={on ? colors.primary : colors.text}>
@@ -452,7 +478,7 @@ function SameRow({ on, label, onPress }: { on: boolean; label: string; onPress: 
       ) : (
         <View style={[styles.sameCheck, { borderWidth: 2, borderColor: colors.border }]} />
       )}
-    </Pressable>
+    </View>
   );
 }
 

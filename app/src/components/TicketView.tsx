@@ -26,6 +26,8 @@ interface Props {
   /** Prize names won with this ticket, shown as a ribbon. */
   badge?: string;
   compact?: boolean;
+  /** Lines whose prize is already won (by anyone): [line_1, line_2, line_3] → a tick outside the ticket box. */
+  claimedLines?: readonly boolean[];
   /** Someone else's ticket look (a ticket picture shared in chat): drawn in THEIR style, not mine. */
   look?: TicketLook | null;
 }
@@ -236,12 +238,22 @@ function RowDone({ paper }: { paper: string }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: paper, opacity: pop.interpolate({ inputRange: [0, 1], outputRange: [0, 0.42] }), borderRadius: 8 }]} />
-      <Animated.View style={[styles.doneBadge, { opacity: pop, transform: [{ translateY: -10 }, { scale: pop }] }]}>
-        <LinearGradient colors={['#34D399', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.doneBadgeFill}>
-          <Ionicons name="checkmark" size={13} color="#fff" />
-        </LinearGradient>
-      </Animated.View>
     </View>
+  );
+}
+
+/** A line prize already won (by anyone): a green tick sitting on the ticket's outer frame, beside that row. */
+function LineTick({ top }: { top: number }) {
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(pop, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start();
+  }, [pop]);
+  return (
+    <Animated.View pointerEvents="none" style={[styles.doneBadge, { top: top - 10, opacity: pop, transform: [{ scale: pop }] }]}>
+      <LinearGradient colors={['#34D399', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.doneBadgeFill}>
+        <Ionicons name="checkmark" size={13} color="#fff" />
+      </LinearGradient>
+    </Animated.View>
   );
 }
 
@@ -257,7 +269,11 @@ export const TicketView = memo(function TicketView({
   badge,
   compact,
   look,
+  claimedLines,
 }: Props) {
+  // Centre of each row inside the frame, for the line ticks drawn outside the ticket box.
+  const [rowMid, setRowMid] = useState<number[]>([0, 0, 0]);
+  const cardTop = useRef(0);
   const mySet = useSettingsStore((s) => s.ticketSet);
   const myTheme = useSettingsStore((s) => s.ticketTheme);
   const myStrike = useSettingsStore((s) => s.strikeColor);
@@ -320,7 +336,10 @@ export const TicketView = memo(function TicketView({
     <LinearGradient colors={theme.frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.frame}>
       <View
         style={[styles.card, { backgroundColor: theme.paper }]}
-        onLayout={(e) => setCardWidth(Math.round(e.nativeEvent.layout.width))}
+        onLayout={(e) => {
+          setCardWidth(Math.round(e.nativeEvent.layout.width));
+          cardTop.current = e.nativeEvent.layout.y;
+        }}
       >
         <View style={styles.header}>
           <LinearGradient colors={goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.tag}>
@@ -341,7 +360,14 @@ export const TicketView = memo(function TicketView({
           const rowNums = cells.slice(r * COLS, r * COLS + COLS).filter((n) => n > 0);
           const lineDone = rowNums.length > 0 && rowNums.every((n) => marked.has(n));
           return (
-          <View key={r}>
+          <View
+            key={r}
+            onLayout={(e) => {
+              const { y, height } = e.nativeEvent.layout;
+              const mid = Math.round(y + height / 2 + (r > 0 ? 3 : 0));
+              setRowMid((old) => (old[r] === mid ? old : old.map((v, i) => (i === r ? mid : v))));
+            }}
+          >
             {r > 0 ? <View style={[styles.hLine, { backgroundColor: theme.divider }]} /> : null}
             <View style={styles.row}>
               {[0, 1, 2].map((group) => (
@@ -393,6 +419,7 @@ export const TicketView = memo(function TicketView({
           );
         })}
       </View>
+      {claimedLines?.map((done, r) => (done && rowMid[r] ? <LineTick key={r} top={cardTop.current + rowMid[r]} /> : null))}
     </LinearGradient>
   );
 });
@@ -448,7 +475,7 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   row: { flexDirection: 'row', alignItems: 'center' },
-  doneBadge: { position: 'absolute', right: -3, top: '50%', width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: '#fff', overflow: 'hidden', elevation: 3, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
+  doneBadge: { position: 'absolute', right: -7, width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: '#fff', overflow: 'hidden', elevation: 3, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   doneBadgeFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   group: { flex: 3, flexDirection: 'row' },
   hLine: {

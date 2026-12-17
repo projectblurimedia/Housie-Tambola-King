@@ -235,6 +235,12 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
   const stillToWin = prizeRows.filter((p) => p.status === 'open');
   const alreadyWon = prizeRows.filter((p) => p.status !== 'open');
 
+  // Line prizes already won by anyone → a tick beside that row on every ticket (owner, 2026-12-17).
+  const claimedLines = useMemo(
+    () => (['line_1', 'line_2', 'line_3'] as const).map((k) => state.prizes.some((p) => p.prize === k && p.status !== 'open')),
+    [state.prizes],
+  );
+
   const wonByTicket = (ticketId: string) =>
     state.prizes
       .filter((p) =>
@@ -514,6 +520,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
                   canStrike={canStrike}
                   label={`#${tk.serial}`}
                   badge={wonByTicket(tk.id) || undefined}
+                  claimedLines={claimedLines}
                 />
               ))}
             </>

@@ -623,6 +623,8 @@ function LobbyPanel({
         hint={Number(game.pot) > 0 ? t('lobby.setAmountsHint', { players: game.playerCount, tickets: game.ticketCount }) : t('lobby.choosePrizesHint')}
         onSave={(amounts) => savePrizes.mutate(amounts)}
         onClose={() => setPrizeMode(null)}
+        roomId={room.id}
+        gameId={game.id}
       />
       <ConfirmModal
         visible={removing !== null}
