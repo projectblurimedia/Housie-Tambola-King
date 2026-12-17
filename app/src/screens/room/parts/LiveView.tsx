@@ -240,6 +240,10 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
     () => (['line_1', 'line_2', 'line_3'] as const).map((k) => state.prizes.some((p) => p.prize === k && p.status !== 'open')),
     [state.prizes],
   );
+  const claimedCols = useMemo(
+    () => (['col_left', 'col_center', 'col_right'] as const).map((k) => state.prizes.some((p) => p.prize === k && p.status !== 'open')),
+    [state.prizes],
+  );
 
   const wonByTicket = (ticketId: string) =>
     state.prizes
@@ -521,6 +525,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
                   label={`#${tk.serial}`}
                   badge={wonByTicket(tk.id) || undefined}
                   claimedLines={claimedLines}
+                  claimedCols={claimedCols}
                 />
               ))}
             </>

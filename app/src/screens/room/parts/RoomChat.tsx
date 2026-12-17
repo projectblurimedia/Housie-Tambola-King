@@ -459,7 +459,7 @@ export function RoomChat({
                           </T>
                         </Row>
                       ) : kind === 'tickets' && item.data ? (
-                        <ChatTickets data={item.data} name={mine ? t('common.you') : item.name} />
+                        <ChatTickets data={item.data} name={mine ? t('common.you') : item.name} onLongPress={() => !item.deleted && setPicked(item)} />
                       ) : (
                         <T color={mine ? '#fff' : colors.text} style={item.replyTo ? { paddingHorizontal: 4 } : undefined}>
                           {item.body}

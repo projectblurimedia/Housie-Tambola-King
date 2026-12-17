@@ -29,6 +29,8 @@ interface Props {
   compact?: boolean;
   /** Lines whose prize is already won (by anyone): [line_1, line_2, line_3] → a tick outside the ticket box. */
   claimedLines?: readonly boolean[];
+  /** Column prizes already won: [left, centre, right] → a tick under that column group. */
+  claimedCols?: readonly boolean[];
   /** Someone else's ticket look (a ticket picture shared in chat): drawn in THEIR style, not mine. */
   look?: TicketLook | null;
 }
@@ -244,15 +246,15 @@ function RowDone({ paper }: { paper: string }) {
 }
 
 /** A line prize already won (by anyone): a green tick sitting on the ticket's outer frame, beside that row. */
-function LineTick({ top }: { top: number }) {
+function LineTick({ colors, style }: { colors: [string, string]; style: object }) {
   const pop = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.spring(pop, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start();
   }, [pop]);
   return (
-    <Animated.View pointerEvents="none" style={[styles.doneBadge, { top: top - 10, opacity: pop, transform: [{ scale: pop }] }]}>
-      <LinearGradient colors={['#34D399', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.doneBadgeFill}>
-        <Ionicons name="checkmark" size={13} color="#fff" />
+    <Animated.View pointerEvents="none" style={[styles.doneBadge, style, { opacity: pop, transform: [{ scale: pop }] }]}>
+      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.doneBadgeFill}>
+        <Ionicons name="checkmark" size={10} color="#fff" />
       </LinearGradient>
     </Animated.View>
   );
@@ -271,6 +273,7 @@ export const TicketView = memo(function TicketView({
   compact,
   look,
   claimedLines,
+  claimedCols,
 }: Props) {
   // Centre of each row inside the frame, for the line ticks drawn outside the ticket box.
   const [rowMid, setRowMid] = useState<number[]>([0, 0, 0]);
@@ -301,6 +304,8 @@ export const TicketView = memo(function TicketView({
   const hintKey = toHint(useSettingsStore((s) => s.hintColor));
   const { colors: themeColors } = useThemeColors();
   const hint = hintKey === 'theme' ? (ticketSet ? ticketSet.markColors[0] : themeColors.primary) : HINT_COLORS[hintKey];
+  // Prize ticks in the theme: the ticket set's own colours, else the app theme's.
+  const tickColors: [string, string] = ticketSet ? [ticketSet.markColors[0], ticketSet.markColors[1]] : [themeColors.primaryLight, themeColors.primaryDark];
   const shape = (look ? look.shape : myShape) ?? 'round';
   const corner = shape === 'box' ? 4 : shape === 'soft' ? 11 : 999;
   // Numbers fit their circle at any screen width / display zoom (and ignore the phone's font
@@ -417,7 +422,10 @@ export const TicketView = memo(function TicketView({
           );
         })}
       </View>
-      {claimedLines?.map((done, r) => (done && rowMid[r] ? <LineTick key={r} top={cardTop.current + rowMid[r]} /> : null))}
+      {claimedLines?.map((done, r) => (done && rowMid[r] ? <LineTick key={'l' + r} colors={tickColors} style={{ right: -6, top: cardTop.current + rowMid[r] - 8 }} /> : null))}
+      {claimedCols?.map((done, c) =>
+        done && cardWidth ? <LineTick key={'c' + c} colors={tickColors} style={{ bottom: -6, left: 3 + (cardWidth * (1 + 2 * c)) / 6 - 8 }} /> : null,
+      )}
     </LinearGradient>
   );
 });
@@ -473,7 +481,7 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   row: { flexDirection: 'row', alignItems: 'center' },
-  doneBadge: { position: 'absolute', right: -7, width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: '#fff', overflow: 'hidden', elevation: 3, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
+  doneBadge: { position: 'absolute', width: 16, height: 16, borderRadius: 8, borderWidth: 1.2, borderColor: '#fff', overflow: 'hidden', elevation: 3, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   doneBadgeFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   group: { flex: 3, flexDirection: 'row' },
   hLine: {

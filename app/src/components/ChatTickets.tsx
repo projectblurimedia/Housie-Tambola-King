@@ -16,7 +16,7 @@ type Shot = NonNullable<ChatMessage['data']>;
  * struck numbers, so it looks like a picture of the tickets but stays sharp and tiny. In the bubble:
  * the tickets small, one under another; tap = all of them full size.
  */
-export function ChatTickets({ data, name }: { data: Shot; name: string }) {
+export function ChatTickets({ data, name, onLongPress }: { data: Shot; name: string; onLongPress?: () => void }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -25,7 +25,7 @@ export function ChatTickets({ data, name }: { data: Shot; name: string }) {
   const tickets = useMemo(() => data.tickets.map((tk) => ({ ...tk, marked: new Set(tk.marks) })), [data.tickets]);
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={styles.shot} accessibilityLabel={t('chat.ticketsOf', { name, game: data.gameNo })}>
+      <Pressable onPress={() => setOpen(true)} onLongPress={onLongPress} delayLongPress={350} style={styles.shot} accessibilityLabel={t('chat.ticketsOf', { name, game: data.gameNo })}>
         <View pointerEvents="none" style={{ gap: 4 }}>
           {tickets.map((tk) => (
             <TicketView key={tk.serial} cells={tk.cells} marked={tk.marked} label={`#${tk.serial}`} compact look={look} />
