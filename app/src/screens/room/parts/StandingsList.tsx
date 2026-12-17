@@ -33,9 +33,23 @@ export function NetAmount({ value, size = 18 }: { value: number; size?: number }
 
 /** Room/series scoreboard: each player's +/− (best first); tap a row for the details. */
 /** settle: show Split money (only inside the room, where its ₹ / coins mode is known). */
-export function StandingsList({ roomId, meId, settle, roomName }: { roomId: string; meId?: string; settle?: boolean; roomName?: string }) {
+export function StandingsList({
+  roomId,
+  meId,
+  settle,
+  roomName,
+  stakeMode,
+}: {
+  roomId: string;
+  meId?: string;
+  settle?: boolean;
+  roomName?: string;
+  /** A room I left (history page): its mode from My rooms instead of the live room's. */
+  stakeMode?: 'free' | 'coins' | 'amount';
+}) {
   // Free rooms: only wins count; no amounts.
-  const mode = useStakeStore((st) => st.mode);
+  const liveMode = useStakeStore((st) => st.mode);
+  const mode = stakeMode ?? liveMode;
   const free = mode === 'free';
   const amount = mode === 'amount';
   const { t } = useTranslation();

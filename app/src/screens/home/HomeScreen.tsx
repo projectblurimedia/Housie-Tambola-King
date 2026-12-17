@@ -421,7 +421,7 @@ function MyRoomsStack({ rooms, onOpen, onSeeAll }: { rooms: MyRoomSummary[]; onO
 
 /** A room from My rooms: the room itself, or its history when I have left it. */
 function openMyRoom(navigation: ScreenProps<'Home'>['navigation'] | ScreenProps<'MyRooms'>['navigation'], r: MyRoomSummary) {
-  if (r.isMember === false) navigation.navigate('RoomHistory', { roomId: r.id, title: r.title });
+  if (r.isMember === false) navigation.navigate('RoomHistory', { roomId: r.id, title: r.title, stakeMode: r.stakeMode });
   else navigation.navigate('Room', { roomId: r.id });
 }
 

@@ -13,13 +13,14 @@ import { showToast } from '@/state/toastStore';
 import { spacing } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
 import { StandingsList } from './parts/StandingsList';
+import { GameResultsList } from './parts/ResultsCard';
 
 /**
  * A room this player played in but has left (or was removed from): their standings and the
  * game-by-game table stay visible here — read only — until the room is cleaned up.
  */
 export function RoomHistoryScreen({ route, navigation }: ScreenProps<'RoomHistory'>) {
-  const { roomId, title } = route.params;
+  const { roomId, title, stakeMode } = route.params;
   const { t } = useTranslation();
   const qc = useQueryClient();
   const me = useMe();
@@ -27,7 +28,8 @@ export function RoomHistoryScreen({ route, navigation }: ScreenProps<'RoomHistor
   const rows = useQuery({ queryKey: standingsKey(roomId), queryFn: () => roomService.getStandings(roomId) });
   // Played at least one game here: the Players tab too (add friends from the room's players).
   const played = !!me.data && !!rows.data?.some((r) => r.userId === me.data!.id && r.games > 0);
-  const [tab, setTab] = useState<'standings' | 'players'>('standings');
+  // Game (every played game as a folding card) · Players · Standings, like the room itself (owner, 2026-12-17).
+  const [tab, setTab] = useState<'game' | 'standings' | 'players'>('game');
   const remove = useMutation({
     mutationFn: () => roomService.hideRoom(roomId),
     onSuccess: () => {
@@ -45,20 +47,20 @@ export function RoomHistoryScreen({ route, navigation }: ScreenProps<'RoomHistor
           {t('room.historyNote')}
         </T>
       </Card>
-      {played ? (
-        <View style={{ marginBottom: spacing.md }}>
-          <Segmented
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 'standings', label: t('room.tabStandings') },
-              { value: 'players', label: `${t('room.tabPlayers')} (${rows.data?.filter((r) => r.games > 0).length ?? 0})` },
-            ]}
-          />
-        </View>
-      ) : null}
+      <View style={{ marginBottom: spacing.md }}>
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'game', label: t('room.tabPlay') },
+            ...(played ? [{ value: 'players' as const, label: `${t('room.tabPlayers')} (${rows.data?.filter((r) => r.games > 0).length ?? 0})` }] : []),
+            { value: 'standings', label: t('room.tabStandings') },
+          ]}
+        />
+      </View>
+      {me.data && tab === 'game' ? <GameResultsList roomId={roomId} meId={me.data.id} /> : null}
       {me.data && played && tab === 'players' ? <PastPlayers rows={rows.data ?? []} meId={me.data.id} /> : null}
-      {me.data && (!played || tab === 'standings') ? <StandingsList roomId={roomId} meId={me.data.id} /> : null}
+      {me.data && tab === 'standings' ? <StandingsList roomId={roomId} meId={me.data.id} settle roomName={title} stakeMode={stakeMode} /> : null}
       <View style={{ marginTop: spacing.lg }}>
         <Button title={t('room.delete')} variant="ghost" icon="trash-outline" loading={remove.isPending} onPress={() => remove.mutate()} />
       </View>

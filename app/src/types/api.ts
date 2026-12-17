@@ -295,6 +295,8 @@ export interface MyRoomSummary {
   joinedAt: string;
   gameStatus: GameStatus | null;
   myWon: number;
+  /** Free / coins / ₹ amount (scoring only). */
+  stakeMode?: 'free' | 'coins' | 'amount';
   /** false = I played here but left / was removed (history only). */
   isMember?: boolean;
   endedAt?: string | null;

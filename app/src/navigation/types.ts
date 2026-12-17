@@ -12,7 +12,7 @@ export type RootStackParamList = {
   MyRooms: undefined;
   Friends: undefined;
   /** A room this player left: standings + game-by-game, read only. */
-  RoomHistory: { roomId: string; title: string };
+  RoomHistory: { roomId: string; title: string; stakeMode?: 'free' | 'coins' | 'amount' };
   Caller: undefined;
   Profile: undefined;
   EditProfile: undefined;

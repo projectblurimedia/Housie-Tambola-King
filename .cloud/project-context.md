@@ -217,6 +217,7 @@ _Last updated: 2026-12-17_
 - 2026-12-17 (app only): **Housie line ticks** — when a line prize (First / Second / Third Line) is won by anyone, every ticket shows a green tick beside that row on the outer frame (outside the number box; TicketView claimedLines, LineTick); my own finished row keeps only the light wash. **Prize setup** opens with the amounts the host saved last game when the pot is the same (PrizeSetupModal lastSaved per room, this app session); the "Same prize for every line / column" tick uses raw touch events so it works with the keyboard open.
 - 2026-12-17 (app only): **hint colour follows the theme** — new default hint option Theme (settings hintColor "theme", store v5 moves everyone to it once): the glowing ring on called / missed numbers uses the premium ticket set's own colour, else the app theme / theme pack primary; the six fixed colours can still be picked in Ticket style.
 - 2026-12-17 (app only): prize ticks on tickets in the theme (ticket set colours, else the app theme light → dark), smaller (16 px); a won column prize shows its tick under that column group (TicketView claimedCols); long-pressing a ticket picture in room chat opens the message menu with reactions (ChatTickets onLongPress).
+- 2026-12-17 (migration 20270223000001_my_rooms_stake, applied): a Housie room I left (RoomHistory) has tabs **Game** (every played game as a folding results card, GameResultsList) · Players · Standings, and its Standings show **Split money** in ₹ Amount rooms (get_my_rooms now returns stakeMode; StandingsList stakeMode prop).
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts
@@ -226,7 +227,7 @@ Admin web: mobile + password (temporary), admin 7093054784.
 ## Status
 | Area | State |
 |---|---|
-| DB (112 migrations (latest 20270222000001_harder_achievements)) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
+| DB (113 migrations (latest 20270223000001_my_rooms_stake)) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
 | Edge Function send-sms-hook | Written; not deployed (phone OTP optional; guests use anonymous sign-in) |
 | App | typecheck clean, 24 unit tests; EAS project @projectblurimedia/housie-tambola-king; latest preview APK versionCode 5 (2026-11-19: PIN login, expo-audio, screen-orientation, blank native splash, new icon) via EAS (local keystore in app/credentials/, gitignored — back it up) |
 | Admin web | Live: https://housie-tambola-king-admin.vercel.app (Vercel account projectblurimedia@gmail.com) |
