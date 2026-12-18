@@ -11,7 +11,7 @@ import { WALL_ICONS, WALL_SETS } from '@/theme/wallIcons';
  * symbols — several of them per theme (WALL_SETS: hearts / letters / rings for Hearts Valentine,
  * crowns / gems / coins for Royal Gold …; balls / dice / crowns / tickets for the normal themes) —
  * scattered at random with mixed sizes and angles (no rows, never the same symbol twice in a row).
- * The lights are radial gradients instead of blur filters so low-end phones draw it cheaply.
+ * The lights are radial gradients (cheap); only the symbol layer is softly blurred. The page is kept dark so cards stand out.
  * One SVG, built once per theme and screen size.
  */
 
@@ -37,8 +37,9 @@ function wallpaperXml(key: string, t: AppTheme, w: number, h: number): string {
 
   const light = t.primaryLight;
   const soft = mixHex(t.primaryLight, '#FFFFFF', 0.3);
-  const mid = mixHex(t.hero[2], t.hero[1], 0.35);
-  const deep = mixHex(t.hero[0], t.hero[1], 0.3);
+  // Kept dark so the cards (theme deep colour) stand out clearly (owner, 2026-12-18).
+  const mid = mixHex(mixHex(t.hero[2], t.hero[1], 0.35), '#000000', 0.45);
+  const deep = mixHex(mixHex(t.hero[0], t.hero[1], 0.3), '#000000', 0.55);
 
   // Soft party lights.
   const lightCols = [light, soft, '#FFFFFF', mixHex(light, '#FFFFFF', 0.4)];
@@ -47,7 +48,7 @@ function wallpaperXml(key: string, t: AppTheme, w: number, h: number): string {
   const nB = Math.round((w * h) / 7500);
   for (let i = 0; i < nB; i++) {
     const r = 14 + B() * 44;
-    bokeh += `<circle cx="${(B() * w).toFixed(0)}" cy="${(B() * h).toFixed(0)}" r="${r.toFixed(0)}" fill="url(#k${i % 4})" opacity="${(0.25 + B() * 0.35).toFixed(2)}"/>`;
+    bokeh += `<circle cx="${(B() * w).toFixed(0)}" cy="${(B() * h).toFixed(0)}" r="${r.toFixed(0)}" fill="url(#k${i % 4})" opacity="${(0.12 + B() * 0.2).toFixed(2)}"/>`;
   }
 
   // The theme's symbols, scattered at random with a minimum gap.
@@ -90,8 +91,9 @@ function wallpaperXml(key: string, t: AppTheme, w: number, h: number): string {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs>
 <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${mid}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
-<radialGradient id="v" cx=".5" cy=".35" r=".85"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
-${lightGrads}</defs><rect width="100%" height="100%" fill="url(#g)"/>${bokeh}<g opacity=".24">${symbols}</g><g opacity=".55">${confetti}</g><rect width="100%" height="100%" fill="url(#v)"/></svg>`;
+<radialGradient id="v" cx=".5" cy=".35" r=".85"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
+<filter id="h" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="1.3"/></filter>
+${lightGrads}</defs><rect width="100%" height="100%" fill="url(#g)"/>${bokeh}<g filter="url(#h)" opacity=".22">${symbols}</g><g opacity=".4">${confetti}</g><rect width="100%" height="100%" fill="url(#v)"/></svg>`;
 }
 
 export const PageBackground = memo(function PageBackground() {
