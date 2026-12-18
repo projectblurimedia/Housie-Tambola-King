@@ -200,7 +200,8 @@ export function applyAppTheme(key: AppThemeKey | undefined) {
   darkColors.background = t.dark?.bg ?? mixHex('#04030A', t.hero[1], 0.28);
   darkColors.surface = t.dark?.surface ?? mixHex('#0A0812', t.hero[1], 0.4);
   darkColors.surfaceAlt = t.dark?.surfaceAlt ?? mixHex('#110D1C', t.hero[1], 0.5);
-  darkColors.border = t.dark?.border ?? mixHex('#17121F', t.primary, 0.45);
+  // A clear light edge (owner, 2026-12-18): cards sit on the bright game wallpaper and must stand out.
+  darkColors.border = mixHex(darkColors.surface, '#FFFFFF', 0.24);
   darkColors.textMuted = mixHex('#A8A3B8', t.primaryLight, 0.25);
 }
 
