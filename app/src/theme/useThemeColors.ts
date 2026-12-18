@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from 'react';
 import { useSettingsStore } from '@/state/settingsStore';
-import { applyAppTheme, lightColors, ThemeColors } from './colors';
+import { applyAppTheme, darkColors, ThemeColors } from './colors';
 
 /** A screen-wide palette that replaces light / dark (e.g. a party game's own colours). */
 const OverrideContext = createContext<ThemeColors | null>(null);
@@ -16,6 +16,12 @@ export function useThemeColors(): { colors: ThemeColors; isDark: boolean } {
   const appTheme = useSettingsStore((s) => s.appTheme);
   applyAppTheme(appTheme);
   if (override) return { colors: override, isDark: true };
-  // A game has no light / dark mode (owner, 2026-12-18): one look, the theme's own page wallpaper.
-  return { colors: lightColors, isDark: false };
+  // A game has no light / dark mode (owner, 2026-12-18): one dark premium look in the theme's own
+  // deep colours, with the theme wallpaper behind every page — never a light page.
+  return { colors: darkColors, isDark: true };
+}
+
+/** True inside a screen that brings its own palette (party games), which draws its own background. */
+export function useHasThemeOverride(): boolean {
+  return useContext(OverrideContext) !== null;
 }

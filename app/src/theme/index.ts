@@ -2,7 +2,7 @@ export { lightColors, darkColors, heroGradient, accentGradient, themeTints, seri
 export type { AppTheme, AppThemeKey } from './colors';
 export type { ThemeColors } from './colors';
 export { fonts, typography } from './typography';
-export { ThemeOverride, useThemeColors } from './useThemeColors';
+export { ThemeOverride, useHasThemeOverride, useThemeColors } from './useThemeColors';
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 8, md: 12, lg: 18, xl: 24, pill: 999 } as const;

@@ -30,7 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
-import { fonts, goldGradient, goldMetal, heroGradient, primaryButtonStops, radius, spacing, typography, useThemeColors } from '@/theme';
+import { fonts, goldGradient, goldMetal, heroGradient, primaryButtonStops, radius, spacing, typography, useHasThemeOverride, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -126,7 +126,8 @@ export function Screen({
   /** Width of each header side (default 92) — wider when the right side has three buttons. */
   sideWidth?: number;
 }) {
-  const { colors, isDark: themed } = useThemeColors();
+  const { colors } = useThemeColors();
+  const themed = useHasThemeOverride();
   const insets = useSafeAreaInsets();
   const inner = padded ? { paddingHorizontal: spacing.lg } : undefined;
   return (
