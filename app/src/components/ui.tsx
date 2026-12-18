@@ -30,7 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
-import { fonts, goldGradient, goldMetal, heroGradient, primaryButtonStops, radius, spacing, typography, useHasThemeOverride, useThemeColors } from '@/theme';
+import { fonts, goldGradient, heroGradient, primaryButtonStops, radius, spacing, typography, useHasThemeOverride, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -210,6 +210,7 @@ export function Header({
 }
 
 // ─── Buttons ──────────────────────────────────────────────────────────────────
+const GOLD_BUTTON = ['#FFF1A8', '#F5B700', '#D97706'] as const;
 type ButtonVariant = 'primary' | 'secondary' | 'gold' | 'ghost' | 'danger';
 
 export function Button({
@@ -258,8 +259,8 @@ export function Button({
   if (variant === 'gold') {
     return (
       <Pressable onPress={withTap(onPress)} disabled={isDisabled} style={({ pressed }) => [base, pressed && styles.pressed, style]}>
-        {/* Polished gold with a top gloss (owner, 2026-12-11: the flat gold read as yellow). */}
-        <LinearGradient colors={goldMetal} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+        {/* The I'm ready gold (owner, 2026-12-18: this background for every gold button) with a top gloss. */}
+        <LinearGradient colors={GOLD_BUTTON} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.goldEdge}>
           <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.btnGloss} />
           {content}
         </LinearGradient>
@@ -659,6 +660,7 @@ const styles = StyleSheet.create({
   buttonSmall: { paddingVertical: 8, paddingHorizontal: spacing.md, minHeight: 36 },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.9 },
   btnGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
+  goldEdge: { borderRadius: radius.lg, borderWidth: 1.5, borderColor: '#B45309' },
   iconButton: { padding: 4, minWidth: 40, alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg },
   input: { borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: spacing.md, height: 52, fontSize: 16 },

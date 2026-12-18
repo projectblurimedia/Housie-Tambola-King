@@ -58,7 +58,7 @@ export function RoomHistoryScreen({ route, navigation }: ScreenProps<'RoomHistor
           ]}
         />
       </View>
-      {me.data && tab === 'game' ? <GameResultsList roomId={roomId} meId={me.data.id} /> : null}
+      {me.data && tab === 'game' ? <GameResultsList roomId={roomId} meId={me.data.id} onlyMine /> : null}
       {me.data && played && tab === 'players' ? <PastPlayers rows={rows.data ?? []} meId={me.data.id} /> : null}
       {me.data && tab === 'standings' ? <StandingsList roomId={roomId} meId={me.data.id} settle roomName={title} stakeMode={stakeMode} /> : null}
       <View style={{ marginTop: spacing.lg }}>

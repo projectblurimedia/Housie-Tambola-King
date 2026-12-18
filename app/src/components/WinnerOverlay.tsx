@@ -296,22 +296,29 @@ export function WinnerOverlay() {
                 </Text>
                 {/* Many winners on one number (lines + columns by different players): the list
                     scrolls inside the card, no scroll bar, never past the screen. */}
+                {/* Winners get their own scrolling space (owner, 2026-12-18: with 3+ winners the name
+                    cards ran outside the card); the prize patterns below are small and scroll sideways. */}
                 <ScrollView
-                  style={{ width: '100%', maxHeight: Math.min(440, Dimensions.get('window').height * 0.5) }}
+                  style={{ width: '100%', maxHeight: Math.min(380, Dimensions.get('window').height * 0.42) }}
                   showsVerticalScrollIndicator={false}
                   bounces={false}
                   nestedScrollEnabled
-                  contentContainerStyle={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.md }}
+                  contentContainerStyle={{ paddingTop: spacing.md, paddingBottom: 4 }}
                 >
                   <WinnersList items={current.items} meId={me.data?.id} plate={look.plate} edge={look.edge} />
-                  <View style={styles.patterns}>
-                    {current.items.map((item) => (
-                      <View key={item.prize} style={{ alignItems: 'center', gap: 4 }}>
-                        <PatternTicket prize={item.prize} width={multi ? 120 : 170} />
-                        <Text style={styles.patternLabel}>{t(`prizes.${item.prize}`)}</Text>
-                      </View>
-                    ))}
-                  </View>
+                </ScrollView>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={{ width: '100%', marginTop: spacing.sm, flexGrow: 0 }}
+                  contentContainerStyle={styles.patterns}
+                >
+                  {current.items.map((item) => (
+                    <View key={item.prize} style={{ alignItems: 'center', gap: 3 }}>
+                      <PatternTicket prize={item.prize} width={multi ? 96 : 130} />
+                      <Text style={styles.patternLabel}>{t(`prizes.${item.prize}`)}</Text>
+                    </View>
+                  ))}
                 </ScrollView>
                 {iWon ? <Text style={styles.me}>{t('winner.you')}</Text> : null}
               </View>
@@ -401,7 +408,7 @@ const styles = StyleSheet.create({
   inner: { borderRadius: radius.xl, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,248,204,0.7)' },
   innerRaysWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center' },
   innerRays: { width: 900, height: 900, marginTop: -390 },
-  content: { alignItems: 'center', padding: spacing.xl, paddingTop: spacing.lg },
+  content: { alignItems: 'center', padding: spacing.lg, paddingTop: spacing.lg },
   trophyGlow: { position: 'absolute', width: 150, height: 150 },
   trophy: { fontSize: 64 },
   title: {
@@ -454,7 +461,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   sub: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.88)', marginTop: 2 },
-  patterns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md },
+  patterns: { flexGrow: 1, flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
   patternLabel: {
     fontFamily: fonts.semibold,
     fontSize: 12,

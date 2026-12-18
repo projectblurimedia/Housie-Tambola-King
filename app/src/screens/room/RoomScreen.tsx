@@ -34,14 +34,15 @@ import { ReadySheet } from './parts/ReadySheet';
 import { useStandingsShare } from '@/components/StandingsShare';
 import { isCoinsRoom, isFreeRoom, useStakeStore } from '@/state/stakeStore';
 import * as Haptics from 'expo-haptics';
-import { playPrizeSound, soundFor } from '@/services/sounds';
+import { playGameSound, playPrizeSound, soundFor } from '@/services/sounds';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { RoomChat } from './parts/RoomChat';
 import { RoomSettingsCard } from './parts/RoomSettingsModal';
 import { APP_NAME, JOIN_LINK_BASE } from '@/constants/config';
 import type { PrizeType } from '@/game/engine/ticket';
 import { gameLabel } from '@/utils/gameLabel';
-import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import { heroGradient, radius, spacing, typography, useThemeColors } from '@/theme';
+
 import { ShineSweep } from '@/screens/party/parts/Premium';
 import type { Me, RoomState } from '@/types/api';
 import type { ScreenProps } from '@/navigation/types';
@@ -790,6 +791,49 @@ function ReadyPrompt({ state, meId, open, setOpen }: { state: RoomState; meId: s
   );
 }
 
+/** The step I have to do now (Choose tickets / I'm ready) as the big gold button — for the tabs other than Play. */
+function StepAction({ state, meId, onTickets, onReady }: { state: RoomState; meId: string; onTickets: () => void; onReady: () => void }) {
+  const { t } = useTranslation();
+  const game = state.game!;
+  const myTickets = state.myTickets.length;
+  if (game.phase === 'tickets' && myTickets === 0) {
+    return (
+      <View style={{ marginBottom: spacing.md }}>
+        <PulseButton title={t('lobby.chooseTickets')} sub={t('lobby.noTickets')} icon="ticket" onPress={onTickets} />
+      </View>
+    );
+  }
+  if (game.phase === 'ready' && myTickets > 0 && !state.readyUserIds.includes(meId)) {
+    return (
+      <View style={{ marginBottom: spacing.md }}>
+        <PulseButton title={t('lobby.readyButton')} sub={t('lobby.readySub')} icon="checkmark-done" onPress={onReady} />
+      </View>
+    );
+  }
+  return null;
+}
+
+/**
+ * A short chime for everyone when Choose tickets (no tickets yet) or I'm ready (tickets, not ready)
+ * comes up — only on the change, not when the room first opens in that step.
+ */
+function LobbyStepSound({ state, meId }: { state: RoomState; meId: string }) {
+  const game = state.game!;
+  const step =
+    game.status === 'lobby' && game.phase === 'tickets' && state.myTickets.length === 0
+      ? 'tickets'
+      : game.status === 'lobby' && game.phase === 'ready' && state.myTickets.length > 0 && !state.readyUserIds.includes(meId)
+        ? 'ready'
+        : 'none';
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    const key = game.id + ':' + step;
+    if (last.current !== null && last.current !== key && step !== 'none') playGameSound(step === 'tickets' ? 'lobbyTickets' : 'lobbyReady');
+    last.current = key;
+  }, [game.id, step]);
+  return null;
+}
+
 export function RoomScreen(props: ScreenProps<'Room'>) {
   return (
     <ErrorBoundary onBack={() => props.navigation.goBack()}>
@@ -1062,6 +1106,11 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
       <ScrollView
         contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xxl + insets.bottom + (state.room.chatEnabled ? 72 : 0) }}
       >
+        {/* Choose tickets / I'm ready on the Players and Standings tabs too (owner, 2026-12-18). */}
+        {tab !== 'game' && !ended && state.game?.status === 'lobby' ? (
+          <StepAction state={state} meId={me.data.id} onTickets={() => setPickerOpen(true)} onReady={() => setReadyOpen(true)} />
+        ) : null}
+        {state.game && !ended ? <LobbyStepSound state={state} meId={me.data.id} /> : null}
         <View style={{ marginBottom: spacing.md }}>
           <RoomInfoCard state={state} />
         </View>
@@ -1211,7 +1260,8 @@ const styles = StyleSheet.create({
   pulseGlow: { position: 'absolute', top: -5, left: -5, right: -5, bottom: -5, borderRadius: 26, backgroundColor: '#F5B700' },
   bigAction: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, height: 68, borderRadius: 22, paddingHorizontal: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: '#B45309' },
   bigActionIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#3B1D00', alignItems: 'center', justifyContent: 'center' },
-  bigActionTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, color: '#3B1D00' },
+  // Same lettering as every other button (owner, 2026-12-18: the display font read too bold).
+  bigActionTitle: { ...typography.h3, color: '#3B1D00' },
   bigActionArrow: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center' },
   readyCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 2 },
   waitingBox: { borderRadius: radius.md, padding: spacing.sm, marginTop: 4 },

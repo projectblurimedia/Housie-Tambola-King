@@ -49,13 +49,12 @@ function useChat(roomId: string) {
   return useQuery({ queryKey: chatKey(roomId), queryFn: () => roomService.getChat(roomId), staleTime: 30_000 });
 }
 
-/** Unread messages from others (not muted) — for the chat button's badge. */
+/** Unread messages from others — for the chat button's badge. */
 export function useChatUnread(roomId: string, meId: string): number {
   const chat = useChat(roomId);
-  const muted = useChatStore((s) => s.muted);
   const lastSeen = useChatStore((s) => s.lastSeen[roomId] ?? 0);
   const blocked = useModerationStore((s) => s.blocked);
-  return (chat.data ?? []).filter((m) => ((m.kind ?? 'user') === 'user' || m.kind === 'tickets') && !m.deleted && !muted[m.userId] && !blocked[m.userId] && m.id > lastSeen && m.userId !== meId)
+  return (chat.data ?? []).filter((m) => ((m.kind ?? 'user') === 'user' || m.kind === 'tickets') && !m.deleted && !blocked[m.userId] && m.id > lastSeen && m.userId !== meId)
     .length;
 }
 
@@ -122,8 +121,6 @@ export function RoomChat({
   const open = openProp ?? openSelf;
   const close = () => (onClose ? onClose() : setOpenSelf(false));
   const [text, setText] = useState('');
-  const muted = useChatStore((s) => s.muted);
-  const toggleMute = useChatStore((s) => s.toggleMute);
   const markSeen = useChatStore((s) => s.markSeen);
   const unread = useChatUnread(roomId, meId);
   const typers = useChatLiveStore((s) => s.typing[roomId]) ?? [];
@@ -235,7 +232,7 @@ export function RoomChat({
   const chat = useChat(roomId);
   const blocked = useModerationStore((s) => s.blocked);
   const [shown, setShown] = useState<Record<number, true>>({});
-  const visible = useMemo(() => (chat.data ?? []).filter((m) => !muted[m.userId]), [chat.data, muted]);
+  const visible = useMemo(() => chat.data ?? [], [chat.data]);
   // Drawn bottom-up: newest first in the data, so it opens at the latest message.
   const bottomUp = useMemo(() => [...visible].reverse(), [visible]);
   const newest = chat.data?.length ? chat.data[chat.data.length - 1].id : 0;
@@ -362,26 +359,7 @@ export function RoomChat({
               </LinearGradient>
             </View>
 
-            {others.length && !readOnly ? (
-              <View style={[styles.people, { borderBottomColor: colors.border }]}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md, paddingHorizontal: spacing.md }}>
-                  {others.map((m) => {
-                    const off = !!muted[m.userId];
-                    return (
-                      <Pressable key={m.userId} onPress={() => toggleMute(m.userId)} style={styles.person} accessibilityLabel={off ? t('chat.unmute') : t('chat.mute')}>
-                        <View style={{ opacity: off ? 0.45 : 1 }}>
-                          <Avatar avatarKey={m.avatarKey} size={34} />
-                        </View>
-                        <View style={[styles.muteDot, { backgroundColor: off ? colors.error : colors.success, borderColor: colors.surface }]}>
-                          <Ionicons name={off ? 'volume-mute' : 'volume-high'} size={10} color="#fff" />
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            ) : null}
-
+            {/* The per-player mute strip under the header is gone (owner, 2026-12-18); Block hides a player. */}
             <FlatList
               ref={listRef}
               data={bottomUp}
