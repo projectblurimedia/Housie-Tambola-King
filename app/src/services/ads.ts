@@ -57,8 +57,14 @@ export async function startAds(force = false): Promise<void> {
       try {
         const info = await m.AdsConsent.gatherConsent();
         if (!info.canRequestAds) return;
-        const choices = await m.AdsConsent.getUserChoices().catch(() => null);
-        personalized = !!choices?.selectPersonalisedAds;
+        // Outside the EEA / UK (India and most players) no consent applies, so ads may be personalised.
+        // Asking only for non-personalised ads there got almost no banner / native ads (no fill).
+        const gdpr = info.status === 'NOT_REQUIRED' ? false : await m.AdsConsent.getGdprApplies().catch(() => true);
+        if (!gdpr) personalized = true;
+        else {
+          const choices = await m.AdsConsent.getUserChoices().catch(() => null);
+          personalized = !!choices?.selectPersonalisedAds;
+        }
       } catch {
         // Consent form failed to load (offline): non-personalised ads only.
       }
