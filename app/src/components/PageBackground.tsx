@@ -3,69 +3,95 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useSettingsStore } from '@/state/settingsStore';
 import { APP_THEMES, DEFAULT_APP_THEME, mixHex, type AppTheme } from '@/theme/colors';
-import { motif } from '@/theme/packArt';
-import { THEME_PACKS } from '@/theme/themePacks';
+import { WALL_ICONS, WALL_SETS } from '@/theme/wallIcons';
 
 /**
- * The page behind every screen (owner, 2026-12-18, pick F "rays + doodles"): a bright game-style
- * wallpaper in the theme's colours — a radial glow (light at the top → the theme colour → its deep
- * shade), light rays from the top like a board-game lobby, and a WhatsApp-style doodle pattern of
- * game symbols (balls, dice, crowns, stars, tickets, pawns, cards, trophies; a theme pack adds its
- * own symbol). Cards stay in the theme's deep colour with a light edge, so they stand out clearly.
+ * The page behind every screen (owner's pick, 2026-12-18: design 27). A diagonal gradient in the
+ * theme's colours with soft party lights (bokeh), confetti, a light vignette and the theme's own
+ * symbols — several of them per theme (WALL_SETS: hearts / letters / rings for Hearts Valentine,
+ * crowns / gems / coins for Royal Gold …; balls / dice / crowns / tickets for the normal themes) —
+ * scattered at random with mixed sizes and angles (no rows, never the same symbol twice in a row).
+ * The lights are radial gradients instead of blur filters so low-end phones draw it cheaply.
  * One SVG, built once per theme and screen size.
  */
-const DOODLES: Record<string, (c: string) => string> = {
-  ball: (c) => `<circle r="11" fill="none" stroke="${c}" stroke-width="1.6"/><circle r="6.5" fill="none" stroke="${c}" stroke-width="1.2"/><text y="3" text-anchor="middle" font-size="8" font-weight="700" fill="${c}" font-family="sans-serif">7</text>`,
-  die: (c) => `<rect x="-9" y="-9" width="18" height="18" rx="4" fill="none" stroke="${c}" stroke-width="1.6"/><circle cx="-4" cy="-4" r="1.6" fill="${c}"/><circle r="1.6" fill="${c}"/><circle cx="4" cy="4" r="1.6" fill="${c}"/>`,
-  crown: (c) => `<path d="M-11 5L-13-7L-5-1L0-10L5-1L13-7L11 5Z" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`,
-  star: (c) => `<path d="M0-10L2.9-3.1L10-3.1L4.3 1.6L6.2 9L0 4.8L-6.2 9L-4.3 1.6L-10-3.1L-2.9-3.1Z" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/>`,
-  heart: (c) => `<path d="M0 8C-9 2-10-4-6.5-7C-4-9-1.5-7.5 0-5C1.5-7.5 4-9 6.5-7C10-4 9 2 0 8Z" fill="none" stroke="${c}" stroke-width="1.5"/>`,
-  ticket: (c) => `<rect x="-14" y="-9" width="28" height="18" rx="3" fill="none" stroke="${c}" stroke-width="1.5"/><path d="M-14-3H14M-14 3H14M-5-9V9M5-9V9" stroke="${c}" stroke-width=".9"/>`,
-  pawn: (c) => `<circle cy="-6" r="4" fill="none" stroke="${c}" stroke-width="1.5"/><path d="M-3-2C-3 2-6 5-7 8H7C6 5 3 2 3-2" fill="none" stroke="${c}" stroke-width="1.5"/>`,
-  card: (c) => `<rect x="-7" y="-10" width="14" height="20" rx="2.5" fill="none" stroke="${c}" stroke-width="1.5"/><path d="M0-4L3 0L0 4L-3 0Z" fill="${c}"/>`,
-  spark: (c) => `<path d="M0-8C.8-2.4 2.4-.8 8 0C2.4.8.8 2.4 0 8C-.8 2.4-2.4.8-8 0C-2.4-.8-.8-2.4 0-8Z" fill="${c}"/>`,
-  trophy: (c) => `<path d="M-7-9H7V-3C7 2 3 4 0 4C-3 4-7 2-7-3Z M-7-6H-10C-10-1-8 0-6 0 M7-6H10C10-1 8 0 6 0 M0 4V8 M-5 9H5" fill="none" stroke="${c}" stroke-width="1.4"/>`,
-};
-const KEYS = Object.keys(DOODLES);
 
+// mulberry32: a proper scatter (the old LCG lined circles up in columns).
 function rng(seed: number) {
-  let s = seed;
-  return () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  let a = seed >>> 0 || 7;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function seedOf(hex: string) {
+  return parseInt(hex.replace('#', ''), 16) || 7;
 }
 
 function wallpaperXml(key: string, t: AppTheme, w: number, h: number): string {
-  const pack = THEME_PACKS.find((p) => `pk_${p.id}` === key) ?? null;
-  const R = rng(7);
-  const step = 58;
-  let doodles = '';
-  let i = 0;
-  for (let y = 10; y < h + 30; y += step) {
-    for (let x = (Math.floor(y / step) % 2) * (step / 2); x < w + 30; x += step) {
-      const px = (x + R() * 12 - 6).toFixed(1);
-      const py = (y + R() * 12 - 6).toFixed(1);
-      const rot = Math.round(R() * 60 - 30);
-      const sc = (0.8 + R() * 0.4).toFixed(2);
-      const n = i++;
-      // A theme pack's own symbol takes every third spot.
-      if (pack && n % 3 === 0) doodles += `<g transform="translate(${px} ${py}) rotate(${rot})">${motif(pack.mot, 0, 0, 20 * Number(sc), '#FFFFFF', '#FFFFFF', 1)}</g>`;
-      else doodles += `<g transform="translate(${px} ${py}) rotate(${rot}) scale(${sc})">${DOODLES[KEYS[(n * 7 + Math.floor(R() * 3)) % KEYS.length]]('#FFFFFF')}</g>`;
-    }
+  const setKey = key.startsWith('pk_') ? key.slice(3) : 'default';
+  const icons = (WALL_SETS[setKey] ?? WALL_SETS.default).map((k) => WALL_ICONS[k]).filter(Boolean);
+
+  const light = t.primaryLight;
+  const soft = mixHex(t.primaryLight, '#FFFFFF', 0.3);
+  const mid = mixHex(t.hero[2], t.hero[1], 0.35);
+  const deep = mixHex(t.hero[0], t.hero[1], 0.3);
+
+  // Soft party lights.
+  const lightCols = [light, soft, '#FFFFFF', mixHex(light, '#FFFFFF', 0.4)];
+  const B = rng(5);
+  let bokeh = '';
+  const nB = Math.round((w * h) / 7500);
+  for (let i = 0; i < nB; i++) {
+    const r = 14 + B() * 44;
+    bokeh += `<circle cx="${(B() * w).toFixed(0)}" cy="${(B() * h).toFixed(0)}" r="${r.toFixed(0)}" fill="url(#k${i % 4})" opacity="${(0.25 + B() * 0.35).toFixed(2)}"/>`;
   }
-  const cx = w / 2;
-  const cy = 90;
-  let rays = '';
-  const N = 18;
-  for (let k = 0; k < N; k++) {
-    const a = (k / N) * Math.PI * 2;
-    const b = ((k + 0.5) / N) * Math.PI * 2;
-    const L = 2 * Math.max(w, h);
-    rays += `<path d="M${cx} ${cy}L${(cx + L * Math.cos(a)).toFixed(0)} ${(cy + L * Math.sin(a)).toFixed(0)}L${(cx + L * Math.cos(b)).toFixed(0)} ${(cy + L * Math.sin(b)).toFixed(0)}Z"/>`;
+
+  // The theme's symbols, scattered at random with a minimum gap.
+  const S = rng(seedOf(t.primary));
+  const pts: [number, number][] = [];
+  const gap = 40;
+  const want = Math.round((w * h) / 2600);
+  for (let tries = 0; pts.length < want && tries < want * 60; tries++) {
+    const x = S() * (w + 20) - 10;
+    const y = S() * (h + 20) - 10;
+    if (pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < gap * gap)) continue;
+    pts.push([x, y]);
   }
-  const top = mixHex(t.primaryLight, '#FFFFFF', 0.2);
-  const deep = mixHex(t.primaryDark, '#000000', 0.15);
+  let symbols = '';
+  let last = -1;
+  for (const [x, y] of pts) {
+    let k = Math.floor(S() * icons.length);
+    if (k === last && icons.length > 1) k = (k + 1) % icons.length;
+    last = k;
+    symbols += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(S() * 70 - 35)}) scale(${(0.65 + S() * 0.6).toFixed(2)})" opacity="${(0.6 + S() * 0.4).toFixed(2)}">${icons[k]}</g>`;
+  }
+
+  // Confetti.
+  const Q = rng(8);
+  const cc = ['#FDE68A', '#F472B6', '#60A5FA', '#4ADE80', '#FFFFFF', light];
+  let confetti = '';
+  const nC = Math.round((w * h) / 2600);
+  for (let k = 0; k < nC; k++) {
+    const x = (Q() * w).toFixed(0);
+    const y = (Q() * h).toFixed(0);
+    const c = cc[k % cc.length];
+    confetti += Q() < 0.5
+      ? `<rect x="${x}" y="${y}" width="7" height="3" rx="1" fill="${c}" transform="rotate(${Math.round(Q() * 180)} ${x} ${y})"/>`
+      : `<circle cx="${x}" cy="${y}" r="2.2" fill="${c}"/>`;
+  }
+
+  const lightGrads = lightCols
+    .map((c, i) => `<radialGradient id="k${i}"><stop offset="0" stop-color="${c}" stop-opacity=".9"/><stop offset=".55" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`)
+    .join('');
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs>
-<radialGradient id="bg" cx=".5" cy=".12" r="1.05"><stop offset="0" stop-color="${top}"/><stop offset=".5" stop-color="${t.primary}"/><stop offset="1" stop-color="${deep}"/></radialGradient>
-</defs><rect width="100%" height="100%" fill="url(#bg)"/><g fill="#FFFFFF" opacity=".06">${rays}</g><g opacity=".1">${doodles}</g></svg>`;
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${mid}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
+<radialGradient id="v" cx=".5" cy=".35" r=".85"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
+${lightGrads}</defs><rect width="100%" height="100%" fill="url(#g)"/>${bokeh}<g opacity=".24">${symbols}</g><g opacity=".55">${confetti}</g><rect width="100%" height="100%" fill="url(#v)"/></svg>`;
 }
 
 export const PageBackground = memo(function PageBackground() {
