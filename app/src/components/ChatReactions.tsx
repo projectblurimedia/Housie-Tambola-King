@@ -29,7 +29,7 @@ export function withMyReaction(list: ChatReaction[] | null | undefined, meId: st
   return out;
 }
 
-/** Quick emoji row (+ the full grid) at the top of the long-press window. */
+/** Quick emoji row (+ the full grid) under the message in the long-press window. */
 export function ReactionBar({ current, onPick }: { current: string | null; onPick: (emoji: string) => void }) {
   const { colors } = useThemeColors();
   const [more, setMore] = useState(false);
@@ -135,12 +135,12 @@ export function ReactionChips({
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 28, borderWidth: 1, paddingHorizontal: 6, paddingVertical: 5 },
   quick: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-  quickEmoji: { fontSize: 24, lineHeight: 30 },
+  quickEmoji: { fontSize: 22, lineHeight: 28, includeFontPadding: false, textAlign: 'center', textAlignVertical: 'center' },
   plus: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 4, borderRadius: 16, borderWidth: 1, padding: 6 },
   cell: { width: '16.2%', aspectRatio: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-  cellEmoji: { fontSize: 22, lineHeight: 28 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 12, borderWidth: 1, paddingHorizontal: 6, paddingVertical: 1, minHeight: 24 },
-  chipEmoji: { fontSize: 14, lineHeight: 19 },
+  cellEmoji: { fontSize: 20, lineHeight: 26, includeFontPadding: false, textAlign: 'center', textAlignVertical: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2 },
+  chip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 12, borderWidth: 1, paddingHorizontal: 7, minWidth: 30, height: 24 },
+  chipEmoji: { fontSize: 13, lineHeight: 17, includeFontPadding: false, textAlign: 'center', textAlignVertical: 'center' },
 });

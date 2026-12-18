@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PageBackground } from '@/components/PageBackground';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,6 +36,7 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
   const d = friends.data;
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PageBackground />
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <StarScope>
           <HeaderStars top={insets.top} />

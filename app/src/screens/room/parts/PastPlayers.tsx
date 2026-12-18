@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { FriendMark } from '@/components/Friends';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
@@ -39,7 +40,7 @@ export function PastPlayers({ rows, meId }: { rows: StandingRow[]; meId: string 
                 {chips.join('  ·  ')}
               </T>
             </View>
-            {mine ? null : <Ionicons name="person-add" size={18} color={colors.primary} />}
+            {mine ? null : <FriendMark userId={r.userId} />}
           </Pressable>
         );
       })}

@@ -540,6 +540,12 @@ export function RoomChat({
         <Pressable style={[styles.infoBackdrop, { backgroundColor: colors.overlay }]} onPress={() => setPicked(null)}>
           {picked ? (
             <Pressable style={[styles.infoCard, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+              <View style={[styles.infoQuote, { backgroundColor: colors.surfaceAlt }]}>
+                <T variant="tiny" color={colors.primary}>
+                  {picked.userId === meId ? t('common.you') : picked.name}
+                </T>
+                <T numberOfLines={3}>{picked.kind === 'tickets' ? t('chat.ticketsLabel') : picked.body}</T>
+              </View>
               {!readOnly ? (
                 <ReactionBar
                   current={myReaction(picked.reactions, meId)}
@@ -550,12 +556,6 @@ export function RoomChat({
                   }}
                 />
               ) : null}
-              <View style={[styles.infoQuote, { backgroundColor: colors.surfaceAlt }]}>
-                <T variant="tiny" color={colors.primary}>
-                  {picked.userId === meId ? t('common.you') : picked.name}
-                </T>
-                <T numberOfLines={3}>{picked.kind === 'tickets' ? t('chat.ticketsLabel') : picked.body}</T>
-              </View>
               <Row gap={8}>
                 <Ionicons name="time-outline" size={16} color={colors.textMuted} />
                 <T variant="small" muted>

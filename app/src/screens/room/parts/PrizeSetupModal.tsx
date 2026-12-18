@@ -311,19 +311,20 @@ export function PrizeSetupModal({
 
           <ScrollView
             ref={scrollRef}
-            style={{ flexShrink: 1 }}
+            // The space under the pot card sits outside the list, so it stays when the list scrolls.
+            style={{ flexShrink: 1, marginTop: free ? spacing.md : 0 }}
             contentContainerStyle={{ paddingBottom: spacing.sm }}
             // "always": the Same-prize check and switches work with the keyboard open (first tap).
             keyboardShouldPersistTaps="always"
             showsVerticalScrollIndicator={false}
           >
-            {GROUPS.map((g) => {
+            {GROUPS.map((g, gi) => {
               const groupOn = g.prizes.some((p) => enabled.has(p));
               const always = g.key === 'fullHouse';
               return (
                 <View
                   key={g.key}
-                  style={[styles.group, { borderColor: groupOn ? colors.primary : colors.border }]}
+                  style={[styles.group, gi === 0 && { marginTop: 0 }, { borderColor: groupOn ? colors.primary : colors.border }]}
                   onLayout={(e) => (groupY.current[g.key] = e.nativeEvent.layout.y)}
                 >
                   <Row
@@ -483,7 +484,7 @@ function SameRow({ on, label, onPress }: { on: boolean; label: string; onPress: 
 }
 
 const styles = StyleSheet.create({
-  potCard: { marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4, borderRadius: radius.lg, gap: 8, borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
+  potCard: { marginTop: spacing.md, marginBottom: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4, borderRadius: radius.lg, gap: 8, borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
   potTotal: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 30 },
   autoBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#FDE68A' },
   potTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.15)' },

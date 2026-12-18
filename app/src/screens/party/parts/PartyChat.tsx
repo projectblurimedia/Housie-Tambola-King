@@ -394,6 +394,12 @@ export function PartyChat({
         <Pressable style={[styles.infoBackdrop, { backgroundColor: colors.overlay }]} onPress={() => setPicked(null)}>
           {picked ? (
             <Pressable style={[styles.infoCard, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+              <View style={[styles.infoQuote, { backgroundColor: colors.surfaceAlt }]}>
+                <T variant="tiny" color={colors.primary}>
+                  {picked.userId === meId ? t('common.you') : picked.name}
+                </T>
+                <T numberOfLines={3}>{picked.body}</T>
+              </View>
               <ReactionBar
                 current={myReaction(picked.reactions, meId)}
                 onPick={(e) => {
@@ -402,12 +408,6 @@ export function PartyChat({
                   react(mid, e);
                 }}
               />
-              <View style={[styles.infoQuote, { backgroundColor: colors.surfaceAlt }]}>
-                <T variant="tiny" color={colors.primary}>
-                  {picked.userId === meId ? t('common.you') : picked.name}
-                </T>
-                <T numberOfLines={3}>{picked.body}</T>
-              </View>
               <Row gap={8}>
                 <Ionicons name="time-outline" size={16} color={colors.textMuted} />
                 <T variant="small" muted>

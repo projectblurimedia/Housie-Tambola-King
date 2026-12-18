@@ -1,4 +1,5 @@
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
+import { PageBackground } from '@/components/PageBackground';
 import { EmptyCard } from '@/components/EmptyCard';
 import { FriendChip, FriendProfileModal, InviteCard, RequestRow, useFriendActions, useFriends, useJoinInvite } from '@/components/Friends';
 import type { Friend } from '@/services/friendService';
@@ -444,6 +445,7 @@ export function MyRoomsScreen({ navigation }: ScreenProps<'MyRooms'>) {
   );
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PageBackground />
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.listHeader, { paddingTop: insets.top + 12 }]}>
         <StarScope>
           <HeaderStars top={insets.top} />
@@ -575,6 +577,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PageBackground />
       {/* Diagonal, so the header reads as one even piece (top-to-bottom made it look like two halves). */}
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         {/* The app theme's header effects: turning rays, stars, aurora light, gold line. */}

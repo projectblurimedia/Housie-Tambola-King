@@ -1,7 +1,6 @@
 import React, { createContext, useContext } from 'react';
-import { useColorScheme } from 'react-native';
 import { useSettingsStore } from '@/state/settingsStore';
-import { applyAppTheme, darkColors, lightColors, ThemeColors } from './colors';
+import { applyAppTheme, lightColors, ThemeColors } from './colors';
 
 /** A screen-wide palette that replaces light / dark (e.g. a party game's own colours). */
 const OverrideContext = createContext<ThemeColors | null>(null);
@@ -13,12 +12,10 @@ export function ThemeOverride({ colors, children }: { colors: ThemeColors | null
 
 export function useThemeColors(): { colors: ThemeColors; isDark: boolean } {
   const override = useContext(OverrideContext);
-  const mode = useSettingsStore((s) => s.themeMode);
   // The app theme lives in shared palettes; reading it here re-renders every screen when it changes.
   const appTheme = useSettingsStore((s) => s.appTheme);
   applyAppTheme(appTheme);
-  const device = useColorScheme();
   if (override) return { colors: override, isDark: true };
-  const isDark = mode === 'system' ? device === 'dark' : mode === 'dark';
-  return { colors: isDark ? darkColors : lightColors, isDark };
+  // A game has no light / dark mode (owner, 2026-12-18): one look, the theme's own page wallpaper.
+  return { colors: lightColors, isDark: false };
 }

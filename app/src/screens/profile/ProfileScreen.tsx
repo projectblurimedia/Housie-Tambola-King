@@ -34,7 +34,7 @@ import { profileService } from '@/services/profileService';
 import { errorMessage } from '@/localization/errorMessages';
 import { SupportedLanguage } from '@/localization/i18n';
 import { showToast } from '@/state/toastStore';
-import { ThemeMode, useSettingsStore } from '@/state/settingsStore';
+import { useSettingsStore } from '@/state/settingsStore';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/constants/config';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import { openBlockedList } from '@/state/moderationStore';
@@ -62,11 +62,6 @@ const TINT = {
 const LANGS: [SupportedLanguage, string, string][] = [
   ['en', 'Aa', 'English'],
   ['te', 'అ', 'తెలుగు'],
-];
-const THEMES: [ThemeMode, IconName, string][] = [
-  ['system', 'phone-portrait', 'profile.themeSystem'],
-  ['light', 'sunny', 'profile.themeLight'],
-  ['dark', 'moon', 'profile.themeDark'],
 ];
 
 /** A choice tile: the chosen one glows in the brand gradient with a gold edge and a tick. */
@@ -474,22 +469,6 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
                 </T>
                 <T variant="smallBold" color={on ? '#fff' : colors.text}>
                   {label}
-                </T>
-              </ChoiceTile>
-            );
-          })}
-        </Row>
-        <T variant="smallBold" muted style={{ marginTop: spacing.lg, marginBottom: spacing.sm }}>
-          {t('profile.theme')}
-        </T>
-        <Row gap={spacing.sm}>
-          {THEMES.map(([value, icon, key]) => {
-            const on = settings.themeMode === value;
-            return (
-              <ChoiceTile key={value} active={on} onPress={() => settings.set({ themeMode: value })}>
-                <Ionicons name={icon} size={22} color={on ? '#FDE68A' : colors.primary} />
-                <T variant="smallBold" color={on ? '#fff' : colors.text} numberOfLines={1}>
-                  {t(key)}
                 </T>
               </ChoiceTile>
             );

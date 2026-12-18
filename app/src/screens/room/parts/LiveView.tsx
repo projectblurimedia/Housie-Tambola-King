@@ -1,4 +1,5 @@
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { PageBackground } from '@/components/PageBackground';
 import { LeaveRoomButton } from '@/components/LeaveRoomButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { markPlayed } from '@/services/ads';
@@ -316,6 +317,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PageBackground />
       <LinearGradient colors={heroGradient} style={styles.top}>
         <HeaderStars top={insets.top} avoid={(w) => [{ x1: 0, y1: insets.top, x2: 112, y2: insets.top + 60 }, { x1: w - 112, y1: insets.top, x2: w, y2: insets.top + 60 }]} />
         <GoldLine />

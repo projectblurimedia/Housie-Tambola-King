@@ -178,9 +178,9 @@ export function WinnerOverlay() {
   const th = currentAppTheme();
   const look = hasFullHouse
     ? {
-        // Deep backdrop (owner, 2026-12-13: a bright centre hid the crown and CONGRATULATIONS):
-        // warm gold-brown light behind the crown fading into the theme's deepest colours.
-        glow: [mixHex('#8A5A00', th.hero[1], 0.35), mixHex('#3D2300', th.hero[1], 0.55), mixHex(th.hero[0], '#000000', 0.15), mixHex(th.hero[0], '#000000', 0.45)],
+        // The opening scene's colours (owner, 2026-12-18: Black Rose's card was nearly black): the
+        // theme's header colours with the same light 18 % shade, a warm gold touch in the centre.
+        glow: [mixHex(mixHex('#8A5A00', th.hero[2], 0.6), '#000000', 0.18), mixHex(th.hero[2], '#000000', 0.18), mixHex(th.hero[1], '#000000', 0.18), mixHex(th.hero[0], th.hero[1], 0.3)],
         frame: ['#FFF7CC', '#F5B700', '#FFE27A', '#B87400', '#FDE68A'],
         ring: [th.createCard[0], th.primaryLight, th.joinCard[1], th.createCard[1]],
         plate: rgba(mixHex(th.hero[0], '#1A0F00', 0.3), 0.86),
@@ -191,7 +191,7 @@ export function WinnerOverlay() {
         halo: ['#FFE27A', '#FFB020'],
       }
     : {
-        glow: [mixHex(th.hero[2], th.hero[1], 0.4), th.hero[1], mixHex(th.hero[0], '#000000', 0.1), mixHex(th.hero[0], '#000000', 0.45)],
+        glow: [mixHex(th.hero[2], '#000000', 0.18), mixHex(mixHex(th.hero[2], th.hero[1], 0.5), '#000000', 0.18), mixHex(th.hero[1], '#000000', 0.18), mixHex(th.hero[0], th.hero[1], 0.3)],
         frame: [mixHex(th.primaryLight, '#FFFFFF', 0.6), th.primaryLight, mixHex(th.primaryLight, '#FFFFFF', 0.35), th.primaryDark, th.primaryLight],
         ring: null as string[] | null,
         plate: rgba(th.hero[0], 0.84),

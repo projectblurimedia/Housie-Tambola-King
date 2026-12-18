@@ -31,6 +31,20 @@ export function useFriends(enabled = true) {
   return useQuery({ queryKey: friendsKey, queryFn: friendService.list, enabled, refetchInterval: enabled ? 20000 : false, staleTime: 5000 });
 }
 
+/**
+ * The little icon beside a player in any players list (owner, 2026-12-18: friends showed "add friend"
+ * again): friends = green people, request sent = hourglass, asked me = add in gold, else add.
+ */
+export function FriendMark({ userId, size = 18, color }: { userId: string; size?: number; color?: string }) {
+  const { colors } = useThemeColors();
+  const q = useQuery({ queryKey: friendsKey, queryFn: friendService.list, staleTime: 30000 });
+  const d = q.data;
+  if (d?.friends.some((f) => f.id === userId)) return <Ionicons name="people" size={size} color={colors.success} />;
+  if (d?.outgoing.some((f) => f.id === userId)) return <Ionicons name="hourglass-outline" size={size} color={colors.textMuted} />;
+  if (d?.incoming.some((f) => f.id === userId)) return <Ionicons name="person-add" size={size} color="#F5B700" />;
+  return <Ionicons name="person-add" size={size} color={color ?? colors.primary} />;
+}
+
 /** Join from an invite: straight into the room / game, or the join-request wait (private, not the host's invite). */
 export function useJoinInvite() {
   const navigation = useNavigation<Nav>();

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { FriendMark } from '@/components/Friends';
 import { Animated, BackHandler, Easing, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -147,7 +148,7 @@ export function PartyMenu({
                     <T style={[styles.itemTitle, { color: colors.text, flex: 1 }]} numberOfLines={1}>
                       {p.userId === meId ? `${p.name} (${t('common.you')})` : p.name}
                     </T>
-                    {p.userId !== meId ? <Ionicons name="person-add" size={16} color={look.colors[1]} /> : null}
+                    {p.userId !== meId ? <FriendMark userId={p.userId} size={16} color={look.colors[1]} /> : null}
                   </Pressable>
                 ))}
               </>

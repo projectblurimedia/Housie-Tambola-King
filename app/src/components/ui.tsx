@@ -1,4 +1,5 @@
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
+import { PageBackground } from '@/components/PageBackground';
 import { AdTag } from './AdTag';
 import { withTap } from '@/services/sounds';
 /**
@@ -125,12 +126,12 @@ export function Screen({
   /** Width of each header side (default 92) — wider when the right side has three buttons. */
   sideWidth?: number;
 }) {
-  const { colors } = useThemeColors();
+  const { colors, isDark: themed } = useThemeColors();
   const insets = useSafeAreaInsets();
   const inner = padded ? { paddingHorizontal: spacing.lg } : undefined;
   return (
     <View style={[{ flex: 1, backgroundColor: colors.background, paddingBottom: footer ? 0 : insets.bottom }, style]}>
-      {backgroundColors ? <LinearGradient colors={backgroundColors} style={StyleSheet.absoluteFill} /> : null}
+      {backgroundColors ? <LinearGradient colors={backgroundColors} style={StyleSheet.absoluteFill} /> : themed ? null : <PageBackground />}
       {title !== undefined ? (
         <Header title={title} right={right} onBack={onBack} colors={headerColors} sideWidth={sideWidth} />
       ) : (

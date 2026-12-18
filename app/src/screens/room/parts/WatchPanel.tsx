@@ -162,7 +162,10 @@ function PlayerCard({ member, index, prizes, onPress }: { member: RoomMember; in
             <T variant="smallBold" numberOfLines={1} center style={{ alignSelf: 'stretch' }}>
               {member.name}
             </T>
-            <NameBadge avatarKey={member.avatarKey} size="xs" center />
+            {/* A fixed slot, so every card is the same height with or without a badge. */}
+            <View style={styles.badgeSlot}>
+              <NameBadge avatarKey={member.avatarKey} size="xs" center />
+            </View>
             <View style={[styles.ticketChip, { backgroundColor: colors.surfaceAlt }]}>
               <T variant="tiny" style={{ fontFamily: fonts.semibold }}>
                 🎫 {t('watch.tickets', { count: member.tickets })}
@@ -259,6 +262,7 @@ const styles = StyleSheet.create({
   trophyText: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 14, color: '#3B1D00' },
   ring: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   ringInner: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  badgeSlot: { height: 22, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   ticketChip: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   watchPill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5, marginTop: 2 },
   watchHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.lg, padding: spacing.sm, paddingLeft: spacing.md, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(253,230,138,0.55)' },

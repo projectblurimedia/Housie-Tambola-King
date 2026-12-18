@@ -1,4 +1,5 @@
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
+import { PageBackground } from '@/components/PageBackground';
 import { LeaveRoomButton } from '@/components/LeaveRoomButton';
 import { accentGradient, seriesGradient } from '@/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -1040,6 +1041,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PageBackground />
       <RoomHeader state={state} onBack={() => navigation.goBack()} />
       {/* Game · Players · Standings: the same space below as above, so scrolled content never touches it. */}
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md }}>

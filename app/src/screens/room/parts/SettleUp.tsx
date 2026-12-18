@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { PageBackground } from '@/components/PageBackground';
 import { Modal, PixelRatio, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +9,7 @@ import Svg, { Defs, LinearGradient as SvgGradient, Path, Rect, Stop, Text as Svg
 import { Avatar } from '@/components/Avatar';
 import { formatRupees } from '@/components/Money';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
-import { BackButton, Row, T } from '@/components/ui';
+import { BackButton, T } from '@/components/ui';
 import { canSharePictures, sharePng } from '@/components/StandingsShare';
 import { settleUp, type Transfer } from '@/game/engine/settle';
 import { showToast } from '@/state/toastStore';
@@ -66,6 +67,7 @@ function SettlePage({ onClose, rows, meId, roomName }: { onClose: () => void; ro
   return (
     <Modal visible animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PageBackground />
         <LinearGradient colors={[...heroGradient] as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.head, { paddingTop: insets.top + 10 }]}>
           <HeaderStars few />
           <View style={styles.side42}>
@@ -108,35 +110,57 @@ function SettlePage({ onClose, rows, meId, roomName }: { onClose: () => void; ro
               const to = byId.get(p.to);
               const mine = p.from === meId || p.to === meId;
               return (
-                <View key={`${seed}-${i}`} style={[styles.pay, { backgroundColor: colors.surface, borderColor: mine ? colors.primary : colors.border, borderWidth: mine ? 2 : 1 }]}>
+                <LinearGradient
+                  key={`${seed}-${i}`}
+                  colors={mine ? [heroGradient[1], heroGradient[2]] : [colors.surface, colors.surfaceAlt]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={[styles.pay, { borderColor: mine ? '#F5B700' : colors.border }]}
+                >
+                  <View style={[styles.num, { backgroundColor: mine ? '#F5B700' : colors.primary }]}>
+                    <T style={[styles.numText, { color: mine ? '#3B1D00' : '#fff' }]} maxFontSizeMultiplier={1}>
+                      {i + 1}
+                    </T>
+                  </View>
                   <View style={styles.sideCol}>
-                    <Avatar avatarKey={from?.avatarKey ?? 'a1'} size={44} />
-                    <T variant="small" numberOfLines={1} center style={{ fontFamily: fonts.semibold }}>
+                    <View style={[styles.ring, { borderColor: '#F87171' }]}>
+                      <Avatar avatarKey={from?.avatarKey ?? 'a1'} size={46} />
+                    </View>
+                    <T variant="small" numberOfLines={1} center style={{ fontFamily: fonts.semibold, color: mine ? '#fff' : colors.text, alignSelf: 'stretch' }}>
                       {name(p.from)}
                     </T>
-                    <T variant="tiny" center style={{ color: colors.error }}>
-                      {t('settle.pays')}
-                    </T>
+                    <View style={[styles.tag, { backgroundColor: 'rgba(239,68,68,0.16)' }]}>
+                      <T variant="tiny" style={{ color: mine ? '#FCA5A5' : colors.error, fontFamily: fonts.semibold }}>
+                        {t('settle.pays')}
+                      </T>
+                    </View>
                   </View>
                   <View style={styles.mid}>
                     <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.amount}>
-                      <T style={styles.amountText}>{formatRupees(p.amount)}</T>
+                      <T style={styles.amountText} numberOfLines={1} maxFontSizeMultiplier={1}>
+                        {formatRupees(p.amount)}
+                      </T>
                     </LinearGradient>
-                    <Row gap={2} style={{ justifyContent: 'center' }}>
-                      <View style={[styles.dash, { backgroundColor: colors.border }]} />
-                      <Ionicons name="arrow-forward" size={18} color={colors.primary} />
-                    </Row>
+                    <View style={styles.flow}>
+                      <View style={[styles.dot, { backgroundColor: '#F87171' }]} />
+                      <LinearGradient colors={['#F87171', mine ? '#FDE68A' : colors.primary, '#4ADE80']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.line} />
+                      <Ionicons name="caret-forward" size={14} color="#22C55E" style={{ marginLeft: -3 }} />
+                    </View>
                   </View>
                   <View style={styles.sideCol}>
-                    <Avatar avatarKey={to?.avatarKey ?? 'a1'} size={44} />
-                    <T variant="small" numberOfLines={1} center style={{ fontFamily: fonts.semibold }}>
+                    <View style={[styles.ring, { borderColor: '#4ADE80' }]}>
+                      <Avatar avatarKey={to?.avatarKey ?? 'a1'} size={46} />
+                    </View>
+                    <T variant="small" numberOfLines={1} center style={{ fontFamily: fonts.semibold, color: mine ? '#fff' : colors.text, alignSelf: 'stretch' }}>
                       {name(p.to)}
                     </T>
-                    <T variant="tiny" center style={{ color: colors.success }}>
-                      {t('settle.gets')}
-                    </T>
+                    <View style={[styles.tag, { backgroundColor: 'rgba(34,197,94,0.16)' }]}>
+                      <T variant="tiny" style={{ color: mine ? '#86EFAC' : colors.success, fontFamily: fonts.semibold }}>
+                        {t('settle.gets')}
+                      </T>
+                    </View>
                   </View>
-                </View>
+                </LinearGradient>
               );
             })
           )}
@@ -146,10 +170,12 @@ function SettlePage({ onClose, rows, meId, roomName }: { onClose: () => void; ro
                 playUiSound('tap');
                 setSeed((s) => s + 1 + Math.floor(Math.random() * 1000));
               }}
-              style={({ pressed }) => [styles.again, { borderColor: colors.primary, opacity: pressed ? 0.7 : 1 }]}
+              style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
             >
-              <Ionicons name="refresh" size={18} color={colors.primary} />
-              <T style={{ color: colors.primary, fontFamily: fonts.semibold }}>{t('settle.another')}</T>
+              <LinearGradient colors={[colors.primary, colors.primaryDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.again}>
+                <Ionicons name="shuffle" size={18} color="#fff" />
+                <T style={{ color: '#fff', fontFamily: fonts.semibold }}>{t('settle.another')}</T>
+              </LinearGradient>
             </Pressable>
           ) : null}
           <T variant="tiny" muted center>
@@ -207,9 +233,9 @@ function useSettlePicture(plan: Transfer[], nameOf: (id: string) => string, room
       <Svg ref={svg} width={(PW * 3) / PX} height={(H * 3) / PX} viewBox={`0 0 ${PW} ${H}`}>
         <Defs>
           <SvgGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#1E1B4B" />
-            <Stop offset="0.55" stopColor="#111827" />
-            <Stop offset="1" stopColor="#030712" />
+            <Stop offset="0" stopColor={heroGradient[2]} />
+            <Stop offset="0.55" stopColor={heroGradient[1]} />
+            <Stop offset="1" stopColor={heroGradient[0]} />
           </SvgGradient>
           <SvgGradient id="gold" x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor="#FFF1A8" />
@@ -248,7 +274,7 @@ function useSettlePicture(plan: Transfer[], nameOf: (id: string) => string, room
               <SvgText x={PW / 2} y={y + 26} fill="#3B1D00" fontSize={14} fontWeight="900" textAnchor="middle">
                 {formatRupees(p.amount)}
               </SvgText>
-              <Path d={`M ${PW / 2 - 30} ${y + 43} H ${PW / 2 + 24} M ${PW / 2 + 18} ${y + 38} L ${PW / 2 + 25} ${y + 43} L ${PW / 2 + 18} ${y + 48}`} stroke="#818CF8" strokeWidth={2} fill="none" />
+              <Path d={`M ${PW / 2 - 30} ${y + 43} H ${PW / 2 + 24} M ${PW / 2 + 18} ${y + 38} L ${PW / 2 + 25} ${y + 43} L ${PW / 2 + 18} ${y + 48}`} stroke="#FDE68A" strokeWidth={2} fill="none" />
               <SvgText x={PW - 30} y={y + 22} fill="#FFFFFF" fontSize={14} fontWeight="700" textAnchor="end">
                 {clip(nameOf(p.to), 13)}
               </SvgText>
@@ -281,11 +307,17 @@ const styles = StyleSheet.create({
   round: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
   headTitle: { fontFamily: fonts.bold, fontSize: 18, color: '#fff' },
   headSub: { fontSize: 12, color: 'rgba(255,255,255,0.78)', marginTop: 1 },
-  pay: { flexDirection: 'row', alignItems: 'center', padding: spacing.sm, borderRadius: radius.lg },
-  sideCol: { width: 90, alignItems: 'center', gap: 2 },
-  mid: { flex: 1, alignItems: 'center', gap: 6 },
-  amount: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#FFF7CC' },
+  pay: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.lg, borderWidth: 1.5, overflow: 'hidden' },
+  num: { position: 'absolute', top: 0, left: 0, minWidth: 24, height: 22, paddingHorizontal: 6, borderBottomRightRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  numText: { fontFamily: fonts.bold, fontSize: 11 },
+  sideCol: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4, paddingHorizontal: 4 },
+  ring: { borderWidth: 2, borderRadius: 30, padding: 2 },
+  tag: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 },
+  mid: { alignItems: 'center', gap: 8, marginHorizontal: spacing.sm },
+  amount: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#FFF7CC', minWidth: 84, alignItems: 'center' },
   amountText: { fontFamily: fonts.bold, fontSize: 16, color: '#3B1D00' },
-  dash: { width: 40, height: 2, borderRadius: 1 },
-  again: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, borderRadius: 999, borderWidth: 1.5 },
+  flow: { flexDirection: 'row', alignItems: 'center', width: 84 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  line: { flex: 1, height: 2.5, borderRadius: 2 },
+  again: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: 999 },
 });

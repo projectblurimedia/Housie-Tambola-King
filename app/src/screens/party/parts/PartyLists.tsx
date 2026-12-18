@@ -1,4 +1,5 @@
 import { EmptyCard } from '@/components/EmptyCard';
+import { FriendMark } from '@/components/Friends';
 import { openPlayerCard } from '@/state/playerCardStore';
 import { useMe } from '@/hooks/useMe';
 import { AdTag } from '@/components/AdTag';
@@ -220,7 +221,7 @@ function PartyResult({ game, onClose }: { game: MyParty | null; onClose: () => v
                   <T variant="smallBold" color={won ? colors.goldDark : colors.text}>
                     {board ? (game?.rounds ?? 1) > 1 ? t('party.winsN', { count: r.wins }) : '' : r.score.toLocaleString('en-IN')}
                   </T>
-                  {r.userId !== meId ? <Ionicons name="person-add" size={15} color={colors.primary} /> : null}
+                  {r.userId !== meId ? <FriendMark userId={r.userId} size={15} /> : null}
                 </Row>
                 </Pressable>
               );
