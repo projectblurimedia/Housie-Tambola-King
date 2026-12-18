@@ -224,6 +224,7 @@ _Last updated: 2026-12-17_
 - 2026-12-18 (app only): **page background = owner's pick 27** (from the backgrounds gallery, rays + doodles replaced): PageBackground = diagonal gradient in the theme colours, soft party lights (radial-gradient bokeh, no blur filters — cheap on low-end phones), confetti, light vignette and the theme's own symbols scattered at random (mulberry32, minimum gap, mixed size / angle, never the same symbol twice in a row): theme/wallIcons.ts WALL_SETS — normal themes balls / dice / crowns / stars / tickets / trophies, each theme pack 5–7 of its own (Hearts: hearts, letters, rings, arrows; Royal: crowns, gems, coins, sceptres; Ice: snowflakes, crystals, snowmen, mittens; Galaxy: planets, rockets, comets, moons; Diwali: diyas, lanterns, rangoli, crackers …).
 - 2026-12-18 (app only): background 27 made darker (owner: cards hard to see): gradient mixed 45–55 % toward black, dimmer party lights, stronger vignette, less confetti; the symbol layer softly blurred (feGaussianBlur 1.3, react-native-svg 15 filter).
 - 2026-12-18 (app only): background symbols removed (owner): PageBackground = plain dark theme gradient + soft blurred light balls (radial-gradient bokeh) + vignette; no symbols, no confetti (theme/wallIcons.ts deleted).
+- 2026-12-18 (app only): wallpaper removed for now (owner): PageBackground = the plain dark theme background (darkColors.background, the theme's deep colour, like the old dark mode).
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts
