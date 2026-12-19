@@ -1,51 +1,38 @@
-import React, { memo, useContext, useEffect, useState } from 'react';
+import React, { memo, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, LinearGradient as SvgGrad, Rect, Stop } from 'react-native-svg';
-import { NavigationRouteContext } from '@react-navigation/native';
-import { blurModule, noteGlass, REAL_BLUR, useBlurTarget } from '@/state/blurTarget';
 import { useHasThemeOverride, useThemeColors } from '@/theme/useThemeColors';
-import { SolidSurfaceContext } from '@/theme/solidContext';
+import { currentAppTheme } from '@/theme/colors';
 import { useSettingsStore } from '@/state/settingsStore';
 
 let gid = 0;
 
 /**
- * Card background = owner's pick 11 "Gold rim glass" from the glass gallery
- * (https://claude.ai/artifact/LY561KLRR9y5H4Lq3juDfz), copied from the gallery's CSS:
- *   backdrop blur 20 px + #0A0610 at 63 %   → expo-blur at its strongest (radius 25: intensity 20 / 0.8; dark tint ≈ 14 %) + #0A0610 at 58 %
- *   1.5 px polished gold border at 135°: #FFF1A8 → #B87400 → #FFE27A → #8A5A00 (SVG stroke)
- * Each card blurs only its own screen's scene (route key). Without real blur (older builds), in party
- * games (the game's own colours) and in pop-ups the gold rim sits on the solid surface colour.
+ * Card background (owner, 2026-12-19): the Home Daily bonus card's look on every card — the app theme's
+ * header gradient (hero 0 → 1 → 2, diagonal) with a soft gold glow over the top 60 %, framed by the
+ * polished gold edge (pick 11). Inside party games the gradient is the game's own colours.
  * Put it first inside the card; give it the card's corner radius.
  */
 export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: number }) {
   useSettingsStore((s) => s.appTheme);
   const { colors } = useThemeColors();
   const party = useHasThemeOverride();
-  const solid = useContext(SolidSurfaceContext);
-  const routeKey = useContext(NavigationRouteContext)?.key ?? 'root';
-  const target = useBlurTarget((s) => s.byKey[routeKey]);
-  const Blur = !party && !solid && REAL_BLUR && target ? blurModule()?.BlurView : undefined;
-  useEffect(() => noteGlass(!!Blur), [Blur]);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const [id] = useState(() => `gr${gid++}`);
+  const [id] = useState(() => `db${gid++}`);
   const onLayout = (e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
     if (!size || Math.abs(size.w - w) > 0.5 || Math.abs(size.h - h) > 0.5) setSize({ w, h });
   };
+  const hero = currentAppTheme().hero;
+  const grad: [string, string, string] = party
+    ? [colors.background.slice(0, 7), colors.surface.slice(0, 7), colors.surfaceAlt.slice(0, 7)]
+    : [hero[0], hero[1], hero[2]];
   const r = radius;
   return (
-    <View
-      pointerEvents="none"
-      onLayout={onLayout}
-      style={[StyleSheet.absoluteFill, { borderRadius: r, overflow: 'hidden', backgroundColor: Blur ? undefined : colors.surface }]}
-    >
-      {Blur ? (
-        <>
-          <Blur blurTarget={target} blurMethod="dimezisBlurViewSdk31Plus" intensity={20} blurReductionFactor={0.8} tint="dark" style={StyleSheet.absoluteFill} />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0A061094' }]} />
-        </>
-      ) : null}
+    <View pointerEvents="none" onLayout={onLayout} style={[StyleSheet.absoluteFill, { borderRadius: r, overflow: 'hidden' }]}>
+      <LinearGradient colors={grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(253,230,138,0.18)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
       {size ? (
         <Svg width={size.w} height={size.h} style={StyleSheet.absoluteFill}>
           <Defs>
