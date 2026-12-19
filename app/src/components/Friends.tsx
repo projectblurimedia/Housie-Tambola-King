@@ -11,6 +11,7 @@ import { NameBadge } from '@/components/NameBadge';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { Button, IconButton, Row, T } from '@/components/ui';
+import { GlassSheen } from '@/components/GlassSheen';
 import { friendService, friendsKey, type Friend, type FriendInvite, type FriendRequest, type FriendStatus } from '@/services/friendService';
 import { withTap } from '@/services/sounds';
 import { errorMessage } from '@/localization/errorMessages';
@@ -388,7 +389,8 @@ export function RequestRow({ req, onAccept, onDecline, busy }: { req: FriendRequ
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   return (
-    <View style={[styles.requestRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.requestRow, { borderColor: colors.border }]}>
+      <GlassSheen radius={radius.lg} />
       <Avatar avatarKey={req.avatarKey} size={42} />
       <View style={{ flex: 1 }}>
         <T variant="bodyMedium" numberOfLines={1}>
@@ -420,7 +422,8 @@ export function RequestRow({ req, onAccept, onDecline, busy }: { req: FriendRequ
 export function FriendChip({ friend, onPress }: { friend: Friend; onPress: () => void }) {
   const { colors } = useThemeColors();
   return (
-    <Pressable onPress={withTap(onPress)} style={({ pressed }) => [styles.friendChip, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.85 : 1 }]}>
+    <Pressable onPress={withTap(onPress)} style={({ pressed }) => [styles.friendChip, { borderColor: colors.border }, pressed && { transform: [{ scale: 0.97 }] }]}>
+      <GlassSheen radius={radius.lg} />
       <View>
         <Avatar avatarKey={friend.avatarKey} size={52} />
         {friend.playing ? <View style={[styles.liveDot, { borderColor: colors.surface, backgroundColor: colors.success }]} /> : null}

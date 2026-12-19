@@ -25,6 +25,7 @@ import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { CrownArt, Rays } from '@/components/Wordmark';
 import { CrownIcon, DiamondArt } from '@/components/PremiumIcons';
 import { Card, Row, Screen, T, Toggle } from '@/components/ui';
+import { GlassSheen } from '@/components/GlassSheen';
 import { useMe } from '@/hooks/useMe';
 import { CoinsModal } from '@/components/CoinsModal';
 import { OffersSection } from '@/components/Offers';
@@ -80,7 +81,10 @@ function ChoiceTile({ active, onPress, children }: { active: boolean; onPress: (
           <Ionicons name="checkmark-circle" size={16} color="#FDE68A" style={styles.choiceTick} />
         </LinearGradient>
       ) : (
-        <View style={[styles.choice, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary + '40' }]}>{children}</View>
+        <View style={[styles.choice, { borderColor: colors.border }]}>
+          <GlassSheen radius={radius.lg} />
+          {children}
+        </View>
       )}
     </Pressable>
   );
@@ -237,7 +241,8 @@ function LookRow({ icon, tint, title, value, onPress }: { icon: IconName; tint: 
   const { colors } = useThemeColors();
   return (
     <Pressable onPress={withTap(onPress)} style={({ pressed }) => [pressed && { transform: [{ scale: 0.98 }] }]}>
-      <View style={[styles.voiceCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.voiceCard, { borderColor: colors.border }]}>
+          <GlassSheen radius={radius.lg} />
         <LinearGradient colors={tint} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.voiceIcon}>
           <Ionicons name={icon} size={20} color="#fff" />
         </LinearGradient>
@@ -322,7 +327,8 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       <CoinsModal aurex visible={aurexOpen} coins={aurexBal} onClose={() => setAurexOpen(false)} />
       {/* Profile card: a gradient cover with soft rays, the gold-ringed photo overlapping it,
           name + phone, an Edit button, then three stat tiles (games, prizes, coins). */}
-      <View style={[styles.profileCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.profileCard, { borderColor: colors.border }]}>
+        <GlassSheen radius={radius.xl} />
         <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
           <HeaderStars />
           <GoldLine />
@@ -369,7 +375,8 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
                     // Games + Prizes: the plain card look of the language / theme tiles (owner, 2026-12-12).
                     if (!coinLike) {
                       return (
-                        <View style={[styles.stat, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary + '40' }]}>
+                        <View style={[styles.stat, { borderColor: colors.border }]}>
+                          <GlassSheen radius={radius.lg} />
                           <LinearGradient colors={s.icon === 'trophy' ? ['#FFE27A', '#E9A400'] : accentGradient} style={styles.statIcon}>
                             <Ionicons name={s.icon as IconName} size={20} color={s.icon === 'trophy' ? '#3B1D00' : '#fff'} />
                           </LinearGradient>
@@ -489,7 +496,8 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
       <SoundSwitches />
       {/* The caller's voice: a matching card that opens the voice list. */}
       <Pressable onPress={withTap(() => setVoicesOpen((v) => !v))} style={({ pressed }) => [{ marginTop: spacing.sm }, pressed && { transform: [{ scale: 0.98 }] }]}>
-        <View style={[styles.voiceCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.voiceCard, { borderColor: colors.border }]}>
+          <GlassSheen radius={radius.lg} />
           <LinearGradient colors={tints[2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.voiceIcon}>
             <Ionicons name="mic" size={20} color="#fff" />
           </LinearGradient>

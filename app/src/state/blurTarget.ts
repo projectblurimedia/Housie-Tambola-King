@@ -38,9 +38,11 @@ export function blurModule(): typeof import('expo-blur') | null {
 }
 
 let noted = false;
-/** One line per app start in admin → Crashes, so we can see whether real blur works on players' phones. */
+let notedOn = false;
+/** admin → Crashes: one line per app start, and one more the first time a card really blurs. */
 export function noteGlass(blurring: boolean): void {
-  if (noted) return;
+  if (blurring ? notedOn : noted) return;
+  if (blurring) notedOn = true;
   noted = true;
   const msg = `Glass check: native=${BLUR_NATIVE} real=${REAL_BLUR} blurring=${blurring} android=${String(Platform.Version)}`;
   import('@/services/crashReporter').then((c) => c.reportCrash(new Error(msg))).catch(() => undefined);

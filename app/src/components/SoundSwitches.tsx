@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { T, Toggle } from '@/components/ui';
+import { GlassSheen } from '@/components/GlassSheen';
 import { useSettingsStore } from '@/state/settingsStore';
 import { playUiSound } from '@/services/sounds';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
@@ -66,8 +67,9 @@ export function SoundSwitches({ variant = 'cards' }: { variant?: 'cards' | 'rows
             accessibilityRole="switch"
             accessibilityState={{ checked: on }}
             accessibilityLabel={t(it.title)}
-            style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, borderColor: on ? `${it.colors[0]}55` : colors.border }, pressed && { transform: [{ scale: 0.98 }] }]}
+            style={({ pressed }) => [styles.card, { borderColor: on ? `${it.colors[0]}55` : colors.border }, pressed && { transform: [{ scale: 0.98 }] }]}
           >
+            <GlassSheen radius={radius.lg} />
             <LinearGradient colors={on ? it.colors : ['#CBD5E1', '#94A3B8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.icon}>
               <LinearGradient colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.iconGloss} />
               <Ionicons name={it.icon} size={20} color="#fff" />
