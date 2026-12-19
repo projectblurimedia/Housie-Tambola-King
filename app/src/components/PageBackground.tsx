@@ -57,8 +57,7 @@ export const PageBackground = memo(function PageBackground() {
       ) : (
         scene
       )}
-      {/* Softened: the scene is blurred in the SVG itself, under a dim veil. */}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#00000038' }]} />
+      {/* No veil: the scene looks exactly as in the glass gallery (owner, 2026-12-19). */}
     </View>
   );
 });
