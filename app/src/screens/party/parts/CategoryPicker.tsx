@@ -249,7 +249,7 @@ function CategoryEditor({
 const styles = StyleSheet.create({
   tileEdge: { borderRadius: radius.md + 2, padding: 1.5 },
   tile: { width: 92, height: 64, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  newTile: { borderWidth: 1.5, borderStyle: 'dashed', gap: 2 },
+  newTile: { borderWidth: 1.5, gap: 2 },
   preview: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.sm },
   itemChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
   dot: { width: 10, height: 10, borderRadius: 5 },

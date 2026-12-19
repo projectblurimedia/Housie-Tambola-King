@@ -943,7 +943,7 @@ const styles = StyleSheet.create({
   miniBar: { marginHorizontal: 6, height: 12, borderRadius: 4 },
   cell: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   cellNum: { fontFamily: fonts.bold },
-  later: { borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 14, padding: spacing.sm, alignItems: 'center', gap: 2, minHeight: 74, justifyContent: 'center' },
+  later: { borderWidth: 1.5, borderRadius: 14, padding: spacing.sm, alignItems: 'center', gap: 2, minHeight: 74, justifyContent: 'center' },
   laterN: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, color: '#B87400' },
   previewBack: { flex: 1, backgroundColor: 'rgba(10,4,24,0.85)', alignItems: 'center', justifyContent: 'center', padding: 14 },
   previewCard: { borderRadius: 20, padding: 14, borderWidth: 1.5, borderColor: '#F5C542', minWidth: 280 },

@@ -12,7 +12,7 @@ let gid = 0;
 /**
  * Card background = owner's pick 11 "Gold rim glass" from the glass gallery
  * (https://claude.ai/artifact/LY561KLRR9y5H4Lq3juDfz), copied from the gallery's CSS:
- *   backdrop blur 20 px + #0A0610 at 63 %   → expo-blur (dark tint, intensity 20 ≈ 14 %) + #0A0610 at 58 %
+ *   backdrop blur 20 px + #0A0610 at 63 %   → expo-blur at its strongest (radius 25: intensity 20 / 0.8; dark tint ≈ 14 %) + #0A0610 at 58 %
  *   1.5 px polished gold border at 135°: #FFF1A8 → #B87400 → #FFE27A → #8A5A00 (SVG stroke)
  * Each card blurs only its own screen's scene (route key). Without real blur (older builds), in party
  * games (the game's own colours) and in pop-ups the gold rim sits on the solid surface colour.
@@ -42,7 +42,7 @@ export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: n
     >
       {Blur ? (
         <>
-          <Blur blurTarget={target} blurMethod="dimezisBlurViewSdk31Plus" intensity={20} blurReductionFactor={1} tint="dark" style={StyleSheet.absoluteFill} />
+          <Blur blurTarget={target} blurMethod="dimezisBlurViewSdk31Plus" intensity={20} blurReductionFactor={0.8} tint="dark" style={StyleSheet.absoluteFill} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0A061094' }]} />
         </>
       ) : null}

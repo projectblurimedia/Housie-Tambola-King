@@ -13,7 +13,7 @@ import { accentGradient, fonts, radius, spacing, useThemeColors } from '@/theme'
 export function EmptyCard({ icon, title, hint, gradient = accentGradient }: { icon: keyof typeof Ionicons.glyphMap; title: string; hint: string; gradient?: readonly [string, string, ...string[]] }) {
   const { colors } = useThemeColors();
   return (
-    <View style={[styles.card, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+    <View style={styles.card}>
       <GlassSheen radius={radius.lg} />
       <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.icon}>
         <LinearGradient colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.gloss} />
@@ -32,7 +32,7 @@ export function EmptyCard({ icon, title, hint, gradient = accentGradient }: { ic
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg },
   icon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   gloss: { position: 'absolute', left: 0, right: 0, top: 0, height: 24 },
   title: { fontFamily: fonts.semibold, fontSize: 15.5, lineHeight: 21, marginBottom: 2 },
