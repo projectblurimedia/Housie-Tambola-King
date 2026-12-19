@@ -3,14 +3,14 @@ import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, LinearGradient as SvgGrad, Rect, Stop } from 'react-native-svg';
 import { useHasThemeOverride, useThemeColors } from '@/theme/useThemeColors';
-import { currentAppTheme } from '@/theme/colors';
+import { currentAppTheme, mixHex } from '@/theme/colors';
 import { useSettingsStore } from '@/state/settingsStore';
 
 let gid = 0;
 
 /**
  * Card background (owner, 2026-12-19): the Home Daily bonus card's look on every card — the app theme's
- * header gradient (hero 0 → 1 → 2, diagonal) with a soft gold glow over the top 60 %, framed by the
+ * header colours as a strong left-to-right gradient (dark hero 0 → hero 1 → hero 2 tinted light) with a soft gold glow over the top 60 %, framed by the
  * polished gold edge (pick 11). Inside party games the gradient is the game's own colours.
  * Put it first inside the card; give it the card's corner radius.
  */
@@ -25,13 +25,16 @@ export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: n
     if (!size || Math.abs(size.w - w) > 0.5 || Math.abs(size.h - h) > 0.5) setSize({ w, h });
   };
   const hero = currentAppTheme().hero;
+  // Stronger left-to-right gradient (owner, 2026-12-19): dark on the left → theme colour → a bright
+  // tint of the theme light colour on the right.
+  const pl = party ? colors.primaryLight : currentAppTheme().primaryLight;
   const grad: [string, string, string] = party
-    ? [colors.background.slice(0, 7), colors.surface.slice(0, 7), colors.surfaceAlt.slice(0, 7)]
-    : [hero[0], hero[1], hero[2]];
+    ? [mixHex(colors.background.slice(0, 7), '#000000', 0.15), colors.surface.slice(0, 7), mixHex(colors.surfaceAlt.slice(0, 7), pl, 0.35)]
+    : [mixHex(hero[0], '#000000', 0.15), hero[1], mixHex(hero[2], pl, 0.35)];
   const r = radius;
   return (
     <View pointerEvents="none" onLayout={onLayout} style={[StyleSheet.absoluteFill, { borderRadius: r, overflow: 'hidden' }]}>
-      <LinearGradient colors={grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={['rgba(253,230,138,0.18)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
       {size ? (
         <Svg width={size.w} height={size.h} style={StyleSheet.absoluteFill}>
