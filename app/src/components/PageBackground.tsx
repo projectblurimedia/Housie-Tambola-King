@@ -49,7 +49,9 @@ export const PageBackground = memo(function PageBackground() {
     return a;
   }, [appTheme, width, height, beamY]);
   const scene = ast ? <SvgAst ast={ast} override={{ width, height }} /> : null;
-  const Target = REAL_BLUR ? blurModule()?.BlurTargetView : undefined;
+  const mod = REAL_BLUR ? blurModule() : null;
+  const Target = mod?.BlurTargetView;
+  const Blur = mod?.BlurView;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
       {Target ? (
@@ -59,6 +61,9 @@ export const PageBackground = memo(function PageBackground() {
       ) : (
         scene
       )}
+      {/* Softened (owner: the picture stood out too much): a light blur where the build can, and a dim veil. */}
+      {Target && Blur ? <Blur blurTarget={ref} blurMethod="dimezisBlurViewSdk31Plus" intensity={14} blurReductionFactor={0.5} tint="dark" style={StyleSheet.absoluteFill} /> : null}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#00000033' }]} />
     </View>
   );
 });

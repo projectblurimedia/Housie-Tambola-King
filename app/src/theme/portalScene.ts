@@ -107,7 +107,7 @@ export function portalSceneXml(t: AppTheme, W: number, H: number, beamY: number)
   }
   // Beams from the header buttons onto the ring.
   const bx = 30;
-  out.push(beam('b1', bx, beamY, cx - 18 * k, ry - 2 * k, 50 * k, pl, 0.55), beam('b2', W - bx, beamY, cx + 18 * k, ry - 2 * k, 50 * k, pl, 0.55));
+  out.push(beam('b1', bx, beamY, cx - 18 * k, ry - 2 * k, 50 * k, pl, 0.38), beam('b2', W - bx, beamY, cx + 18 * k, ry - 2 * k, 50 * k, pl, 0.38));
   // Portal ring.
   const rx = 108 * k;
   const rr = 44 * k;
@@ -122,7 +122,7 @@ export function portalSceneXml(t: AppTheme, W: number, H: number, beamY: number)
     glow('pool', cx, ry - 8 * k, 70 * k, pl, 0.55),
   );
   // Crown in the ring, balls round it.
-  out.push(crown(cx, ry - 48 * k, 0.95 * k));
+  out.push(crown(cx, ry - 40 * k, 0.8 * k));
   out.push(
     ball('ba', cx - 90 * k, ry - 36 * k, 15 * k, balls[0], 7),
     ball('bb', cx + 90 * k, ry - 43 * k, 14 * k, balls[1], 65),
