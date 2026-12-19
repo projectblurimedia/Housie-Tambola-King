@@ -1,5 +1,7 @@
 // First: caps very large phone font sizes before any screen imports Text (see the file).
 import './src/utils/fontScaleCap';
+// Pop-ups keep solid card colours while page cards are glass (see the file).
+import './src/utils/solidModals';
 import { registerRootComponent } from 'expo';
 
 import App from './App';

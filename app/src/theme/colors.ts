@@ -58,6 +58,9 @@ export const lightColors: ThemeColors = {
   overlay: 'rgba(20,8,40,0.55)',
 };
 
+/** Filled in by applyAppTheme: darkColors with solid cards, for pop-ups. */
+export const solidDarkColors = {} as ThemeColors;
+
 export const darkColors: ThemeColors = {
   ...brand,
   background: '#0A0512',
@@ -200,11 +203,13 @@ export function applyAppTheme(key: AppThemeKey | undefined) {
   darkColors.background = t.dark?.bg ?? mixHex('#04030A', t.hero[1], 0.28);
   const surface = t.dark?.surface ?? mixHex('#0A0812', t.hero[1], 0.4);
   const surfaceAlt = t.dark?.surfaceAlt ?? mixHex('#110D1C', t.hero[1], 0.5);
-  // Frosted-glass cards (owner, 2026-12-19): the theme's deep colour, lightened a little and partly
-  // see-through over the portal scene behind every page, with a clear light edge.
-  darkColors.surface = mixHex(surface, '#FFFFFF', 0.08) + 'C7';
-  darkColors.surfaceAlt = mixHex(surfaceAlt, '#FFFFFF', 0.1) + 'D1';
-  darkColors.border = mixHex(surface, '#FFFFFF', 0.34);
+  // Frosted-glass cards (owner, 2026-12-19, like the gallery's frosted glass): a light, see-through
+  // pane of the theme colour over the portal scene (not dark), with a bright white edge.
+  darkColors.surface = mixHex(t.hero[1], '#FFFFFF', 0.24) + '8C';
+  darkColors.surfaceAlt = mixHex(t.hero[1], '#FFFFFF', 0.3) + '99';
+  darkColors.border = '#FFFFFF52';
+  // Pop-ups (inside a Modal) keep solid cards: the earlier opaque deep colours.
+  Object.assign(solidDarkColors, darkColors, { surface, surfaceAlt, border: mixHex(surface, '#FFFFFF', 0.24) });
   darkColors.textMuted = mixHex('#A8A3B8', t.primaryLight, 0.25);
 }
 
