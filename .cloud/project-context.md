@@ -246,6 +246,7 @@ _Last updated: 2026-12-17_
 - 2026-12-19 (app only): **page background = owner's pick 24 "Horizon glow"** from the calm backgrounds gallery (https://claude.ai/artifact/YA6SvCNnSJ96JNB2txsjtV): no crown / balls any more — PageBackground draws a deep diagonal gradient in the theme colours, the theme light colour glowing up from below the bottom edge, and a light vignette (one small SVG, no parsing); theme/portalScene.ts removed.
 - 2026-12-19 (app only): **page background = owner's pick 18 "Horizon + dust"** (https://claude.ai/artifact/F1iAycErV9modDt3hKFncU) with a little more dust: horizon glow + ~200 fine white specks per 300 × 600 (scaled to the screen, seeded, brighter towards the glow). **Cards: stronger left-to-right gradient** (hero 0 darkened → hero 1 → hero 2 tinted 35 % toward the theme light colour; party games the same from their own colours), gold glow on top and gold edge kept.
 - 2026-12-19 (app only): card gradient turned round (owner: dark on the right) — bright theme tint on the left → theme colour → dark on the right; the confirm window's second button (e.g. Update now / Later) is light glass (white 12 % + white edge) instead of the near-black page colour.
+- 2026-12-19 (app only): card left side a little darker so text reads (light end = hero 2 tinted 22 % toward the theme light colour, then 8 % darker; was 35 % tint).
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts
