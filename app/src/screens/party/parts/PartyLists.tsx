@@ -1,5 +1,6 @@
 import { EmptyCard } from '@/components/EmptyCard';
 import { FriendMark } from '@/components/Friends';
+import { GlassSheen } from '@/components/GlassSheen';
 import { openPlayerCard } from '@/state/playerCardStore';
 import { useMe } from '@/hooks/useMe';
 import { AdTag } from '@/components/AdTag';
@@ -54,6 +55,7 @@ export function PartyPublicCard({ game, onJoin, wide = false, ad = false }: { ga
         { backgroundColor: colors.surface, borderColor: colors.border, transform: [{ scale: pressed ? 0.97 : 1 }] },
       ]}
     >
+      <GlassSheen radius={radius.lg + 2} />
       <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pubBand}>
         <Row gap={6}>
           <View style={styles.pubBandIcon}>

@@ -27,6 +27,7 @@ import {
   NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassSheen } from './GlassSheen';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
@@ -358,11 +359,17 @@ export function Card({
   if (onPress) {
     return (
       <Pressable onPress={withTap(onPress)} style={({ pressed }) => [cardStyle, pressed && styles.pressed]}>
+        <GlassSheen radius={radius.lg} />
         {children}
       </Pressable>
     );
   }
-  return <View style={cardStyle}>{children}</View>;
+  return (
+    <View style={cardStyle}>
+      <GlassSheen radius={radius.lg} />
+      {children}
+    </View>
+  );
 }
 
 export function Row({

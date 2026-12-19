@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
+import { GlassSheen } from './GlassSheen';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { T } from '@/components/ui';
@@ -13,6 +14,7 @@ export function EmptyCard({ icon, title, hint, gradient = accentGradient }: { ic
   const { colors } = useThemeColors();
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <GlassSheen radius={radius.lg} />
       <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.icon}>
         <LinearGradient colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.gloss} />
         <Ionicons name={icon} size={24} color="#fff" />

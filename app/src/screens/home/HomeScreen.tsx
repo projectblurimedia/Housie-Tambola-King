@@ -1,5 +1,6 @@
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import { PageBackground } from '@/components/PageBackground';
+import { GlassSheen } from '@/components/GlassSheen';
 import { EmptyCard } from '@/components/EmptyCard';
 import { FriendChip, FriendProfileModal, InviteCard, RequestRow, useFriendActions, useFriends, useJoinInvite } from '@/components/Friends';
 import type { Friend } from '@/services/friendService';
@@ -119,6 +120,7 @@ function PublicRoomCard({ room, onPress }: { room: PublicRoomSummary; onPress: (
         { backgroundColor: colors.surface, borderColor: colors.border, transform: [{ scale: pressed ? 0.97 : 1 }] },
       ]}
     >
+      <GlassSheen radius={radius.lg + 2} />
       {/* Coloured band: mode + status. */}
       <LinearGradient
         colors={accentGradient}

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { GlassSheen } from '@/components/GlassSheen';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -341,6 +342,7 @@ function HistoryCard({ item }: { item: Item }) {
   const { colors } = useThemeColors();
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: item.won ? '#E9A400' : colors.border }]}>
+      <GlassSheen radius={18} />
       <GameIcon game={item.game} prize={item.prize} />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <T variant="bodyMedium" numberOfLines={1}>
