@@ -10,7 +10,7 @@ let gid = 0;
 
 /**
  * Card background (owner, 2026-12-19): the Home Daily bonus card's look on every card — the app theme's
- * header colours as a strong left-to-right gradient (dark hero 0 → hero 1 → hero 2 tinted light) with a soft gold glow over the top 60 %, framed by the
+ * header colours as a strong left-to-right gradient (hero 2 tinted light on the left → hero 1 → dark hero 0 on the right) with a soft gold glow over the top 60 %, framed by the
  * polished gold edge (pick 11). Inside party games the gradient is the game's own colours.
  * Put it first inside the card; give it the card's corner radius.
  */
@@ -25,8 +25,8 @@ export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: n
     if (!size || Math.abs(size.w - w) > 0.5 || Math.abs(size.h - h) > 0.5) setSize({ w, h });
   };
   const hero = currentAppTheme().hero;
-  // Stronger left-to-right gradient (owner, 2026-12-19): dark on the left → theme colour → a bright
-  // tint of the theme light colour on the right.
+  // Stronger left-to-right gradient (owner, 2026-12-19): bright tint of the theme light colour on
+  // the left → theme colour → dark on the right.
   const pl = party ? colors.primaryLight : currentAppTheme().primaryLight;
   const grad: [string, string, string] = party
     ? [mixHex(colors.background.slice(0, 7), '#000000', 0.15), colors.surface.slice(0, 7), mixHex(colors.surfaceAlt.slice(0, 7), pl, 0.35)]
@@ -34,7 +34,7 @@ export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: n
   const r = radius;
   return (
     <View pointerEvents="none" onLayout={onLayout} style={[StyleSheet.absoluteFill, { borderRadius: r, overflow: 'hidden' }]}>
-      <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={grad} start={{ x: 1, y: 0.5 }} end={{ x: 0, y: 0.5 }} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={['rgba(253,230,138,0.18)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
       {size ? (
         <Svg width={size.w} height={size.h} style={StyleSheet.absoluteFill}>

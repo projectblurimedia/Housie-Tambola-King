@@ -60,7 +60,7 @@ export function ConfirmModal({
           <Text style={[styles.message, { color: colors.textMuted }]}>{message}</Text>
           <View style={styles.buttonRow}>
             <Pressable
-              style={[styles.cancelButton, { borderColor: colors.border, backgroundColor: colors.background }]}
+              style={[styles.cancelButton, { borderColor: 'rgba(255,255,255,0.4)', backgroundColor: 'rgba(255,255,255,0.12)' }]}
               onPress={onCancel}
               disabled={loading}
             >
