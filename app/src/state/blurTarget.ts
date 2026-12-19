@@ -16,14 +16,19 @@ export const REAL_BLUR = BLUR_NATIVE && Platform.OS === 'android' && typeof Plat
 export type BlurRef = RefObject<any>;
 
 interface State {
-  stack: { id: number; ref: BlurRef }[];
-  push: (id: number, ref: BlurRef) => void;
-  pop: (id: number) => void;
+  /** One page-scene blur target per screen (route key), so a card never blurs another screen. */
+  byKey: Record<string, BlurRef>;
+  set: (key: string, ref: BlurRef | null) => void;
 }
 export const useBlurTarget = create<State>((set) => ({
-  stack: [],
-  push: (id, ref) => set((s) => ({ stack: [...s.stack.filter((e) => e.id !== id), { id, ref }] })),
-  pop: (id) => set((s) => ({ stack: s.stack.filter((e) => e.id !== id) })),
+  byKey: {},
+  set: (key, ref) =>
+    set((s) => {
+      const byKey = { ...s.byKey };
+      if (ref) byKey[key] = ref;
+      else delete byKey[key];
+      return { byKey };
+    }),
 }));
 
 /** expo-blur, loaded only when the build has it (a plain import would crash older builds). */
