@@ -34,23 +34,27 @@ export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: n
     top = mixHex(mixHex(t.hero[1], t.primaryLight, 0.22), '#FFFFFF', 0.12);
     bottom = mixHex(mixHex(t.hero[1], t.hero[2], 0.3), '#000000', 0.3);
   }
-  // Over a real blur the fill stays light so the frosted scene shows through; without blur it is
-  // nearly solid so text never fights the picture behind.
-  const a = Blur ? ['80', 'A6'] : solid || party ? ['F2', 'F7'] : ['D1', 'E6'];
+  // Over a real blur: clear light glass — a thin theme tint and a white frost, lighter at the top
+  // (owner, 2026-12-19: the dark tint looked dusty). Without blur the fill stays nearly solid.
+  const a = Blur ? ['47', '5C'] : solid || party ? ['F2', 'F7'] : ['D1', 'E6'];
+  if (Blur) {
+    top = mixHex(top, '#FFFFFF', 0.35);
+    bottom = mixHex(mixHex(currentAppTheme().hero[1], currentAppTheme().primaryLight, 0.25), '#FFFFFF', 0.08);
+  }
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
       {Blur ? (
-        <Blur blurTarget={target} blurMethod="dimezisBlurViewSdk31Plus" intensity={55} blurReductionFactor={0.25} tint="dark" style={StyleSheet.absoluteFill} />
+        <Blur blurTarget={target} blurMethod="dimezisBlurViewSdk31Plus" intensity={100} blurReductionFactor={1} tint="default" style={StyleSheet.absoluteFill} />
       ) : null}
       <LinearGradient colors={[top + a[0], bottom + a[1]]} start={{ x: 0, y: 0 }} end={{ x: 0.3, y: 1 }} style={StyleSheet.absoluteFill} />
       <LinearGradient
-        colors={['#FFFFFF2E', '#FFFFFF0A', '#FFFFFF00']}
+        colors={Blur ? ['#FFFFFF40', '#FFFFFF14', '#FFFFFF05'] : ['#FFFFFF2E', '#FFFFFF0A', '#FFFFFF00']}
         locations={[0, 0.4, 0.7]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0.6, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      <View style={[StyleSheet.absoluteFill, { margin: 1, borderRadius: Math.max(0, radius - 1), borderWidth: 1, borderColor: '#FFFFFF12' }]} />
+      <View style={[StyleSheet.absoluteFill, { margin: 1, borderRadius: Math.max(0, radius - 1), borderWidth: 1, borderColor: Blur ? '#FFFFFF24' : '#FFFFFF12' }]} />
     </View>
   );
 });

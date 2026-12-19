@@ -62,7 +62,7 @@ export const PageBackground = memo(function PageBackground() {
       )}
       {/* Softened (owner: the picture stood out too much): a light blur where the build can, and a dim veil. */}
       {/* (the scene is blurred in the SVG itself) */}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#00000026' }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#00000038' }]} />
     </View>
   );
 });
