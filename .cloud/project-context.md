@@ -248,6 +248,7 @@ _Last updated: 2026-12-17_
 - 2026-12-19 (app only): card gradient turned round (owner: dark on the right) — bright theme tint on the left → theme colour → dark on the right; the confirm window's second button (e.g. Update now / Later) is light glass (white 12 % + white edge) instead of the near-black page colour.
 - 2026-12-19 (app only): card left side a little darker so text reads (light end = hero 2 tinted 22 % toward the theme light colour, then 8 % darker; was 35 % tint).
 - 2026-12-19 (app only): **standings picture in the app theme** (StandingsShare): the app's page (theme gradient, horizon glow, fine dust, vignette, gold frame), a header band in the theme header colours with a gold crown, gold title and gold edge, and every player on a card like the app's (bright left → dark right, gold glow, gold edge; 1st place a thicker edge and a crown on the rank).
+- 2026-12-19 (app only): stacked cards (Home My rooms, party Your games, Profile Offers): the cards peeking behind the front one have the same gradient + gold edge as the front card (they were plain, no border).
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts

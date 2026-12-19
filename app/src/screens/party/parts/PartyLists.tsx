@@ -359,13 +359,15 @@ export function PartyGamesStack({ kind, games, onOpen, onSeeAll }: { kind: Party
                         styles.peek,
                         {
                           height: frontHeight,
-                          backgroundColor: colors.surface,
-                          borderColor: colors.border,
-                          opacity: depth === 1 ? 0.9 : 0.7,
+                          backgroundColor: 'transparent',
+                          borderColor: 'transparent',
+                          opacity: depth === 1 ? 0.9 : 0.75,
                           transform: [{ translateY: depth * PEEK_OFFSET }, { scaleX: 1 - depth * PEEK_SHRINK }],
                         },
                       ]}
-                    />
+                    >
+                      <GlassSheen radius={radius.lg} />
+                    </View>
                   );
                 })
                 .reverse()

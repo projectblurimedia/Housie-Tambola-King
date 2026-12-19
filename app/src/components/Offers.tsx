@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -339,8 +340,10 @@ export function OffersSection() {
                 <View
                   key={o.id}
                   pointerEvents="none"
-                  style={[styles.peek, { backgroundColor: currentAppTheme().hero[1], height: frontH, opacity: i === 0 ? 0.75 : 0.5, transform: [{ translateY: (i + 1) * PEEK_OFFSET }, { scaleX: 1 - (i + 1) * 0.05 }] }]}
-                />
+                  style={[styles.peek, { backgroundColor: 'transparent', borderColor: 'transparent', height: frontH, opacity: i === 0 ? 0.9 : 0.75, transform: [{ translateY: (i + 1) * PEEK_OFFSET }, { scaleX: 1 - (i + 1) * 0.05 }] }]}
+                >
+                  <GlassSheen radius={18} />
+                </View>
               ))
               .reverse()
           : null}
