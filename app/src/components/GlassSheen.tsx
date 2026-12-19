@@ -24,23 +24,29 @@ export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: n
           <Blur
             blurTarget={target}
             blurMethod="dimezisBlurViewSdk31Plus"
-            intensity={32}
-            blurReductionFactor={0.5}
-            tint="dark"
+            intensity={24}
+            blurReductionFactor={0.35}
+            tint="default"
             style={StyleSheet.absoluteFill}
           />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: mixHex(t.hero[1], '#FFFFFF', 0.1) + '73' }]} />
+          {/* Light frosted tint (dark tints made the glass muddy): white with a touch of the theme colour. */}
+          <LinearGradient
+            colors={[mixHex(t.primaryLight, '#FFFFFF', 0.6) + '3D', mixHex(t.primaryLight, '#FFFFFF', 0.4) + '1F', mixHex(t.hero[1], '#FFFFFF', 0.2) + '2E']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
         </>
       ) : null}
       <LinearGradient
-        colors={['#FFFFFF33', '#FFFFFF10', '#FFFFFF00', '#00000014']}
+        colors={['#FFFFFF40', '#FFFFFF14', '#FFFFFF00', '#FFFFFF0D']}
         locations={[0, 0.35, 0.6, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0.85, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
       <LinearGradient
-        colors={['#FFFFFF00', '#FFFFFFB3', '#FFFFFF00']}
+        colors={['#FFFFFF00', '#FFFFFFE6', '#FFFFFF00']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={{ position: 'absolute', top: 0, left: radius * 0.6, right: radius * 0.6, height: 1 }}

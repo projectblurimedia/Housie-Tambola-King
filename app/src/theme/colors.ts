@@ -205,9 +205,9 @@ export function applyAppTheme(key: AppThemeKey | undefined) {
   const surfaceAlt = t.dark?.surfaceAlt ?? mixHex('#110D1C', t.hero[1], 0.5);
   // Frosted-glass cards (owner, 2026-12-19, like the gallery's frosted glass): a light, see-through
   // pane of the theme colour over the portal scene (not dark), with a bright white edge.
-  darkColors.surface = mixHex(mixHex(t.hero[1], t.hero[2], 0.25), '#FFFFFF', 0.16) + 'C4';
+  darkColors.surface = mixHex(mixHex(t.hero[1], t.hero[2], 0.25), '#FFFFFF', 0.22) + 'C4';
   darkColors.surfaceAlt = mixHex(mixHex(t.hero[1], t.hero[2], 0.25), '#FFFFFF', 0.22) + 'CC';
-  darkColors.border = '#FFFFFF4D';
+  darkColors.border = '#FFFFFF5C';
   // Pop-ups (inside a Modal) keep solid cards: the earlier opaque deep colours.
   Object.assign(solidDarkColors, darkColors, { surface, surfaceAlt, border: mixHex(surface, '#FFFFFF', 0.24) });
   darkColors.textMuted = mixHex('#A8A3B8', t.primaryLight, 0.25);

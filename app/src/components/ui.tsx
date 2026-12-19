@@ -355,7 +355,7 @@ export function Card({
 }) {
   const { colors } = useThemeColors();
   // Glass: a brighter top edge like light catching the pane.
-  const cardStyle = [styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderTopColor: '#FFFFFF8C' }, style];
+  const cardStyle = [styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderTopColor: '#FFFFFFB3' }, style];
   if (onPress) {
     return (
       <Pressable onPress={withTap(onPress)} style={({ pressed }) => [cardStyle, pressed && styles.pressed]}>
