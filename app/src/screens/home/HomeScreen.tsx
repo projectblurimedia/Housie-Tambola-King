@@ -117,7 +117,7 @@ function PublicRoomCard({ room, onPress }: { room: PublicRoomSummary; onPress: (
       onPress={withTap(onPress)}
       style={({ pressed }) => [
         styles.pubCard,
-        { backgroundColor: colors.surface, borderColor: colors.border, transform: [{ scale: pressed ? 0.97 : 1 }] },
+        { backgroundColor: 'transparent', borderColor: colors.border, transform: [{ scale: pressed ? 0.97 : 1 }] },
       ]}
     >
       <GlassSheen radius={radius.lg + 2} />

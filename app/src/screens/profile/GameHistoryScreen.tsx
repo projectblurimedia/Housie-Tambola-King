@@ -341,7 +341,7 @@ function HistoryCard({ item }: { item: Item }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: item.won ? '#E9A400' : colors.border }]}>
+    <View style={[styles.card, { backgroundColor: 'transparent', borderColor: item.won ? '#E9A400' : colors.border }]}>
       <GlassSheen radius={18} />
       <GameIcon game={item.game} prize={item.prize} />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>

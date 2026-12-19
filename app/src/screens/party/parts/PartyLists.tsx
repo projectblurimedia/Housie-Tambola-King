@@ -52,7 +52,7 @@ export function PartyPublicCard({ game, onJoin, wide = false, ad = false }: { ga
       style={({ pressed }) => [
         styles.pubCard,
         wide ? { width: '100%' } : null,
-        { backgroundColor: colors.surface, borderColor: colors.border, transform: [{ scale: pressed ? 0.97 : 1 }] },
+        { backgroundColor: 'transparent', borderColor: colors.border, transform: [{ scale: pressed ? 0.97 : 1 }] },
       ]}
     >
       <GlassSheen radius={radius.lg + 2} />

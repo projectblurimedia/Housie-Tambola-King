@@ -13,7 +13,7 @@ import { accentGradient, fonts, radius, spacing, useThemeColors } from '@/theme'
 export function EmptyCard({ icon, title, hint, gradient = accentGradient }: { icon: keyof typeof Ionicons.glyphMap; title: string; hint: string; gradient?: readonly [string, string, ...string[]] }) {
   const { colors } = useThemeColors();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: 'transparent', borderColor: colors.border }]}>
       <GlassSheen radius={radius.lg} />
       <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.icon}>
         <LinearGradient colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.gloss} />

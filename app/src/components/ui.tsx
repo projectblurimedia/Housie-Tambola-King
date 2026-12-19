@@ -355,7 +355,7 @@ export function Card({
 }) {
   const { colors } = useThemeColors();
   // Glass: a brighter top edge like light catching the pane.
-  const cardStyle = [styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderTopColor: '#FFFFFF80' }, style];
+  const cardStyle = [styles.card, { backgroundColor: 'transparent', borderColor: colors.border, borderTopColor: '#FFFFFF80' }, style];
   if (onPress) {
     return (
       <Pressable onPress={withTap(onPress)} style={({ pressed }) => [cardStyle, pressed && styles.pressed]}>
@@ -666,7 +666,8 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   buttonSmall: { paddingVertical: 8, paddingHorizontal: spacing.md, minHeight: 36 },
-  pressed: { transform: [{ scale: 0.98 }], opacity: 0.9 },
+  // No opacity change: on see-through glass it flashed darker for a moment.
+  pressed: { transform: [{ scale: 0.98 }] },
   btnGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
   goldEdge: { borderRadius: radius.lg, borderWidth: 1.5, borderColor: '#B45309' },
   iconButton: { padding: 4, minWidth: 40, alignItems: 'center', justifyContent: 'center' },
