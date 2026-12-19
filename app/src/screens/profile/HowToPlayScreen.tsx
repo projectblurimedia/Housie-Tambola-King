@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -51,7 +52,8 @@ export function HowToPlayScreen() {
             </View>
             {/* A frame in the theme's own gradient round every step card. */}
             <LinearGradient colors={tint(i)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.frame}>
-            <View style={[styles.card, { backgroundColor: colors.surface }]}>
+            <View style={[styles.card, { backgroundColor: 'transparent' }]}>
+              <GlassSheen radius={radius.lg} />
               <Row gap={6}>
                 <View style={[styles.num, { backgroundColor: tint(i)[1] }]}>
                   <T variant="tiny" color="#fff" maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>

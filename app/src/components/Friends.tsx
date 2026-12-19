@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,7 +12,6 @@ import { NameBadge } from '@/components/NameBadge';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { Button, IconButton, Row, T } from '@/components/ui';
-import { GlassSheen } from '@/components/GlassSheen';
 import { friendService, friendsKey, type Friend, type FriendInvite, type FriendRequest, type FriendStatus } from '@/services/friendService';
 import { withTap } from '@/services/sounds';
 import { errorMessage } from '@/localization/errorMessages';
@@ -163,7 +163,8 @@ export function FriendProfileModal({ friend, onClose }: { friend: Pick<Friend, '
   return (
     <Modal visible={!!friend} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <Pressable style={[styles.card, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+        <Pressable style={[styles.card, { backgroundColor: 'transparent' }]} onPress={(e) => e.stopPropagation()}>
+          <GlassSheen radius={radius.xl} />
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
             <HeaderStars few avoid={(w, h) => [{ x1: w / 2 - 60, y1: h - 60, x2: w / 2 + 60, y2: h }, { x1: w - 52, y1: 0, x2: w, y2: 52 }]} />
             <GoldLine />
@@ -281,7 +282,8 @@ function InviteFriendsSheet({ visible, kind, targetId, memberIds, onClose }: { v
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={[styles.sheetBackdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <Pressable style={[styles.sheet, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+        <Pressable style={[styles.sheet, { backgroundColor: 'transparent' }]} onPress={(e) => e.stopPropagation()}>
+          <GlassSheen radius={radius.xl} />
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sheetHead}>
             <HeaderStars few avoid={(w) => [{ x1: w - 52, y1: 0, x2: w, y2: 56 }]} />
             <GoldLine />

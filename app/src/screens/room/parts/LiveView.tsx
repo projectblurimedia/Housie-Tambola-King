@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { PageBackground } from '@/components/PageBackground';
 import { LeaveRoomButton } from '@/components/LeaveRoomButton';
@@ -419,7 +420,8 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
 
       {/* Host: people asking to join mid-game — accept / decline right here, the game goes on. */}
       {isHost && state.joinRequests.length ? (
-        <View style={[styles.joinStrip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.joinStrip, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+          <GlassSheen radius={radius.lg} />
           {state.joinRequests.map((r) => (
             <Row key={r.userId} gap={spacing.sm}>
               <Avatar avatarKey={r.avatarKey} size={30} />

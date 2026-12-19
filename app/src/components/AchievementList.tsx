@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -38,7 +39,8 @@ export function AchievementList({
   const earned = list.filter((a) => a.earned).length;
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+      <GlassSheen radius={radius.lg} />
       <View style={styles.head}>
         <LinearGradient colors={['#FFE9A3', '#F5B700', '#B87400']} style={styles.headIcon}>
           <Ionicons name="medal" size={16} color="#3B2300" />

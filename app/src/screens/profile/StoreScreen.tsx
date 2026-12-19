@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { refreshWallet } from '@/services/billing';
 import { useReveal } from '@/hooks/useReveal';
@@ -354,7 +355,8 @@ const Tile = React.memo(function Tile({ it, w, on, can, ready, name, price, tag,
   return (
     <Pressable onPress={withTap(() => onPress(it))} style={({ pressed }) => [{ width: w }, pressed && { transform: [{ scale: 0.97 }] }]}>
       <LinearGradient colors={on ? GOLD : [colors.border, colors.border]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
-        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+        <View style={[styles.card, { backgroundColor: 'transparent' }]}>
+          <GlassSheen radius={14.5} />
           <View style={[styles.art, { height: artHeight(it.kind, w) }]} renderToHardwareTextureAndroid>
             {ready ? <ItemArt it={it} w={w - 4} /> : <ActivityIndicator color="#F5B700" />}
             {it.badge ? (

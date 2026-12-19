@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { accentGradient, themeTints } from '@/theme';
 import React from 'react';
@@ -127,7 +128,8 @@ function GameSettingsSheetInner({
       {/* The card is a plain View with the close-tap layer beside it: a Pressable round the list took the scroll touches (it stuck). */}
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common.close')} />
-        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+        <View style={[styles.card, { backgroundColor: 'transparent' }]}>
+          <GlassSheen radius={radius.xl} />
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
             <HeaderStars avoid={(w, h) => [{ x1: w - 60, y1: 0, x2: w, y2: h }]} />
             <GoldLine />

@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -17,7 +18,8 @@ export function RulesModal({ kind, visible, onClose }: { kind: PartyKind; visibl
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <Pressable style={[styles.sheet, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+        <Pressable style={[styles.sheet, { backgroundColor: 'transparent' }]} onPress={(e) => e.stopPropagation()}>
+          <GlassSheen radius={radius.xl} />
           <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.top}>
             <HeaderStars />
             <GoldLine />

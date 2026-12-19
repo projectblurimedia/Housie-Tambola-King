@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -145,7 +146,8 @@ function PlayerCard({ member, index, prizes, onPress }: { member: RoomMember; in
     <Animated.View style={[styles.cardWrap, { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }]}>
       <Pressable onPress={withTap(onPress)} style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
         <LinearGradient colors={tint} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cardEdge}>
-          <View style={[styles.card, { backgroundColor: colors.surface }]}>
+          <View style={[styles.card, { backgroundColor: 'transparent' }]}>
+            <GlassSheen radius={radius.lg - 1.5} />
             <LinearGradient colors={[tint[0] + '33', 'transparent']} style={styles.cardGlow} />
             {prizes > 0 ? (
               <LinearGradient colors={['#FDE68A', '#F5B700']} style={styles.trophy}>

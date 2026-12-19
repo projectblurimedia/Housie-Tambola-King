@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Keyboard, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -122,7 +123,8 @@ export function ModerationHost() {
       {/* Report a message or a player */}
       <Modal transparent visible={sheet?.type === 'report'} animationType="fade" onRequestClose={close} statusBarTranslucent>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => (busy ? null : close())}>
-          <Pressable style={[styles.card, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={[styles.card, { backgroundColor: 'transparent' }]} onPress={(e) => e.stopPropagation()}>
+            <GlassSheen radius={radius.xl} />
             <LinearGradient colors={DANGER_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.icon}>
               <Ionicons name="flag" size={24} color="#fff" />
             </LinearGradient>
@@ -209,7 +211,8 @@ export function ModerationHost() {
       {/* Blocked players list (Profile) */}
       <Modal transparent visible={sheet?.type === 'list'} animationType="fade" onRequestClose={close} statusBarTranslucent>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={close}>
-          <Pressable style={[styles.card, { backgroundColor: colors.surface, maxHeight: '75%' }]} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={[styles.card, { backgroundColor: 'transparent', maxHeight: '75%' }]} onPress={(e) => e.stopPropagation()}>
+            <GlassSheen radius={radius.xl} />
             <Row gap={10}>
               <LinearGradient colors={BRAND_GRADIENT} style={styles.smallIcon}>
                 <Ionicons name="ban" size={18} color="#fff" />

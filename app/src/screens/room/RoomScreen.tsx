@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import { PageBackground } from '@/components/PageBackground';
 import { LeaveRoomButton } from '@/components/LeaveRoomButton';
@@ -744,7 +745,8 @@ function ActionTile({
   const { colors } = useThemeColors();
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ flex: 1, opacity: pressed ? 0.85 : 1 }]}>
-      <View style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.actionTile, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+        <GlassSheen radius={16} />
         <LinearGradient colors={tint} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.actionIcon}>
           <Ionicons name={icon} size={22} color="#fff" />
         </LinearGradient>

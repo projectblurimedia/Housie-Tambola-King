@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -47,7 +48,8 @@ export function SponsoredCard({ style }: { style?: object }) {
   if (!m || !ad) return null;
   const { NativeAdView, NativeAsset, NativeAssetType } = m;
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]}>
+    <View style={[styles.card, { backgroundColor: 'transparent', borderColor: colors.border }, style]}>
+      <GlassSheen radius={radius.lg} />
     <NativeAdView nativeAd={ad} style={styles.inner}>
       <View style={styles.row}>
         {ad.icon ? (

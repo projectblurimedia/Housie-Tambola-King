@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import { accentGradient } from '@/theme';
 import { AdTag } from './AdTag';
 import React from 'react';
@@ -50,7 +51,8 @@ export function ConfirmModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <Pressable style={styles.overlay} onPress={loading ? undefined : onCancel}>
-        <Pressable style={[styles.card, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+        <Pressable style={[styles.card, { backgroundColor: 'transparent' }]} onPress={(e) => e.stopPropagation()}>
+          <GlassSheen radius={20} />
           <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.iconCircle}>
             <Ionicons name={icon} size={28} color="#fff" />
           </LinearGradient>

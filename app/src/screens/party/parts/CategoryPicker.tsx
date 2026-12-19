@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -188,7 +189,8 @@ function CategoryEditor({
   return (
     <Modal transparent visible animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-        <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
+        <View style={[styles.sheet, { backgroundColor: 'transparent' }]}>
+          <GlassSheen radius={radius.xl} />
           <Row style={{ justifyContent: 'space-between' }}>
             <T variant="h3">{t('party.newCategory')}</T>
             <IconButton icon="close" onPress={onCancel} />

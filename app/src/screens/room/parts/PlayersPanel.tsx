@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -157,7 +158,8 @@ function PlayerCard({
   return (
     <Modal visible={!!member} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <Pressable style={[styles.card, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+        <Pressable style={[styles.card, { backgroundColor: 'transparent' }]} onPress={(e) => e.stopPropagation()}>
+          <GlassSheen radius={radius.xl} />
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
             <HeaderStars few avoid={(w, h) => [{ x1: w / 2 - 60, y1: h - 60, x2: w / 2 + 60, y2: h }, { x1: w - 52, y1: 0, x2: w, y2: 52 }]} />
             <GoldLine />

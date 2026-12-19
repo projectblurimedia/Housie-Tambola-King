@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useState } from 'react';
 import { PageBackground } from '@/components/PageBackground';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -83,7 +84,8 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
         {d ? <SectionHeading icon="people" title={t('friends.title')} count={d.friends.length || undefined} /> : null}
         {d && !d.friends.length ? <EmptyCard icon="people" title={t('friends.noneYet')} hint={t('friends.howToAdd')} /> : null}
         {d?.friends.map((f) => (
-          <Pressable key={f.id} onPress={withTap(() => setOpen(f))} style={({ pressed }) => [styles.row, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.85 : 1 }]}>
+          <Pressable key={f.id} onPress={withTap(() => setOpen(f))} style={({ pressed }) => [styles.row, { backgroundColor: 'transparent', borderColor: colors.border, opacity: pressed ? 0.85 : 1 }]}>
+            <GlassSheen radius={radius.lg} />
             <View>
               <Avatar avatarKey={f.avatarKey} size={46} />
               {f.playing ? <View style={[styles.dot, { borderColor: colors.surface, backgroundColor: colors.success }]} /> : null}
@@ -104,7 +106,8 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
           <>
             <SectionHeading icon="time" title={t('friends.sentRequests')} count={d.outgoing.length} />
             {d.outgoing.map((r) => (
-              <View key={r.id} style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View key={r.id} style={[styles.row, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+                <GlassSheen radius={radius.lg} />
                 <Avatar avatarKey={r.avatarKey} size={40} />
                 <T variant="bodyMedium" numberOfLines={1} style={{ flex: 1 }}>
                   {r.name}

@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ModActions } from '@/components/ModActions';
@@ -261,7 +262,8 @@ export function PartyChat({
       {mounted ? (
         <View ref={wrapRef} style={[StyleSheet.absoluteFill, { paddingBottom: kb }]} pointerEvents="box-none" onLayout={(e) => setAreaH(e.nativeEvent.layout.height)}>
           <View style={{ flex: 1 }} pointerEvents="none" />
-          <Animated.View style={[styles.sheet, { height: sheetH, maxHeight: maxH, opacity: fade, backgroundColor: colors.surface }]}>
+          <Animated.View style={[styles.sheet, { height: sheetH, maxHeight: maxH, opacity: fade, backgroundColor: 'transparent' }]}>
+            <GlassSheen radius={radius.xl} />
             <View {...drag.panHandlers}>
               <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
                 <HeaderStars avoid={(w, h) => [{ x1: w - 60, y1: 0, x2: w, y2: h }]} />
@@ -393,7 +395,8 @@ export function PartyChat({
       <Modal transparent visible={picked !== null && !confirmDelete} animationType="fade" onRequestClose={() => setPicked(null)} statusBarTranslucent>
         <Pressable style={[styles.infoBackdrop, { backgroundColor: colors.overlay }]} onPress={() => setPicked(null)}>
           {picked ? (
-            <Pressable style={[styles.infoCard, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+            <Pressable style={[styles.infoCard, { backgroundColor: 'transparent' }]} onPress={(e) => e.stopPropagation()}>
+              <GlassSheen radius={radius.xl} />
               <View style={[styles.infoQuote, { backgroundColor: colors.surfaceAlt }]}>
                 <T variant="tiny" color={colors.primary}>
                   {picked.userId === meId ? t('common.you') : picked.name}

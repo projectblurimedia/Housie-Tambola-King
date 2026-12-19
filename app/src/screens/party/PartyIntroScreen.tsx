@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { usePlayLimits } from '@/services/limits';
 import { MyBoardRow, useMyBoards } from './parts/GameBoards';
@@ -315,7 +316,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         </Row>
       ) : mode === 'create' ? (
         // The Create screen: Who can join first, then the game's options, then Create.
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, gap: spacing.md }]}>
+        <View style={[styles.card, { backgroundColor: 'transparent', borderColor: colors.border, gap: spacing.md }]}>
+          <GlassSheen radius={radius.lg} />
         {/* The room's name (optional), like Housie's. */}
         <View>
           <OptionSection icon="create" title={t('create.roomName')} accent={secAccent} style={{ marginBottom: 8 }} />
@@ -670,7 +672,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           <T variant="smallBold" muted style={styles.label}>
             {t('party.joinTitle').toUpperCase()}
           </T>
-          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.card, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+            <GlassSheen radius={radius.lg} />
             <T variant="tiny" muted style={{ marginBottom: spacing.sm }}>
               {t('party.joinHint')}
             </T>

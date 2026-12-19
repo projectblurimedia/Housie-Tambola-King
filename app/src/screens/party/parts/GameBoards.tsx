@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -115,7 +116,8 @@ export function MyBoardRow({ kind, accent, onChange }: { kind: GameBoardKind; ac
   const { colors } = useThemeColors();
   const mine = useMyBoards();
   return (
-    <Pressable onPress={withTap(onChange)} style={({ pressed }) => [styles.row, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.85 }]}>
+    <Pressable onPress={withTap(onChange)} style={({ pressed }) => [styles.row, { backgroundColor: 'transparent', borderColor: colors.border }, pressed && { opacity: 0.85 }]}>
+      <GlassSheen radius={radius.lg} />
       <LinearGradient colors={accent} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rowIcon}>
         <Ionicons name="color-palette" size={18} color="#fff" />
       </LinearGradient>

@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useEffect, useState } from 'react';
 import { usePlayLimits } from '@/services/limits';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -331,7 +332,8 @@ export function RoomSettingsCard({ state, isHost }: { state: RoomState; isHost: 
   const hintMode = useSettingsStore((s) => s.hintMode);
   const time = t('common.seconds', { count: room.checkSeconds || 5 });
   return (
-    <View style={[styles.roomCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.roomCard, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+      <GlassSheen radius={radius.xl} />
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.setHead}>
         <HeaderStars few avoid={(w, h) => [{ x1: 0, y1: 0, x2: 60, y2: h }, { x1: w - 110, y1: 0, x2: w, y2: h }]} />
         <GoldLine />
@@ -497,7 +499,8 @@ export function RoomSettingsModal({ visible, state, onClose }: { visible: boolea
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
         <Pressable style={{ flex: 1 }} onPress={onClose} />
-        <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: spacing.lg + insets.bottom }]}>
+        <View style={[styles.sheet, { backgroundColor: 'transparent', paddingBottom: spacing.lg + insets.bottom }]}>
+          <GlassSheen radius={radius.xl} />
           <Row style={{ justifyContent: 'space-between' }}>
             <T variant="h2">{t('lobby.editSettings')}</T>
             <IconButton icon="close" onPress={onClose} />

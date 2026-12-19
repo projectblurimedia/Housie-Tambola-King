@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -68,7 +69,8 @@ export function TicketChooser({ gameId, visible, onClose, onDone }: { gameId: st
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay, paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+          <GlassSheen radius={radius.xl} />
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
             <HeaderStars few />
             <GoldLine />

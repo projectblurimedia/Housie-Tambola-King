@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useEffect, useRef, useState } from 'react';
 import { withTap } from '@/services/sounds';
 import { openPlayerCard } from '@/state/playerCardStore';
@@ -78,7 +79,8 @@ export function ScoreStrip({ players, meId, format }: { players: PartyPlayer[]; 
   const { colors } = useThemeColors();
   const ranked = [...players].filter((p) => p.active).sort((x, y) => y.score - x.score);
   return (
-    <View style={[styles.lbCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.lbCard, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+      <GlassSheen radius={18} />
       <Row gap={6} style={{ marginBottom: 8 }}>
         <Ionicons name="trophy" size={16} color="#D4A017" />
         <T variant="smallBold" muted style={{ letterSpacing: 0.8, flex: 1 }}>
@@ -290,7 +292,8 @@ export function PartyLobby({
       <InviteFriendsButton kind="party" targetId={state.game.id} memberIds={state.players.map((p) => p.userId)} style={{ marginTop: spacing.sm }} />
 
       {/* Entry + pot, and the game's rules */}
-      <View style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.infoCard, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+        <GlassSheen radius={radius.lg} />
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={6}>
             <CoinIcon size={18} />

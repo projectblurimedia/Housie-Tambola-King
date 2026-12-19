@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -334,7 +335,8 @@ export function RoomChat({
       {mounted ? (
         <View ref={wrapRef} style={[StyleSheet.absoluteFill, { paddingBottom: kb }]} pointerEvents="box-none" onLayout={(e) => setAreaH(e.nativeEvent.layout.height)}>
           <View style={{ flex: 1 }} pointerEvents="none" />
-          <Animated.View style={[styles.sheet, { height: sheetH, maxHeight: maxH, opacity: fade, backgroundColor: colors.surface }]}>
+          <Animated.View style={[styles.sheet, { height: sheetH, maxHeight: maxH, opacity: fade, backgroundColor: 'transparent' }]}>
+            <GlassSheen radius={radius.xl} />
             {/* The whole header is the drag handle (tap the bar to switch half / full). */}
             <View {...drag.panHandlers}>
               <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
@@ -517,7 +519,8 @@ export function RoomChat({
       <Modal transparent visible={picked !== null && !confirmDelete} animationType="fade" onRequestClose={() => setPicked(null)} statusBarTranslucent>
         <Pressable style={[styles.infoBackdrop, { backgroundColor: colors.overlay }]} onPress={() => setPicked(null)}>
           {picked ? (
-            <Pressable style={[styles.infoCard, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+            <Pressable style={[styles.infoCard, { backgroundColor: 'transparent' }]} onPress={(e) => e.stopPropagation()}>
+              <GlassSheen radius={radius.xl} />
               <View style={[styles.infoQuote, { backgroundColor: colors.surfaceAlt }]}>
                 <T variant="tiny" color={colors.primary}>
                   {picked.userId === meId ? t('common.you') : picked.name}

@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -94,7 +95,8 @@ export function PremiumScreen(_: ScreenProps<'Premium'>) {
       {/* Perks */}
       <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
         {PERKS.map(([icon, key, grad]) => (
-          <View key={key} style={[styles.perk, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View key={key} style={[styles.perk, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+            <GlassSheen radius={radius.lg} />
             <LinearGradient colors={grad} style={styles.perkIcon}>
               <Ionicons name={icon} size={18} color="#fff" />
             </LinearGradient>

@@ -137,6 +137,6 @@ export function portalSceneXml(t: AppTheme, W: number, H: number, beamY: number)
     `<defs><radialGradient id="vg" cx="50%" cy="45%" r="78%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#vg)"/>`,
   );
   // Softly blurred as a whole (owner: the picture stood out too much; glass cards over a soft scene read as frosted).
-  const soft = `<defs><filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${f(2.6 * k)}"/></filter></defs>`;
+  const soft = `<defs><filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${f(6 * k)}"/></filter></defs>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(W)}" height="${f(H)}" viewBox="0 0 ${f(W)} ${f(H)}">${soft}<g filter="url(#soft)">${out.join('')}</g></svg>`;
 }

@@ -1,6 +1,6 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import { EmptyCard } from '@/components/EmptyCard';
 import { FriendMark } from '@/components/Friends';
-import { GlassSheen } from '@/components/GlassSheen';
 import { openPlayerCard } from '@/state/playerCardStore';
 import { useMe } from '@/hooks/useMe';
 import { AdTag } from '@/components/AdTag';
@@ -173,7 +173,8 @@ function PartyResult({ game, onClose }: { game: MyParty | null; onClose: () => v
   return (
     <Modal visible={game !== null} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.resBackdrop} onPress={onClose}>
-        <Pressable style={[styles.resCard, { backgroundColor: colors.surface, marginBottom: insets.bottom + spacing.lg }]} onPress={(e) => e.stopPropagation()}>
+        <Pressable style={[styles.resCard, { backgroundColor: 'transparent', marginBottom: insets.bottom + spacing.lg }]} onPress={(e) => e.stopPropagation()}>
+          <GlassSheen radius={22} />
           <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.resHead}>
             <HeaderStars few />
             <GoldLine />

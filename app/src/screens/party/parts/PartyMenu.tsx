@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useEffect, useRef, useState } from 'react';
 import { FriendMark } from '@/components/Friends';
 import { Animated, BackHandler, Easing, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -120,7 +121,8 @@ export function PartyMenu({
 
           <ScrollView contentContainerStyle={{ padding: spacing.md, paddingBottom: insets.bottom + spacing.xl }}>
             <T style={[styles.section, { color: colors.textMuted }]}>{t('party.gameSection')}</T>
-            <Pressable onPress={withTap(then(onRules))} style={({ pressed }) => [styles.item, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.8 }]}>
+            <Pressable onPress={withTap(then(onRules))} style={({ pressed }) => [styles.item, { backgroundColor: 'transparent', borderColor: colors.border }, pressed && { opacity: 0.8 }]}>
+              <GlassSheen radius={14} />
               <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.itemIcon}>
                 <Ionicons name="book" size={19} color="#fff" />
               </LinearGradient>
@@ -156,7 +158,8 @@ export function PartyMenu({
 
             <T style={[styles.section, { color: colors.textMuted, marginTop: spacing.sm }]}>{t('party.soundsSection')}</T>
             {SOUNDS.map((it) => (
-              <Pressable key={it.key} onPress={() => flip(it.key)} style={[styles.item, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Pressable key={it.key} onPress={() => flip(it.key)} style={[styles.item, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+                <GlassSheen radius={14} />
                 <LinearGradient colors={settings[it.key] ? it.colors : ['#CBD5E1', '#94A3B8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.itemIcon}>
                   <Ionicons name={it.icon} size={19} color="#fff" />
                 </LinearGradient>

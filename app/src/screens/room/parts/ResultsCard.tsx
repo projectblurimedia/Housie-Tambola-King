@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -102,7 +103,8 @@ function GameFold({ gameId, gameNo, date, net, open, onToggle, meId }: { gameId:
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   return (
-    <View style={[styles.fold, { backgroundColor: colors.surface, borderColor: open ? colors.gold : colors.border }]}>
+    <View style={[styles.fold, { backgroundColor: 'transparent', borderColor: open ? colors.gold : colors.border }]}>
+      <GlassSheen radius={radius.lg} />
       <Pressable onPress={withTap(onToggle)} style={({ pressed }) => [styles.foldHead, pressed && { opacity: 0.8 }]}>
         <LinearGradient colors={[accentGradient[0], accentGradient[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.foldNo}>
           <T style={styles.foldNoText} maxFontSizeMultiplier={1}>

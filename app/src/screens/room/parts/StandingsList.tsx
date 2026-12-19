@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -268,7 +269,8 @@ function GameByGame({ games, players, meId }: { games: LedgerGame[]; players: St
 
       <Modal visible={picked !== null} transparent animationType="fade" onRequestClose={() => setPicked(null)} statusBarTranslucent>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setPicked(null)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={[styles.sheet, { backgroundColor: 'transparent' }]} onPress={(e) => e.stopPropagation()}>
+            <GlassSheen radius={radius.xl} />
             {picked && detail ? (
               <>
                 <Row gap={spacing.md}>
