@@ -198,10 +198,13 @@ export function applyAppTheme(key: AppThemeKey | undefined) {
   // From the theme's DEEP colour only (owner, 2026-12-11: mixing in a bright one, e.g. Butterfly
   // Garden's pink, made the tiles and cards a muddy pink-brown).
   darkColors.background = t.dark?.bg ?? mixHex('#04030A', t.hero[1], 0.28);
-  darkColors.surface = t.dark?.surface ?? mixHex('#0A0812', t.hero[1], 0.4);
-  darkColors.surfaceAlt = t.dark?.surfaceAlt ?? mixHex('#110D1C', t.hero[1], 0.5);
-  // A clear light edge (owner, 2026-12-18): cards sit on the bright game wallpaper and must stand out.
-  darkColors.border = mixHex(darkColors.surface, '#FFFFFF', 0.24);
+  const surface = t.dark?.surface ?? mixHex('#0A0812', t.hero[1], 0.4);
+  const surfaceAlt = t.dark?.surfaceAlt ?? mixHex('#110D1C', t.hero[1], 0.5);
+  // Frosted-glass cards (owner, 2026-12-19): the theme's deep colour, lightened a little and partly
+  // see-through over the portal scene behind every page, with a clear light edge.
+  darkColors.surface = mixHex(surface, '#FFFFFF', 0.08) + 'C7';
+  darkColors.surfaceAlt = mixHex(surfaceAlt, '#FFFFFF', 0.1) + 'D1';
+  darkColors.border = mixHex(surface, '#FFFFFF', 0.34);
   darkColors.textMuted = mixHex('#A8A3B8', t.primaryLight, 0.25);
 }
 
