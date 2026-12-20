@@ -11,7 +11,7 @@ not in the app yet. Build them into the app only when the owner says so.
 | PK04 Frozen Ice | **Approved, saved** (2026-12-20) — `pk04/` |
 | PK05 Galaxy | **Approved, saved** (2026-12-20) — `pk05/` |
 | PK07 Black Diamond | **Approved, saved** (2026-12-20) — `pk07/` (replaces Obsidian Glass / Amethyst) |
-| PK08 Brushed Steel | Boards approved |
+| PK08 Brushed Steel | **Approved, saved** (2026-12-20) — `pk08/` |
 | PK09 Black Rose | Waiting for the owner's OK |
 | PK06 Wooden Classic | Skipped for now (rejected again 2026-12-20) |
 
@@ -76,6 +76,19 @@ light beams, glitter rain, and a star flare at 6.2 s. Sound `sound.wav` (`script
 glints over a cool swell, a cascade of crystal chimes on the flash, a glass-harp theme over harp and soft
 choir, one clear diamond ting). Add `?t=3` to the page URL to jump to a moment.
 
+## PK08 Brushed Steel (`pk08/`)
+
+Luxury-watch look: brushed stainless steel, carbon fibre, hex bolts and amber lume. Pack symbol: a cut
+citrine in polished claws inside a mirror-polished steel and black ceramic medal. Profile ring: black
+ceramic diver bezel (engraved minute marks and 10–50) in a polished rim, the citrine medal on top between
+small steel feather wings, citrines at both sides and one hanging below (ring 12 of the 20 options).
+Housie strikes: polished hex nut with a carbon fibre centre and a glowing amber number. Business keeps the
+big steel watch face in the middle (approved board). Winner celebration `celebration/`: the second hand
+sweeps a full turn round the medal lighting amber ticks (0.25–2.35 s), a flare and ring of light at twelve,
+the dial pulses on every beat (128 bpm), amber embers and light sweeps, last hit 6.57 s, chime 6.9 s.
+Sound `sound.wav` (`scripts/pk08/steel3.cjs`: clicks speeding up and a metal riser, a braam hit, a
+driving beat with synth bass, plucks and a soaring lead in D, a last hit and a chime).
+
 ## Scripts (`scripts/`)
 
 Node scripts that draw the pictures as SVG and render them with headless Chrome:
@@ -87,5 +100,6 @@ PK04: `pk04v.cjs` (helpers, ticket / Home Run / Business / Draw & Guess), `pk04a
 `ice1.cjs` (winner sound; needs `royal4.cjs` beside it).
 PK05: `pk05v.cjs` (helpers, boards), `pk05all.cjs` (the rest), `galaxy2.cjs` (winner sound; needs `royal4.cjs`).
 PK07: `pk07d.cjs` (all 11 pictures in one file), `diamond1.cjs` (winner sound; needs `royal4.cjs`).
+PK08: `pk08/` — `pk08v.cjs` (boards), `pk08all.cjs` (all 11 pictures; loads `pk08v.cjs`, `gal.cjs` and `rings20.cjs` from beside it — keep them in `scratchpad/` and `scratchpad/g8b/` layout), `gal.cjs` (symbol and strike options), `rings20.cjs` (20 ring designs + the pack symbol), `steel3.cjs` (winner sound; needs `royal4.cjs`).
 Lion gallery: `lions.cjs`, `lions2.cjs` (+ `lion3.cjs`), `lionsheet4.cjs` (the 30-coin pick sheet).
 They write next to themselves; run them from a scratch folder.
