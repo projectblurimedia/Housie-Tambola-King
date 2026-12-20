@@ -12,7 +12,7 @@ not in the app yet. Build them into the app only when the owner says so.
 | PK05 Galaxy | **Approved, saved** (2026-12-20) — `pk05/` |
 | PK07 Black Diamond | **Approved, saved** (2026-12-20) — `pk07/` (replaces Obsidian Glass / Amethyst) |
 | PK08 Brushed Steel | **Approved, saved** (2026-12-20) — `pk08/` |
-| PK09 Black Rose | Waiting for the owner's OK |
+| PK09 Black Rose | **Approved, saved** (2026-12-20) — `pk09/` |
 | PK06 Wooden Classic | Skipped for now (rejected again 2026-12-20) |
 
 ## PK01 Hearts Valentine (`pk01/`)
@@ -89,6 +89,17 @@ the dial pulses on every beat (128 bpm), amber embers and light sweeps, last hit
 Sound `sound.wav` (`scripts/pk08/steel3.cjs`: clicks speeding up and a metal riser, a braam hit, a
 driving beat with synth bass, plucks and a soaring lead in D, a last hit and a chime).
 
+## PK09 Black Rose (`pk09/`)
+
+Black velvet damask, crimson and polished gold, no green anywhere. Pack symbol: rose 41 of the 50-rose
+sheet — two closed dark-red roses (one gold-edged, one velvet) on crossed gold stems with two gold
+leaves. Housie strikes: a single gold-edged closed rose (same drawing) under each number. Profile ring:
+gold rim, black damask band with a gold vine, rubies, the rose pair in a gold medal between gold leaf
+wings, a small rose pair hanging below. Winner celebration `celebration/`: crimson petals swirl in to the
+medal while a harp climbs, the rose blooms at 2.2 s (warm hit, gold ring of light), petals scatter and
+drift down, waltz pulses every bar, light sweeps, last chord + star at 6.1 s. Sound `sound.wav`
+(`scripts/pk09/rose9.cjs`: harp glissando, string waltz in A minor ending in A major, celesta theme).
+
 ## Scripts (`scripts/`)
 
 Node scripts that draw the pictures as SVG and render them with headless Chrome:
@@ -101,5 +112,6 @@ PK04: `pk04v.cjs` (helpers, ticket / Home Run / Business / Draw & Guess), `pk04a
 PK05: `pk05v.cjs` (helpers, boards), `pk05all.cjs` (the rest), `galaxy2.cjs` (winner sound; needs `royal4.cjs`).
 PK07: `pk07d.cjs` (all 11 pictures in one file), `diamond1.cjs` (winner sound; needs `royal4.cjs`).
 PK08: `pk08/` — `pk08v.cjs` (boards), `pk08all.cjs` (all 11 pictures; loads `pk08v.cjs`, `gal.cjs` and `rings20.cjs` from beside it — keep them in `scratchpad/` and `scratchpad/g8b/` layout), `gal.cjs` (symbol and strike options), `rings20.cjs` (20 ring designs + the pack symbol), `steel3.cjs` (winner sound; needs `royal4.cjs`).
+PK09: `pk09/` — `pk09v.cjs` (boards), `pk09all.cjs` (all 11 pictures; loads `rosepair.cjs`, which loads `rose50/roses.cjs`), `rose9.cjs` (sound), `rose50/gen2.cjs` (the 50-rose sheet).
 Lion gallery: `lions.cjs`, `lions2.cjs` (+ `lion3.cjs`), `lionsheet4.cjs` (the 30-coin pick sheet).
 They write next to themselves; run them from a scratch folder.
