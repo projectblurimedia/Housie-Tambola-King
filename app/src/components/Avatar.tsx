@@ -125,8 +125,9 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
     const q = photo / 2 / 35;
     return (
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        {disc}
         <Image pointerEvents="none" source={ultraRing} style={{ position: 'absolute', left: size / 2 - 90 * q, top: size / 2 - 98 * q, width: 180 * q, height: 180 * q }} />
+        {/* the photo on top, inside the ring's hole */}
+        {disc}
       </View>
     );
   }
