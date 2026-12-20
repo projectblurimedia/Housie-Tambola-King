@@ -79,12 +79,19 @@ items.win=()=>{const W=420,Hh=660;let b=`<rect width="${W}" height="${Hh}" fill=
 // 5 Colour Rush: frosted ice cards, colour on the edges, on a frozen lake table
 const COL={r:'#E11D48',y:'#F59E0B',g:'#10B981',b:'#2563EB'};
 const back=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#sh)"><rect x="-38" y="-56" width="76" height="112" rx="9" fill="url(#silver)"/><rect x="-35" y="-53" width="70" height="106" rx="7" fill="url(#navy)"/><rect x="-35" y="-53" width="70" height="106" rx="7" fill="url(#flakes)"/><rect x="-30" y="-48" width="60" height="96" rx="5" fill="none" stroke="#BFE6FB" stroke-width=".8" opacity=".7"/>${cube(0,0,34)}</g>`;
-const face=(x,y,r,c,v)=>{const wild=c==='w';const edge=wild?'url(#wildB)':COL[c];
- return `<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#sh)"><rect x="-38" y="-56" width="76" height="112" rx="9" fill="${edge}"/><rect x="-38" y="-56" width="76" height="112" rx="9" fill="url(#shine)" opacity=".35"/><rect x="-34" y="-52" width="68" height="104" rx="6.5" fill="url(#frostC)"/><rect x="-34" y="-52" width="68" height="104" rx="6.5" fill="none" stroke="#fff" stroke-width="1"/><path d="M-34 -30Q-34 -52 -14 -52" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>`
- +`<ellipse rx="25" ry="33" transform="rotate(28)" fill="${edge}"/><ellipse rx="25" ry="33" transform="rotate(28)" fill="url(#shine)" opacity=".4"/><ellipse rx="20.5" ry="28.5" transform="rotate(28)" fill="none" stroke="#fff" stroke-width="1.2" opacity=".85"/>`
- +`<text y="1.5" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-weight="800" font-size="${v.length>1?24:30}" fill="#fff" stroke="#061631" stroke-width="1.4" paint-order="stroke">${v}</text>`
- +`<text x="-25" y="-38" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-weight="800" font-size="12" fill="${wild?'#0B2545':edge}">${v}</text><text x="25" y="39" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-weight="800" font-size="12" fill="${wild?'#0B2545':edge}" transform="rotate(180 25 39)">${v}</text></g>`;};
-items.rush=()=>{const W=620,Hh=420;let b=frame(W,Hh,24,9);
+// card fronts: a slab of coloured ice — deep tint at the bottom, frosted light at the top, snow on the top edge,
+// small icicles hanging under it, frost in the corners, a clear ice-cube window holding the number
+const ICE={r:['#FFE4EA','#F43F5E','#7F0A24'],y:['#FFF4D6','#F59E0B','#7A4304'],g:['#DDFBEF','#10B981','#05503A'],b:['#E0ECFF','#3B82F6','#102C7A']};
+const face=(x,y,r,c,v)=>{const wild=c==='w';const id='ic'+c;const tint=wild?'url(#wildB)':`url(#${id})`;const ink=wild?'#0B2545':ICE[c][2];
+ let o=`<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#sh)"><rect x="-38" y="-56" width="76" height="112" rx="9" fill="url(#silver)"/><rect x="-35.5" y="-53.5" width="71" height="107" rx="7" fill="${tint}"/><rect x="-35.5" y="-53.5" width="71" height="107" rx="7" fill="url(#flakes)"/><rect x="-35.5" y="-53.5" width="71" height="50" rx="7" fill="url(#shine)" opacity=".35"/>`;
+ o+=`<path d="M-35.5 -46Q-35.5 -53.5 -28 -53.5H28Q35.5 -53.5 35.5 -46V-44Q30 -38 24 -43Q18 -36 11 -42Q4 -35 -3 -42Q-10 -35 -17 -42Q-24 -36 -30 -42Q-33 -39 -35.5 -41Z" fill="url(#snowCap)"/>`;
+ for(const [ix,h] of [[-24,7],[-12,10],[6,6],[19,9]])o+=`<path d="M${ix-2.4} -40L${ix+2.4} -40L${ix} ${-40+h}Z" fill="url(#icicle)"/>`;
+ o+=`<g transform="translate(-26 44) rotate(-20)">${flake(5,'#fff',.8)}</g><g transform="translate(26 -26) rotate(10)" opacity=".8">${flake(3.6,'#fff',.7)}</g>`;
+ o+=`<rect x="-22" y="-20" width="44" height="46" rx="11" fill="url(#iceIn)" opacity=".92"/><rect x="-22" y="-20" width="44" height="46" rx="11" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M-19 -6Q-19 -17 -8 -17" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;
+ o+=`<text y="${3+(v.length>1?22:28)*.34}" text-anchor="middle" font-family="${F}" font-weight="800" font-size="${v.length>1?22:28}" fill="${ink}" stroke="#fff" stroke-width="1.2" paint-order="stroke">${v}</text>`;
+ o+=`<text x="-27" y="${-29+11*.34}" text-anchor="middle" font-family="${F}" font-weight="800" font-size="11" fill="#fff" stroke="${ink}" stroke-width="1.6" paint-order="stroke">${v}</text>`;
+ return o+'</g>';};
+items.rush=()=>{const W=620,Hh=420;let b='';for(const c of 'rygb')b+=`<linearGradient id="ic${c}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${ICE[c][0]}"/><stop offset=".45" stop-color="${ICE[c][1]}"/><stop offset="1" stop-color="${ICE[c][2]}"/></linearGradient>`;b='<defs>'+b+'</defs>'+frame(W,Hh,24,9);
  b+=`<ellipse cx="300" cy="200" rx="262" ry="160" fill="#000814" opacity=".45"/><ellipse cx="300" cy="196" rx="262" ry="160" fill="url(#silver)"/><ellipse cx="300" cy="196" rx="252" ry="150" fill="url(#navy)"/><ellipse cx="300" cy="196" rx="226" ry="128" fill="url(#iceTile)" opacity=".18"/><ellipse cx="300" cy="196" rx="226" ry="128" fill="none" stroke="#BFE6FB" stroke-width="1.2" opacity=".6"/>`;
  b+=icicles(60,540,40,16);
  for(let i=0;i<22;i++){const a=i/22*Math.PI*2;b+=`<g transform="translate(${300+Math.cos(a)*239} ${196+Math.sin(a)*139})">${flake(4,'#EAF7FF',.8)}</g>`;}
@@ -99,7 +106,7 @@ items.rush=()=>{const W=620,Hh=420;let b=frame(W,Hh,24,9);
 items.show=()=>{const W=200,Hh=290;let b=frame(W,Hh,16,8)+`<rect x="16" y="16" width="${W-32}" height="${Hh-32}" rx="8" fill="none" stroke="#BFE6FB" stroke-width=".8" opacity=".8"/>`;
  b+=frost(18,18,0,.55)+frost(182,18,90,.55)+frost(182,272,180,.55)+frost(18,272,270,.55)+icicles(24,176,17,14);
  b+=medal(100,140,52);
- b+=`<path d="M52 220 L148 220 L156 233 L148 246 L52 246 L44 233Z" fill="url(#silver)" filter="url(#sh)"/>`+snowcap(54,220,92,5)+`<text x="100" y="234" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-weight="800" font-size="13" letter-spacing="4" fill="#0B2545">FROZEN</text>`;
+ b+=`<path d="M52 220 L148 220 L156 233 L148 246 L52 246 L44 233Z" fill="url(#silver)" filter="url(#sh)"/>`+snowcap(54,220,92,5)+`<text x="102" y="237.42" text-anchor="middle" font-family="${F}" font-weight="800" font-size="13" letter-spacing="4" fill="#0B2545">FROZEN</text>`;
  return [svg(W,Hh,b),W,Hh];};
 
 // 7 Find the Spy card: a secret letter frozen inside a block of ice, snowflake seal, TOP SECRET plate with small flags
@@ -110,7 +117,7 @@ items.spy=()=>{const W=320,Hh=220;let b=frame(W,Hh,14,8);
  b+=`<rect x="90" y="46" width="140" height="110" rx="10" fill="url(#iceIn)" opacity=".45"/><path d="M94 76Q94 50 120 50" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".9"/><path d="M200 70 L214 84 M190 120 L222 140 M108 132 L126 118" stroke="#fff" stroke-width="1" opacity=".55"/>`;
  b+=medal(160,118,20);
  const ry=187;for(const m of [1,-1]){const Xx=x=>160+m*(x-160);b+=`<path d="M${Xx(78)} ${ry-7} C${Xx(70)} ${ry-12} ${Xx(64)} ${ry-3} ${Xx(55)} ${ry-9} L${Xx(60)} ${ry+1} L${Xx(53)} ${ry+9} C${Xx(62)} ${ry+12} ${Xx(68)} ${ry+4} ${Xx(78)} ${ry+7}Z" fill="#2563EB" stroke="url(#silver)" stroke-width="1"/>`;}
- b+=`<g filter="url(#sh)"><rect x="74" y="${ry-14}" width="172" height="28" rx="7" fill="url(#silver)"/></g><rect x="76.5" y="${ry-11.5}" width="167" height="23" rx="5.5" fill="#061631"/><text x="160" y="${ry+.6}" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-weight="800" font-size="14" letter-spacing="4" fill="#DDF4FF">TOP SECRET</text>`;
+ b+=`<g filter="url(#sh)"><rect x="74" y="${ry-14}" width="172" height="28" rx="7" fill="url(#silver)"/></g><rect x="76.5" y="${ry-11.5}" width="167" height="23" rx="5.5" fill="#061631"/><text x="162" y="${ry+14*.34}" text-anchor="middle" font-family="${F}" font-weight="800" font-size="14" letter-spacing="4" fill="#DDF4FF">TOP SECRET</text>`;
  return [svg(W,Hh,b),W,Hh];};
 
 const only=process.argv.slice(2);
