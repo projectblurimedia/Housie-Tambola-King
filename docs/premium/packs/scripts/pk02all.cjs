@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),{execFileSync}=require('child_proces
 const src=fs.readFileSync(path.join(__dirname,'pk02v.cjs'),'utf8');
 const helpers=src.slice(src.indexOf('const UP='),src.indexOf('// ---------- HOME RUN'));
 const helpersAll=helpers.replace('function ticket(){','function ticketAll(){').replace('st=new Set([3,24,51,15,58,64,27,79])','st={has:()=>true}');
-const H=new Function(helpers+helpersAll.slice(helpersAll.indexOf('function ticketAll'))+';return {UP,LO,LIPS,kiss,seal,DEFS,ticket,ticketAll,rnd:()=>rnd(),setSeed:v=>{seed=v}};')();
+const H=new Function(helpers+helpersAll.slice(helpersAll.indexOf('function ticketAll'))+';return {UP,LO,LIPS,kiss,seal,DEFS,ticket,ticketAll,glint,shinyRing,rr,rnd:()=>rnd(),setSeed:v=>{seed=v}};')();
 const {LIPS,kiss,seal,ticket}=H;
 const OUT=path.join(__dirname,'pk02all');fs.mkdirSync(OUT,{recursive:true});
 const SER='Cambria, Georgia, serif',SANS='Segoe UI, Arial, sans-serif';
@@ -12,7 +12,7 @@ const X=`<linearGradient id="rgt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" s
 <linearGradient id="plumC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C2185B"/><stop offset="1" stop-color="#5A0A3C"/></linearGradient>
 <radialGradient id="lipG" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#FF7AA6"/><stop offset=".55" stop-color="#E0105A"/><stop offset="1" stop-color="#7A0636"/></radialGradient>
 <radialGradient id="wglow2" cx=".5" cy=".3" r=".6"><stop offset="0" stop-color="#FF3D7F" stop-opacity=".5"/><stop offset="1" stop-color="#FF3D7F" stop-opacity="0"/></radialGradient>
-<pattern id="kissP" width="46" height="40" patternUnits="userSpaceOnUse"><g transform="translate(23 20) rotate(-12) scale(.62)" opacity=".13"><path d="M-11 0C-8-3.5-5-6-2.5-5C-1.2-4.6-.4-4 0-3.4C.4-4 1.2-4.6 2.5-5C5-6 8-3.5 11 0C7.6 5.6 3.8 7.4 0 7.4C-3.8 7.4-7.6 5.6-11 0Z" fill="#FF8DB5"/></g></pattern>`;
+<pattern id="quilt2" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="30" height="30" fill="#3E0729"/><radialGradient id="pil2" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#9C1F5E" stop-opacity=".55"/><stop offset="1" stop-color="#160210" stop-opacity=".4"/></radialGradient><rect x="1" y="1" width="28" height="28" fill="url(#pil2)"/><path d="M0 0H30M0 0V30" stroke="#12020B" stroke-width="1.8"/><path d="M0 3.2H30M3.2 0V30" stroke="#F6B2C8" stroke-width=".5" stroke-dasharray="1.6 1.6" opacity=".4"/><circle cx="0" cy="0" r="2.1" fill="url(#rgm)"/><circle cx="30" cy="0" r="2.1" fill="url(#rgm)"/><circle cx="0" cy="30" r="2.1" fill="url(#rgm)"/><circle cx="30" cy="30" r="2.1" fill="url(#rgm)"/></pattern><pattern id="kissP" width="46" height="40" patternUnits="userSpaceOnUse"><g transform="translate(23 20) rotate(-12) scale(.62)" opacity=".13"><path d="M-11 0C-8-3.5-5-6-2.5-5C-1.2-4.6-.4-4 0-3.4C.4-4 1.2-4.6 2.5-5C5-6 8-3.5 11 0C7.6 5.6 3.8 7.4 0 7.4C-3.8 7.4-7.6 5.6-11 0Z" fill="#FF8DB5"/></g></pattern>`;
 const svg=(W,Hh,body)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}"><defs>${H.DEFS}${X}</defs>${body}</svg>`;
 const rgText=(x,y,t,fs,anchor='middle',ls=0,w=800)=>`<text x="${x}" y="${y}" text-anchor="${anchor}" dominant-baseline="central" font-family="${SER}" font-weight="${w}" font-size="${fs}" letter-spacing="${ls}" fill="url(#rgt)" stroke="#3E0729" stroke-width="${fs*.06}" paint-order="stroke">${t}</text>`;
 // berry velvet panel in a rose-gold frame
@@ -37,13 +37,29 @@ items.theme=()=>{const W=300,Hh=600;H.setSeed(3);let b=`<rect width="${W}" heigh
  b+=`<rect x="22" y="540" width="256" height="40" rx="12" fill="url(#berry)" stroke="url(#rg)"/>${lips(44,560,20)}<text x="64" y="561" dominant-baseline="central" font-family="${SANS}" font-weight="700" font-size="12" fill="#FFE1EA">Daily bonus · 2 of 5</text>`;
  b+=`</g>`;return [svg(W,Hh,b),W,Hh];};
 
-// 2 Profile ring: rose-gold ring set with glossy lips, a kiss seal on top, ribbon below
-items.ring=()=>{const W=260,Hh=260,c=130;let b='';
- b+=`<circle cx="${c}" cy="${c}" r="98" fill="url(#rg)" filter="url(#sh)"/><circle cx="${c}" cy="${c}" r="92" fill="url(#berry)"/><circle cx="${c}" cy="${c}" r="92" fill="url(#kissP)"/><circle cx="${c}" cy="${c}" r="80" fill="url(#rg)"/>`;
- for(let i=0;i<12;i++){if(i===0)continue;const a=i/12*Math.PI*2-Math.PI/2;const x=c+Math.cos(a)*86,y=c+Math.sin(a)*86;b+=`<g transform="rotate(${a*180/Math.PI+90} ${x} ${y})">${lips(x,y,i%3===0?16:11)}</g>`;}
- b+=`<circle cx="${c}" cy="${c}" r="74" fill="#FFD6E3"/><circle cx="${c}" cy="${c-18}" r="26" fill="#D98AA6"/><path d="M${c-50} ${c+62} Q${c} ${c-6} ${c+50} ${c+62}" fill="#D98AA6"/><circle cx="${c}" cy="${c}" r="74" fill="none" stroke="#7A3A4A" stroke-width="2"/>`;
- b+=seal(c,c-98,24,`<g transform="translate(${c} ${c-98}) scale(1.05)"><path d="${LIPS}" fill="#FFC2D1" opacity=".9"/></g>`);
- b+=`<path d="M${c-60} ${c+90} Q${c} ${c+112} ${c+60} ${c+90}" stroke="url(#rg)" stroke-width="10" fill="none" stroke-linecap="round"/>${lips(c,c+101,22)}`;
+// 2 Profile ring: scalloped rose-gold halo, polished ring, berry enamel band set with diamonds + lips, rope inner ring, winged kiss seal on top, ribbon below
+items.ring=()=>{const W=280,Hh=290,c=140,cy=146;let b='';
+ // scalloped filigree halo
+ let sc='';const N=28;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2;const x=c+Math.cos(a)*108,y=cy+Math.sin(a)*108;sc+=(i?'A10 10 0 0 1 ':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';}
+ b+=`<g filter="url(#sh)"><path d="${sc}Z" fill="url(#rgm)"/></g><path d="${sc}Z" fill="url(#rgBev)"/>`;
+ for(let i=0;i<N;i++){const a=(i+.5)/N*Math.PI*2;b+=`<circle cx="${c+Math.cos(a)*107}" cy="${cy+Math.sin(a)*107}" r="1.6" fill="#fff" opacity=".85"/>`;}
+ b+=`<circle cx="${c}" cy="${cy}" r="101" fill="#4A1A24"/><circle cx="${c}" cy="${cy}" r="100" fill="url(#rgm)"/><circle cx="${c}" cy="${cy}" r="100" fill="url(#rgBev)"/><circle cx="${c}" cy="${cy}" r="99" fill="none" stroke="#fff" stroke-width="1" opacity=".8"/>`;
+ // berry enamel band with pave
+ b+=`<circle cx="${c}" cy="${cy}" r="94" fill="#5A2230"/><circle cx="${c}" cy="${cy}" r="93" fill="url(#berry)"/><circle cx="${c}" cy="${cy}" r="93" fill="url(#satin)"/>`;
+ for(let i=0;i<24;i++){const a=i/24*Math.PI*2-Math.PI/2;const x=c+Math.cos(a)*85,y=cy+Math.sin(a)*85;if(i===0)continue;
+  if(i%2===0)b+=`<g transform="rotate(${a*180/Math.PI+90} ${x} ${y})">${lips(x,y,15)}</g>`;
+  else b+=`<circle cx="${x}" cy="${y}" r="3.6" fill="url(#rgm)"/><circle cx="${x}" cy="${y}" r="2.6" fill="#FFFFFF"/><path d="M${x-1.6} ${y}L${x} ${y-1.6}L${x+1.6} ${y}L${x} ${y+1.6}Z" fill="#F7CFE0"/><circle cx="${x-.8}" cy="${y-.9}" r=".7" fill="#fff"/>`;}
+ // rope inner ring
+ b+=`<circle cx="${c}" cy="${cy}" r="77" fill="url(#rgm)"/><circle cx="${c}" cy="${cy}" r="75" fill="none" stroke="#7A3A46" stroke-width="3" stroke-dasharray="2.2 2.2" opacity=".55"/><circle cx="${c}" cy="${cy}" r="77" fill="none" stroke="#4A1A24" stroke-width="1"/>`;
+ // photo
+ b+=`<circle cx="${c}" cy="${cy}" r="71" fill="#FFD6E3"/><circle cx="${c}" cy="${cy-18}" r="25" fill="#D98AA6"/><path d="M${c-48} ${cy+60} Q${c} ${cy-6} ${c+48} ${cy+60}" fill="#D98AA6"/><circle cx="${c}" cy="${cy}" r="71" fill="none" stroke="#5A2230" stroke-width="2"/>`;
+ // winged kiss seal on top
+ const wing=(dir)=>`<g transform="translate(${c} ${cy-104}) scale(${dir} 1)" filter="url(#sh)"><path d="M14 2C30-14 52-18 70-10C56-8 46-2 40 6C52 2 62 4 70 10C54 12 40 14 30 14C38 18 46 22 52 30C36 28 24 22 14 12Z" fill="url(#rgm)" stroke="#6E2E3A" stroke-width="1"/><path d="M22 4C36-6 50-9 62-8M24 10C36 6 50 6 62 9M22 14C32 16 40 20 46 26" stroke="#FFF6F0" stroke-width="1" fill="none" opacity=".8"/></g>`;
+ b+=wing(1)+wing(-1);
+ b+=H.seal(c,cy-104,26,`<g transform="translate(${c} ${cy-104}) scale(1.15)"><path d="${LIPS}" fill="#FFC2D1" opacity=".92"/></g>`)+`<circle cx="${c}" cy="${cy-104}" r="27.5" fill="none" stroke="url(#rgm)" stroke-width="2.5"/>`;
+ // ribbon banner below
+ b+=`<g filter="url(#sh)"><path d="M${c-80} ${cy+92} L${c-96} ${cy+110} L${c-74} ${cy+112} L${c-66} ${cy+124} L${c-56} ${cy+104}Z" fill="#9C5A62"/><path d="M${c+80} ${cy+92} L${c+96} ${cy+110} L${c+74} ${cy+112} L${c+66} ${cy+124} L${c+56} ${cy+104}Z" fill="#9C5A62"/><path d="M${c-70} ${cy+90} Q${c} ${cy+120} ${c+70} ${cy+90} L${c+64} ${cy+108} Q${c} ${cy+138} ${c-64} ${cy+108}Z" fill="url(#rgm)" stroke="#6E2E3A" stroke-width="1"/></g>${lips(c,cy+114,26)}`;
+ b+=H.glint(c-78,cy-60,7)+H.glint(c+92,cy+30,6)+H.glint(c+40,cy-98,5)+H.glint(c-96,cy+50,5);
  return [svg(W,Hh,b),W,Hh];};
 
 // 3 Name badge "Sweet Kiss"
@@ -68,12 +84,12 @@ items.win=()=>{const W=420,Hh=640;H.setSeed(11);let b=`<rect width="${W}" height
  return [svg(W,Hh,b),W,Hh];};
 
 // Colour Rush: card back + faces in the ticket look (berry velvet, colour only on the borders)
-const COL={r:['#FF5A7A','#C3123A'],y:['#FFD66B','#D89B12'],g:['#43D18A','#0F8A4E'],b:['#5AA8FF','#1F5FD1']};
-const back=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#sh)"><rect x="-38" y="-56" width="76" height="112" rx="9" fill="url(#rg)"/><rect x="-34" y="-52" width="68" height="104" rx="7" fill="url(#berry)"/><rect x="-34" y="-52" width="68" height="104" rx="7" fill="url(#kissP)"/><rect x="-29" y="-47" width="58" height="94" rx="5" fill="none" stroke="url(#rg)" stroke-width=".8"/><g transform="translate(0 -4)"><circle cx="0" cy="-2" r="19" fill="url(#rg)"/><circle cx="0" cy="-2" r="16" fill="#2A0420"/>${lips(0,-2,24)}<path d="M-12 23 L12 23 L16 30 L12 37 L-12 37 L-16 30Z" fill="url(#rg)"/><text x="0" y="30.5" text-anchor="middle" dominant-baseline="central" font-family="${SER}" font-weight="800" font-size="8.5" letter-spacing="1.5" fill="#3E0729">RUSH</text></g></g>`;
-const face=(x,y,r,c,v)=>{const wild=c==='w';const id=`fc${c}`;const band=wild?'url(#wildB)':`url(#${id})`,glow=wild?'#FF5C93':COL[c][0],lt=wild?'#FFE1EA':COL[c][0];
- return `<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#sh)"><rect x="-38" y="-56" width="76" height="112" rx="9" fill="url(#rg)"/><rect x="-35" y="-53" width="70" height="106" rx="7" fill="url(#berry)"/><rect x="-35" y="-53" width="70" height="106" rx="7" fill="url(#kissP)"/><rect x="-32" y="-50" width="64" height="100" rx="6" fill="none" stroke="${glow}" stroke-width="7.5" opacity=".5"/><rect x="-32" y="-50" width="64" height="100" rx="6" fill="none" stroke="${band}" stroke-width="3.6"/><rect x="-32" y="-50" width="64" height="100" rx="6" fill="none" stroke="#fff" stroke-width=".7" opacity=".35"/><rect x="-27" y="-45" width="54" height="90" rx="4" fill="none" stroke="url(#rg)" stroke-width=".7" opacity=".8"/>${kiss(0,0,62,wild?'#FF2E6E':COL[c][1],-6,.95,.14)}<text x="0" y="1" text-anchor="middle" dominant-baseline="central" font-family="${SER}" font-weight="800" font-size="22" fill="#fff" filter="url(#tsh)">${v}</text><text x="-23" y="-36" text-anchor="middle" dominant-baseline="central" font-family="${SER}" font-weight="800" font-size="12" fill="${lt}">${v}</text><text x="23" y="36" text-anchor="middle" dominant-baseline="central" font-family="${SER}" font-weight="800" font-size="12" fill="${lt}" transform="rotate(180 23 36)">${v}</text></g>`;};
-items.rush=()=>{const W=620,Hh=420;let b=`<linearGradient id="wildB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5A7A"/><stop offset=".33" stop-color="#FFD66B"/><stop offset=".66" stop-color="#43D18A"/><stop offset="1" stop-color="#5AA8FF"/></linearGradient>`;
- for(const c of 'rygb')b+=`<linearGradient id="fc${c}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${COL[c][0]}"/><stop offset="1" stop-color="${COL[c][1]}"/></linearGradient>`;
+const COL={r:['#FF3B5C','#A3001F','#5E0012'],y:['#FFD23F','#D18C00','#7A4E00'],g:['#2EE59D','#06875A','#03482F'],b:['#4EA8FF','#1449C8','#0A2470']};
+const back=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#sh)"><rect x="-38" y="-56" width="76" height="112" rx="9" fill="url(#rgm)"/><rect x="-34" y="-52" width="68" height="104" rx="7" fill="url(#quilt2)"/><rect x="-29" y="-47" width="58" height="94" rx="5" fill="none" stroke="url(#rg)" stroke-width=".8"/><g transform="translate(0 -4)"><circle cx="0" cy="-2" r="19" fill="url(#rg)"/><circle cx="0" cy="-2" r="16" fill="#2A0420"/>${lips(0,-2,24)}<path d="M-12 23 L12 23 L16 30 L12 37 L-12 37 L-16 30Z" fill="url(#rg)"/><text x="0" y="30.5" text-anchor="middle" dominant-baseline="central" font-family="${SER}" font-weight="800" font-size="8.5" letter-spacing="1.5" fill="#3E0729">RUSH</text></g></g>`;
+const face=(x,y,r,c,v)=>{const wild=c==='w';const body=wild?'url(#wildB)':`url(#fc${c})`,lt=wild?'#FF2E6E':COL[c][0];
+ return `<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#sh)"><rect x="-38" y="-56" width="76" height="112" rx="9" fill="url(#rgm)"/><rect x="-38" y="-56" width="76" height="112" rx="9" fill="url(#rgBev)"/><rect x="-35" y="-53" width="70" height="106" rx="7" fill="${body}"/><rect x="-35" y="-53" width="70" height="106" rx="7" fill="url(#kissP)" opacity=".45"/><path d="M-35 -46Q-35 -53 -28 -53H28Q35 -53 35 -46V-8Q0 4 -35 -12Z" fill="#fff" opacity=".12"/><rect x="-31" y="-49" width="62" height="98" rx="5" fill="none" stroke="url(#rgm)" stroke-width="1.1"/><g transform="rotate(22)"><ellipse cx="0" cy="0" rx="25" ry="37" fill="url(#rgm)"/><ellipse cx="0" cy="0" rx="22.5" ry="34.5" fill="url(#berry)"/><ellipse cx="0" cy="0" rx="22.5" ry="34.5" fill="url(#satin)"/></g>${kiss(0,0,46,lt,-8,.95,.12)}<text x="0" y="1" text-anchor="middle" dominant-baseline="central" font-family="${SER}" font-weight="800" font-size="25" fill="#fff" stroke="#2A0420" stroke-width="2.2" paint-order="stroke">${v}</text><text x="-22" y="-37" text-anchor="middle" dominant-baseline="central" font-family="${SER}" font-weight="800" font-size="14" fill="#fff" stroke="#2A0420" stroke-width="2.4" paint-order="stroke">${v}</text><text x="22" y="37" text-anchor="middle" dominant-baseline="central" font-family="${SER}" font-weight="800" font-size="14" fill="#fff" stroke="#2A0420" stroke-width="2.4" paint-order="stroke" transform="rotate(180 22 37)">${v}</text></g>`;};
+items.rush=()=>{const W=620,Hh=420;let b=`<linearGradient id="wildB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C8002B"/><stop offset=".33" stop-color="#D18C00"/><stop offset=".66" stop-color="#06875A"/><stop offset="1" stop-color="#1449C8"/></linearGradient>`;
+ for(const c of 'rygb')b+=`<radialGradient id="fc${c}" cx=".35" cy=".25" r="1"><stop offset="0" stop-color="${COL[c][0]}"/><stop offset=".5" stop-color="${COL[c][1]}"/><stop offset="1" stop-color="${COL[c][2]}"/></radialGradient>`;
  b+=`<rect width="${W}" height="${Hh}" rx="24" fill="url(#rg)"/><rect x="6" y="6" width="${W-12}" height="${Hh-12}" rx="20" fill="#1A0312"/>`;
  // oval table: rose-gold rim, plum leather rail with pearl studs, berry felt with kiss pattern
  b+=`<ellipse cx="300" cy="200" rx="262" ry="160" fill="#000" opacity=".4"/><ellipse cx="300" cy="196" rx="262" ry="160" fill="url(#rg)"/><ellipse cx="300" cy="196" rx="252" ry="150" fill="#4A0A30"/><ellipse cx="300" cy="196" rx="226" ry="128" fill="url(#rg)"/><ellipse cx="300" cy="196" rx="222" ry="124" fill="url(#berry)"/><ellipse cx="300" cy="196" rx="222" ry="124" fill="url(#kissP)"/><ellipse cx="300" cy="196" rx="206" ry="110" fill="none" stroke="url(#rg)" stroke-width=".8" opacity=".6"/>`;
@@ -86,20 +102,27 @@ items.rush=()=>{const W=620,Hh=420;let b=`<linearGradient id="wildB" x1="0" y1="
  [['b','2',-24],['y','5',-14],['g','9',-4],['r','+2',6],['w','W',16],['r','⇄',26]].forEach(([c,v,r],i)=>b+=face(446+i*21,330+Math.abs(i-2.5)*4,r,c,v));
  return [svg(W,Hh,b),W,Hh];};
 
-// Show card back
-items.show=()=>{const W=200,Hh=290;H.setSeed(9);let b=`<g filter="url(#sh)"><rect x="6" y="6" width="188" height="278" rx="16" fill="url(#rg)"/></g><rect x="12" y="12" width="176" height="266" rx="12" fill="url(#berry)"/><rect x="12" y="12" width="176" height="266" rx="12" fill="url(#kissP)"/><rect x="12" y="12" width="176" height="266" rx="12" fill="url(#satin)"/>`;
- b+=`<rect x="22" y="22" width="156" height="246" rx="9" fill="none" stroke="url(#rg)" stroke-width="1.4"/><rect x="27" y="27" width="146" height="236" rx="7" fill="none" stroke="url(#rg)" stroke-width=".6" opacity=".7"/>`;
- b+=`<circle cx="100" cy="145" r="46" fill="url(#rg)"/><circle cx="100" cy="145" r="41" fill="#2A0420"/>${lips(100,145,62)}`;
- [[38,38],[162,38],[38,252],[162,252]].forEach(([x,y],i)=>b+=lips(x,y,16));
+// Show card back: quilted berry leather, a rose-gold arched vanity mirror holding an open lipstick
+items.show=()=>{const W=200,Hh=290;let b=H.shinyRing?'':'';
+ b+=`<g filter="url(#sh)"><rect x="5" y="5" width="190" height="280" rx="16" fill="#2A0418"/></g><rect x="5" y="5" width="190" height="280" rx="16" fill="url(#quilt2)"/><rect x="5" y="5" width="190" height="280" rx="16" fill="url(#satin)"/>`;
+ const cx=100,cy=150;
+ b+=`<g filter="url(#sh)"><circle cx="${cx}" cy="${cy}" r="66" fill="#4A1A24"/></g><circle cx="${cx}" cy="${cy}" r="65" fill="url(#rgm)"/><circle cx="${cx}" cy="${cy}" r="65" fill="url(#rgBev)"/><circle cx="${cx}" cy="${cy}" r="59.5" fill="none" stroke="#FFF8F4" stroke-width="1.8" stroke-dasharray="0 5.6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="54" fill="#5A2230"/><circle cx="${cx}" cy="${cy}" r="53" fill="url(#mirror)"/><path d="M${cx-36} ${cy-24}A44 44 0 0 1 ${cx+2} ${cy-48}" stroke="#fff" stroke-width="6" opacity=".38" fill="none" stroke-linecap="round"/><path d="M${cx-40} ${cy-6}A46 46 0 0 1 ${cx-30} ${cy-30}" stroke="#fff" stroke-width="2.5" opacity=".3" fill="none" stroke-linecap="round"/>`;
+ // big glossy lip kiss in the mirror
+ b+=`<g filter="url(#sh)">${lips(100,152,66)}</g>`;
+ b+=H.shinyRing(5,5,190,280,16,9);
+ [[30,30],[170,30],[30,260],[170,260]].forEach(([x,y])=>b+=`<circle cx="${x}" cy="${y}" r="9" fill="url(#rgm)" stroke="#4A1A24"/>`+lips(x,y,13));
  return [svg(W,Hh,b),W,Hh];};
 
-// Find the Spy card: a pink love-letter envelope, sealed with a kiss, TOP SECRET ribbon
-items.spy=()=>{const W=320,Hh=220;H.setSeed(4);let b=`<g filter="url(#sh)"><rect x="6" y="6" width="308" height="208" rx="14" fill="url(#rg)"/></g><rect x="11" y="11" width="298" height="198" rx="11" fill="url(#berry)"/><rect x="11" y="11" width="298" height="198" rx="11" fill="url(#kissP)"/>`;
- b+=`<path d="M11 22 L160 126 L309 22" fill="none" stroke="url(#rg)" stroke-width="1.6"/><path d="M11 22 L160 120 L309 22 L309 11 L11 11Z" fill="#5A0A3C" opacity=".55"/><path d="M11 209 L128 120 M309 209 L192 120" stroke="url(#rg)" stroke-width="1" opacity=".55"/>`;
- b+=`<rect x="18" y="18" width="284" height="184" rx="8" fill="none" stroke="url(#rg)" stroke-width=".7" opacity=".6"/>`;
- b+=`<text x="160" y="38" text-anchor="middle" font-family="${SER}" font-style="italic" font-size="13" fill="#F6B2C8">sealed with a kiss</text>`;
- b+=seal(160,118,34,`<g transform="translate(160 118) scale(1.9)"><path d="${LIPS}" fill="#FFC2D1" opacity=".9"/></g>`);
- const ry=176;b+=`<path d="M58 ${ry-12} L44 ${ry-12} L52 ${ry} L44 ${ry+12} L58 ${ry+12}Z" fill="#7A1050"/><path d="M262 ${ry-12} L276 ${ry-12} L268 ${ry} L276 ${ry+12} L262 ${ry+12}Z" fill="#7A1050"/><g filter="url(#sh)"><rect x="56" y="${ry-15}" width="208" height="30" rx="6" fill="url(#rg)"/></g><rect x="60" y="${ry-11}" width="200" height="22" rx="4" fill="url(#plumC)"/>${rgText(160,ry,'TOP SECRET',14,'middle',3)}`;
+// Find the Spy card: a rose-gold compact mirror on quilted leather, a lipstick kiss on the mirror, TOP SECRET engraved below
+items.spy=()=>{const W=320,Hh=220;let b='';
+ b+=`<g filter="url(#sh)"><rect x="5" y="5" width="310" height="210" rx="14" fill="#2A0418"/></g><rect x="5" y="5" width="310" height="210" rx="14" fill="url(#quilt2)"/><rect x="5" y="5" width="310" height="210" rx="14" fill="url(#satin)"/>`;
+ b+=`<text x="160" y="27" text-anchor="middle" dominant-baseline="central" font-family="${SER}" font-style="italic" font-size="13" fill="#F6C9D6">from your secret admirer</text>`;
+ const cx=160,cy=104;
+ b+=`<g filter="url(#sh)"><circle cx="${cx}" cy="${cy}" r="58" fill="#4A1A24"/></g><circle cx="${cx}" cy="${cy}" r="57" fill="url(#rgm)"/><circle cx="${cx}" cy="${cy}" r="57" fill="url(#rgBev)"/><circle cx="${cx}" cy="${cy}" r="52" fill="none" stroke="#FFF8F4" stroke-width="2" stroke-dasharray="0 6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="47" fill="#5A2230"/><circle cx="${cx}" cy="${cy}" r="46" fill="url(#mirror)"/><path d="M${cx-30} ${cy-22}A38 38 0 0 1 ${cx+4} ${cy-42}" stroke="#fff" stroke-width="6" opacity=".4" fill="none" stroke-linecap="round"/><path d="M${cx-34} ${cy-6}A40 40 0 0 1 ${cx-24} ${cy-28}" stroke="#fff" stroke-width="2.5" opacity=".35" fill="none" stroke-linecap="round"/>`;
+ b+=kiss(cx+2,cy+6,58,'#C8102E',-10,1,.4);
+ b+=`<rect x="${cx-12}" y="${cy-64}" width="24" height="9" rx="3" fill="url(#rgm)" stroke="#4A1A24" stroke-width=".8"/>`;
+ const ry=186;const flag=(m)=>{const X=x=>160+m*(x-160);const d=`M${X(76)} ${ry-8} C${X(66)} ${ry-14} ${X(58)} ${ry-3} ${X(46)} ${ry-10} L${X(53)} ${ry+1} L${X(44)} ${ry+10} C${X(56)} ${ry+14} ${X(64)} ${ry+5} ${X(76)} ${ry+8}Z`;return `<g filter="url(#sh)"><path d="${d}" fill="url(#plumC)" stroke="#C9877E" stroke-width="1.2"/></g>`;};b+=flag(1)+flag(-1);b+=`<g filter="url(#sh)"><rect x="70" y="${ry-15}" width="180" height="30" rx="8" fill="#4A1A24"/></g><rect x="71" y="${ry-14}" width="178" height="28" rx="7" fill="#B97F78"/><rect x="73.5" y="${ry-11.5}" width="173" height="23" rx="5.5" fill="#3E0729"/><circle cx="82" cy="${ry}" r="2.2" fill="#E8B4A0"/><circle cx="238" cy="${ry}" r="2.2" fill="#E8B4A0"/><text x="160" y="${ry-.6}" text-anchor="middle" dominant-baseline="central" font-family="${SER}" font-weight="800" font-size="14" letter-spacing="4" fill="#FFE3D6">TOP SECRET</text>`;
+ b+=H.shinyRing(5,5,310,210,14,8)+H.glint(cx+40,cy-44,6)+H.glint(cx-48,cy+40,5);
  return [svg(W,Hh,b),W,Hh];};
 
 for(const [name,fn] of Object.entries(items)){const [s,w,h]=fn();const k=2;const W=w*k,Hh=h*k;const html=path.join(OUT,name+'.html');
