@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PK07 Black Diamond — winner celebration</title>
+<meta name="claude:search" content="A preview of the Black Diamond winner celebration for a Housie game: glints, a white flash, crystal shards bursting from the diamond, glitter rain and a final star flare over a black velvet Full Housie winner card. Press Play to hear its crystal-chime sound.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;background:radial-gradient(120% 90% at 50% 0%,#1c1a2a,#030306 70%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#f2f5fa}
+h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.3px;text-align:center}
+p.sub{margin:0;font-size:13px;color:#b8c2d0;text-align:center;max-width:420px}
+.stage{position:relative;width:min(380px,92vw);aspect-ratio:840/1280;border-radius:22px;overflow:hidden;box-shadow:0 20px 60px #000a,0 0 0 1px #ffffff40}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bar{display:flex;gap:10px;align-items:center}
+button{font:600 15px system-ui,sans-serif;color:#0a0a10;background:linear-gradient(#ffffff,#dce1e9 55%,#9aa2ae);border:1px solid #6a707c;border-radius:999px;padding:10px 18px;cursor:pointer;box-shadow:0 6px 18px #0008}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.time{font:500 13px ui-monospace,monospace;color:#c9d2de;min-width:64px;text-align:center}
+</style></head><body>
+<h1>PK07 Black Diamond — winner celebration</h1>
+<p class="sub">The diamond scene (7 s) over the Full Housie card. Crystal glints catch the light one by one, then the diamond flashes and cut-crystal shards burst out under turning light beams, glitter falls, and it ends on a star flare. Tap Play to hear its sound: crystal glints, a cascade of crystal chimes, a glass-harp theme over harp and soft choir, and one clear diamond ting.</p>
+<div class="stage"><canvas id="cv"></canvas></div>
+<div class="bar"><button class="pl">▶ Play with sound</button><span class="time" id="tm">0.0 s</span></div>
+<audio id="snd" src="sound.wav?v=1" preload="auto"></audio>
+<script>
+(function(){
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),snd=document.getElementById('snd'),tm=document.getElementById('tm');
+const card=new Image();card.src='card.png';
+const DUR=7.2,FIRE=['#ffffff','#ffffff','#e6f0ff','#bff3ff','#ffd9f7','#fff4b8','#d9e4ff'];
+let W=300,H=457,dpr=1,t=0,last=0,pause=0,shards=[],glit=[],seed=1;
+const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+function size(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);W=r.width;H=r.height}
+const DX=()=>W*.5,DY=()=>H*200/640;
+const T0=+(new URLSearchParams(location.search).get('t')||0);
+function reset(){t=T0;pause=0;seed=7;shards=[];glit=[];
+  for(let i=0;i<70;i++){const a=rnd()*Math.PI*2,v=(.35+rnd()*.9)*W;shards.push({a,v,vx:Math.cos(a)*v,vy:Math.sin(a)*v-W*.25,r:rnd()*6,vr:(rnd()-.5)*10,s:(4+rnd()*9)*W/300,c:FIRE[Math.floor(rnd()*FIRE.length)],k:rnd()<.5?3:4,d:rnd()*.12});}
+  for(let i=0;i<60;i++)glit.push({x:rnd(),y0:-rnd()*.6,v:.06+rnd()*.1,s:(1.2+rnd()*2.4)*W/300,ph:rnd()*6,t0:2.6+rnd()*2.2,c:FIRE[Math.floor(rnd()*FIRE.length)]});}
+function star(x,y,r,a,c='#fff'){ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,a));ctx.translate(x,y);
+  const g=ctx.createRadialGradient(0,0,0,0,0,r*1.2);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*1.2,0,7);ctx.fill();
+  ctx.fillStyle=c;ctx.beginPath();for(let i=0;i<8;i++){const q=i%2?r*.16:r;const an=i*Math.PI/4-Math.PI/2;ctx.lineTo(Math.cos(an)*q,Math.sin(an)*q)}ctx.closePath();ctx.fill();ctx.restore();}
+function shardPath(k,s){ctx.beginPath();if(k===3){ctx.moveTo(0,-s);ctx.lineTo(s*.7,s*.6);ctx.lineTo(-s*.6,s*.5)}else{ctx.moveTo(0,-s);ctx.lineTo(s*.5,0);ctx.lineTo(0,s*.9);ctx.lineTo(-s*.5,0)}ctx.closePath();}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#050508';ctx.fillRect(0,0,W,H);
+  if(card.complete)ctx.drawImage(card,0,0,W,H);
+  const dx=DX(),dy=DY();
+  // light gathering on the diamond while the swell rises
+  if(t>0.9&&t<2.6){const f=Math.min(1,(t-.9)/1.5);const g=ctx.createRadialGradient(dx,dy,0,dx,dy,W*.35*f+1);g.addColorStop(0,'rgba(230,240,255,'+(.55*f)+')');g.addColorStop(1,'rgba(230,240,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+  // glints one by one (sound: 0.2 / 0.7 / 1.2 / 1.7 s)
+  [[.24,.17],[.78,.24],[.2,.47],[.82,.5]].forEach(([x,y],i)=>{const u=t-(.2+i*.5);if(u>0&&u<1.1){const a=u<.15?u/.15:1-(u-.15)/.95;star(x*W,y*H,W*.07*(0.6+0.4*Math.sin(Math.min(1,u*3)*1.57)),a)}});
+  // light beams turning round the diamond after the flash
+  if(t>2.4){const a=Math.min(1,(t-2.4)/.4)*(t>6.6?Math.max(0,1-(t-6.6)/.6):1);ctx.save();ctx.translate(dx,dy);ctx.rotate((t-2.4)*.35);ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<12;i++){ctx.rotate(Math.PI/6);const g=ctx.createLinearGradient(0,0,W*.8,0);g.addColorStop(0,'rgba(220,232,255,'+(.22*a)+')');g.addColorStop(1,'rgba(220,232,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W*.8,-W*.035);ctx.lineTo(W*.8,W*.035);ctx.closePath();ctx.fill();}
+    ctx.restore();}
+  // crystal shards burst from the diamond (2.4 s)
+  if(t>2.4){for(const p of shards){const u=t-2.4-p.d;if(u<=0)continue;const dr=Math.exp(-u*1.6);const x=dx+p.vx*(1-dr)/1.6,y=dy+p.vy*(1-dr)/1.6+.5*W*.35*u*u;const a=u<.1?u/.1:Math.max(0,1-(u-1.6)/2.2);if(a<=0||y>H+20)continue;
+    ctx.save();ctx.translate(x,y);ctx.rotate(p.r+p.vr*u);ctx.globalAlpha=a;const s=p.s;const g=ctx.createLinearGradient(-s,-s,s,s);g.addColorStop(0,'#ffffff');g.addColorStop(.5,p.c);g.addColorStop(1,'#8a94a6');ctx.fillStyle=g;shardPath(p.k,s);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=.8;ctx.stroke();
+    ctx.globalAlpha=a*.7;ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*.18,0);ctx.lineTo(0,s*.2);ctx.closePath();ctx.fill();ctx.restore();}}
+  // glitter rain, twinkling
+  for(const p of glit){const u=t-p.t0;if(u<=0)continue;const y=(p.y0+u*p.v)*H;if(y>H)continue;const tw=.5+.5*Math.sin(u*9+p.ph);const a=Math.min(1,u/.3)*(t>6.4?Math.max(0,1-(t-6.4)/.8):1)*tw;star(p.x*W,y,p.s*2.2,a,p.c);}
+  // the flash (2.4 s)
+  if(t>2.38&&t<3.0){const a=t<2.45?(t-2.38)/.07:Math.max(0,1-(t-2.45)/.55);ctx.fillStyle='rgba(255,255,255,'+(.85*a)+')';ctx.fillRect(0,0,W,H);}
+  // final star flare on the diamond (ting at 6.9 s)
+  {const u=t-6.15;if(u>0&&u<1.05){const a=u<.25?u/.25:Math.max(0,1-(u-.25)/.8);star(dx,dy,W*.32*(0.5+0.5*Math.min(1,u/.3)),a)}}
+}
+function frame(now){const dt=Math.min(.1,(now-(last||now))/1000);last=now;
+  if(t<DUR)t+=dt;else{pause+=dt;if(pause>1.4&&snd.paused)reset()}
+  tm.textContent=Math.min(t,DUR).toFixed(1)+' s';draw();requestAnimationFrame(frame);}
+document.querySelector('.pl').onclick=()=>{snd.pause();snd.src='sound.wav?v=1';reset();snd.currentTime=0;snd.play().catch(()=>{})};
+window.addEventListener('resize',()=>{const w=W;size();if(Math.abs(W-w)>2)reset()});
+size();reset();requestAnimationFrame(frame);
+})();
+</script></body></html>

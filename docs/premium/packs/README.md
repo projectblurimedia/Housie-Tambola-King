@@ -10,9 +10,10 @@ not in the app yet. Build them into the app only when the owner says so.
 | PK03 Royal Gold | **Approved, saved** (2026-12-20) — `pk03/` |
 | PK04 Frozen Ice | **Approved, saved** (2026-12-20) — `pk04/` |
 | PK05 Galaxy | **Approved, saved** (2026-12-20) — `pk05/` |
+| PK07 Black Diamond | **Approved, saved** (2026-12-20) — `pk07/` (replaces Obsidian Glass / Amethyst) |
 | PK08 Brushed Steel | Boards approved |
 | PK09 Black Rose | Waiting for the owner's OK |
-| PK06 Wooden Classic, PK07 | Skipped for now |
+| PK06 Wooden Classic | Skipped for now (rejected again 2026-12-20) |
 
 ## PK01 Hearts Valentine (`pk01/`)
 
@@ -60,6 +61,21 @@ Winner celebration: `pk05/celebration/index.html` (scene `PK-galaxy`: star spira
 stars) with its own sound `sound.wav` (`scripts/galaxy2.cjs`: glass-harp twinkles over a warm swell,
 shooting-star chimes, a soft bloom on the burst, a music-box lullaby with harp, pads and choir).
 
+## PK07 Black Diamond (`pk07/`)
+
+Jet-black velvet with scattered diamond sparkles (not the grey steel look of PK08), bright polished
+platinum frames. The pack symbol is a round brilliant-cut diamond in a platinum setting (Housie numbers,
+room icons, ring, winner card, Show back, Spy seal). Home Run: cut ruby / emerald / sapphire / topaz yards
+and home paths, white diamond-crystal path squares, gemstone pawns, black dice with diamond pips.
+Colour Rush: black velvet cards with a glowing gem-colour edge and a cut gem holding the number, a black
+velvet table ringed with diamonds. Same 11 pictures as PK01.
+
+Winner celebration: `pk07/celebration/index.html` — its own canvas scene (not an app scene yet): four
+crystal glints, light gathering, a white flash at 2.4 s with cut-crystal shards bursting out under turning
+light beams, glitter rain, and a star flare at 6.2 s. Sound `sound.wav` (`scripts/diamond1.cjs`: crystal
+glints over a cool swell, a cascade of crystal chimes on the flash, a glass-harp theme over harp and soft
+choir, one clear diamond ting). Add `?t=3` to the page URL to jump to a moment.
+
 ## Scripts (`scripts/`)
 
 Node scripts that draw the pictures as SVG and render them with headless Chrome:
@@ -70,5 +86,6 @@ PK03: `pk03v.cjs` (helpers, lion coin, ticket / Home Run / Business / Draw & Gue
 PK04: `pk04v.cjs` (helpers, ticket / Home Run / Business / Draw & Guess), `pk04all.cjs` (the rest),
 `ice1.cjs` (winner sound; needs `royal4.cjs` beside it).
 PK05: `pk05v.cjs` (helpers, boards), `pk05all.cjs` (the rest), `galaxy2.cjs` (winner sound; needs `royal4.cjs`).
+PK07: `pk07d.cjs` (all 11 pictures in one file), `diamond1.cjs` (winner sound; needs `royal4.cjs`).
 Lion gallery: `lions.cjs`, `lions2.cjs` (+ `lion3.cjs`), `lionsheet4.cjs` (the 30-coin pick sheet).
 They write next to themselves; run them from a scratch folder.
