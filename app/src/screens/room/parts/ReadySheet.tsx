@@ -110,7 +110,7 @@ export function ReadySheet({
             {/* Details: my tickets · pot (no money in free rooms) */}
             <Row gap={spacing.sm}>
               <View style={[styles.stat, { backgroundColor: colors.surfaceAlt }]}>
-                <Ionicons name="ticket" size={16} color={colors.primary} />
+                <Ionicons name="ticket" size={16} color={colors.primaryText ?? colors.primary} />
                 <T variant="tiny" muted>
                   {t('ready.yourTickets')}
                 </T>
@@ -118,7 +118,7 @@ export function ReadySheet({
               </View>
               {mode === 'free' ? (
                 <View style={[styles.stat, { backgroundColor: colors.surfaceAlt }]}>
-                  <Ionicons name="gift" size={16} color={colors.primary} />
+                  <Ionicons name="gift" size={16} color={colors.primaryText ?? colors.primary} />
                   <T variant="tiny" muted>
                     {t('create.stake_free')}
                   </T>
@@ -168,8 +168,8 @@ export function ReadySheet({
               </View>
             ) : (
               <Pressable onPress={() => setAsking(true)} style={styles.askLink} hitSlop={8}>
-                <Ionicons name="help-circle-outline" size={16} color={colors.primary} />
-                <T variant="smallBold" color={colors.primary}>
+                <Ionicons name="help-circle-outline" size={16} color={colors.primaryText ?? colors.primary} />
+                <T variant="smallBold" color={colors.primaryText ?? colors.primary}>
                   {t('ready.tellHost')}
                 </T>
               </Pressable>

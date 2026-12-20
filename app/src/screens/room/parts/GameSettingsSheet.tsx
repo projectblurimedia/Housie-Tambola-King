@@ -73,7 +73,7 @@ function SettingToggle({
   const { colors } = useThemeColors();
   return (
     <Row style={styles.toggleRow}>
-      <Ionicons name={icon} size={18} color={colors.primary} />
+      <Ionicons name={icon} size={18} color={colors.primaryText ?? colors.primary} />
       <T variant="bodyMedium" style={{ flex: 1 }}>
         {label}
       </T>

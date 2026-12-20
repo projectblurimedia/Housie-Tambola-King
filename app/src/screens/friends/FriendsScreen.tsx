@@ -60,7 +60,7 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
         </StarScope>
       </LinearGradient>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
-        {friends.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} /> : null}
+        {friends.isLoading ? <ActivityIndicator color={colors.primaryText ?? colors.primary} style={{ marginTop: spacing.xl }} /> : null}
         {d?.invites.length ? (
           <>
             <SectionHeading icon="mail-unread" title={t('friends.invites')} count={d.invites.length} />

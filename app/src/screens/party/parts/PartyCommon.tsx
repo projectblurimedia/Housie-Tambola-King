@@ -40,7 +40,7 @@ export function RoundBar({ state, seconds, label }: { state: PartyState; seconds
   return (
     <Row style={{ justifyContent: 'space-between', marginBottom: spacing.md }}>
       <View style={[styles.roundPill, { backgroundColor: colors.surfaceAlt }]}>
-        <Ionicons name="flag" size={13} color={colors.primary} />
+        <Ionicons name="flag" size={13} color={colors.primaryText ?? colors.primary} />
         <T variant="smallBold">{t('party.roundOf', { n: state.game.roundNo, total: state.game.rounds })}</T>
       </View>
       {label ? (

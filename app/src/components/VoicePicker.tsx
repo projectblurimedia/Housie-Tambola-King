@@ -114,7 +114,7 @@ export function VoicePicker({ language }: { language: SupportedLanguage }) {
     speakSample(language, id);
   };
 
-  if (!options) return <ActivityIndicator color={colors.primary} />;
+  if (!options) return <ActivityIndicator color={colors.primaryText ?? colors.primary} />;
 
   const rows: VoiceOption[] = [{ id: '', label: t('voice.number', { n: 1 }), detail: t('voice.defaultDetail'), icon: '📱' }, ...options];
   return (

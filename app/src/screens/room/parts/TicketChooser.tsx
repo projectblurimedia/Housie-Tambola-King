@@ -94,7 +94,7 @@ export function TicketChooser({ gameId, visible, onClose, onDone }: { gameId: st
 
           {!offer ? (
             <View style={styles.loading}>
-              <ActivityIndicator color={colors.primary} />
+              <ActivityIndicator color={colors.primaryText ?? colors.primary} />
             </View>
           ) : (
             <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.sm }} showsVerticalScrollIndicator={false}>
@@ -131,10 +131,10 @@ export function TicketChooser({ gameId, visible, onClose, onDone }: { gameId: st
                 style={({ pressed }) => [styles.refresh, { borderColor: colors.border, backgroundColor: colors.surfaceAlt, opacity: !offer || (offer?.aurex ?? 0) < 1 ? 0.5 : pressed ? 0.8 : 1 }]}
               >
                 {refresh.isPending ? (
-                  <ActivityIndicator color={colors.primary} />
+                  <ActivityIndicator color={colors.primaryText ?? colors.primary} />
                 ) : (
                   <>
-                    <Ionicons name="refresh" size={18} color={colors.primary} />
+                    <Ionicons name="refresh" size={18} color={colors.primaryText ?? colors.primary} />
                     <T variant="smallBold">{t('pick.refresh')}</T>
                     <AurexIcon size={15} />
                     <T variant="smallBold">1</T>

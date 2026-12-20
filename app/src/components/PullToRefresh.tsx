@@ -467,12 +467,12 @@ export function PullToRefresh({ refreshing, onRefresh, style, children }: PullTo
             ]}
           />
           {phase === 'refreshing' ? (
-            <ActivityIndicator size="small" color={colors.primary} />
+            <ActivityIndicator size="small" color={colors.primaryText ?? colors.primary} />
           ) : phase === 'done' ? (
             <Ionicons name="checkmark" size={20} color={colors.success} />
           ) : (
             <Animated.View style={{ transform: [{ rotate: arrowTurn }] }}>
-              <Ionicons name="arrow-down" size={18} color={colors.primary} />
+              <Ionicons name="arrow-down" size={18} color={colors.primaryText ?? colors.primary} />
             </Animated.View>
           )}
         </Animated.View>

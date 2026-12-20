@@ -272,17 +272,25 @@ export function RoomChat({
   };
 
   const send = useMutation({
-    mutationFn: (body: string) => roomService.sendChat(roomId, body, reply?.id),
+    mutationFn: (v: { body: string; replyId?: number }) => roomService.sendChat(roomId, v.body, v.replyId),
     onSuccess: (msg) => {
-      setText('');
-      setReply(null);
       appendChat(qc, roomId, msg);
     },
-    onError: (err) => showToast({ variant: 'error', title: errorMessage(err) }),
+    onError: (err, body) => {
+      // Give the text back so nothing typed is lost.
+      setText((cur) => cur || body.body);
+      showToast({ variant: 'error', title: errorMessage(err) });
+    },
   });
   const submit = () => {
     const body = text.trim();
-    if (body && !send.isPending) send.mutate(body);
+    if (!body || send.isPending) return;
+    // Clear at once (Android's keyboard keeps a composing word unless the field is cleared natively too).
+    setText('');
+    inputRef.current?.clear();
+    const replyId = reply?.id;
+    setReply(null);
+    send.mutate({ body, replyId });
   };
 
   const remove = useMutation({
@@ -415,7 +423,7 @@ export function RoomChat({
                     >
                       {mine ? null : (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-                          <T variant="tiny" color={colors.primary} style={{ fontFamily: fonts.semibold }}>
+                          <T variant="tiny" color={colors.primaryText ?? colors.primary} style={{ fontFamily: fonts.semibold }}>
                             {item.name}
                           </T>
                           <NameBadge avatarKey={item.avatarKey} size="xs" />
@@ -477,7 +485,7 @@ export function RoomChat({
                     ? t('chat.typingOne', { name: othersTyping[0].name.split(' ')[0] })
                     : t('chat.typingMany', { count: othersTyping.length })}
                 </T>
-                <TypingDots color={colors.primary} />
+                <TypingDots color={colors.primaryText ?? colors.primary} />
               </Row>
             ) : null}
 
@@ -522,7 +530,7 @@ export function RoomChat({
             <Pressable style={[styles.infoCard, { backgroundColor: 'transparent' }]} onPress={(e) => e.stopPropagation()}>
               <GlassSheen radius={radius.xl} />
               <View style={[styles.infoQuote, { backgroundColor: colors.surfaceAlt }]}>
-                <T variant="tiny" color={colors.primary}>
+                <T variant="tiny" color={colors.primaryText ?? colors.primary}>
                   {picked.userId === meId ? t('common.you') : picked.name}
                 </T>
                 <T numberOfLines={3}>{picked.kind === 'tickets' ? t('chat.ticketsLabel') : picked.body}</T>
@@ -552,8 +560,8 @@ export function RoomChat({
                   }}
                   style={[styles.infoAction, { borderTopColor: colors.border }]}
                 >
-                  <Ionicons name="arrow-undo" size={18} color={colors.primary} />
-                  <T variant="smallBold" color={colors.primary}>
+                  <Ionicons name="arrow-undo" size={18} color={colors.primaryText ?? colors.primary} />
+                  <T variant="smallBold" color={colors.primaryText ?? colors.primary}>
                     {t('chat.reply')}
                   </T>
                 </Pressable>

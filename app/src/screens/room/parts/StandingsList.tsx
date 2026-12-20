@@ -187,7 +187,7 @@ function GameByGame({ games, players, meId }: { games: LedgerGame[]; players: St
   return (
     <Card style={{ padding: spacing.md, gap: spacing.sm }}>
       <Row>
-        <Ionicons name="grid-outline" size={18} color={colors.primary} />
+        <Ionicons name="grid-outline" size={18} color={colors.primaryText ?? colors.primary} />
         <T variant="h3" style={{ flex: 1 }}>
           {t('standings.gameByGame')}
         </T>

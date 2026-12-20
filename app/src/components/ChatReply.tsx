@@ -53,10 +53,10 @@ export function SwipeReply({ onReply, disabled, children }: { onReply: () => voi
   return (
     <View>
       <Animated.View pointerEvents="none" style={[styles.arrow, { left: 4, opacity: leftIcon, backgroundColor: colors.surfaceAlt }]}>
-        <Ionicons name="arrow-undo" size={16} color={colors.primary} />
+        <Ionicons name="arrow-undo" size={16} color={colors.primaryText ?? colors.primary} />
       </Animated.View>
       <Animated.View pointerEvents="none" style={[styles.arrow, { right: 4, opacity: rightIcon, backgroundColor: colors.surfaceAlt }]}>
-        <Ionicons name="arrow-undo" size={16} color={colors.primary} />
+        <Ionicons name="arrow-undo" size={16} color={colors.primaryText ?? colors.primary} />
       </Animated.View>
       <Animated.View style={{ transform: [{ translateX: x }] }} {...pan.panHandlers}>
         {children}

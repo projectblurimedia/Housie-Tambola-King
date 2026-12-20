@@ -16,7 +16,7 @@ import { PatternTicket } from './PatternTicket';
 import { formatRupees } from './Money';
 import { isFreeRoom } from '@/state/stakeStore';
 import { Rays } from './Wordmark';
-import { Celebration, isCelebration, celebrationOfAvatar, type CelebrationKey } from './Celebration';
+import { Celebration, isCelebration, celebrationOfAvatar, celebrationMs, type CelebrationKey } from './Celebration';
 
 const SHOW_MS = 6500;
 const EXTRA_PRIZE_MS = 2500;
@@ -160,7 +160,11 @@ export function WinnerOverlay() {
       ),
     ];
     loops.forEach((l) => l.start());
-    const timer = setTimeout(dismiss, SHOW_MS + (current.items.length - 1) * EXTRA_PRIZE_MS);
+    // The card stays until the longest celebration it may play has finished.
+    const cels = current.items.flatMap((i) => i.winners).map((w) => celebrationOfAvatar(w.avatarKey)).filter(Boolean) as CelebrationKey[];
+    if (isCelebration(celebration)) cels.push(celebration);
+    const celMs = cels.reduce((m, k) => Math.max(m, celebrationMs(k) + 400), 0);
+    const timer = setTimeout(dismiss, Math.max(SHOW_MS, celMs) + (current.items.length - 1) * EXTRA_PRIZE_MS);
     return () => {
       clearTimeout(timer);
       loops.forEach((l) => l.stop());

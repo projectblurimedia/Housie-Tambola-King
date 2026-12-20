@@ -107,7 +107,7 @@ export function FriendButton({ userId, name }: { userId: string; name: string })
   });
   const s = status.data;
   if (!s || s === 'self' || s === 'blocked') {
-    return status.isLoading ? <ActivityIndicator color={colors.primary} style={{ height: 44 }} /> : null;
+    return status.isLoading ? <ActivityIndicator color={colors.primaryText ?? colors.primary} style={{ height: 44 }} /> : null;
   }
   const busy = send.isPending || accept.isPending || remove.isPending;
   return (
@@ -195,7 +195,7 @@ export function FriendProfileModal({ friend, onClose }: { friend: Pick<Friend, '
                   </View>
                 </Row>
               ) : null}
-              {profile.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} /> : null}
+              {profile.isLoading ? <ActivityIndicator color={colors.primaryText ?? colors.primary} style={{ marginVertical: spacing.lg }} /> : null}
               {p ? (
                 <View style={styles.stats}>
                   {stats.map(([label, value, grad]) => (
@@ -294,7 +294,7 @@ function InviteFriendsSheet({ visible, kind, targetId, memberIds, onClose }: { v
             <IconButton icon="close" color="#fff" onPress={onClose} />
           </LinearGradient>
           <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}>
-            {friends.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+            {friends.isLoading ? <ActivityIndicator color={colors.primaryText ?? colors.primary} /> : null}
             {!friends.isLoading && !list.length ? (
               <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg }}>
                 <T variant="smallBold" center>
@@ -338,10 +338,10 @@ function InviteFriendsSheet({ visible, kind, targetId, memberIds, onClose }: { v
                 })}
                 style={styles.manageLink}
               >
-                <T variant="smallBold" color={colors.primary}>
+                <T variant="smallBold" color={colors.primaryText ?? colors.primary}>
                   {t('friends.manage')}
                 </T>
-                <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+                <Ionicons name="chevron-forward" size={14} color={colors.primaryText ?? colors.primary} />
               </Pressable>
             ) : null}
             <T variant="tiny" muted center>
@@ -403,7 +403,7 @@ export function RequestRow({ req, onAccept, onDecline, busy }: { req: FriendRequ
         </T>
       </View>
       {busy ? (
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.primaryText ?? colors.primary} />
       ) : (
         <Row gap={6}>
           <Pressable onPress={withTap(onDecline)} style={[styles.roundBtn, { borderColor: colors.border }]} hitSlop={4}>

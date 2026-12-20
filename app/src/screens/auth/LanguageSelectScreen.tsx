@@ -19,7 +19,7 @@ export function LanguageSelectScreen() {
   return (
     <Screen>
       <View style={{ flex: 1, justifyContent: 'center' }}>
-        <T variant="hero" center color={colors.primary}>
+        <T variant="hero" center color={colors.primaryText ?? colors.primary}>
           🎱
         </T>
         <T variant="h1" center>

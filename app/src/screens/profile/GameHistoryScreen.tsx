@@ -135,7 +135,7 @@ export function GameHistoryScreen({ route }: ScreenProps<'GameHistory'>) {
 
         {q.isLoading ? (
           <View style={styles.loading}>
-            <ActivityIndicator size="large" color={colors.primary} />
+            <ActivityIndicator size="large" color={colors.primaryText ?? colors.primary} />
             <T variant="small" muted style={{ marginTop: 10 }}>
               {t('common.loading')}
             </T>
@@ -218,7 +218,7 @@ function FilterDrop({ label, opt, open, onPress }: { label: string; opt: DropOpt
             {label.toUpperCase()}
           </T>
           <Row gap={6}>
-            <OptIcon opt={opt} color={colors.primary} />
+            <OptIcon opt={opt} color={colors.primaryText ?? colors.primary} />
             <T variant="small" style={{ flex: 1, fontFamily: fonts.bold }} numberOfLines={1}>
               {opt.label}
             </T>

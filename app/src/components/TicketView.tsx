@@ -276,6 +276,129 @@ function LineTick({ colors, style }: { colors: [string, string]; style: object }
   );
 }
 
+/** One number on an ultra ticket: floats on the approved paper; struck = the pack's own symbol under it. */
+function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, size, fontSize, u, onPress, canStrike, style }: {
+  n: number; struck: boolean; isLast: boolean; isHinted: boolean; hintPulse: Animated.Value; hint: string;
+  size: number; fontSize: number; u: number; onPress?: (n: number) => void; canStrike?: (n: number) => boolean; style: object;
+}) {
+  const art = ULTRA_ART[u];
+  const pop = useRef(new Animated.Value(struck ? 1 : 0)).current;
+  const shake = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(pop, { toValue: struck ? 1 : 0, friction: 4, tension: 160, useNativeDriver: true }).start();
+  }, [struck, pop]);
+  const press = () => {
+    if (!onPress) return;
+    if (canStrike && !canStrike(n)) {
+      if (useSettingsStore.getState().haptics) Haptics.selectionAsync().catch(() => undefined);
+      shake.setValue(0);
+      Animated.sequence([5, -5, 3, -3, 0].map((x) => Animated.timing(shake, { toValue: x, duration: 45, useNativeDriver: true }))).start();
+      return;
+    }
+    onPress(n);
+  };
+  const rippling = !struck && (isHinted || isLast);
+  return (
+    <Animated.View style={[{ position: 'absolute', width: size, height: size }, style, { transform: [{ translateX: shake }] }]}>
+      {rippling ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            styles.ripple,
+            {
+              borderRadius: size,
+              borderColor: hint,
+              opacity: hintPulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 0] }),
+              transform: [{ scale: hintPulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.05] }) }],
+            },
+          ]}
+        />
+      ) : null}
+      <Pressable onPress={press} disabled={!onPress} accessibilityLabel={`${n}${struck ? ' struck' : ''}`} style={styles.ultraPress}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: pop, transform: [{ scale: pop }] }]}>
+          <Image source={art.strike} style={styles.ultraImg} resizeMode="contain" />
+        </Animated.View>
+        <Text
+          maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
+          style={[
+            styles.ultraNum,
+            { fontSize, color: struck ? art.num : art.ink },
+            struck
+              ? { textShadowColor: art.numStroke ?? 'transparent', textShadowRadius: art.numStroke ? 3 : 0, transform: [{ translateY: (art.numDy ?? 0) * size }] }
+              : { textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } },
+          ]}
+        >
+          {n}
+        </Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** Ultra pack ticket: the approved ticket picture with the live numbers placed on its grid. */
+function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, onPressNumber, canStrike, label, badge, brand, tickColors, claimedLines, claimedCols }: {
+  u: number; cells: Cells; marked: ReadonlySet<number>; lastCalled?: number | null; hinted?: ReadonlySet<number>;
+  hintPulse: Animated.Value; hint: string; onPressNumber?: (n: number) => void; canStrike?: (n: number) => boolean;
+  label?: string; badge?: string; brand: string; tickColors: [string, string];
+  claimedLines?: readonly boolean[]; claimedCols?: readonly boolean[];
+}) {
+  const art = ULTRA_ART[u];
+  const g = art.grid;
+  const [w, setW] = useState(0);
+  const k = w / g.W;
+  const h = g.H * k;
+  const size = g.d * k * 0.92;
+  const fontSize = Math.max(10, Math.min(22, g.fs * k));
+  return (
+    <View>
+      <View style={styles.ultraHead}>
+        <LinearGradient colors={goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.tag}>
+          <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.tagText}>🎫 {label ?? ''}</Text>
+        </LinearGradient>
+        {badge ? (
+          <View style={styles.badge}>
+            <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.badgeText} numberOfLines={1}>🏆 {badge}</Text>
+          </View>
+        ) : (
+          <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1} style={[styles.brand, { color: brand }]}>♛ HOUSIE TAMBOLA KING</Text>
+        )}
+      </View>
+      <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ width: '100%', height: h || undefined, aspectRatio: h ? undefined : g.W / g.H }}>
+        <Image source={art.ticket} style={StyleSheet.absoluteFill} resizeMode="stretch" />
+        {w
+          ? cells.map((n, i) => {
+              if (!n) return null;
+              const r = Math.floor(i / COLS);
+              const c = i % COLS;
+              const cx = (g.x0 + g.d * c) * k;
+              const cy = (g.y0 + g.d * r) * k;
+              return (
+                <UltraCell
+                  key={i}
+                  n={n}
+                  struck={marked.has(n)}
+                  isLast={lastCalled === n}
+                  isHinted={!!hinted?.has(n)}
+                  hintPulse={hintPulse}
+                  hint={hint}
+                  size={size}
+                  fontSize={fontSize}
+                  u={u}
+                  onPress={onPressNumber}
+                  canStrike={canStrike}
+                  style={{ left: cx - size / 2, top: cy - size / 2 }}
+                />
+              );
+            })
+          : null}
+        {w ? claimedLines?.map((done, r) => (done ? <LineTick key={'l' + r} colors={tickColors} style={{ right: -6, top: (g.y0 + g.d * r) * k - 8 }} /> : null)) : null}
+        {w ? claimedCols?.map((done, c) => (done ? <LineTick key={'c' + c} colors={tickColors} style={{ bottom: -6, left: (g.x0 + g.d * (3 * c + 1)) * k - 8 }} /> : null)) : null}
+      </View>
+    </View>
+  );
+}
+
 /** A 3×9 housie ticket of round number chips, lines between rows and column groups. */
 export const TicketView = memo(function TicketView({
   cells,
@@ -350,6 +473,28 @@ export const TicketView = memo(function TicketView({
     loop.start();
     return () => loop.stop();
   }, [pulsing, hintPulse]);
+
+  if (ticketSet?.ultra != null) {
+    return (
+      <UltraTicket
+        u={ticketSet.ultra}
+        cells={cells}
+        marked={marked}
+        lastCalled={lastCalled}
+        hinted={hinted}
+        hintPulse={hintPulse}
+        hint={hint}
+        onPressNumber={onPressNumber}
+        canStrike={canStrike}
+        label={label}
+        badge={badge}
+        brand={theme.brand}
+        tickColors={tickColors}
+        claimedLines={claimedLines}
+        claimedCols={claimedCols}
+      />
+    );
+  }
 
   return (
     <LinearGradient colors={theme.frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.frame}>
@@ -544,6 +689,9 @@ const styles = StyleSheet.create({
   disc: { borderRadius: 999, overflow: 'hidden' },
   mark: { position: 'absolute', top: '4%', left: '4%', right: '4%', bottom: '4%' },
   ultraImg: { width: '100%', height: '100%' },
+  ultraHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4, paddingHorizontal: 2 },
+  ultraPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  ultraNum: { fontFamily: 'serif', fontWeight: '700', textAlign: 'center', includeFontPadding: false },
   strike: { position: 'absolute', width: '80%', height: 2.5, borderRadius: 2 },
   num: { fontFamily: fonts.bold, includeFontPadding: false },
 });

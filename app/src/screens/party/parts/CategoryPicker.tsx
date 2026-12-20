@@ -122,8 +122,8 @@ export function CategoryPicker({
           ) : (
           <Pressable onPress={() => setEditing({ id: String(Date.now()), title: '', items: [{ e: '', n: '' }, { e: '', n: '' }, { e: '', n: '' }] })}>
             <View style={[styles.tile, styles.newTile, { borderColor: colors.primary }]}>
-              <Ionicons name="add-circle" size={24} color={colors.primary} />
-              <T variant="tiny" color={colors.primary} style={{ fontFamily: fonts.semibold }}>
+              <Ionicons name="add-circle" size={24} color={colors.primaryText ?? colors.primary} />
+              <T variant="tiny" color={colors.primaryText ?? colors.primary} style={{ fontFamily: fonts.semibold }}>
                 {t('party.newCategory')}
               </T>
             </View>
@@ -228,8 +228,8 @@ function CategoryEditor({
             ))}
             {items.length < 10 ? (
               <Pressable onPress={() => setDraft({ ...draft, items: [...items, { e: '', n: '' }] })} style={styles.addRow}>
-                <Ionicons name="add" size={18} color={colors.primary} />
-                <T variant="smallBold" color={colors.primary}>
+                <Ionicons name="add" size={18} color={colors.primaryText ?? colors.primary} />
+                <T variant="smallBold" color={colors.primaryText ?? colors.primary}>
                   {t('party.addItem')}
                 </T>
               </Pressable>

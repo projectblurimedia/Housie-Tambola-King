@@ -165,7 +165,7 @@ function WaitingForHost({ roomId, onAccepted, onBack }: { roomId: string; onAcce
           </>
         ) : s?.status === 'none' ? (
           <>
-            <Ionicons name="enter" size={64} color={colors.primary} />
+            <Ionicons name="enter" size={64} color={colors.primaryText ?? colors.primary} />
             <T variant="h2" center>
               {s.title}
             </T>
@@ -174,7 +174,7 @@ function WaitingForHost({ roomId, onAccepted, onBack }: { roomId: string; onAcce
         ) : (
           <>
             <Avatar avatarKey={s?.hostAvatar ?? 'a1'} size={84} ring={colors.gold} />
-            <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.lg }} />
+            <ActivityIndicator color={colors.primaryText ?? colors.primary} style={{ marginTop: spacing.lg }} />
             <T variant="h2" center style={{ marginTop: spacing.md }}>
               {t('join.waitingTitle')}
             </T>

@@ -102,7 +102,7 @@ export function TicketPicker({
                 {/* − count + */}
                 <Row style={{ justifyContent: 'center' }} gap={spacing.lg}>
                   <Pressable onPress={() => step(-1)} disabled={count <= 1} hitSlop={8} style={[styles.stepBtn, { backgroundColor: colors.surfaceAlt, opacity: count <= 1 ? 0.4 : 1 }]}>
-                    <Ionicons name="remove" size={24} color={colors.primary} />
+                    <Ionicons name="remove" size={24} color={colors.primaryText ?? colors.primary} />
                   </Pressable>
                   <LinearGradient colors={goldGradient} style={styles.countBall}>
                     <T maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.count} color="#3B1D00">
@@ -110,7 +110,7 @@ export function TicketPicker({
                     </T>
                   </LinearGradient>
                   <Pressable onPress={() => step(1)} disabled={count >= max} hitSlop={8} style={[styles.stepBtn, { backgroundColor: colors.surfaceAlt, opacity: count >= max ? 0.4 : 1 }]}>
-                    <Ionicons name="add" size={24} color={colors.primary} />
+                    <Ionicons name="add" size={24} color={colors.primaryText ?? colors.primary} />
                   </Pressable>
                 </Row>
                 {mode === 'free' ? (

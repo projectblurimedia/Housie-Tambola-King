@@ -136,7 +136,7 @@ function SettingLine({
   return (
     <Row gap={spacing.md} style={styles.line}>
       <View style={[styles.lineIcon, { backgroundColor: colors.surfaceAlt }]}>
-        <Ionicons name={icon} size={18} color={colors.primary} />
+        <Ionicons name={icon} size={18} color={colors.primaryText ?? colors.primary} />
       </View>
       <View style={{ flex: 1 }}>
         <T variant="bodyMedium">{title}</T>

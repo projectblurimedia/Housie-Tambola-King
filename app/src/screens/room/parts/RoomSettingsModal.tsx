@@ -186,8 +186,8 @@ export function RulePicker({
               </T>
               {hasSettings && !active ? (
                 <Row gap={4} style={{ marginTop: 4 }}>
-                  <Ionicons name="settings-outline" size={12} color={colors.primary} />
-                  <T variant="tiny" color={colors.primary}>
+                  <Ionicons name="settings-outline" size={12} color={colors.primaryText ?? colors.primary} />
+                  <T variant="tiny" color={colors.primaryText ?? colors.primary}>
                     {t('create.hasSettings')}
                   </T>
                 </Row>
@@ -395,7 +395,7 @@ export function RoomSettingsCard({ state, isHost }: { state: RoomState; isHost: 
         onPress={withTap(() => setMineOpen(true))!}
         style={({ pressed }) => [styles.mine, { borderColor: colors.border, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
       >
-        <Ionicons name="finger-print" size={18} color={colors.primary} />
+        <Ionicons name="finger-print" size={18} color={colors.primaryText ?? colors.primary} />
         <View style={{ flex: 1 }}>
           <T variant="tiny" muted>
             {t('lobby.mySettings')}

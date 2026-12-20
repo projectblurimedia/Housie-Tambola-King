@@ -461,7 +461,7 @@ function PartyGamesList({ kind, onBack, onOpen }: { kind: PartyKind; onBack: () 
         </StarScope>
       </LinearGradient>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
-        {mine.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} /> : null}
+        {mine.isLoading ? <ActivityIndicator color={colors.primaryText ?? colors.primary} style={{ marginTop: spacing.xl }} /> : null}
         {!mine.isLoading && !games.length ? <EmptyCard icon="albums" title={t('party.yourGamesEmptyTitle')} hint={t('party.yourGamesEmpty')} gradient={look.colors} /> : null}
         {games.map((g) => (
           <PartyGameRow key={keyOf(g)} game={g} onPress={() => (g.historyId ? setResult(g) : onOpen(g))} />

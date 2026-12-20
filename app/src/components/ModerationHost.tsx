@@ -225,7 +225,7 @@ export function ModerationHost() {
               </Pressable>
             </Row>
             {!useModerationStore.getState().loaded ? (
-              <ActivityIndicator color={colors.primary} style={{ marginVertical: 20 }} />
+              <ActivityIndicator color={colors.primaryText ?? colors.primary} style={{ marginVertical: 20 }} />
             ) : Object.keys(blocked).length === 0 ? (
               <T muted center style={{ marginVertical: 20 }}>
                 {t('moderation.noneBlocked')}
@@ -239,7 +239,7 @@ export function ModerationHost() {
                       {b.name}
                     </T>
                     <Pressable onPress={() => unblock(b.userId)} style={[styles.unblockBtn, { borderColor: colors.primary }]}>
-                      <T variant="tiny" color={colors.primary}>
+                      <T variant="tiny" color={colors.primaryText ?? colors.primary}>
                         {t('moderation.unblock')}
                       </T>
                     </Pressable>

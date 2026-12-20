@@ -229,13 +229,16 @@ export function PartyChat({
     const body = text.trim();
     if (!body || sending) return;
     setSending(true);
+    const replyId = reply?.id;
+    setText('');
+    inputRef.current?.clear();
+    setReply(null);
+    lastTyping.current = 0;
     try {
-      const msg = await partyService.sendChat(partyId, body, reply?.id);
+      const msg = await partyService.sendChat(partyId, body, replyId);
       qc.setQueryData<PartyChatMessage[]>(partyChatKey(partyId), (old) => (old?.some((m) => m.id === msg.id) ? old : [...(old ?? []), msg]));
-      setText('');
-      setReply(null);
-      lastTyping.current = 0;
     } catch (err) {
+      setText((cur) => cur || body);
       showToast({ variant: 'error', title: errorMessage(err) });
     } finally {
       setSending(false);
@@ -315,7 +318,7 @@ export function PartyChat({
                     <View style={[styles.bubble, item.replyTo && !item.deleted ? styles.replyBubble : null, mine ? { backgroundColor: gradient[1] } : { backgroundColor: colors.surfaceAlt }]}>
                       {mine ? null : (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-                          <T variant="tiny" color={colors.primary} style={{ fontFamily: fonts.semibold }}>
+                          <T variant="tiny" color={colors.primaryText ?? colors.primary} style={{ fontFamily: fonts.semibold }}>
                             {item.name}
                           </T>
                           <NameBadge avatarKey={item.avatarKey} size="xs" />
@@ -365,7 +368,7 @@ export function PartyChat({
                 <T variant="tiny" muted numberOfLines={1} style={{ flexShrink: 1 }}>
                   {othersTyping.length === 1 ? t('chat.typingOne', { name: othersTyping[0].name.split(' ')[0] }) : t('chat.typingMany', { count: othersTyping.length })}
                 </T>
-                <TypingDots color={colors.primary} />
+                <TypingDots color={colors.primaryText ?? colors.primary} />
               </Row>
             ) : null}
 
@@ -398,7 +401,7 @@ export function PartyChat({
             <Pressable style={[styles.infoCard, { backgroundColor: 'transparent' }]} onPress={(e) => e.stopPropagation()}>
               <GlassSheen radius={radius.xl} />
               <View style={[styles.infoQuote, { backgroundColor: colors.surfaceAlt }]}>
-                <T variant="tiny" color={colors.primary}>
+                <T variant="tiny" color={colors.primaryText ?? colors.primary}>
                   {picked.userId === meId ? t('common.you') : picked.name}
                 </T>
                 <T numberOfLines={3}>{picked.body}</T>
@@ -425,8 +428,8 @@ export function PartyChat({
                 }}
                 style={[styles.infoAction, { borderTopColor: colors.border }]}
               >
-                <Ionicons name="arrow-undo" size={18} color={colors.primary} />
-                <T variant="smallBold" color={colors.primary}>
+                <Ionicons name="arrow-undo" size={18} color={colors.primaryText ?? colors.primary} />
+                <T variant="smallBold" color={colors.primaryText ?? colors.primary}>
                   {t('chat.reply')}
                 </T>
               </Pressable>

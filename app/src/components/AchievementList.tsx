@@ -59,7 +59,7 @@ export function AchievementList({
           </View>
         ) : null}
       </View>
-      {q.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} /> : null}
+      {q.isLoading ? <ActivityIndicator color={colors.primaryText ?? colors.primary} style={{ marginVertical: spacing.md }} /> : null}
       {list.map((a) => {
         const on = worn === a.code;
         const pct = Math.min(1, a.have / a.goal);

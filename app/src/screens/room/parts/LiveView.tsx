@@ -61,7 +61,7 @@ function SectionTitle({ icon, title, note }: { icon: keyof typeof Ionicons.glyph
       </T>
       {note ? (
         <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 }}>
-          <T variant="smallBold" color={colors.primary}>
+          <T variant="smallBold" color={colors.primaryText ?? colors.primary}>
             {note}
           </T>
         </View>

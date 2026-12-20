@@ -142,7 +142,7 @@ export function PremiumScreen(_: ScreenProps<'Premium'>) {
               );
             })}
           </View>
-          {choose.isPending ? <ActivityIndicator color={colors.primary} /> : null}
+          {choose.isPending ? <ActivityIndicator color={colors.primaryText ?? colors.primary} /> : null}
           {d.pack ? (
             <T variant="tiny" muted center>
               {t('subscription.applyInStore')}

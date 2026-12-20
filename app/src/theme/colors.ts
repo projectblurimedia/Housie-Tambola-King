@@ -22,6 +22,8 @@ export interface ThemeColors {
   primary: string;
   primaryDark: string;
   primaryLight: string;
+  /** Theme colour for text / icons: on the dark look a deep primary is lightened so it reads. */
+  primaryText?: string;
   gold: string;
   goldDark: string;
   pink: string;
@@ -194,13 +196,14 @@ export function applyAppTheme(key: AppThemeKey | undefined) {
     p.marked = t.primary;
   }
   // On the dark cards a deep primary (red, wine, navy …) disappeared as icon / text colour (owner,
-  // 2026-12-20): tint it light; filled shapes use the theme's own primary (currentAppTheme().primary).
+  // 2026-12-20): text / icons use primaryText (tinted light); filled shapes keep the primary.
   const lum = (h: string) => {
     const n = parseInt(h.slice(1, 7), 16);
     const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
     return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
   };
-  if (lum(t.primary) < 0.3) darkColors.primary = mixHex(t.primaryLight, '#FFFFFF', 0.45);
+  lightColors.primaryText = t.primary;
+  darkColors.primaryText = lum(t.primary) < 0.3 ? mixHex(t.primaryLight, '#FFFFFF', 0.45) : t.primary;
   lightColors.background = t.page;
   lightColors.surfaceAlt = t.pageAlt;
   lightColors.border = t.pageBorder;

@@ -11,6 +11,22 @@ import { LinearGradient } from 'expo-linear-gradient';
 type NativeView = React.ComponentRef<typeof View>;
 
 /** A box (px, inside the header) where no star may sit. */
+/** Fewer pictures, spread evenly: keep a spot only when no kept spot (in any layer) is close. */
+function spreadPics<T extends { x: number; y: number; s: number }>(layers: T[][], gap: number): T[][] {
+  const kept: T[] = [];
+  const all = layers.flatMap((l, g) => l.map((p, i) => ({ p, g, i })));
+  // A fixed shuffle-free order: alternate layers so both twinkle groups get spots everywhere.
+  all.sort((a, b) => a.i - b.i || a.g - b.g);
+  const out: T[][] = layers.map(() => []);
+  for (const { p, g } of all) {
+    if (kept.every((q) => Math.hypot(q.x - p.x, q.y - p.y) > Math.max(q.s, p.s) * gap)) {
+      kept.push(p);
+      out[g].push(p);
+    }
+  }
+  return out;
+}
+
 export type StarRect = { x1: number; y1: number; x2: number; y2: number };
 
 /**
@@ -192,6 +208,7 @@ export function HeaderStars({
     return [0, 1].map((g) => ({ xml: `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body[g]}</svg>`, pics: pics[g] }));
   }, [pack, boxes, avoid, size, top, few, dense]);
 
+  const ultraSpots = useMemo(() => (motifXml && ultraPic != null ? spreadPics(motifXml.map((m) => m.pics), 2.4) : [[], []]), [motifXml, ultraPic]);
   // Small cards (few) show no stars / shapes at all — they covered the card text (owner, 2026-12-11).
   if (few) return null;
 
@@ -209,7 +226,7 @@ export function HeaderStars({
       {[0, 1].map((g) => (
         <Animated.View key={g} style={[StyleSheet.absoluteFill, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: g ? [1, 0.3] : [0.3, 1] }) }]}>
           {motifXml && ultraPic != null ? (
-            motifXml[g].pics.filter((_, k) => k % 3 === 0).map((p, k) => <Image key={k} source={ultraPic} style={{ position: 'absolute', left: p.x - p.s / 2, top: p.y - p.s / 2, width: p.s, height: p.s }} />)
+            ultraSpots[g].map((p, k) => <Image key={k} source={ultraPic} style={{ position: 'absolute', left: p.x - p.s / 2, top: p.y - p.s / 2, width: p.s, height: p.s }} />)
           ) : motifXml ? (
             <SvgXml xml={motifXml[g].xml} width="100%" height="100%" />
           ) : (

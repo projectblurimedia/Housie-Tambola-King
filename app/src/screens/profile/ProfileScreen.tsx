@@ -95,7 +95,7 @@ function Section({ icon, title }: { icon: IconName; title: string }) {
   const { colors } = useThemeColors();
   return (
     <Row gap={6} style={styles.sectionLabel}>
-      <Ionicons name={icon} size={14} color={colors.primary} />
+      <Ionicons name={icon} size={14} color={colors.primaryText ?? colors.primary} />
       <T variant="smallBold" muted style={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
         {title}
       </T>
@@ -171,7 +171,7 @@ function GoogleRow() {
           {email === undefined ? ' ' : linked ? email || t('auth.googleLinkedShort') : t('auth.googleLinkHint')}
         </T>
       </View>
-      {linked ? <Ionicons name="checkmark-circle" size={20} color={colors.success} /> : <Ionicons name="link" size={18} color={colors.primary} />}
+      {linked ? <Ionicons name="checkmark-circle" size={20} color={colors.success} /> : <Ionicons name="link" size={18} color={colors.primaryText ?? colors.primary} />}
     </Pressable>
   );
 }
@@ -229,7 +229,7 @@ function PlayGamesRow() {
           {state === undefined ? ' ' : state ? t('auth.playGamesConnected') : t('auth.playGamesHint')}
         </T>
       </View>
-      {state ? <Ionicons name="checkmark-circle" size={20} color={colors.success} /> : <Ionicons name="link" size={18} color={colors.primary} />}
+      {state ? <Ionicons name="checkmark-circle" size={20} color={colors.success} /> : <Ionicons name="link" size={18} color={colors.primaryText ?? colors.primary} />}
     </Pressable>
     </>
   );

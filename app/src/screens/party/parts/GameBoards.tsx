@@ -80,7 +80,7 @@ export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
             <T variant="h3" style={{ flex: 1 }} numberOfLines={1}>
               {t(sec.title)}
             </T>
-            <T variant="tiny" color={colors.primary} style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
+            <T variant="tiny" color={colors.primaryText ?? colors.primary} style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
               {boardName(t, sec.kind, mine[sec.kind])}
             </T>
           </View>

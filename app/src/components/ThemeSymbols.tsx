@@ -15,6 +15,22 @@ const GROUPS = 3;
  * drifts on the native driver, so nothing runs on the JS thread while the opening plays
  * (the earlier full header grid made the opening stutter).
  */
+/** Fewer pictures, spread evenly: keep a spot only when no kept spot (in any layer) is close. */
+function spreadPics<T extends { x: number; y: number; s: number }>(layers: T[][], gap: number): T[][] {
+  const kept: T[] = [];
+  const all = layers.flatMap((l, g) => l.map((p, i) => ({ p, g, i })));
+  // A fixed shuffle-free order: alternate layers so both twinkle groups get spots everywhere.
+  all.sort((a, b) => a.i - b.i || a.g - b.g);
+  const out: T[][] = layers.map(() => []);
+  for (const { p, g } of all) {
+    if (kept.every((q) => Math.hypot(q.x - p.x, q.y - p.y) > Math.max(q.s, p.s) * gap)) {
+      kept.push(p);
+      out[g].push(p);
+    }
+  }
+  return out;
+}
+
 export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 30 }: { width: number; height: number; count?: number }) {
   const appTheme = useSettingsStore((st) => st.appTheme);
   const pack = useMemo(() => THEME_PACKS.find((p) => `pk_${p.id}` === appTheme) ?? null, [appTheme]);
@@ -64,6 +80,7 @@ export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 
     return () => loops.forEach((l) => l.stop());
   }, [clocks]);
 
+  const ultraSpots = useMemo(() => (ultraPic != null ? spreadPics(layers.map((l) => l.pics), 2.2) : []), [layers, ultraPic]);
   if (!layers.length) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -82,7 +99,7 @@ export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 
           ]}
         >
           {ultraPic != null ? (
-            pics.filter((_, k) => k % 2 === 0).map((p, k) => <Image key={k} source={ultraPic} style={{ position: 'absolute', left: p.x - p.s / 2, top: p.y - p.s / 2, width: p.s, height: p.s }} />)
+            (ultraSpots[g] ?? []).map((p, k) => <Image key={k} source={ultraPic} style={{ position: 'absolute', left: p.x - p.s / 2, top: p.y - p.s / 2, width: p.s, height: p.s }} />)
           ) : (
             <SvgXml xml={xml} width={width} height={height} />
           )}

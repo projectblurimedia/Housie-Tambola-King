@@ -146,7 +146,7 @@ export function OfflineWatch() {
           <View style={[styles.tips, { backgroundColor: colors.surfaceAlt }]}>
             {(['tip1', 'tip2', 'tip3'] as const).map((k, i) => (
               <View key={k} style={styles.tip}>
-                <Ionicons name={(['wifi', 'airplane', 'refresh'] as const)[i]} size={16} color={colors.primary} />
+                <Ionicons name={(['wifi', 'airplane', 'refresh'] as const)[i]} size={16} color={colors.primaryText ?? colors.primary} />
                 <Text style={[styles.tipText, { color: colors.text }]}>{t(`offline.${k}`)}</Text>
               </View>
             ))}

@@ -472,7 +472,7 @@ export function MyRoomsScreen({ navigation }: ScreenProps<'MyRooms'>) {
         </StarScope>
       </LinearGradient>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: insets.bottom + spacing.xl }}>
-        {myRooms.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} /> : null}
+        {myRooms.isLoading ? <ActivityIndicator color={colors.primaryText ?? colors.primary} style={{ marginTop: spacing.xl }} /> : null}
         {!myRooms.isLoading && !rooms.length ? <EmptyCard icon="albums" title={t('home.myRoomsEmptyTitle')} hint={t('home.myRoomsEmpty')} /> : null}
         {withSponsored(rooms).map((r) => (isSponsored(r) ? <SponsoredCard key={`ad-${r.sponsored}`} /> : <MyRoomRow key={r.id} room={r} onPress={() => openMyRoom(navigation, r)} />))}
       </ScrollView>

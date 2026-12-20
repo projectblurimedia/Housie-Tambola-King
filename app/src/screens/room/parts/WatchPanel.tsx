@@ -227,7 +227,7 @@ function WatchedPlayer({ state, member, called, last, onClose }: { state: RoomSt
           <Ionicons name="close" size={20} color="#fff" />
         </Pressable>
       </LinearGradient>
-      {tickets.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} /> : null}
+      {tickets.isLoading ? <ActivityIndicator color={colors.primaryText ?? colors.primary} style={{ marginVertical: spacing.lg }} /> : null}
       {tickets.error ? (
         <T variant="small" muted center>
           {errorMessage(tickets.error)}

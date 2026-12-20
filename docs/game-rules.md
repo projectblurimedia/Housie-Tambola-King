@@ -43,7 +43,7 @@ A series' next game starts again at step 1.
 - **Auto hint** is each player's own game setting (on by default since 2026-12-09; hidden with Auto strike): *Until the next number* (only the newest number glows) or *Until marked* (every called number glows until struck), in the player's hint colour.
 - **Room chat** (host's choice, on by default): floating chat button; each player can mute anyone for themselves. Voice chat is planned (needs a voice provider + a new app build).
 - Default calling speed 3 s (set in game, 1–10 s). During a game the host has an on-screen **pause/play** button and can change the speed in settings; every phone gets a message when the speed changes or the game is paused/resumed. Voice, sounds and ticket style (ready-made looks, ticket / strike / hint colours) are set only in Profile. The server clock (pg_cron) ticks once a second; each number falls due half a second before the tick that should call it (next_call_at = now + speed − 0.5 s), so the gaps stay even (before 2026-12-07 a tick a few ms early missed it and some gaps were a second longer).
-- Numbers pause for 8 s after a prize is won (7 s after a checked claim) so everyone sees the winner announcement.
+- Numbers pause for 9 s after a prize is won (in every claim rule, also after a check round settles) so the winner card and its celebration finish before the next number.
 - The host can remove a player from the room.
 
 ## Calling, striking, winning

@@ -590,7 +590,7 @@ export function Loading({ label }: { label?: string }) {
   const { colors } = useThemeColors();
   return (
     <View style={styles.center}>
-      <ActivityIndicator size="large" color={colors.primary} />
+      <ActivityIndicator size="large" color={colors.primaryText ?? colors.primary} />
       {label ? (
         <T muted style={{ marginTop: spacing.md }}>
           {label}
