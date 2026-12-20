@@ -8,7 +8,8 @@ not in the app yet. Build them into the app only when the owner says so.
 | PK01 Hearts Valentine | **Approved, saved** (2026-12-20) — `pk01/` |
 | PK02 Kisses Valentine | **Approved, saved** (2026-12-20) — `pk02/` |
 | PK03 Royal Gold | **Approved, saved** (2026-12-20) — `pk03/` |
-| PK04 Frozen Ice, PK05 Galaxy, PK08 Brushed Steel | Boards approved |
+| PK04 Frozen Ice | **Approved, saved** (2026-12-20) — `pk04/` |
+| PK05 Galaxy, PK08 Brushed Steel | Boards approved |
 | PK09 Black Rose | Waiting for the owner's OK |
 | PK06 Wooden Classic, PK07 | Skipped for now |
 
@@ -38,6 +39,16 @@ gold glitter) with its own orchestral fanfare `sound.wav` (`scripts/royal4.cjs`:
 cymbal swell into a boom and crash, royal trumpet fanfare over choir, horns and strings, golden bells,
 grand brass chord).
 
+## PK04 Frozen Ice (`pk04/`)
+
+Arctic night with a soft aurora and falling snow, polished silver frames, clear ice cubes, icicles and
+snow caps. Housie numbers stand on a snowman; the pack medallion is a glowing snowflake in a silver
+hexagon (ring crest, winner card, Show back, Spy seal). Same 11 pictures as PK01.
+
+Winner celebration: `pk04/celebration/index.html` (scene `PK-ice`: snow, ice-shard burst, sparkling
+rings) with its own winter sound `sound.wav` (`scripts/ice1.cjs`: icy wind and celesta chimes, crystal
+shatter, sleigh-bell waltz under a celesta melody with strings and choir, harp glissando, shimmering end).
+
 ## Scripts (`scripts/`)
 
 Node scripts that draw the pictures as SVG and render them with headless Chrome:
@@ -45,5 +56,7 @@ Node scripts that draw the pictures as SVG and render them with headless Chrome:
 badge, Show back), `pk01p.cjs` (Draw & Guess, Colour Rush, Spy card), `pk01w.cjs` (winner card).
 PK03: `pk03v.cjs` (helpers, lion coin, ticket / Home Run / Business / Draw & Guess), `pk03all.cjs`
 (theme, ring, badge, winner card, Colour Rush, Show back, Spy card), `royal4.cjs` (winner sound).
+PK04: `pk04v.cjs` (helpers, ticket / Home Run / Business / Draw & Guess), `pk04all.cjs` (the rest),
+`ice1.cjs` (winner sound; needs `royal4.cjs` beside it).
 Lion gallery: `lions.cjs`, `lions2.cjs` (+ `lion3.cjs`), `lionsheet4.cjs` (the 30-coin pick sheet).
 They write next to themselves; run them from a scratch folder.
