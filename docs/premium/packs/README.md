@@ -6,8 +6,9 @@ not in the app yet. Build them into the app only when the owner says so.
 | Pack | State |
 |---|---|
 | PK01 Hearts Valentine | **Approved, saved** (2026-12-20) — `pk01/` |
-| PK02 Kisses Valentine | Ticket, Home Run, Business, Draw & Guess approved; rest in progress |
-| PK03 Royal Gold, PK04 Frozen Ice, PK05 Galaxy, PK08 Brushed Steel | Boards approved |
+| PK02 Kisses Valentine | **Approved, saved** (2026-12-20) — `pk02/` |
+| PK03 Royal Gold | **Approved, saved** (2026-12-20) — `pk03/` |
+| PK04 Frozen Ice, PK05 Galaxy, PK08 Brushed Steel | Boards approved |
 | PK09 Black Rose | Waiting for the owner's OK |
 | PK06 Wooden Classic, PK07 | Skipped for now |
 
@@ -24,9 +25,25 @@ Winner celebration: `pk01/celebration/index.html` plays the app's real `PK-heart
 scene code inline, built with
 `app/node_modules/.bin/esbuild app/src/components/celebrations/sim.ts --bundle --format=iife --global-name=Cel --minify`.
 
+## PK03 Royal Gold (`pk03/`)
+
+Black lacquer and polished gold. The pack symbol is the owner's lion coin (pick 28 from the lion
+gallery: swirl mane + calm face, gold relief lit with SVG lighting filters) on a bright gold coin —
+used on the Home screen, ring, badge, winner card, Show back, Spy seal, Colour Rush backs, Business
+and Home Run. No crowns anywhere (owner). Home screen Create Room, LIVE pill and Daily bonus are
+polished gold (not crimson). Same 11 pictures as PK01.
+
+Winner celebration: `pk03/celebration/index.html` (scene `PK-royal`: coin fountains, star burst,
+gold glitter) with its own orchestral fanfare `sound.wav` (`scripts/royal4.cjs`: timpani roll +
+cymbal swell into a boom and crash, royal trumpet fanfare over choir, horns and strings, golden bells,
+grand brass chord).
+
 ## Scripts (`scripts/`)
 
 Node scripts that draw the pictures as SVG and render them with headless Chrome:
 `pk01i.cjs` (shared drawing helpers + ticket / Home Run / Business), `pk01all.cjs` (theme, ring,
 badge, Show back), `pk01p.cjs` (Draw & Guess, Colour Rush, Spy card), `pk01w.cjs` (winner card).
+PK03: `pk03v.cjs` (helpers, lion coin, ticket / Home Run / Business / Draw & Guess), `pk03all.cjs`
+(theme, ring, badge, winner card, Colour Rush, Show back, Spy card), `royal4.cjs` (winner sound).
+Lion gallery: `lions.cjs`, `lions2.cjs` (+ `lion3.cjs`), `lionsheet4.cjs` (the 30-coin pick sheet).
 They write next to themselves; run them from a scratch folder.
