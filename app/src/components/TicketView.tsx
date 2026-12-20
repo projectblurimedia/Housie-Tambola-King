@@ -347,11 +347,10 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
   const g = art.grid;
   const [w, setW] = useState(0);
   const k = w / g.W;
-  const h = g.H * k;
   const size = g.d * k * 0.92;
   const fontSize = Math.max(10, Math.min(22, g.fs * k));
   return (
-    <View>
+    <View style={styles.ultraWrap}>
       <View style={styles.ultraHead}>
         <LinearGradient colors={goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.tag}>
           <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.tagText}>🎫 {label ?? ''}</Text>
@@ -364,7 +363,7 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
           <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1} style={[styles.brand, { color: brand }]}>♛ HOUSIE TAMBOLA KING</Text>
         )}
       </View>
-      <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ width: '100%', height: h || undefined, aspectRatio: h ? undefined : g.W / g.H }}>
+      <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ alignSelf: 'stretch', aspectRatio: g.W / g.H, overflow: 'visible' }}>
         <Image source={art.ticket} style={StyleSheet.absoluteFill} resizeMode="stretch" />
         {w
           ? cells.map((n, i) => {
@@ -689,6 +688,7 @@ const styles = StyleSheet.create({
   disc: { borderRadius: 999, overflow: 'hidden' },
   mark: { position: 'absolute', top: '4%', left: '4%', right: '4%', bottom: '4%' },
   ultraImg: { width: '100%', height: '100%' },
+  ultraWrap: { alignSelf: 'stretch', width: '100%', maxWidth: '100%' },
   ultraHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4, paddingHorizontal: 2 },
   ultraPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   ultraNum: { fontFamily: 'serif', fontWeight: '700', textAlign: 'center', includeFontPadding: false },
