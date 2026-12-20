@@ -35,7 +35,7 @@ const HP=new Path2D('M0 .35C-1.1 -.35 -.45 -1.05 0 -.45C.45 -1.05 1.1 -.35 0 .35
 const gradCache={};
 function heartGrad(c){if(gradCache[c])return gradCache[c];const g=ctx.createRadialGradient(-0.3,-0.4,0,-0.3,-0.4,1.2);g.addColorStop(0,'#ffd6e2');g.addColorStop(.45,c);g.addColorStop(1,'#7a0026');return gradCache[c]=g}
 function glow(c,a){const g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(255,255,255,'+a+')');g.addColorStop(.22,hexA(c,.9*a));g.addColorStop(.55,hexA(c,.28*a));g.addColorStop(1,hexA(c,0));return g}
-function hexA(h,a){const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')'}
+function hexA(h,a){let x=h.slice(1);if(x.length===3)x=x.replace(/./g,'$&$&');const n=parseInt(x,16);return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')'}
 function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#14000a';ctx.fillRect(0,0,W,H);
