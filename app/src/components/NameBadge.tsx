@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { T } from '@/components/ui';
@@ -40,9 +40,13 @@ export const NameBadge = memo(function NameBadge({
       {/* A soft top gloss, so every badge reads as a polished pill. */}
       <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.32)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.gloss} />
       <View style={styles.row}>
-        <T maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={{ fontSize: fs, lineHeight: fs * 1.35 }}>
-          {spec.emoji}
-        </T>
+        {spec.img ? (
+          <Image source={spec.img} style={{ width: fs * 1.45, height: fs * 1.45 }} resizeMode="contain" />
+        ) : (
+          <T maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={{ fontSize: fs, lineHeight: fs * 1.35 }}>
+            {spec.emoji}
+          </T>
+        )}
         <T
           numberOfLines={1}
           maxFontSizeMultiplier={FIXED_SHAPE_SCALE}

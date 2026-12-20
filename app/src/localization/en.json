@@ -1241,7 +1241,15 @@
         "pk_moon": "Moonlight",
         "pk_butterfly": "Butterfly Garden",
         "pk_phoenix": "Phoenix Fire",
-        "pk_neon": "Neon"
+        "pk_neon": "Neon",
+        "pk_uhearts": "Ultra Hearts",
+        "pk_ukisses": "Ultra Kisses",
+        "pk_uroyal": "Ultra Royal Gold",
+        "pk_uice": "Ultra Frozen Ice",
+        "pk_ugalaxy": "Ultra Galaxy",
+        "pk_udiamond": "Ultra Black Diamond",
+        "pk_usteel": "Ultra Brushed Steel",
+        "pk_urose": "Ultra Black Rose"
       },
       "nextSoon": "Next turn is starting…"
     },
@@ -1450,7 +1458,15 @@
         "pk_moon": "Moonlight",
         "pk_butterfly": "Butterfly Garden",
         "pk_phoenix": "Phoenix Fire",
-        "pk_neon": "Neon"
+        "pk_neon": "Neon",
+        "pk_uhearts": "Ultra Hearts",
+        "pk_ukisses": "Ultra Kisses",
+        "pk_uroyal": "Ultra Royal Gold",
+        "pk_uice": "Ultra Frozen Ice",
+        "pk_ugalaxy": "Ultra Galaxy",
+        "pk_udiamond": "Ultra Black Diamond",
+        "pk_usteel": "Ultra Brushed Steel",
+        "pk_urose": "Ultra Black Rose"
       }
     },
     "optOn": "ON",
@@ -1508,7 +1524,15 @@
         "pk_moon": "Moonlight",
         "pk_butterfly": "Butterfly Garden",
         "pk_phoenix": "Phoenix Fire",
-        "pk_neon": "Neon"
+        "pk_neon": "Neon",
+        "pk_uhearts": "Ultra Hearts",
+        "pk_ukisses": "Ultra Kisses",
+        "pk_uroyal": "Ultra Royal Gold",
+        "pk_uice": "Ultra Frozen Ice",
+        "pk_ugalaxy": "Ultra Galaxy",
+        "pk_udiamond": "Ultra Black Diamond",
+        "pk_usteel": "Ultra Brushed Steel",
+        "pk_urose": "Ultra Black Rose"
       }
     },
     "rush": {
@@ -1587,7 +1611,15 @@
         "pk_butterfly": "Butterfly Garden",
         "pk_phoenix": "Phoenix Fire",
         "pk_neon": "Neon",
-        "royal": "Royal Rush"
+        "royal": "Royal Rush",
+        "pk_uhearts": "Ultra Hearts",
+        "pk_ukisses": "Ultra Kisses",
+        "pk_uroyal": "Ultra Royal Gold",
+        "pk_uice": "Ultra Frozen Ice",
+        "pk_ugalaxy": "Ultra Galaxy",
+        "pk_udiamond": "Ultra Black Diamond",
+        "pk_usteel": "Ultra Brushed Steel",
+        "pk_urose": "Ultra Black Rose"
       }
     },
     "customPremium": "Custom · Premium"
@@ -1641,7 +1673,15 @@
     "pk_moon": "Moonlight",
     "pk_butterfly": "Butterfly Garden",
     "pk_phoenix": "Phoenix Fire",
-    "pk_neon": "Neon"
+    "pk_neon": "Neon",
+    "pk_uhearts": "Ultra Hearts",
+    "pk_ukisses": "Ultra Kisses",
+    "pk_uroyal": "Ultra Royal Gold",
+    "pk_uice": "Ultra Frozen Ice",
+    "pk_ugalaxy": "Ultra Galaxy",
+    "pk_udiamond": "Ultra Black Diamond",
+    "pk_usteel": "Ultra Brushed Steel",
+    "pk_urose": "Ultra Black Rose"
   },
   "history": {
     "gamesTitle": "Games played",
@@ -1722,7 +1762,15 @@
       "pk_moon": "Moonlight",
       "pk_butterfly": "Butterfly Garden",
       "pk_phoenix": "Phoenix Fire",
-      "pk_neon": "Neon"
+      "pk_neon": "Neon",
+      "pk_uhearts": "Ultra Hearts",
+      "pk_ukisses": "Ultra Kisses",
+      "pk_uroyal": "Ultra Royal Gold",
+      "pk_uice": "Ultra Frozen Ice",
+      "pk_ugalaxy": "Ultra Galaxy",
+      "pk_udiamond": "Ultra Black Diamond",
+      "pk_usteel": "Ultra Brushed Steel",
+      "pk_urose": "Ultra Black Rose"
     },
     "celebrations": {
       "W01-A": "Grand Finale",
@@ -1765,7 +1813,15 @@
       "PK-moon": "Moonlight",
       "PK-butterfly": "Butterfly Garden",
       "PK-phoenix": "Phoenix Fire",
-      "PK-neon": "Neon"
+      "PK-neon": "Neon",
+      "PK-uhearts": "Ultra Hearts",
+      "PK-ukisses": "Ultra Kisses",
+      "PK-uroyal": "Ultra Royal Gold",
+      "PK-uice": "Ultra Frozen Ice",
+      "PK-ugalaxy": "Ultra Galaxy",
+      "PK-udiamond": "Ultra Black Diamond",
+      "PK-usteel": "Ultra Brushed Steel",
+      "PK-urose": "Ultra Black Rose"
     },
     "showBackTitle": "Show card backs",
     "showBackHint": "The back of the cards passed round the table in Show — on your phone.",
@@ -1805,7 +1861,15 @@
       "pk_moon": "Moonlight",
       "pk_butterfly": "Butterfly Garden",
       "pk_phoenix": "Phoenix Fire",
-      "pk_neon": "Neon"
+      "pk_neon": "Neon",
+      "pk_uhearts": "Ultra Hearts",
+      "pk_ukisses": "Ultra Kisses",
+      "pk_uroyal": "Ultra Royal Gold",
+      "pk_uice": "Ultra Frozen Ice",
+      "pk_ugalaxy": "Ultra Galaxy",
+      "pk_udiamond": "Ultra Black Diamond",
+      "pk_usteel": "Ultra Brushed Steel",
+      "pk_urose": "Ultra Black Rose"
     },
     "spyCards": {
       "masquerade": "Masquerade",
@@ -1831,7 +1895,15 @@
       "pk_moon": "Moonlight",
       "pk_butterfly": "Butterfly Garden",
       "pk_phoenix": "Phoenix Fire",
-      "pk_neon": "Neon"
+      "pk_neon": "Neon",
+      "pk_uhearts": "Ultra Hearts",
+      "pk_ukisses": "Ultra Kisses",
+      "pk_uroyal": "Ultra Royal Gold",
+      "pk_uice": "Ultra Frozen Ice",
+      "pk_ugalaxy": "Ultra Galaxy",
+      "pk_udiamond": "Ultra Black Diamond",
+      "pk_usteel": "Ultra Brushed Steel",
+      "pk_urose": "Ultra Black Rose"
     },
     "frameTitle": "Profile ring",
     "frameHint": "A ring around your photo — everyone sees it in rooms, chat, player lists and winner cards. Tap it again to take it off.",
@@ -1867,7 +1939,15 @@
       "pk_moon": "Moonlight",
       "pk_butterfly": "Butterfly Garden",
       "pk_phoenix": "Phoenix Fire",
-      "pk_neon": "Neon"
+      "pk_neon": "Neon",
+      "pk_uhearts": "Ultra Hearts",
+      "pk_ukisses": "Ultra Kisses",
+      "pk_uroyal": "Ultra Royal Gold",
+      "pk_uice": "Ultra Frozen Ice",
+      "pk_ugalaxy": "Ultra Galaxy",
+      "pk_udiamond": "Ultra Black Diamond",
+      "pk_usteel": "Ultra Brushed Steel",
+      "pk_urose": "Ultra Black Rose"
     },
     "badges": {
       "G03": "Lucky Star",
@@ -1920,7 +2000,15 @@
       "G77": "Rush Master",
       "G78": "Home Run Champion",
       "G79": "Social Star",
-      "G80": "Show Stopper"
+      "G80": "Show Stopper",
+      "G81": "True Love",
+      "G82": "Lip Lock",
+      "G83": "Lion King",
+      "G84": "Snow Star",
+      "G85": "Star Born",
+      "G86": "Black Diamond",
+      "G87": "Steel Heart",
+      "G88": "Midnight Rose"
     },
     "badgeTitle": "Name badge",
     "badgeHint": "A badge beside your name in rooms, chats and the players list — everyone sees it. Tap to wear it, tap again to take it off."
@@ -1949,7 +2037,8 @@
       "badge": "Name badges",
       "pass": "Passes",
       "rush": "Colour Rush decks",
-      "ludo": "Home Run boards"
+      "ludo": "Home Run boards",
+      "ultra": "Ultra packs"
     },
     "badge": {
       "new": "NEW",
@@ -2039,7 +2128,34 @@
     "moreBelow": "More below",
     "useThis": "Use this",
     "buyShort": "Buy",
-    "cardBack": "Card back"
+    "cardBack": "Card back",
+    "ultra": {
+      "note": "The newest premium packs — only you can see and try them for now.",
+      "adminOnly": "Try it",
+      "names": {
+        "uhearts": "Ultra Hearts",
+        "ukisses": "Ultra Kisses",
+        "uroyal": "Ultra Royal Gold",
+        "uice": "Ultra Frozen Ice",
+        "ugalaxy": "Ultra Galaxy",
+        "udiamond": "Ultra Black Diamond",
+        "usteel": "Ultra Brushed Steel",
+        "urose": "Ultra Black Rose"
+      },
+      "looks": {
+        "theme": "App theme",
+        "ring": "Profile ring",
+        "badge": "Name badge",
+        "winner": "Winner card",
+        "ticket": "Housie ticket",
+        "ludo": "Home Run board",
+        "rush": "Colour Rush cards",
+        "biz": "Business board",
+        "draw": "Draw & Guess board",
+        "show": "Show card back",
+        "spy": "Find the Spy card"
+      }
+    }
   },
   "aurex": {
     "title": "Aurex",

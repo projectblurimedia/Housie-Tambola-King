@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { STORE_ITEMS, type StoreKind } from '@/data/storeCatalog';
 import { FREE_THEMES } from '@/theme/colors';
 import { PACK_BIZ_FROM, PACK_DRAW_FROM, PACK_LUDO_FROM, PACK_RUSH_FROM, THEME_PACKS } from '@/theme/themePacks';
+import { packBadgeCode } from '@/theme/premiumBadges';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useWalletStore } from '@/state/walletStore';
 import type { OwnedLook } from './walletService';
@@ -23,11 +24,12 @@ export function packIndexOf(kind: LookKind, key: string): number {
       return byId('pk_');
     case 'celebration':
       return byId('PK-');
-    case 'frame':
-    case 'badge': {
+    case 'frame': {
       const v = Number(key.slice(1));
       return v >= 40 && v < 40 + THEME_PACKS.length ? v - 40 : -1;
     }
+    case 'badge':
+      return THEME_PACKS.findIndex((_, i) => packBadgeCode(i) === key);
     case 'rush':
       return n >= PACK_RUSH_FROM && n < PACK_RUSH_FROM + THEME_PACKS.length ? n - PACK_RUSH_FROM : -1;
     case 'ludo':

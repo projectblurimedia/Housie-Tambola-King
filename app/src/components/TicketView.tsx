@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { COLS, Cells } from '@/game/engine/ticket';
@@ -10,6 +10,7 @@ import { useSettingsStore } from '@/state/settingsStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { TICKET_SETS, isTicketSet, type MarkKind } from '@/theme/premiumTickets';
 import { StrikeMark } from './StrikeMark';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 import { Ionicons } from '@expo/vector-icons';
 
 interface Props {
@@ -73,11 +74,12 @@ function Cell({
   theme: TicketTheme;
   strike: Strike;
   /** Premium ticket set: its own drawn strike instead of the colour disc + line. */
-  mark?: { kind: MarkKind; colors: [string, string] };
+  mark?: { kind: MarkKind; colors: [string, string]; ultra?: number };
   onPress?: (n: number) => void;
   canStrike?: (n: number) => boolean;
 }) {
   const pop = useRef(new Animated.Value(struck ? 1 : 0)).current;
+  const ultra = mark?.ultra != null ? ULTRA_ART[mark.ultra] : null;
   const pulse = useRef(new Animated.Value(0)).current;
   const shake = useRef(new Animated.Value(0)).current;
 
@@ -207,10 +209,24 @@ function Cell({
               <LinearGradient colors={strike.disc} style={StyleSheet.absoluteFill} />
             </Animated.View>
           )}
-          <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={[styles.num, { fontSize, color: struck && !mark ? '#fff' : theme.ink }]}>
+          {ultra ? (
+            <Animated.View pointerEvents="none" style={[styles.mark, { opacity: pop, transform: [{ scale: pop }] }]}>
+              <Image source={ultra.strike} style={styles.ultraImg} resizeMode="contain" />
+            </Animated.View>
+          ) : null}
+          <Text
+            maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
+            style={[
+              styles.num,
+              { fontSize, color: struck && !mark ? '#fff' : theme.ink },
+              struck && ultra
+                ? { color: ultra.num, textShadowColor: ultra.numStroke ?? 'transparent', textShadowRadius: ultra.numStroke ? 3 : 0, transform: [{ translateY: (ultra.numDy ?? 0) * fontSize * 2 }] }
+                : null,
+            ]}
+          >
             {n}
           </Text>
-          {mark ? (
+          {ultra ? null : mark ? (
             <Animated.View pointerEvents="none" style={[styles.mark, { opacity: pop, transform: [{ scale: pop }] }]}>
               <StrikeMark kind={mark.kind} colors={mark.colors} />
             </Animated.View>
@@ -284,7 +300,7 @@ export const TicketView = memo(function TicketView({
   const myShape = useSettingsStore((s) => s.ticketShape);
   const setKey = look ? (look.set ?? null) : mySet;
   const ticketSet = isTicketSet(setKey) ? TICKET_SETS[setKey] : null;
-  const mark = ticketSet ? { kind: ticketSet.mark, colors: ticketSet.markColors } : undefined;
+  const mark = ticketSet ? { kind: ticketSet.mark, colors: ticketSet.markColors, ultra: ticketSet.ultra } : undefined;
   const freeTheme =
     TICKET_THEMES[
       toPalette(
@@ -527,6 +543,7 @@ const styles = StyleSheet.create({
   blankDot: { width: 6, height: 6, borderRadius: 3 },
   disc: { borderRadius: 999, overflow: 'hidden' },
   mark: { position: 'absolute', top: '4%', left: '4%', right: '4%', bottom: '4%' },
+  ultraImg: { width: '100%', height: '100%' },
   strike: { position: 'absolute', width: '80%', height: 2.5, borderRadius: 2 },
   num: { fontFamily: fonts.bold, includeFontPadding: false },
 });

@@ -305,6 +305,17 @@ const CELEBRATION_SOURCES: Record<string, number> = {
 };
 // Theme packs (2026-12-11) reuse the sound of the closest celebration.
 for (const [pack, src] of Object.entries({"hearts":"N-VL1","kisses":"N-VL2","royal":"W07-A","ice":"W15-A","galaxy":"N-GX2","wood":"rosePetals","obsidian":"W06-C","steel":"W02-B","blackrose":"W03-B","diwali":"W04-B","moon":"W10-C","butterfly":"W16-B","phoenix":"W01-A","neon":"W06-B"})) CELEBRATION_SOURCES[`PK-${pack}`] = CELEBRATION_SOURCES[src];
+// Ultra packs (2026-12-20): their own approved winner sounds (Ultra Hearts keeps Ruby heartbeat).
+CELEBRATION_SOURCES['PK-uhearts'] = CELEBRATION_SOURCES['N-VL1'];
+/* eslint-disable @typescript-eslint/no-require-imports */
+CELEBRATION_SOURCES['PK-ukisses'] = require('../../assets/ultra/u1_win.wav');
+CELEBRATION_SOURCES['PK-uroyal'] = require('../../assets/ultra/u2_win.wav');
+CELEBRATION_SOURCES['PK-uice'] = require('../../assets/ultra/u3_win.wav');
+CELEBRATION_SOURCES['PK-ugalaxy'] = require('../../assets/ultra/u4_win.wav');
+CELEBRATION_SOURCES['PK-udiamond'] = require('../../assets/ultra/u5_win.wav');
+CELEBRATION_SOURCES['PK-usteel'] = require('../../assets/ultra/u6_win.wav');
+CELEBRATION_SOURCES['PK-urose'] = require('../../assets/ultra/u7_win.wav');
+/* eslint-enable @typescript-eslint/no-require-imports */
 const celebrationPlayers: Record<string, Player> = {};
 let celebrationPlaying: Player | null = null;
 

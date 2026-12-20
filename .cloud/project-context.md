@@ -1,6 +1,6 @@
 # Project Context (living memory)
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-20_
 
 ## Product
 **Housie Tambola King** — online Housie/Tambola for India (English + Telugu). Package `com.housietambolaking.app`. (Note: "King" titles exist on Play Store — check the listing name is accepted before publishing.)
@@ -249,6 +249,7 @@ _Last updated: 2026-12-17_
 - 2026-12-19 (app only): card left side a little darker so text reads (light end = hero 2 tinted 22 % toward the theme light colour, then 8 % darker; was 35 % tint).
 - 2026-12-19 (app only): **standings picture in the app theme** (StandingsShare): the app's page (theme gradient, horizon glow, fine dust, vignette, gold frame), a header band in the theme header colours with a gold crown, gold title and gold edge, and every player on a card like the app's (bright left → dark right, gold glow, gold edge; 1st place a thicker edge and a crown on the rank).
 - 2026-12-19 (app only): stacked cards (Home My rooms, party Your games, Profile Offers): the cards peeking behind the front one have the same gradient + gold edge as the front card (they were plain, no border).
+- 2026-12-20 (migration 20270224000001_ultra_packs — written, NOT yet applied: needs `supabase login` / a new access token): **Ultra packs** = the owner's approved redesigned packs (PK01 Hearts, PK02 Kisses, PK03 Royal Gold, PK04 Frozen Ice, PK05 Galaxy, PK07 Black Diamond, PK08 Brushed Steel, PK09 Black Rose; designs in docs/premium/packs) appended to THEME_PACKS as uhearts … urose (pack slots 14–21: boards rush 34–41 / ludo 25–32 / biz 31–38 / draw 25–32, rings F54–F61, badges G81–G88, store codes PK15–PK22, bundle rows hidden). Their ring, Show back, Spy card, ticket strike and badge icon are the approved drawings as pictures (app/assets/ultra, theme/ultraAssets), winner sound = the approved sound (Ultra Hearts = Ruby heartbeat), scene = the base pack's; app theme / boards use each pack's palette (close to, not identical with, the approved boards). Store → **Ultra packs** tab beside Theme packs, admin / premium preview only (useIsAdmin): tile = approved app-theme picture, preview = all 11 approved pictures (admin-web/public/ultra/u{i}_pNN.jpg, loaded online) + Apply whole pack. Migration raises create_party look caps and _board_ok pack range to v_from + 21 and adds the hidden store rows (rings / badges / card backs need it).
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts

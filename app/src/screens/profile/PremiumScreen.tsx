@@ -119,7 +119,7 @@ export function PremiumScreen(_: ScreenProps<'Premium'>) {
             {t('subscription.choosePackHint')}
           </T>
           <View style={styles.packs}>
-            {THEME_PACKS.map((pk) => {
+            {THEME_PACKS.filter((x) => x.ultra == null).map((pk) => {
               const on = d.pack === pk.code;
               return (
                 <Pressable

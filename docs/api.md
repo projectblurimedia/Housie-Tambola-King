@@ -73,6 +73,9 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | RPC | Args | Returns | Errors |
 |---|---|---|---|
 | `create_party` | `p_kind, p_rounds (3–20; board games 1), p_entry (0–10,000 coins), p_options (Snakes & Ladders: {board 0–14: easy 0–4, medium 5–9, hard 10–14; theme 0–8 board design (9–19 premium, 20–33 theme-pack boards, admin only); icons true/false pictures in squares}; any game: {stake: 'amount', amount ₹} = ₹ Amount, score only (entry forced to 0); Ashta Chamma: {start enter·board, safe corners·straight, teams, needCut, look 0–24 (1–10 premium, 11–24 theme packs, admin only)}; Business also look 0–30 (premium boards 1–16, theme packs 17–30, admin only); Draw & Guess also look 0–24 (premium papers 1–10, theme packs 11–24, admin only))` | `{id, code}` | `INVALID_PARTY_KIND`, `INVALID_ROUNDS`, `INVALID_ENTRY`, `NOT_ENOUGH_COINS`, `TOO_MANY_OPEN_PARTIES` (3) |
+
+Ultra packs (2026-12-20, migration 20270224000001): create_party look caps raised — Home Run 0–32, Colour Rush 0–41, Business 0–38, Draw & Guess 0–32; slots v_from + 14 … v_from + 21 are the 8 ultra packs (store codes PK15–PK22, admin / premium preview only). Rings F54–F61 and badges G81–G88 (set_my_frame / set_my_badge), card backs PK15–PK22 (set_my_card_back).
+
 | `join_party` | `p_code` | `{id, status: member/pending, kind}` — public game = in at once; private = a request the host answers (lobby only) | `PARTY_NOT_FOUND`, `PARTY_STARTED`, `PARTY_FULL`, `NOT_ENOUGH_COINS` |
 | `join_party_by_code` | `p_code` | party id — older apps; a private game raises `JOIN_APPROVAL_NEEDED` | as join_party + `JOIN_APPROVAL_NEEDED` |
 | `party_join_status` | `p_game` | `{status: member/pending/rejected/cancelled/none, kind, title, host, started}` — the waiting player polls it | – |

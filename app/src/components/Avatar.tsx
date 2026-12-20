@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { parse, SvgAst } from 'react-native-svg';
 
 /** Ring drawings parsed once for the whole app (a list of 20 photos used to parse 20 times per render). */
@@ -14,6 +14,14 @@ const astOf = (xml: string) => {
 };
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { frameXml, splitAvatarKey } from '@/theme/premiumFrames';
+import { THEME_PACKS, packFrameCode } from '@/theme/themePacks';
+import { ULTRA_ART } from '@/theme/ultraAssets';
+
+/** Ultra pack rings are pictures (180-unit box, photo hole at (90, 98), radius 35). */
+const ULTRA_RING = new Map<string, number>();
+THEME_PACKS.forEach((p, i) => {
+  if (p.ultra != null) ULTRA_RING.set(packFrameCode(i), ULTRA_ART[p.ultra].ring);
+});
 
 /** 50 built-in avatars (no uploads → no moderation needed). Keys a1…a50 match the server check; a1–a12 never change. */
 export const AVATARS: Record<string, { emoji: string; bg: string }> = {
@@ -88,8 +96,10 @@ const FRAMED_PHOTO = PHOTO_R / 44.2;
 export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }: { avatarKey: string; size?: number; ring?: string }) {
   const { avatar, frame } = splitAvatarKey(avatarKey);
   const a = AVATARS[avatar] ?? AVATARS.a1;
-  const xml = frame ? frameXml(frame, size < 34) : null;
-  const photo = xml ? size * FRAMED_PHOTO : size;
+  const ultraRing = frame ? ULTRA_RING.get(frame) : undefined;
+  const xml = ultraRing ? null : frame ? frameXml(frame, size < 34) : null;
+  const framed = !!xml || !!ultraRing;
+  const photo = framed ? size * FRAMED_PHOTO : size;
   const disc = (
     <View
       style={{
@@ -99,8 +109,8 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
         backgroundColor: a.bg,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: xml ? Math.max(1, photo * 0.025) : ring ? 3 : 0,
-        borderColor: xml ? 'rgba(255,255,255,0.55)' : ring,
+        borderWidth: framed ? Math.max(1, photo * 0.025) : ring ? 3 : 0,
+        borderColor: framed ? 'rgba(255,255,255,0.55)' : ring,
       }}
     >
       <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={{ fontSize: photo * 0.55 }}>
@@ -108,12 +118,22 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
       </Text>
     </View>
   );
-  if (!xml) return disc;
+  if (!framed) return disc;
   const k = photo / 2 / PHOTO_R;
+  if (ultraRing) {
+    // hole radius 35 units ↔ the photo's 36 → scale the 180-unit box by photo / 2 / 35
+    const q = photo / 2 / 35;
+    return (
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        {disc}
+        <Image pointerEvents="none" source={ultraRing} style={{ position: 'absolute', left: size / 2 - 90 * q, top: size / 2 - 98 * q, width: 180 * q, height: 180 * q }} />
+      </View>
+    );
+  }
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <View pointerEvents="none" style={{ position: 'absolute', left: size / 2 - 70 * k, top: size / 2 - 76 * k, width: 140 * k, height: 140 * k }}>
-        <SvgAst ast={astOf(xml)} override={{ width: 140 * k, height: 140 * k }} />
+        <SvgAst ast={astOf(xml!)} override={{ width: 140 * k, height: 140 * k }} />
       </View>
       {/* the photo on top hides the inner part of the band */}
       {disc}

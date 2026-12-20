@@ -12,7 +12,8 @@
 
 export type PackId =
   | 'hearts' | 'kisses' | 'royal' | 'ice' | 'galaxy' | 'wood' | 'obsidian'
-  | 'steel' | 'blackrose' | 'diwali' | 'moon' | 'butterfly' | 'phoenix' | 'neon';
+  | 'steel' | 'blackrose' | 'diwali' | 'moon' | 'butterfly' | 'phoenix' | 'neon'
+  | 'uhearts' | 'ukisses' | 'uroyal' | 'uice' | 'ugalaxy' | 'udiamond' | 'usteel' | 'urose';
 
 export type PackMotif = 'heart' | 'lips' | 'crown' | 'snow' | 'star' | 'leaf' | 'cut' | 'gear' | 'rose' | 'diya' | 'moon' | 'butterfly' | 'flame' | 'bolt';
 
@@ -55,6 +56,8 @@ export interface ThemePack {
   /** Home Create / Join cards, hand-tuned per pack (owner, 2026-12-11: the made-up ones looked off);
    *  stops = a richer metal / wood sweep for the big cards; button = primary buttons. */
   cards: { create: [string, string]; join: [string, string]; createStops?: string[]; joinStops?: string[]; button?: string[] };
+  /** Ultra packs: index into ULTRA_ART (picture ring, card back, spy card, strike, sound). */
+  ultra?: number;
 }
 
 const GOLDM: ThemePack['metal'] = ['#fff7cf', '#f5b700', '#8a5a00', '#ffe27a', '#6b3a00'];
@@ -259,6 +262,46 @@ export const THEME_PACKS: ThemePack[] = [
     cards: { create: ['#0E7490', '#22D3EE'], join: ['#86198F', '#C026D3'] },
   },
 ];
+
+/**
+ * Ultra packs (owner's approved redesigns, 2026-12-20; admin / premium preview only for now).
+ * Appended after the 14 packs, so they get pack slots 14–21 everywhere (boards, ring F54–F61,
+ * store codes PK15–PK22); their badges are G81–G88 (G54–G80 are taken). Colours follow the approved
+ * home screens; ring, card back, spy card and strike are the approved drawings (theme/ultraAssets).
+ */
+const byId = (id: PackId) => THEME_PACKS.find((p) => p.id === id)!;
+const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
+  ['hearts', 'uhearts', {}],
+  ['kisses', 'ukisses', {}],
+  ['royal', 'uroyal', {
+    dark: true,
+    app: { primary: '#B8860B', primaryDark: '#1A1205', primaryLight: '#F2CF63', page: '#FFFBEB', pageAlt: '#FDF3D4', pageBorder: '#FDE68A', dark: { bg: '#0A0702', surface: '#17110A', surfaceAlt: '#211808', border: '#4A3A12' } },
+    cards: { create: ['#8A5A00', '#D4A017'], join: ['#120C03', '#5A420A'], createStops: ['#6B4A08', '#B8860B', '#F2CF63', '#C4951C', '#6B4A08'], joinStops: ['#0A0702', '#1A1205', '#3D2C06', '#1A1205', '#0A0702'], button: ['#E9C25A', '#B8860B', '#7A5400'] },
+  }],
+  ['ice', 'uice', {}],
+  ['galaxy', 'ugalaxy', {}],
+  ['obsidian', 'udiamond', {
+    hero: ['#000000', '#0d0d10', '#2a2a30'], acc: '#E5E7EB', acc2: '#F8FAFC', ink: '#F8FAFC',
+    metal: ['#ffffff', '#d1d5db', '#4b5563', '#f3f4f6', '#1f2937'], paper: ['#0a0a0c', '#141418'],
+    app: { primary: '#6B7280', primaryDark: '#111111', primaryLight: '#E5E7EB', page: '#F3F4F6', pageAlt: '#E5E7EB', pageBorder: '#D1D5DB', dark: { bg: '#050506', surface: '#111114', surfaceAlt: '#1A1A1F', border: '#3A3A42' } },
+    ticket: { frame: ['#FFFFFF', '#D1D5DB', '#4B5563', '#F3F4F6'], paper: '#0A0A0C', cell: '#141418', cellBorder: '#4B5563', ink: '#F8FAFC', blankCell: '#050506', line: '#D1D5DB', mark: 'gem', markColors: ['#F8FAFC', '#9CA3AF'] },
+    die: { face: ['#1A1A1F', '#050506'], edge: '#000000', border: '#E5E7EB', pip: 'diamond', pipColor: '#F8FAFC' },
+    draw: { paper: ['#141418', '#050506'], ink: '#F8FAFC', glow: true, glitter: '#D1D5DB' },
+    cards: { create: ['#1F2937', '#9CA3AF'], join: ['#000000', '#374151'] },
+  }],
+  ['steel', 'usteel', {
+    dark: true,
+    app: { primary: '#4B5563', primaryDark: '#0B0C0E', primaryLight: '#F59E0B', page: '#F3F4F6', pageAlt: '#E5E7EB', pageBorder: '#D1D5DB', dark: { bg: '#0B0C0E', surface: '#16181C', surfaceAlt: '#1F2228', border: '#3A3F47' } },
+  }],
+  ['blackrose', 'urose', {}],
+];
+ULTRA_BASE.forEach(([base, id, over], u) => {
+  const b = byId(base);
+  THEME_PACKS.push({ ...b, ...over, id, code: `PK${15 + u}`, ultra: u });
+});
+/** The 14 theme packs sold in the Store (the ultra packs follow them). */
+export const ULTRA_FROM = 14;
+export const isUltraPack = (p: ThemePack) => p.ultra != null;
 
 /** First index of the pack boards in each board list (after the earlier premium looks). */
 /** Colour Rush card deck of pack i (the pack's old Snakes design slot). */

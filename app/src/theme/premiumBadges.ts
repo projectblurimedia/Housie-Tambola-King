@@ -1,7 +1,8 @@
 import { THEME_PACKS } from './themePacks';
+import { ULTRA_ART } from './ultraAssets';
 
 /** Premium name badges (owner's picks from the design gallery; gendered ones — King / Queen — replaced by G19 / G20, 2026-12-11): a small pill beside the name. */
-export type NameBadgeSpec = { code: string; emoji: string; bg: [string, string]; fg: string; border?: string };
+export type NameBadgeSpec = { code: string; emoji: string; bg: [string, string]; fg: string; border?: string; /** ultra packs: the pack's own symbol picture instead of the emoji */ img?: number };
 
 export const NAME_BADGES: NameBadgeSpec[] = [
   { code: 'G19', emoji: '🎯', bg: ['#FDE68A', '#B45309'], fg: '#3B1D00' },
@@ -25,9 +26,11 @@ export const NAME_BADGES: NameBadgeSpec[] = [
 /** One badge per theme pack (G40–G53, same order as THEME_PACKS), in the pack's own colours. */
 const PACK_BADGE_EMOJI: Record<string, string> = {
   hearts: '💖', kisses: '💋', royal: '👑', ice: '❄️', galaxy: '🌌', wood: '🍂', obsidian: '💎',
+  uhearts: '💖', ukisses: '💋', uroyal: '🦁', uice: '⛄', ugalaxy: '🌘', udiamond: '💎', usteel: '⚙️', urose: '🌹',
   steel: '⚙️', blackrose: '🥀', diwali: '🪔', moon: '🌙', butterfly: '🦋', phoenix: '🔥', neon: '⚡',
 };
-export const packBadgeCode = (i: number) => `G${40 + i}`;
+/** G40–G53 for the 14 packs, G81–G88 for the ultra packs (G54–G80 are other badges). */
+export const packBadgeCode = (i: number) => (i < 14 ? `G${40 + i}` : `G${81 + i - 14}`);
 /** Hand-made looks where the pack colours alone looked flat (owner, 2026-12-11: Wooden Classic). */
 const PACK_BADGE_LOOK: Record<string, Partial<NameBadgeSpec>> = {
   wood: { emoji: '🪵', bg: ['#F3D9A4', '#B07A3E'], fg: '#3B1F0B', border: '#6B4416' },
@@ -42,6 +45,7 @@ export const PACK_BADGES: NameBadgeSpec[] = THEME_PACKS.map((p, i) => ({
   fg: '#FFFFFF',
   border: p.metal[1],
   ...PACK_BADGE_LOOK[p.id],
+  ...(p.ultra != null ? { img: ULTRA_ART[p.ultra].strike, bg: [p.hero[0], p.hero[2]] as [string, string], border: p.metal[1] } : null),
 }));
 /** Free badges earned by playing (G60–G80; goals on the server, _achievements) — never sold. */
 export const ACHIEVEMENT_BADGES: NameBadgeSpec[] = [

@@ -16,6 +16,8 @@ export interface TicketSet {
   mark: MarkKind;
   /** Mark colours: main fill, detail / outline. */
   markColors: [string, string];
+  /** Ultra packs: the strike is the approved drawing (theme/ultraAssets). */
+  ultra?: number;
 }
 
 const a = (hex: string, o: number) => {
@@ -61,7 +63,7 @@ const BASE_SETS = {
 const PACK_TICKETS: Record<string, TicketSet> = Object.fromEntries(
   THEME_PACKS.map((p) => {
     const k = p.ticket;
-    return [`pk_${p.id}`, { code: p.code, theme: look(k.frame as [string, string, ...string[]], k.paper, k.cell, k.cellBorder, k.ink, k.blankCell, k.line), mark: k.mark as MarkKind, markColors: k.markColors }];
+    return [`pk_${p.id}`, { code: p.code, theme: look(k.frame as [string, string, ...string[]], k.paper, k.cell, k.cellBorder, k.ink, k.blankCell, k.line), mark: k.mark as MarkKind, markColors: k.markColors, ultra: p.ultra }];
   }),
 );
 export const TICKET_SETS: Record<string, TicketSet> = { ...BASE_SETS, ...PACK_TICKETS };

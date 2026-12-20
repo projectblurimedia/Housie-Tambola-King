@@ -50,6 +50,8 @@ import { TICKET_SETS, isTicketSet } from '@/theme/premiumTickets';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { THEME_PACKS, packCelebration, packFrameCode, packKey, type ThemePack } from '@/theme/themePacks';
 import type { ScreenProps } from '@/navigation/types';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { UltraPacks } from './UltraPacks';
 
 const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']> = {
   pass: 'key',
@@ -97,7 +99,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     refreshWallet().catch(() => undefined);
   }, []);
   const data = store.data ?? storeService.defaults();
-  const [kind, setKind] = useState<StoreKind>('pass');
+  const [kind, setKind] = useState<StoreKind | 'ultra'>('pass');
+  const isAdmin = useIsAdmin();
   const [preview, setPreview] = useState<StoreItem | null>(null);
   // "More below" arrow (owner, 2026-12-14): shows while there is more list under the screen; a tap scrolls one screen down.
   const scrollRef = React.useRef<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null);
@@ -142,9 +145,11 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     m.set('theme', [...free, ...(m.get('theme') ?? [])]);
     return m;
   }, [data.items]);
-  const kinds = STORE_KINDS.filter((k) => (byKind.get(k) ?? []).length);
-  const list = byKind.get(kind) ?? [];
-  const wide = WIDE.includes(kind);
+  const kinds: (StoreKind | 'ultra')[] = STORE_KINDS.filter((k) => (byKind.get(k) ?? []).length);
+  // Ultra packs: admin / premium preview only, right after Theme packs (owner, 2026-12-20).
+  if (isAdmin) kinds.splice(Math.max(0, kinds.indexOf('bundle')) + 1, 0, 'ultra');
+  const list = kind === 'ultra' ? [] : (byKind.get(kind) ?? []);
+  const wide = kind !== 'ultra' && WIDE.includes(kind);
   const cols = wide ? 2 : 3;
   const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm * (cols - 1)) / cols);
   const shown = useReveal(list.length, opened, wide ? 60 : 25, wide ? 2 : 6);
@@ -272,13 +277,13 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           return (
             <Pressable key={k} onPress={withTap(() => setKind(k))} accessibilityRole="tab" accessibilityState={{ selected: on }}>
               <LinearGradient colors={on ? GOLD : [colors.surface, colors.surface]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tab, !on && { borderColor: colors.border }]}>
-                <Ionicons name={KIND_ICON[k]} size={15} color={on ? '#3B1D00' : colors.text} />
+                <Ionicons name={k === 'ultra' ? 'diamond' : KIND_ICON[k]} size={15} color={on ? '#3B1D00' : colors.text} />
                 <T style={[styles.tabText, { color: on ? '#3B1D00' : colors.text }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {t(`store.kinds.${k}`)}
                 </T>
                 <View style={[styles.tabCount, { backgroundColor: on ? 'rgba(59,29,0,0.18)' : colors.border }]}>
                   <T style={[styles.tabCountText, { color: on ? '#3B1D00' : colors.text }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {(byKind.get(k) ?? []).length}
+                    {k === 'ultra' ? 8 : (byKind.get(k) ?? []).length}
                   </T>
                 </View>
               </LinearGradient>
@@ -291,6 +296,12 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         {kind === 'pass'
           ? list.map((it) => <PassCard key={it.code} it={it} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={setPreview} />)
           : null}
+        {kind === 'ultra' ? (
+          <UltraPacks
+            isOn={(p) => settings.appTheme === `pk_${p.id}`}
+            onApply={(p) => use({ code: p.code, kind: 'bundle', key: p.id, price: 0, salePrice: null, badge: null, sort: 0 } as StoreItem)}
+          />
+        ) : null}
         {kind !== 'pass' && list.map((it, i) => (
           <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready={i < shown} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} />
         ))}

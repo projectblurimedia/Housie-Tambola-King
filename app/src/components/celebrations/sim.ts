@@ -514,6 +514,11 @@ def('PK-neon', 5, ['#02010a', '#1a0533'], '#22d3ee', 1.8, (ev, d) => {
   d.loop = (S, _t, dt) => S.emit('n', 10, dt, () => fall(S, 'glit', ['#22d3ee', '#f0abfc'], 1.8, 50, { tw: 10 }));
 });
 
+// Ultra packs play their base pack's scene (with their own sound).
+for (const [u, base] of [['uhearts', 'hearts'], ['ukisses', 'kisses'], ['uroyal', 'royal'], ['uice', 'ice'], ['ugalaxy', 'galaxy'], ['udiamond', 'obsidian'], ['usteel', 'steel'], ['urose', 'blackrose']]) {
+  const s = SCENES.find((x) => x.code === `PK-${base}`);
+  if (s) SCENES.push({ ...s, code: `PK-${u}` });
+}
 export const SCENE_BY_CODE: Record<string, Scene> = Object.fromEntries(SCENES.map((s) => [s.code, s]));
 export const SCENE_CODES = SCENES.map((s) => s.code);
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useReveal } from '@/hooks/useReveal';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +8,14 @@ import { useTranslation } from 'react-i18next';
 import { T } from './ui';
 import { PremiumLabel } from './PremiumLabel';
 import { CARD_BACKS, SPY_CARDS, cardBackXml, spyCardXml, spyWordStyle } from '@/theme/premiumCards';
+import { THEME_PACKS } from '@/theme/themePacks';
+import { ULTRA_ART } from '@/theme/ultraAssets';
+
+/** pk_<ultra pack> → its approved pictures. */
+const ultraOf = (key: string) => {
+  const p = THEME_PACKS.find((x) => `pk_${x.id}` === key);
+  return p?.ultra != null ? ULTRA_ART[p.ultra] : null;
+};
 import { useSettingsStore } from '@/state/settingsStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { useLookAccess } from '@/services/lookAccess';
@@ -16,17 +24,20 @@ import { fonts, spacing } from '@/theme';
 
 /** A premium Show card back (78 : 112). */
 export const CardBack = React.memo(function CardBack({ kind, width }: { kind: string; width: number }) {
+  const u = ultraOf(kind);
+  if (u) return <Image source={u.back} style={{ width, height: (width * 117) / 81 }} resizeMode="contain" />;
   return <SvgXml xml={cardBackXml(kind)} width={width} height={(width * 117) / 81} />;
 });
 
 /** A premium Find the Spy card (112 : 140) with the word (or a line for the spy) drawn on it. */
 export const SpyCard = React.memo(function SpyCard({ kind, width, word, sub }: { kind: string; width: number; word: string; sub?: string }) {
   const h = (width * 140) / 112;
-  const w = spyWordStyle(kind);
+  const u = ultraOf(kind);
+  const w = u ? { top: 0.835, color: u.spyInk, glow: undefined as string | undefined } : spyWordStyle(kind);
   const fs = Math.max(11, width * 0.13);
   return (
     <View style={{ width, height: h }}>
-      <SvgXml xml={spyCardXml(kind)} width={width} height={h} />
+      {u ? <Image source={u.spy} style={{ width, height: h }} resizeMode="stretch" /> : <SvgXml xml={spyCardXml(kind)} width={width} height={h} />}
       <View style={[StyleSheet.absoluteFill, { top: h * w.top - fs * 1.05, alignItems: 'center', paddingHorizontal: width * 0.12 }]} pointerEvents="none">
         <T
           style={{ fontFamily: fonts.display, fontSize: fs, lineHeight: fs * 1.3, color: w.color, letterSpacing: 1, textAlign: 'center', textShadowColor: w.glow ?? 'transparent', textShadowRadius: w.glow ? 6 : 0 }}
