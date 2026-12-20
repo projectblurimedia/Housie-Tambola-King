@@ -72,7 +72,7 @@ export const THEME_PACKS: ThemePack[] = [
     metal: ['#fff0f3', '#ff7a96', '#9b1030', '#ffd0da', '#6d0019'], paper: ['#fff5f7', '#ffe4ea'],
     // Soft blush pages (the strong pinks were too much — owner, 2026-12-13); dark mode = deep wine.
     app: { primary: '#C2183B', primaryDark: '#6D0019', primaryLight: '#FF7A96', page: '#FFF8F9', pageAlt: '#FCEEF1', pageBorder: '#F3D7DE', dark: { bg: '#100709', surface: '#1A0D11', surfaceAlt: '#231318', border: '#3F1C26' } },
-    ticket: { frame: ['#FF7A96', '#C2183B', '#6D0019'], paper: '#FFF5F7', cell: '#FFFFFF', cellBorder: '#FFD0DA', ink: '#5C0016', blankCell: '#FFE4EA', line: '#C2183B', mark: 'heart', markColors: ['#E11D48', '#9B1030'] },
+    ticket: { frame: ['#FF7A96', '#C2183B', '#6D0019'], paper: '#FFF5F7', cell: '#FFF5F7', cellBorder: '#FFF5F7', ink: '#5C0016', blankCell: '#FFF5F7', line: '#5C0016', mark: 'heart', markColors: ['#E11D48', '#9B1030'] },
     snakes: { tiles: ['#FFE4EA', '#FFD0DA', '#FFF0F3', '#FFC2CF', '#FFDDE5'], grout: '#C2183B', numC: '#5C0016', top: '#FFC2CF', topIcon: '💖', icons: ['❤️', '💖', '💘', '💝', '🌹', '💌', '💗', '🥰', '💞', '🍫', '🎀', '💓', '🧸', '🌷'], snake: 'dots', ladder: 'candy' },
     pawns: ['#E11D48', '#7C3AED', '#F59E0B', '#0EA5E9', '#16A34A', '#EC4899'],
     die: { face: ['#FFF0F3', '#FFD0DA'], edge: '#FF7A96', border: '#C2183B', pip: 'dot', pipColor: '#C2183B', oneColor: '#FF2D55', shine: true },
@@ -276,17 +276,17 @@ const byId = (id: PackId) => THEME_PACKS.find((p) => p.id === id)!;
 const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
   ['hearts', 'uhearts', {
     dark: true, paper: ['#2a0812', '#3a0a1a'], metal: ['#fff7cf', '#d4a017', '#8a5a00', '#ffe27a', '#4a0a14'],
-    ticket: { frame: ["#FFE27A","#D4A017","#8A5A00","#F5D06F"], paper: '#3A0818', cell: '#3A0818', cellBorder: '#4E1024', ink: '#FFE9EE', blankCell: '#3A0818', line: '#C2183B', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    ticket: { frame: ["#FFE27A","#D4A017","#8A5A00","#F5D06F"], paper: '#3A0818', cell: '#3A0818', cellBorder: '#3A0818', ink: '#FFE9EE', blankCell: '#3A0818', line: '#FFE9EE', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
     draw: { paper: ['#FFF8EE'], ink: '#C2183B', glitter: '#F2C553' },
   }],
   ['kisses', 'ukisses', {
     dark: true, paper: ['#2a0a20', '#3a1030'],
-    ticket: { frame: ["#FBD5C5","#E11D74","#9D174D","#F6CBB7"], paper: '#3A0F2A', cell: '#3A0F2A', cellBorder: '#521A3E', ink: '#FFE4F0', blankCell: '#3A0F2A', line: '#E11D74', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    ticket: { frame: ["#FBD5C5","#E11D74","#9D174D","#F6CBB7"], paper: '#3A0F2A', cell: '#3A0F2A', cellBorder: '#3A0F2A', ink: '#FFE4F0', blankCell: '#3A0F2A', line: '#FFE4F0', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
     draw: { paper: ['#FAD0DE', '#F8C8D8'], ink: '#9D174D', glitter: '#F6CBB7' },
   }],
   ['royal', 'uroyal', {
     paper: ['#141005', '#1d1708'],
-    ticket: { frame: ["#FFE27A","#D4A017","#8A5A00","#F5D06F"], paper: '#16120A', cell: '#16120A', cellBorder: '#2E2410', ink: '#F8E7B0', blankCell: '#16120A', line: '#B8860B', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    ticket: { frame: ["#FFE27A","#D4A017","#8A5A00","#F5D06F"], paper: '#16120A', cell: '#16120A', cellBorder: '#16120A', ink: '#F8E7B0', blankCell: '#16120A', line: '#F8E7B0', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
     draw: { paper: ['#F3E6C8'], ink: '#5A3A06', grad: ['#FDE68A', '#B8860B', '#FDE68A'] },
     dark: true,
     app: { primary: '#B8860B', primaryDark: '#1A1205', primaryLight: '#F2CF63', page: '#FFFBEB', pageAlt: '#FDF3D4', pageBorder: '#FDE68A', dark: { bg: '#0A0702', surface: '#17110A', surfaceAlt: '#211808', border: '#4A3A12' } },
@@ -294,12 +294,12 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
   }],
   ['ice', 'uice', {
     dark: true, hero: ['#06182e', '#0b2848', '#3e6fa8'], paper: ['#0b2848', '#123a66'],
-    ticket: { frame: ["#FFFFFF","#BAE6FD","#3E6FA8","#E0F2FE"], paper: '#123A66', cell: '#123A66', cellBorder: '#1E4C80', ink: '#FFFFFF', blankCell: '#123A66', line: '#7DD3FC', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    ticket: { frame: ["#FFFFFF","#BAE6FD","#3E6FA8","#E0F2FE"], paper: '#123A66', cell: '#123A66', cellBorder: '#123A66', ink: '#FFFFFF', blankCell: '#123A66', line: '#FFFFFF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
     draw: { paper: ['#EAF8FA', '#F8FCFF'], ink: '#0B2545', glitter: '#BAE6FD' },
   }],
   ['galaxy', 'ugalaxy', {
     paper: ['#140b30', '#1e1145'],
-    ticket: { frame: ["#F472B6","#C026D3","#7C3AED","#F0ABFC"], paper: '#1A0A2E', cell: '#1A0A2E', cellBorder: '#2C1450', ink: '#FFFFFF', blankCell: '#1A0A2E', line: '#C084FC', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    ticket: { frame: ["#F472B6","#C026D3","#7C3AED","#F0ABFC"], paper: '#1A0A2E', cell: '#1A0A2E', cellBorder: '#1A0A2E', ink: '#FFFFFF', blankCell: '#1A0A2E', line: '#FFFFFF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
   }],
   ['obsidian', 'udiamond', {
     hero: ['#000000', '#0d0d10', '#2a2a30'], acc: '#E5E7EB', acc2: '#F8FAFC', ink: '#F8FAFC',
@@ -317,7 +317,7 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
   }],
   ['blackrose', 'urose', {
     paper: ['#120509', '#1d0810'],
-    ticket: { frame: ["#FFE27A","#D4A017","#8A5A00","#F5D06F"], paper: '#1A0608', cell: '#1A0608', cellBorder: '#2E0C14', ink: '#FFE9C4', blankCell: '#1A0608', line: '#B8860B', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    ticket: { frame: ["#FFE27A","#D4A017","#8A5A00","#F5D06F"], paper: '#1A0608', cell: '#1A0608', cellBorder: '#1A0608', ink: '#FFE9C4', blankCell: '#1A0608', line: '#FFE9C4', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
     draw: { paper: ['#F8EEDD'], ink: '#7F1D1D', grad: ['#E11D48', '#7F1D1D'] },
   }],
 ];

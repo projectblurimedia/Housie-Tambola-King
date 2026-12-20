@@ -31,7 +31,7 @@ import { GlassSheen } from './GlassSheen';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
-import { fonts, goldGradient, heroGradient, primaryButtonStops, radius, spacing, typography, useHasThemeOverride, useThemeColors } from '@/theme';
+import { currentAppTheme, fonts, goldGradient, heroGradient, primaryButtonStops, radius, spacing, typography, useHasThemeOverride, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -499,6 +499,7 @@ export function Segmented<V extends string | number>({
   onChange: (v: V) => void;
 }) {
   const { colors } = useThemeColors();
+  const hasOverride = useHasThemeOverride();
   return (
     <View style={[styles.segmented, { backgroundColor: colors.surfaceAlt }]}>
       {options.map((o) => {
@@ -507,7 +508,7 @@ export function Segmented<V extends string | number>({
           <Pressable
             key={String(o.value)}
             onPress={withTap(() => onChange(o.value))}
-            style={[styles.segment, active && { backgroundColor: colors.primary }]}
+            style={[styles.segment, active && { backgroundColor: hasOverride ? colors.primary : currentAppTheme().primary }]}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Text style={[typography.smallBold, { color: active ? colors.white : colors.text }]} numberOfLines={1}>

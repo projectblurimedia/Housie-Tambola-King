@@ -63,7 +63,10 @@ const BASE_SETS = {
 const PACK_TICKETS: Record<string, TicketSet> = Object.fromEntries(
   THEME_PACKS.map((p) => {
     const k = p.ticket;
-    return [`pk_${p.id}`, { code: p.code, theme: look(k.frame as [string, string, ...string[]], k.paper, k.cell, k.cellBorder, k.ink, k.blankCell, k.line), mark: k.mark as MarkKind, markColors: k.markColors, ultra: p.ultra }];
+    const base = look(k.frame as [string, string, ...string[]], k.paper, k.cell, k.cellBorder, k.ink, k.blankCell, k.line);
+    // Ultra packs (approved design): numbers float on the paper — no circles, almost no lines.
+    const theme = p.ultra != null ? { ...base, divider: a(k.ink, 0.1), faint: 'transparent', blank: a(k.ink, 0.28) } : base;
+    return [`pk_${p.id}`, { code: p.code, theme, mark: k.mark as MarkKind, markColors: k.markColors, ultra: p.ultra }];
   }),
 );
 export const TICKET_SETS: Record<string, TicketSet> = { ...BASE_SETS, ...PACK_TICKETS };

@@ -53,7 +53,7 @@ function SectionTitle({ icon, title, note }: { icon: keyof typeof Ionicons.glyph
   const { colors } = useThemeColors();
   return (
     <Row gap={8} style={{ marginTop: spacing.xs }}>
-      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: currentAppTheme().primary, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={icon} size={14} color="#fff" />
       </View>
       <T variant="h3" style={{ flex: 1 }}>

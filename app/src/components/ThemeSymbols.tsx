@@ -82,7 +82,7 @@ export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 
           ]}
         >
           {ultraPic != null ? (
-            pics.map((p, k) => <Image key={k} source={ultraPic} style={{ position: 'absolute', left: p.x - p.s / 2, top: p.y - p.s / 2, width: p.s, height: p.s }} />)
+            pics.filter((_, k) => k % 2 === 0).map((p, k) => <Image key={k} source={ultraPic} style={{ position: 'absolute', left: p.x - p.s / 2, top: p.y - p.s / 2, width: p.s, height: p.s }} />)
           ) : (
             <SvgXml xml={xml} width={width} height={height} />
           )}

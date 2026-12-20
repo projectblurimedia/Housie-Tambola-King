@@ -193,6 +193,14 @@ export function applyAppTheme(key: AppThemeKey | undefined) {
     p.primaryLight = t.primaryLight;
     p.marked = t.primary;
   }
+  // On the dark cards a deep primary (red, wine, navy …) disappeared as icon / text colour (owner,
+  // 2026-12-20): tint it light; filled shapes use the theme's own primary (currentAppTheme().primary).
+  const lum = (h: string) => {
+    const n = parseInt(h.slice(1, 7), 16);
+    const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
+  };
+  if (lum(t.primary) < 0.3) darkColors.primary = mixHex(t.primaryLight, '#FFFFFF', 0.45);
   lightColors.background = t.page;
   lightColors.surfaceAlt = t.pageAlt;
   lightColors.border = t.pageBorder;
@@ -205,8 +213,8 @@ export function applyAppTheme(key: AppThemeKey | undefined) {
   const surfaceAlt = t.dark?.surfaceAlt ?? mixHex('#110D1C', t.hero[1], 0.5);
   // Frosted-glass cards (owner, 2026-12-19, like the gallery's frosted glass): a light, see-through
   // pane of the theme colour over the portal scene (not dark), with a bright white edge.
-  darkColors.surface = mixHex(mixHex(t.hero[1], t.primaryLight, 0.15), '#000000', 0.12) + 'F0';
-  darkColors.surfaceAlt = mixHex(mixHex(t.hero[1], t.primaryLight, 0.2), '#000000', 0.05) + 'F2';
+  darkColors.surface = mixHex(mixHex(t.hero[1], t.primaryLight, 0.1), '#000000', 0.32) + 'F7';
+  darkColors.surfaceAlt = mixHex(mixHex(t.hero[1], t.primaryLight, 0.12), '#000000', 0.42) + 'FA';
   darkColors.border = '#FFFFFF3D';
   // Pop-ups (inside a Modal) keep solid cards: the earlier opaque deep colours.
   Object.assign(solidDarkColors, darkColors, { surface, surfaceAlt, border: mixHex(surface, '#FFFFFF', 0.24) });

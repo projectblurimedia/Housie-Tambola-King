@@ -30,7 +30,7 @@ export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: n
   const pl = party ? colors.primaryLight : currentAppTheme().primaryLight;
   const grad: [string, string, string] = party
     ? [mixHex(colors.background.slice(0, 7), '#000000', 0.15), colors.surface.slice(0, 7), mixHex(mixHex(colors.surfaceAlt.slice(0, 7), pl, 0.22), '#000000', 0.08)]
-    : [mixHex(hero[0], '#000000', 0.15), hero[1], mixHex(mixHex(hero[2], pl, 0.22), '#000000', 0.08)];
+    : [mixHex(hero[0], '#000000', 0.25), mixHex(hero[1], '#000000', 0.12), mixHex(mixHex(hero[2], pl, 0.12), '#000000', 0.3)];
   const r = radius;
   return (
     <View pointerEvents="none" onLayout={onLayout} style={[StyleSheet.absoluteFill, { borderRadius: r, overflow: 'hidden' }]}>

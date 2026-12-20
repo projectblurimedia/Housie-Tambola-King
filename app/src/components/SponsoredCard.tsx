@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { adRetryDelay, gma, noteAdFail, requestOptions, unitFor, useAdsStore } from '@/services/ads';
-import { fonts, radius, spacing, useThemeColors } from '@/theme';
+import { currentAppTheme, fonts, radius, spacing, useThemeColors } from '@/theme';
 
 type NativeAdT = import('react-native-google-mobile-ads').NativeAd;
 
@@ -80,7 +80,7 @@ export function SponsoredCard({ style }: { style?: object }) {
         </View>
         {ad.callToAction ? (
           <NativeAsset assetType={NativeAssetType.CALL_TO_ACTION}>
-            <Text numberOfLines={1} style={[styles.cta, { backgroundColor: colors.primary }]}>
+            <Text numberOfLines={1} style={[styles.cta, { backgroundColor: currentAppTheme().primary }]}>
               {ad.callToAction}
             </Text>
           </NativeAsset>

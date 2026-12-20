@@ -35,7 +35,7 @@ import { useModerationStore } from '@/state/moderationStore';
 import { useChatStore } from '@/state/chatStore';
 import { TYPING_MS, useChatLiveStore } from '@/state/chatLiveStore';
 import { showToast } from '@/state/toastStore';
-import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import { currentAppTheme, fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import type { ChatMessage, ChatReplyTo, RoomState } from '@/types/api';
 import { ReplyBar, ReplyQuote, SwipeReply, replyOf } from '@/components/ChatReply';
 import { ChatTickets } from '@/components/ChatTickets';
@@ -409,7 +409,7 @@ export function RoomChat({
                         styles.bubble,
                         item.replyTo && !item.deleted ? styles.replyBubble : null,
                         mine
-                          ? { backgroundColor: colors.primary, borderBottomRightRadius: 4 }
+                          ? { backgroundColor: currentAppTheme().primary, borderBottomRightRadius: 4 }
                           : { backgroundColor: colors.surfaceAlt, borderBottomLeftRadius: 4 },
                       ]}
                     >
@@ -504,7 +504,7 @@ export function RoomChat({
                 <Pressable
                   onPress={submit}
                   disabled={!text.trim() || send.isPending}
-                  style={({ pressed }) => [styles.send, { backgroundColor: colors.primary, opacity: !text.trim() ? 0.4 : pressed ? 0.8 : 1 }]}
+                  style={({ pressed }) => [styles.send, { backgroundColor: currentAppTheme().primary, opacity: !text.trim() ? 0.4 : pressed ? 0.8 : 1 }]}
                 >
                   <Ionicons name="send" size={20} color="#fff" />
                 </Pressable>

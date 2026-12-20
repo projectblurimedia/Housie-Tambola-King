@@ -209,7 +209,7 @@ export function HeaderStars({
       {[0, 1].map((g) => (
         <Animated.View key={g} style={[StyleSheet.absoluteFill, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: g ? [1, 0.3] : [0.3, 1] }) }]}>
           {motifXml && ultraPic != null ? (
-            motifXml[g].pics.map((p, k) => <Image key={k} source={ultraPic} style={{ position: 'absolute', left: p.x - p.s / 2, top: p.y - p.s / 2, width: p.s, height: p.s }} />)
+            motifXml[g].pics.filter((_, k) => k % 3 === 0).map((p, k) => <Image key={k} source={ultraPic} style={{ position: 'absolute', left: p.x - p.s / 2, top: p.y - p.s / 2, width: p.s, height: p.s }} />)
           ) : motifXml ? (
             <SvgXml xml={motifXml[g].xml} width="100%" height="100%" />
           ) : (
