@@ -2,7 +2,9 @@ import React, { memo, useEffect, useMemo, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
 import TIMELINE from '@/data/celebrationTimeline.json';
 import { SCENE_BY_CODE } from './celebrations/sim';
-import { ScenePlayer, ScenePoster, sceneMs, scenePoster } from './celebrations/ScenePlayer';
+import { ScenePlayer, ScenePoster, sceneMs, scenePoster, warmScene } from './celebrations/ScenePlayer';
+import { THEME_PACKS, packFrameCode } from '@/theme/themePacks';
+import { splitAvatarKey } from '@/theme/premiumFrames';
 import { playCelebrationSound, stopCelebrationSound } from '@/services/sounds';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient as SvgLinear, Path, RadialGradient as SvgRadial, Rect, Stop } from 'react-native-svg';
 
@@ -1122,4 +1124,29 @@ export function celebrationPosterChildren(kind: CelebrationKey, width: number, h
       {L.pieces.map(inline)}
     </>
   );
+}
+
+/** A winner wearing a theme-pack ring shows that pack's celebration on every phone (owner, 2026-12-20). */
+export function celebrationOfAvatar(avatarKey: string | null | undefined): CelebrationKey | null {
+  const frame = splitAvatarKey(avatarKey).frame;
+  if (!frame) return null;
+  const i = THEME_PACKS.findIndex((_, k) => packFrameCode(k) === frame);
+  const k = i >= 0 ? `PK-${THEME_PACKS[i].id}` : null;
+  return isCelebration(k) ? k : null;
+}
+
+/** Work celebrations out ahead, one at a time in quiet moments. */
+const warmed = new Set<string>();
+export function warmCelebrations(keys: (string | null | undefined)[]) {
+  const todo = keys.filter((k): k is string => !!k && !warmed.has(k) && k in SCENE_BY_CODE);
+  todo.forEach((k, i) => {
+    warmed.add(k);
+    setTimeout(() => {
+      try {
+        warmScene(k);
+      } catch {
+        warmed.delete(k);
+      }
+    }, 1200 + i * 900);
+  });
 }

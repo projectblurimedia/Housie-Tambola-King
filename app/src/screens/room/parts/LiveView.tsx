@@ -31,6 +31,7 @@ import { showToast } from '@/state/toastStore';
 import { useMissedHint } from '@/state/missedHintStore';
 import { useMarksStore } from '@/state/marksStore';
 import { useSettingsStore } from '@/state/settingsStore';
+import { celebrationOfAvatar, warmCelebrations } from '@/components/Celebration';
 import { playStrikeSound } from '@/services/sounds';
 import { ClaimCheck, useClaimCheckStore } from '@/state/claimCheckStore';
 import { Button } from '@/components/ui';
@@ -74,6 +75,13 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
   // This game was played / watched live here: it may end with a between-games ad (never on history).
   if (state.game) markPlayed(state.game.id);
   const { t } = useTranslation();
+  // Work out the winner celebrations ahead (mine + every pack ring in the room) so a win never stalls.
+  const myCel = useSettingsStore((x) => x.celebration);
+  const ringKeys = state.members.map((m) => m.avatarKey).join(',');
+  useEffect(() => {
+    warmCelebrations([myCel, ...state.members.map((m) => celebrationOfAvatar(m.avatarKey))]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myCel, ringKeys]);
   const { colors } = useThemeColors();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();

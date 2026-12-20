@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View , Image } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 import { useSettingsStore } from '@/state/settingsStore';
 import { THEME_PACKS } from '@/theme/themePacks';
 import { motif } from '@/theme/packArt';
@@ -18,6 +19,8 @@ export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 
   const appTheme = useSettingsStore((st) => st.appTheme);
   const pack = useMemo(() => THEME_PACKS.find((p) => `pk_${p.id}` === appTheme) ?? null, [appTheme]);
 
+  // Ultra packs: their own approved symbol picture (owner, 2026-12-20).
+  const ultraPic = pack?.ultra != null ? ULTRA_ART[pack.ultra].strike : null;
   const layers = useMemo(() => {
     if (!width || !height) return [];
     // Jittered grid over the whole area — evenly spread, no empty square anywhere.
@@ -31,6 +34,7 @@ export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 
     const dark = pack ? pack.metal[4] : '#B45309';
     const mot = pack ? pack.mot : 'star';
     const body = Array.from({ length: GROUPS }, () => '');
+    const pics: { x: number; y: number; s: number }[][] = Array.from({ length: GROUPS }, () => []);
     let i = 0;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -38,10 +42,11 @@ export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 
         const y = (r + 0.2 + R() * 0.6) * rh;
         const size = (pack ? 7 : 5) + R() * (pack ? 5 : 5);
         body[i % GROUPS] += motif(mot, x, y, size, cols3[i % cols3.length], dark, 0.5 + R() * 0.4);
+        pics[i % GROUPS].push({ x, y, s: size * 2.6 });
         i++;
       }
     }
-    return body.map((b) => `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${b}</svg>`);
+    return body.map((b, g) => ({ xml: `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${b}</svg>`, pics: pics[g] }));
   }, [pack, width, height, count]);
 
   const clocks = useRef(Array.from({ length: GROUPS }, () => new Animated.Value(0))).current;
@@ -62,7 +67,7 @@ export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 
   if (!layers.length) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {layers.map((xml, g) => (
+      {layers.map(({ xml, pics }, g) => (
         <Animated.View
           key={g}
           style={[
@@ -76,7 +81,11 @@ export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 
             },
           ]}
         >
-          <SvgXml xml={xml} width={width} height={height} />
+          {ultraPic != null ? (
+            pics.map((p, k) => <Image key={k} source={ultraPic} style={{ position: 'absolute', left: p.x - p.s / 2, top: p.y - p.s / 2, width: p.s, height: p.s }} />)
+          ) : (
+            <SvgXml xml={xml} width={width} height={height} />
+          )}
         </Animated.View>
       ))}
     </View>

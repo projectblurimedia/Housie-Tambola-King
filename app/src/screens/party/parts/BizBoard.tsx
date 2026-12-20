@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View , Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -75,6 +75,12 @@ function Die({ n, size, spin, delay = 0, look }: { n: number; size: number; spin
 
 /** A premium look's drawing in the middle of the board (stretched to fill it, behind the dice). */
 const CentreArt = React.memo(function CentreArt({ look }: { look: BizLook }) {
+  if (look.centreImg != null)
+    return (
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { justifyContent: 'center' }]}>
+        <Image source={look.centreImg} style={{ width: '100%', height: '62%', opacity: 0.95 }} resizeMode="cover" />
+      </View>
+    );
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <SvgXml xml={`<svg viewBox="16 16 118 118" preserveAspectRatio="xMidYMid slice">${look.centreArt}</svg>`} width="100%" height="100%" />

@@ -1,4 +1,5 @@
 import { THEME_PACKS } from '@/theme/themePacks';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 import { packBizCentre } from '@/theme/packArt';
 /**
  * Business board looks. 0 = the free neon board (Boxes / Lines); 1–12 = the premium boards B06–B17,
@@ -28,6 +29,8 @@ export type BizLook = {
   /** Text on the squares. */
   ink: string;
   light: boolean;
+  /** Ultra packs: the approved board's middle emblem as a picture (instead of centreArt). */
+  centreImg?: number;
 };
 
 export const BIZ_LOOKS: (BizLook | null)[] = [
@@ -66,6 +69,8 @@ export const BIZ_LOOKS: (BizLook | null)[] = [
     pip: p.dark ? p.hero[1] : p.acc,
     ink: p.dark ? '#E2E8F0' : p.ink,
     light: !p.dark,
+    ...(p.ultra != null ? { centreImg: ULTRA_ART[p.ultra].bizc, centreArt: '' } : null),
+    ...(p.bizOver as Partial<BizLook> | undefined),
   })),
 ];
 export const PREMIUM_BIZ_FROM = 1;

@@ -16,7 +16,7 @@ import { PatternTicket } from './PatternTicket';
 import { formatRupees } from './Money';
 import { isFreeRoom } from '@/state/stakeStore';
 import { Rays } from './Wordmark';
-import { Celebration, isCelebration } from './Celebration';
+import { Celebration, isCelebration, celebrationOfAvatar, type CelebrationKey } from './Celebration';
 
 const SHOW_MS = 6500;
 const EXTRA_PRIZE_MS = 2500;
@@ -171,6 +171,11 @@ export function WinnerOverlay() {
   if (!current) return null;
   const multi = current.items.length > 1;
   const iWon = current.items.some((i) => i.winners.some((w) => w.userId === me.data?.id));
+  // My own pick when I won; otherwise the pack celebration of a winner wearing a pack ring — on every phone.
+  const shownCel: CelebrationKey | null =
+    iWon && isCelebration(celebration)
+      ? celebration
+      : (current.items.flatMap((i) => i.winners).map((w) => celebrationOfAvatar(w.avatarKey)).find(Boolean) ?? null);
   const hasFullHouse = current.items.some((i) => i.prize === 'full_house');
   // Everything in the chosen app theme (owner, 2026-12-11). Lines / columns / fast: the theme's own
   // metal frame and glow. Full Housie stands apart: a gold frame inside a ring of the theme's colours,
@@ -370,7 +375,7 @@ export function WinnerOverlay() {
           ) : null}
         </Animated.View>
         {/* My premium celebration plays over the card when I won (admin preview for now). */}
-        {iWon && isCelebration(celebration) ? <Celebration kind={celebration} playKey={current.id} /> : null}
+        {shownCel ? <Celebration kind={shownCel} playKey={current.id} /> : null}
       </View>
     </Modal>
   );

@@ -1,9 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Animated, Easing, StyleProp, StyleSheet, View, ViewStyle , Image } from 'react-native';
 import Svg, { Circle, SvgXml } from 'react-native-svg';
 import { useSettingsStore } from '@/state/settingsStore';
 import { THEME_PACKS } from '@/theme/themePacks';
 import { motif } from '@/theme/packArt';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 import { LinearGradient } from 'expo-linear-gradient';
 
 /** The native element behind a <View> (for measuring). */
@@ -154,6 +155,8 @@ export function HeaderStars({
 
   // Pack motifs: spread over the whole header on a jittered grid (not the star spots), each kept a full
   // motif-width away from every title / button, one SVG per twinkle group, built once per layout.
+  // Ultra packs: their own approved symbol picture (owner, 2026-12-20).
+  const ultraPic = pack?.ultra != null ? ULTRA_ART[pack.ultra].strike : null;
   const motifXml = useMemo(() => {
     if (!pack || !size.w || !size.h) return null;
     const { w, h } = size;
@@ -163,6 +166,7 @@ export function HeaderStars({
     // Smaller shapes, spread wider (owner, 2026-12-11: they were too big).
     const cell = dense ? 26 : 30;
     const body: [string, string] = ['', ''];
+    const pics: { x: number; y: number; s: number }[][] = [[], []];
     let seed = 7;
     const R = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
     let n = 0;
@@ -181,10 +185,11 @@ export function HeaderStars({
         const g = (Math.round(px / cell) + n) % 2;
         const piece = motif(pack.mot, px, py, sz, cols[(Math.round(px) + n) % cols.length], pack.metal[4], 0.55 + R() * 0.4);
         body[g] += piece;
+        pics[g].push({ x: px, y: py, s: sz * 2.8 });
       }
       n++;
     }
-    return [0, 1].map((g) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body[g]}</svg>`);
+    return [0, 1].map((g) => ({ xml: `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body[g]}</svg>`, pics: pics[g] }));
   }, [pack, boxes, avoid, size, top, few, dense]);
 
   // Small cards (few) show no stars / shapes at all — they covered the card text (owner, 2026-12-11).
@@ -203,8 +208,10 @@ export function HeaderStars({
     >
       {[0, 1].map((g) => (
         <Animated.View key={g} style={[StyleSheet.absoluteFill, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: g ? [1, 0.3] : [0.3, 1] }) }]}>
-          {motifXml ? (
-            <SvgXml xml={motifXml[g]} width="100%" height="100%" />
+          {motifXml && ultraPic != null ? (
+            motifXml[g].pics.map((p, k) => <Image key={k} source={ultraPic} style={{ position: 'absolute', left: p.x - p.s / 2, top: p.y - p.s / 2, width: p.s, height: p.s }} />)
+          ) : motifXml ? (
+            <SvgXml xml={motifXml[g].xml} width="100%" height="100%" />
           ) : (
             <Svg width="100%" height="100%">
               {spots

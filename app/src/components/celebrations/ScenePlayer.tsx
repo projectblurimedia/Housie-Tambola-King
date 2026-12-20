@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, StyleSheet } from 'react-native';
+import { Animated, Easing, StyleSheet , Dimensions } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { playCelebrationSound, stopCelebrationSound } from '@/services/sounds';
 import { FPS, REC_STRIDE, SCENE_BY_CODE, record, type Kind, type Rec, type Recorded } from './sim';
@@ -368,6 +368,14 @@ function recorded(code: string, W: number, H: number) {
     memoRec.set(key, r);
   }
   return r;
+}
+
+/** Work a scene out ahead (a little while after it is chosen / a winner might wear it), so the winner card does not stall. */
+export function warmScene(code: string) {
+  if (!SCENE_BY_CODE[code]) return;
+  const { width, height } = Dimensions.get('window');
+  const ds = designSize(width, height);
+  recorded(code, ds.W, ds.H);
 }
 
 /** Scene background (gradient + soft vignette glow) — gallery look. */
