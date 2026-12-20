@@ -9,7 +9,8 @@ not in the app yet. Build them into the app only when the owner says so.
 | PK02 Kisses Valentine | **Approved, saved** (2026-12-20) — `pk02/` |
 | PK03 Royal Gold | **Approved, saved** (2026-12-20) — `pk03/` |
 | PK04 Frozen Ice | **Approved, saved** (2026-12-20) — `pk04/` |
-| PK05 Galaxy, PK08 Brushed Steel | Boards approved |
+| PK05 Galaxy | **Approved, saved** (2026-12-20) — `pk05/` |
+| PK08 Brushed Steel | Boards approved |
 | PK09 Black Rose | Waiting for the owner's OK |
 | PK06 Wooden Classic, PK07 | Skipped for now |
 
@@ -49,6 +50,16 @@ Winner celebration: `pk04/celebration/index.html` (scene `PK-ice`: snow, ice-sha
 rings) with its own winter sound `sound.wav` (`scripts/ice1.cjs`: icy wind and celesta chimes, crystal
 shatter, sleigh-bell waltz under a celesta melody with strings and choir, harp glissando, shimmering end).
 
+## PK05 Galaxy (`pk05/`)
+
+Deep space with pink and violet nebulae and stars, holographic pink-violet frames. The pack symbol is
+a glowing eclipse (Housie numbers, room icons, ring, winner card, Show back, Spy radar); starfield dice.
+Same 11 pictures as PK01.
+
+Winner celebration: `pk05/celebration/index.html` (scene `PK-galaxy`: star spiral, star burst, shooting
+stars) with its own sound `sound.wav` (`scripts/galaxy2.cjs`: glass-harp twinkles over a warm swell,
+shooting-star chimes, a soft bloom on the burst, a music-box lullaby with harp, pads and choir).
+
 ## Scripts (`scripts/`)
 
 Node scripts that draw the pictures as SVG and render them with headless Chrome:
@@ -58,5 +69,6 @@ PK03: `pk03v.cjs` (helpers, lion coin, ticket / Home Run / Business / Draw & Gue
 (theme, ring, badge, winner card, Colour Rush, Show back, Spy card), `royal4.cjs` (winner sound).
 PK04: `pk04v.cjs` (helpers, ticket / Home Run / Business / Draw & Guess), `pk04all.cjs` (the rest),
 `ice1.cjs` (winner sound; needs `royal4.cjs` beside it).
+PK05: `pk05v.cjs` (helpers, boards), `pk05all.cjs` (the rest), `galaxy2.cjs` (winner sound; needs `royal4.cjs`).
 Lion gallery: `lions.cjs`, `lions2.cjs` (+ `lion3.cjs`), `lionsheet4.cjs` (the 30-coin pick sheet).
 They write next to themselves; run them from a scratch folder.
