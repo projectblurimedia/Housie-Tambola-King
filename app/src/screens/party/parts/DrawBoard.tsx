@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Easing, Image, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { drawLook, glitterPath, paperDeco } from './drawLooks';
@@ -460,6 +460,8 @@ export function DrawBoard({
   };
   const [kbH, setKbH] = useState(0);
   const [winLayoutH, setWinLayoutH] = useState(0);
+  const winMaxH = useRef(0);
+  const [midH, setMidH] = useState(0);
   const kbOpen = false;
   const kbOpenRef = useRef(false);
   useEffect(() => {
@@ -515,8 +517,8 @@ export function DrawBoard({
   // Room chat button: inside the guess card with the box and send (owner, 2026-12-23), else beside the note.
   const chatButton = (
     <Pressable onPress={openChat} accessibilityLabel={t('chat.title')} style={({ pressed }) => [styles.chatBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
-      <LinearGradient colors={['#C084FC', '#7E22CE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chatFill}>
-        <Ionicons name="chatbubbles" size={19} color="#fff" />
+      <LinearGradient colors={look.ultra != null ? ui.coin : ['#C084FC', '#7E22CE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chatFill}>
+        <Ionicons name="chatbubbles" size={19} color={look.ultra != null ? ui.ink : '#fff'} />
       </LinearGradient>
       {chatUnread > 0 ? (
         <View style={styles.unread} pointerEvents="none">
@@ -597,9 +599,10 @@ export function DrawBoard({
 
   // The board inside the guess window: the same drawing, scaled to the window's width (read only).
   const full = side + 2 * frameT;
-  const kbPad = Math.max(0, kbH - Math.max(0, Dimensions.get('screen').height - winLayoutH - 60));
-  const pvAvail = winLayoutH ? winLayoutH - kbPad - 290 : 300;
-  const pvSide = Math.max(150, Math.min(Math.round(screenW * 0.7), 360, pvAvail));
+  // The window may or may not shrink for the keyboard (phones differ): pad only by what it did not shrink.
+  const kbPad = kbH > 0 ? Math.max(0, kbH - Math.max(0, winMaxH.current - winLayoutH)) : 0;
+  // The board fits the space left between the word and the guesses (never over them).
+  const pvSide = Math.max(120, Math.min(Math.round(screenW * 0.72), 360, midH ? midH - 16 : 260));
   const boardPreview = guessOpen ? (
     <View style={{ width: pvSide, height: pvSide, alignSelf: 'center', overflow: 'hidden' }}>
       <View style={{ position: 'absolute', width: full, height: full, left: (pvSide - full) / 2, top: (pvSide - full) / 2, transform: [{ scale: pvSide / full }] }}>
@@ -641,7 +644,7 @@ export function DrawBoard({
                 <T style={[styles.uBadgeNum, { color: ui.letter }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {g.roundNo}/{g.rounds}
                 </T>
-                <T style={[styles.uBadgeLbl, { color: trayRim }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                <T style={[styles.uBadgeLbl, { color: ui.letter }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {t('party.draw.roundShort')}
                 </T>
               </View>
@@ -910,7 +913,11 @@ export function DrawBoard({
 
       {/* The guess window (pack colours): hint word, timer, the drawing, the last guesses, a big box over the keyboard */}
       <Modal visible={guessOpen} transparent animationType="none" statusBarTranslucent onRequestClose={closeGuess} onShow={() => { setTimeout(() => guessRef.current?.focus(), 60); }}>
-        <Animated.View style={[styles.gwRoot, { opacity: guessWin }]} onLayout={(e) => setWinLayoutH(e.nativeEvent.layout.height)}>
+        <Animated.View style={[styles.gwRoot, { opacity: guessWin }]} onLayout={(e) => {
+          const h = e.nativeEvent.layout.height;
+          if (kbH === 0 || h > winMaxH.current) winMaxH.current = Math.max(winMaxH.current, h);
+          setWinLayoutH(h);
+        }}>
           <LinearGradient colors={ui.page} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
           <Animated.View style={[styles.gwBody, { paddingBottom: Math.max(12, kbPad) + 12, transform: [{ translateY: guessWin.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}>
             <View style={styles.gwTop}>
@@ -939,7 +946,7 @@ export function DrawBoard({
                 </T>
               </LinearGradient>
             </LinearGradient>
-            <View style={{ flex: 1, justifyContent: 'center' }}>{boardPreview}</View>
+            <View style={{ flex: 1, justifyContent: 'center', overflow: 'hidden' }} onLayout={(e) => setMidH(e.nativeEvent.layout.height)}>{boardPreview}</View>
             {/* The last guesses: two lines, newest at the bottom */}
             <View style={[styles.gwFeed, { borderColor: trayRim + '55' }]}>
               {feed.slice(-2).map((f) => (
@@ -1024,7 +1031,7 @@ export function DrawBoard({
       {/* Guesses: the feed fills what is left, the box at the bottom */}
       {(
         <View style={styles.guessArea}>
-          <ScrollView ref={feedRef} style={[styles.feed, kbOpen && styles.feedOne]} contentContainerStyle={styles.feedIn} onContentSizeChange={feedEnd} onLayout={feedEnd}>
+          <ScrollView ref={feedRef} style={[styles.feed, look.ultra != null && { backgroundColor: ui.tray[1] + 'CC', borderColor: trayRim + '66' }, kbOpen && styles.feedOne]} contentContainerStyle={styles.feedIn} onContentSizeChange={feedEnd} onLayout={feedEnd}>
             {feed.slice(-40).map((f) => (
               <T
                 key={f.key}
@@ -1046,8 +1053,8 @@ export function DrawBoard({
             {guessing ? null : chatButton}
             {guessing ? (
               <Animated.View style={[styles.guessCard, { opacity: guessPop, transform: [{ translateY: guessPop.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: guessPop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
-                <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessEdge}>
-                  <LinearGradient colors={['#3B0764', '#581C87', '#701A75']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessInner}>
+                <LinearGradient colors={look.ultra != null ? ui.rim : GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessEdge}>
+                  <LinearGradient colors={look.ultra != null ? [ui.tray[0], ui.tray[1], ui.tray[1]] : ['#3B0764', '#581C87', '#701A75']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessInner}>
                     <View style={styles.guessRow}>
                 {chatButton}
                 <Pressable onPress={openGuess} style={[styles.input, { justifyContent: 'center' }]} accessibilityLabel={t('party.draw.typeGuess')}>
@@ -1088,7 +1095,7 @@ export function DrawBoard({
               </LinearGradient>
             ) : (
               // A status, not a box to type in (owner: it looked like an input).
-              <View style={styles.rowNote}>
+              <View style={[styles.rowNote, look.ultra != null && { backgroundColor: ui.tray[1] + 'CC', borderWidth: 1, borderColor: trayRim + '55' }]}>
                 <T style={styles.rowNoteIcon} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {drawing ? '✏️' : '👀'}
                 </T>

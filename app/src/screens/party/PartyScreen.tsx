@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { drawLook } from './parts/drawLooks';
+import { drawUiOf } from './parts/drawUi';
 import { afterGame, markPlayed } from '@/services/ads';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -298,12 +300,17 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   // Hide & Hunt is played full screen (move pad + fire button), not in a scrolling page.
   // Draw & Guess is played full screen (the canvas takes touches), not in a scrolling page.
   const huntLive = g.kind === 'draw' && g.status === 'playing';
+  // Draw & Guess on a pack paper: the header takes the pack's colours too (the drawer's paper).
+  const dOpts = g.options as { looks?: Record<string, number>; look?: number };
+  const dDrawer = (g.state as { drawer?: string }).drawer;
+  const drawPackUi = huntLive ? drawLook(dDrawer && dOpts.looks?.[dDrawer] != null ? dOpts.looks[dDrawer] : dDrawer && dDrawer === g.hostId ? (dOpts.look ?? 0) : 0) : null;
+  const drawHeader = drawPackUi && drawPackUi.ultra != null ? drawUiOf(drawPackUi.ultra).page : null;
   // Business: my colour sits top-right in the header (lobby and game) while I'm in.
   const bizColor =
     g.kind === 'biz' && g.status !== 'finished' && state.players.some((p) => p.userId === state.me.userId && p.active) && !(g.state.out ?? []).includes(state.me.userId);
   return (
     <View style={{ flex: 1 }}>
-    <Screen scroll={!huntLive} padded={!huntLive} title={title} headerColors={PARTY_LOOK[g.kind].colors} backgroundColors={PARTY_THEME[g.kind].page} sideWidth={bizColor && g.status === 'playing' ? 138 : undefined} right={
+    <Screen scroll={!huntLive} padded={!huntLive} title={title} headerColors={drawHeader ?? PARTY_LOOK[g.kind].colors} backgroundColors={drawHeader ?? PARTY_THEME[g.kind].page} sideWidth={bizColor && g.status === 'playing' ? 138 : undefined} right={
         // One menu (owner, 2026-12-01): rules, the four sound switches, Leave game.
         <Row gap={6}>
           {bizColor ? (
