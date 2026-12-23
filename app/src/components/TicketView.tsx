@@ -350,7 +350,12 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
   // Exact size: the measured width, never wider than the screen (it must never spill over the side).
   const w = boxW ? Math.min(boxW - 14, win.width - 26) : 0;
   const k = w / g.W;
-  const size = g.d * k * 1.0;
+  // Numbers spread evenly over the whole paper (owner, 2026-12-23: they sat bunched in the middle with
+  // wide empty edges): 9 columns from 8.5 % to 91.5 % of the width, 3 rows at 24 / 51 / 78 % of the height.
+  const H = (w * g.H) / g.W;
+  const colX = (c: number) => w * (0.085 + (0.83 * c) / 8);
+  const rowY = (r: number) => H * (0.24 + 0.27 * r);
+  const size = Math.min(w * 0.83 / 8, H * 0.27) * 0.98;
   const fontSize = Math.max(11, Math.min(25, g.fs * k * 1.12));
   return (
     <View style={styles.ultraWrap} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
@@ -367,7 +372,7 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
         {w
           ? cells.map((n, i) =>
               n ? null : (
-                <View key={'e' + i} pointerEvents="none" style={{ position: 'absolute', width: 4, height: 4, borderRadius: 2, backgroundColor: art.ink, opacity: 0.45, left: (g.x0 + g.d * (i % COLS)) * k - 2, top: (g.y0 + g.d * Math.floor(i / COLS)) * k - 2 }} />
+                <View key={'e' + i} pointerEvents="none" style={{ position: 'absolute', width: 4, height: 4, borderRadius: 2, backgroundColor: art.ink, opacity: 0.45, left: colX(i % COLS) - 2, top: rowY(Math.floor(i / COLS)) - 2 }} />
               ),
             )
           : null}
@@ -376,8 +381,8 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
               if (!n) return null;
               const r = Math.floor(i / COLS);
               const c = i % COLS;
-              const cx = (g.x0 + g.d * c) * k;
-              const cy = (g.y0 + g.d * r) * k;
+              const cx = colX(c);
+              const cy = rowY(r);
               return (
                 <UltraCell
                   key={i}
@@ -397,8 +402,8 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
               );
             })
           : null}
-        {w ? claimedLines?.map((done, r) => (done ? <LineTick key={'l' + r} colors={tickColors} style={{ right: -6, top: (g.y0 + g.d * r) * k - 8 }} /> : null)) : null}
-        {w ? claimedCols?.map((done, c) => (done ? <LineTick key={'c' + c} colors={tickColors} style={{ bottom: -6, left: (g.x0 + g.d * (3 * c + 1)) * k - 8 }} /> : null)) : null}
+        {w ? claimedLines?.map((done, r) => (done ? <LineTick key={'l' + r} colors={tickColors} style={{ right: -6, top: rowY(r) - 8 }} /> : null)) : null}
+        {w ? claimedCols?.map((done, c) => (done ? <LineTick key={'c' + c} colors={tickColors} style={{ bottom: -6, left: colX(3 * c + 1) - 8 }} /> : null)) : null}
       </View>
     </View>
   );

@@ -50,6 +50,11 @@ export async function startAds(force = false): Promise<void> {
   loadedAt = Date.now();
   const config = unwrap(await supabase.rpc('get_ad_config')) as AdConfig;
   useAdsStore.setState({ config });
+  // Switched off (admin) or no-ads: drop an ad that was loaded ahead, so nothing plays.
+  if (!config.enabled || config.noAds) {
+    act = null;
+    useActionAdStore.setState({ ready: false });
+  }
   if (!config.enabled || useAdsStore.getState().ready) return;
   if (!starting) {
     starting = (async () => {
@@ -164,8 +169,10 @@ export function afterGame(gameId: string): void {
   gamesSince++;
   const m = gma();
   const unit = unitFor('between_games');
-  const cfg = useAdsStore.getState().config?.interstitial ?? {};
-  if (!m || !unit) return;
+  const conf = useAdsStore.getState().config;
+  const cfg = conf?.interstitial ?? {};
+  // The admin's main switch and no-ads passes count here too (this check was missing).
+  if (!m || !unit || !conf?.enabled || conf.noAds) return;
   if (gamesSince < (cfg.everyGames ?? 3) || Date.now() - lastShown < (cfg.minMinutes ?? 10) * 60_000) return;
   const ad = m.InterstitialAd.createForAdRequest(unit, requestOptions());
   const off = ad.addAdEventListener(m.AdEventType.LOADED, () => {

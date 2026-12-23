@@ -3,7 +3,7 @@ import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, useWindowDi
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
 import { T } from '@/components/ui';
-import { spacing } from '@/theme';
+import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import type { PartyState } from '@/services/partyService';
 import { playGameSound } from '@/services/sounds';
@@ -14,7 +14,10 @@ import { ludoLook, sideColors } from './ludoLooks';
 import { LudoCoin } from './LudoCoin';
 import { Ionicons } from '@expo/vector-icons';
 import { Die3D } from './Die3D';
-import { Chip, type DockPlayer } from './GameDock';
+import { ULTRA_ART } from '@/theme/ultraAssets';
+import { UltraDie } from './UltraDie';
+import { LinearGradient } from 'expo-linear-gradient';
+import { type DockPlayer } from './GameDock';
 
 const STEP_MS = 150;
 /** Die skin for each premium board (Die3D DIE_SKINS index); packs use their own die (20 + i). */
@@ -62,8 +65,11 @@ export function LudoBoard({
   const sides = s.sides ?? {};
   const tokens = s.tokens ?? {};
   const mySide = sides[me];
-  // My yard bottom-left (side 3's corner): turn the board by quarter turns.
-  const turn = mySide === undefined ? 0 : ((3 - mySide + 4) % 4) * 90;
+  // My yard bottom-left (side 3's corner): turn the board by quarter turns. Ultra pack boards are the
+  // approved pictures with upright symbols (hearts, lips, crowns …): turning them laid the symbols on
+  // their side (owner, 2026-12-23), so those boards are never turned.
+  const upright = look.ultra != null;
+  const turn = mySide === undefined || upright ? 0 : ((3 - mySide + 4) % 4) * 90;
   const isMyTurn = s.turn === me;
   const outOf = (uid: string) => !state.players.find((p) => p.userId === uid)?.active;
 
@@ -307,7 +313,7 @@ export function LudoBoard({
 
   // ---------- the four corners (like a Ludo table): each player beside their own yard; the die sits
   // at the corner of whoever's turn it is and is tapped there (owner, 2026-12-23).
-  const q = mySide === undefined ? 0 : (3 - mySide + 4) % 4;
+  const q = mySide === undefined || upright ? 0 : (3 - mySide + 4) % 4;
   const atCorner = (corner: number) => dockPlayers.find((p) => ((sides[p.userId] ?? 0) + q) % 4 === corner);
   const corners = (leftCorner: number, rightCorner: number) => (
     <View style={[styles.cornerRow, { width: size }]}>
@@ -323,18 +329,34 @@ export function LudoBoard({
                 {mine && canRoll ? (
                   <Animated.View pointerEvents="none" style={[styles.dieGlow, { opacity: pulse2.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.9] }), transform: [{ scale: pulse2.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.1] }) }] }]} />
                 ) : null}
-                <Die3D
-                  value={s.rolled?.roll ?? 6}
-                  rollKey={rolledAt}
-                  rolling={rolling}
-                  size={42}
-                  design={ludoDie(lookNo)}
-                  onStart={() => playGameSound('dice')}
-                  onLanded={() => {
-                    setLandedAt(rolledAt);
-                    if (s.rolled?.roll === 6 && s.rolled.userId === me) playGameSound('lucky');
-                  }}
-                />
+                {upright ? (
+                  <UltraDie
+                    value={s.rolled?.roll ?? 6}
+                    rollKey={rolledAt}
+                    rolling={rolling}
+                    size={DIE}
+                    sym={ULTRA_ART[look.ultra!].strike}
+                    rim={ULTRA_ART[look.ultra!].rushRim ?? '#FDE68A'}
+                    onStart={() => playGameSound('dice')}
+                    onLanded={() => {
+                      setLandedAt(rolledAt);
+                      if (s.rolled?.roll === 6 && s.rolled.userId === me) playGameSound('lucky');
+                    }}
+                  />
+                ) : (
+                  <Die3D
+                    value={s.rolled?.roll ?? 6}
+                    rollKey={rolledAt}
+                    rolling={rolling}
+                    size={DIE}
+                    design={ludoDie(lookNo)}
+                    onStart={() => playGameSound('dice')}
+                    onLanded={() => {
+                      setLandedAt(rolledAt);
+                      if (s.rolled?.roll === 6 && s.rolled.userId === me) playGameSound('lucky');
+                    }}
+                  />
+                )}
                 {!moving ? (
                   <View pointerEvents="none" style={styles.secsBadge}>
                     <T style={styles.secsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
@@ -342,7 +364,7 @@ export function LudoBoard({
                 ) : null}
               </>
             ) : (
-              <Ionicons name="cube-outline" size={22} color="rgba(255,255,255,0.22)" />
+              <Ionicons name="cube-outline" size={26} color="rgba(255,255,255,0.25)" />
             )}
           </Pressable>
         );
@@ -350,13 +372,7 @@ export function LudoBoard({
         return (
           <View key={corner} style={styles.corner}>
             {p ? (
-              <View style={[styles.seatCard, side === 'right' && { flexDirection: 'row-reverse' }, active && styles.seatCardOn]}>
-                <View style={{ flex: 1 }}>
-                  <Chip p={p} active={active} me={mine} side={side} />
-                </View>
-                <View style={styles.seatSplit} />
-                {dieSlot}
-              </View>
+              <SeatCard p={p} active={active} me={mine} side={side} die={dieSlot} />
             ) : null}
           </View>
         );
@@ -384,22 +400,6 @@ export function LudoBoard({
               <ActivityIndicator color="#fff" />
             </View>
           )}
-          {/* Each player's photo in the middle of their yard */}
-          {order.map((uid) => {
-            const side = sides[uid] ?? 0;
-            const [r, c] = LUDO_YARD[side];
-            const p = state.players.find((x) => x.userId === uid);
-            if (!p) return null;
-            return (
-              <View
-                key={`av${uid}`}
-                pointerEvents="none"
-                style={[styles.yardAvatar, { left: m + (c + 3) * cell - 15, top: m + (r + 3) * cell - 15, transform: [{ rotate: `${-turn}deg` }], opacity: outOf(uid) ? 0.4 : 1 }]}
-              >
-                <Avatar avatarKey={p.avatarKey} size={30} />
-              </View>
-            );
-          })}
           {/* Tokens: drawn in row order so lower ones stand in front */}
           {order.flatMap((uid) =>
             (tokens[uid] ?? [-1, -1, -1, -1]).map((_, i) => {
@@ -443,7 +443,7 @@ export function LudoBoard({
                         ]}
                       />
                     ) : null}
-                    <LudoCoin color={c.hex} dark={c.dark} size={pawnSize} glow={uid === shownTurn} />
+                    <LudoCoin color={c.hex} dark={c.dark} size={pawnSize} glow={uid === shownTurn} sym={upright ? ULTRA_ART[look.ultra!].strike : undefined} />
                   </Pressable>
                 </Animated.View>
               );
@@ -463,6 +463,56 @@ export function LudoBoard({
   );
 }
 
+const DIE = 50;
+
+/**
+ * One card per player (owner, 2026-12-23): a dark glass card with the player's colour as a band along
+ * the outer edge and a fine coloured rim, the photo in a ring of that colour, the first name, hearts and
+ * 🏠 count, and the die on its own inset pad (bigger die). Gold rim + glow on their turn.
+ */
+function SeatCard({ p, active, me, side, die }: { p: DockPlayer; active: boolean; me: boolean; side: 'left' | 'right'; die: React.ReactNode }) {
+  const { t } = useTranslation();
+  const rtl = side === 'right';
+  return (
+    <LinearGradient
+      colors={active ? ['#FFF1A8', '#F5B700', '#B87400'] : [p.color.hex, 'rgba(255,255,255,0.18)']}
+      start={{ x: rtl ? 1 : 0, y: 0 }}
+      end={{ x: rtl ? 0 : 1, y: 1 }}
+      style={[styles.seatRim, active && styles.seatRimOn, p.out && { opacity: 0.45 }]}
+    >
+      <LinearGradient colors={['#1C1528', '#0D0A14']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.seatBody, rtl && { flexDirection: 'row-reverse' }]}>
+        <LinearGradient
+          pointerEvents="none"
+          colors={[p.color.hex + 'AA', p.color.hex + '00']}
+          start={{ x: rtl ? 1 : 0, y: 0.5 }}
+          end={{ x: rtl ? 0.45 : 0.55, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} style={styles.seatGloss} />
+        <View style={[styles.seatInfo, rtl && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.seatAvatar, { borderColor: p.color.hex }]}>
+            <Avatar avatarKey={p.avatarKey} size={30} />
+          </View>
+          <View style={{ flex: 1, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
+            <T style={styles.seatName} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {me ? t('party.you') : p.name.trim().split(/\s+/)[0]}
+            </T>
+            <View style={[styles.seatLine, rtl && { flexDirection: 'row-reverse' }]}>
+              {p.out ? null : [0, 1, 2].map((i) => <Ionicons key={i} name="heart" size={9} color={i < 3 - p.misses ? '#FB7185' : 'rgba(255,255,255,0.2)'} />)}
+              {p.value ? (
+                <T style={styles.seatValue} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {p.value}
+                </T>
+              ) : null}
+            </View>
+          </View>
+        </View>
+        <View style={[styles.diePad, active && { borderColor: 'rgba(250,204,21,0.6)' }]}>{die}</View>
+      </LinearGradient>
+    </LinearGradient>
+  );
+}
+
 const styles = StyleSheet.create({
   boardWrap: { alignSelf: 'center', borderRadius: 14, overflow: 'visible', marginTop: spacing.xs, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
   wait: { alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
@@ -470,11 +520,21 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', borderWidth: 3, borderColor: '#FDE047', backgroundColor: 'rgba(253,224,71,0.25)' },
   yardAvatar: { position: 'absolute', width: 30, height: 30, borderRadius: 15, overflow: 'hidden', borderWidth: 2, borderColor: '#FFFFFF' },
   cornerRow: { alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginVertical: 6 },
-  corner: { flex: 1, minHeight: 64 },
+  corner: { flex: 1, minHeight: 74 },
+  seatRim: { flex: 1, borderRadius: 18, padding: 1.5 },
+  seatRimOn: { padding: 2, shadowColor: '#FACC15', shadowOpacity: 0.85, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  seatBody: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 16.5, overflow: 'hidden' },
+  seatGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '50%' },
+  seatInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 },
+  seatAvatar: { borderWidth: 2, borderRadius: 20, padding: 1 },
+  seatName: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FFFFFF' },
+  seatLine: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 1 },
+  seatValue: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#FDE68A', marginHorizontal: 3 },
+  diePad: { borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   seatCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.38)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)' },
   seatCardOn: { borderColor: '#FACC15', backgroundColor: 'rgba(250,204,21,0.12)', shadowColor: '#FACC15', shadowOpacity: 0.6, shadowRadius: 10, elevation: 6 },
   seatSplit: { width: 1, alignSelf: 'stretch', marginVertical: 6, backgroundColor: 'rgba(255,255,255,0.16)' },
-  dieSlot: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
+  dieSlot: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
   dieGlow: { position: 'absolute', width: 56, height: 56, borderRadius: 16, borderWidth: 3, borderColor: '#FACC15', backgroundColor: 'rgba(250,204,21,0.15)' },
   secsBadge: { position: 'absolute', top: -2, right: -2, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B91C1C', borderWidth: 1.5, borderColor: '#FDE68A' },
   secsText: { color: '#fff', fontSize: 10, lineHeight: 13, fontWeight: '700' },

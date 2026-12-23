@@ -13,9 +13,12 @@ import { Button, Card, EmptyState, Pill, Row, Screen, Spacer, T, TextField } fro
 import { roomService } from '@/services/roomService';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
-import { fonts, spacing, useThemeColors } from '@/theme';
+import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import type { PublicRoomSummary } from '@/types/api';
 import { AdBanner } from '@/components/AdBanner';
+import { AdTag } from '@/components/AdTag';
+import { GlassSheen } from '@/components/GlassSheen';
+import { CodeInput } from '@/screens/party/parts/CodeInput';
 import { SponsoredCard } from '@/components/SponsoredCard';
 import { isSponsored, useAdsStore, withSponsored } from '@/services/ads';
 import type { ScreenProps } from '@/navigation/types';
@@ -102,26 +105,23 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
         contentContainerStyle={{ paddingBottom: spacing.xxl }}
         ListHeaderComponent={
           <>
-            <Card style={{ backgroundColor: colors.surfaceAlt }}>
-              <T variant="h3">{t('join.codeTitle')}</T>
-              <Spacer h={spacing.sm} />
-              <Row gap={spacing.sm} style={{ alignItems: 'flex-start' }}>
-                <View style={{ flex: 1 }}>
-                  <TextField
-                    value={code}
-                    onChangeText={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
-                    placeholder={t('join.codePlaceholder')}
-                    autoCapitalize="characters"
-                    autoCorrect={false}
-                    maxLength={6}
-                    error={error}
-                    onSubmitEditing={joinCode}
-                    style={{ fontFamily: fonts.bold, fontSize: 24, letterSpacing: 6, textAlign: 'center', height: 56 }}
-                  />
-                </View>
-                <Button title={t('join.join')} onPress={joinCode} loading={loading} disabled={code.length !== 6} style={{ height: 56 }} ad={showAd} />
+            {/* The same code box as the party games (owner, 2026-12-23): glass card, hint, the dark code pill. */}
+            <View style={{ borderRadius: radius.lg, padding: spacing.md, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
+              <GlassSheen radius={radius.lg} />
+              <Row style={{ alignItems: 'center', marginBottom: spacing.sm }}>
+                <T variant="h3" style={{ flex: 1 }}>{t('join.codeTitle')}</T>
+                {showAd ? <AdTag inRow /> : null}
               </Row>
-            </Card>
+              <T variant="tiny" muted style={{ marginBottom: spacing.sm }}>
+                {t('party.joinHint')}
+              </T>
+              <CodeInput value={code} onChange={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} onSubmit={joinCode} busy={loading} accent={colors.primary} />
+              {error ? (
+                <T variant="small" color={colors.error} style={{ marginTop: spacing.sm }}>
+                  {error}
+                </T>
+              ) : null}
+            </View>
             <T variant="h2" style={{ marginTop: spacing.lg, marginBottom: spacing.sm }}>
               {t('join.publicTitle')}
             </T>

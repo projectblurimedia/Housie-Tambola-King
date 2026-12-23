@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { refreshWallet } from '@/services/billing';
+import { startAds } from '@/services/ads';
 
 /**
  * Store changes reach the phone at once (owner, 2026-12-14): the server sends a tiny "changed"
@@ -25,12 +26,18 @@ export function StoreSync() {
         refreshWallet().catch(() => undefined);
       }, 400 + Math.random() * 1600);
     };
-    const channel = supabase.channel('store').on('broadcast', { event: 'changed' }, reload).subscribe();
+    // Ad settings changed in the admin site (e.g. ads switched off): reload them at once.
+    const onChange = (msg: { payload?: { table?: string } }) => {
+      if (msg?.payload?.table === 'ad_settings') setTimeout(() => startAds(true).catch(() => undefined), Math.random() * 1500);
+      else reload();
+    };
+    const channel = supabase.channel('store').on('broadcast', { event: 'changed' }, onChange).subscribe();
     let last = Date.now();
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'active' || Date.now() - last < 60_000) return;
       last = Date.now();
       reload();
+      startAds(true).catch(() => undefined);
     });
     return () => {
       if (timer) clearTimeout(timer);

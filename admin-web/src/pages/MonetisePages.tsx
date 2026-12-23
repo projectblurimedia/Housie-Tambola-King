@@ -398,11 +398,11 @@ export function AdsPage() {
   if (error || !data) return <NotReady error={error} />;
   const ads = data.ads;
   const set = (patch: Partial<AdSettings>) => setData({ ...data, ads: { ...ads, ...patch } });
-  const save = async () => {
+  const save = async (settings: AdSettings = ads) => {
     setBusy(true);
     try {
-      await rpc('admin_set_ad_settings', { p_settings: ads });
-      toast('Ad settings saved');
+      await rpc('admin_set_ad_settings', { p_settings: settings });
+      toast('Ad settings saved — phones update in a few seconds');
     } catch (err) {
       toast(errorText(err), true);
     } finally {
@@ -421,8 +421,17 @@ export function AdsPage() {
 
       <div className="form-grid">
         <FormCard icon="📣" title="Ads" sub="Master switches">
-          <SetRow title="Ads on" desc="Off = no ads anywhere in the app">
-            <Switch on={ads.enabled} onChange={(v) => set({ enabled: v })} label="Ads on" />
+          <SetRow title="Ads on" desc="Off = no ads anywhere in the app (saved at once)">
+            {/* Saved the moment it is flipped (it used to need the Save button at the bottom, so ads stayed on). */}
+            <Switch
+              on={ads.enabled}
+              onChange={(v) => {
+                const next = { ...ads, enabled: v };
+                setData({ ...data, ads: next });
+                void save(next);
+              }}
+              label="Ads on"
+            />
           </SetRow>
           <SetRow title="Test mode" desc={ads.testMode ? 'Google test ads — no earnings' : 'Real ads — earning'}>
             <Switch on={ads.testMode} onChange={(v) => set({ testMode: v })} label="Test mode" />
@@ -502,7 +511,7 @@ export function AdsPage() {
       </FormCard>
 
       <div className="save-bar">
-        <button className="btn" disabled={busy} onClick={save}>
+        <button className="btn" disabled={busy} onClick={() => save()}>
           {busy ? 'Saving…' : 'Save ad settings'}
         </button>
       </div>

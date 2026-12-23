@@ -241,3 +241,6 @@ A room member who has no tickets in the current game (watching) sees another pla
 ## Ultra packs
 
 Ultra packs (2026-12-20, migration 20270224000001): create_party look caps raised — Home Run 0–32, Colour Rush 0–41, Business 0–38, Draw & Guess 0–32; slots v_from + 14 … v_from + 21 are the 8 ultra packs (store codes PK15–PK22, admin / premium preview only). Rings F54–F61 and badges G81–G88 (set_my_frame / set_my_badge), card backs PK15–PK22 (set_my_card_back).
+
+### Ad settings live updates (20270228000002)
+Trigger `ad_settings_changed` (after insert / update / delete on `ad_settings`) calls `_store_changed()`, so phones get the public `store` "changed" broadcast and reload `get_ad_config` at once.

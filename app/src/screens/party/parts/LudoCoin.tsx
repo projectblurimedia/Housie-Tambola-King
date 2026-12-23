@@ -1,12 +1,27 @@
 import React, { memo, useRef } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
 
 let seq = 0;
 
 /** A Home Run token: a flat glossy coin in the player's colour with a gold rim, centred in its square. */
-export const LudoCoin = memo(function LudoCoin({ color, dark, size, glow }: { color: string; dark: string; size: number; glow?: boolean }) {
+export const LudoCoin = memo(function LudoCoin({ color, dark, size, glow, sym }: { color: string; dark: string; size: number; glow?: boolean; sym?: number }) {
   const id = useRef(`lc${++seq}`).current;
+  // Ultra packs (approved boards): the coin IS the pack symbol (lips, heart, crown …) in the player's
+  // colour with a white outline and a gloss, like the approved Home Run board.
+  if (sym != null) {
+    const s2 = size * 1.08;
+    return (
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        {glow ? <View style={{ position: 'absolute', width: size * 1.1, height: size * 1.1, borderRadius: size, backgroundColor: 'rgba(253,224,71,0.35)' }} /> : null}
+        <Image source={sym} tintColor="#000000" resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', width: s2, height: s2, opacity: 0.35, transform: [{ translateY: size * 0.06 }] }} />
+        <Image source={sym} tintColor="#FFFFFF" resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', width: s2, height: s2 }} />
+        <Image source={sym} tintColor={color} resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', width: s2 * 0.84, height: s2 * 0.84 }} />
+        <Image source={sym} resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', width: s2 * 0.84, height: s2 * 0.84, opacity: 0.28 }} />
+        <View style={{ position: 'absolute', left: size * 0.3, top: size * 0.3, width: size * 0.18, height: size * 0.1, borderRadius: size, backgroundColor: 'rgba(255,255,255,0.75)', transform: [{ rotate: '-20deg' }] }} />
+      </View>
+    );
+  }
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox="0 0 40 40">
