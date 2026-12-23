@@ -533,11 +533,15 @@ export function DrawBoard({
   const drawing = iDraw && g.phase === 'draw';
   const showLen = !iDraw && !iGuessed && g.phase === 'draw';
   const chars = Math.max(1, shownWord.length);
-  const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - 70 - chars * 3) / chars)));
+  const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - (look.ultra != null ? 196 : 70) - chars * 3) / chars)));
   const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22 + (showLen ? 20 : 0);
   const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - COLORS.length * 6) / (COLORS.length + 1)));
   // Typing a guess: the players hide and the guess list shrinks to one line, so the board stays big.
-  const fixed = 40 + wordH + 8 + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
+  // Pack papers: one row like the approved design (round badge · symbol · word pill · symbol · ring timer) + a small line.
+  const ultraTop = look.ultra != null;
+  const uRowH = Math.max(62, cellW * 1.25 + 30);
+  const topH = ultraTop ? uRowH + 6 + 18 + 8 : 40 + wordH + 8;
+  const fixed = topH + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
   const wantSide = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
   // The keyboard opening changes the space twice in a row (the keyboard event, then the screen resize):
   // the board waits until the space settles and changes size once (it used to shrink in two jumps).
@@ -580,11 +584,134 @@ export function DrawBoard({
   );
 
   const [revealClosed, setRevealClosed] = useState('');
+  // The ring timer's full circle = the time this turn started with.
+  const turnFull = useRef<{ key: string; max: number }>({ key: '', max: 1 });
+  if (turnFull.current.key !== turnKey) turnFull.current = { key: turnKey, max: Math.max(1, seconds) };
+  else if (seconds > turnFull.current.max) turnFull.current.max = seconds;
+  // The clock shows only while drawing / guessing goes on: once everyone has guessed, between turns and
+  // after I am done it stops (owner, 2026-12-23: it kept counting for a few seconds).
+  const clockOn = g.phase === 'draw';
   const ranked = [...players].sort((a, b) => b.score - a.score);
+
+  // The board inside the guess window: the same drawing, scaled to the window's width (read only).
+  const full = side + 2 * frameT;
+  const kbPad = Math.max(0, kbH - Math.max(0, Dimensions.get('screen').height - winLayoutH - 60));
+  const pvAvail = winLayoutH ? winLayoutH - kbPad - 250 : 320;
+  const pvSide = Math.max(170, Math.min(screenW - spacing.md * 2, 420, pvAvail));
+  const boardPreview = guessOpen ? (
+    <View style={{ width: pvSide, height: pvSide, alignSelf: 'center', overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', width: full, height: full, left: (pvSide - full) / 2, top: (pvSide - full) / 2, transform: [{ scale: pvSide / full }] }}>
+        {look.ultra != null ? <DrawFrame u={look.ultra} inner={side} t={frameT} /> : null}
+        <View style={[styles.canvas, { width: side, height: side, position: 'absolute', left: frameT, top: frameT }]}>
+          {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
+          <Svg width={side} height={side}>
+            <Defs>
+              {look.paper.length > 1 ? (
+                <RadialGradient id="paperg" cx="30%" cy="30%" r="85%">
+                  <Stop offset="0" stopColor={look.paper[0]} />
+                  <Stop offset="1" stopColor={look.paper[1]} />
+                </RadialGradient>
+              ) : null}
+              {look.grad ? (
+                <SvgLinear id="inkg" x1={0} y1={0} x2={side} y2={side} gradientUnits="userSpaceOnUse">
+                  {look.grad.map((c, i) => (
+                    <Stop key={i} offset={i / (look.grad!.length - 1)} stopColor={c} />
+                  ))}
+                </SvgLinear>
+              ) : null}
+            </Defs>
+            {look.pic == null ? <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} /> : null}
+            {baseLayer}
+            {liveLine ? line(liveLine, liveLine.c, liveLine.id) : null}
+          </Svg>
+        </View>
+      </View>
+    </View>
+  ) : null;
 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setHostH(e.nativeEvent.layout.height)}>
+      {ultraTop ? (
+        <View style={{ marginBottom: 8 }}>
+          <View style={[styles.uRow, { height: uRowH }]}>
+            <LinearGradient colors={['#FFF4C2', trayRim, '#6B4A10', trayRim]} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.uBadge}>
+              <View style={styles.uBadgeIn}>
+                <T style={[styles.uBadgeNum, { color: trayRim }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {g.roundNo}/{g.rounds}
+                </T>
+                <T style={[styles.uBadgeLbl, { color: trayRim }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {t('party.draw.roundShort')}
+                </T>
+              </View>
+            </LinearGradient>
+            {gemSym != null ? <Image source={gemSym} resizeMode="contain" resizeMethod="scale" style={styles.uSym} /> : null}
+            <Pressable style={{ flex: 1 }} disabled={!guessing} onPress={openGuess} accessibilityLabel={t('party.draw.typeGuess')}>
+              <LinearGradient colors={['#FFF4C2', trayRim, '#6B4A10', trayRim]} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.uPillRim, { height: uRowH - 8 }]}>
+                <View style={[styles.uPill, { borderColor: trayRim + '66' }]}>
+                  {g.phase === 'choose' ? (
+                    <T style={[styles.uChoose, { color: trayRim }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })}
+                    </T>
+                  ) : !shownWord.includes('_') ? (
+                    <T style={[styles.uWord, { color: trayRim }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {shownWord.toUpperCase()}
+                    </T>
+                  ) : (
+                    <View style={styles.letters}>
+                      {shownWord.split('').map((ch, i) =>
+                        ch === ' ' ? (
+                          <View key={i} style={{ width: cellW * 0.45 }} />
+                        ) : (
+                          <View key={i} style={[styles.letterBox, { width: cellW, height: cellW * 1.2 }]}>
+                            <T style={[styles.uLetter, { color: trayRim, fontSize: cellW * 0.92, lineHeight: cellW * 1.1 }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                              {ch === '_' ? '' : ch.toUpperCase()}
+                            </T>
+                            {ch === '_' ? <View style={[styles.letterLine, { backgroundColor: trayRim, height: 3.5 }]} /> : null}
+                          </View>
+                        ),
+                      )}
+                    </View>
+                  )}
+                </View>
+              </LinearGradient>
+            </Pressable>
+            {gemSym != null ? <Image source={gemSym} resizeMode="contain" resizeMethod="scale" style={styles.uSym} /> : null}
+            <View style={styles.uTimer}>
+              <Svg width={56} height={56} style={StyleSheet.absoluteFill}>
+                <Circle cx={28} cy={28} r={26} fill="#1A0710" stroke={trayRim} strokeWidth={2.5} />
+                <Circle cx={28} cy={28} r={21.5} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={3.5} />
+                {clockOn ? (
+                  <Circle
+                    cx={28}
+                    cy={28}
+                    r={21.5}
+                    fill="none"
+                    stroke={seconds <= 10 ? '#EF4444' : toolRing}
+                    strokeWidth={3.5}
+                    strokeLinecap="round"
+                    strokeDasharray={[2 * Math.PI * 21.5 * Math.min(1, seconds / turnFull.current.max), 999]}
+                    transform="rotate(-90 28 28)"
+                  />
+                ) : null}
+              </Svg>
+              {clockOn ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}>
+                  {gemSym != null ? <Image source={gemSym} resizeMode="contain" style={{ width: 11, height: 11 }} /> : null}
+                  <T style={styles.uTimerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
+                </View>
+              ) : (
+                <Ionicons name={g.phase === 'reveal' ? 'checkmark' : 'hourglass'} size={20} color={trayRim} />
+              )}
+            </View>
+          </View>
+          <T style={[styles.choosing, { flex: 0, marginTop: 6, height: 18 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {g.phase === 'choose' ? '' : drawing ? t('party.draw.yourDrawing') : t('party.draw.isDrawing', { name: nameOf(drawer) })}
+            {showLen ? `  ·  ${t('party.draw.letters', { count: wordLen })}` : ''}
+          </T>
+        </View>
+      ) : null}
       {/* Top: round · chat · timer */}
+      {ultraTop ? null : (
       <View style={styles.top}>
         <View style={styles.topSide}>
           <View style={styles.roundPill}>
@@ -598,17 +725,20 @@ export function DrawBoard({
           {g.phase === 'choose' ? (iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })) : drawing ? t('party.draw.yourDrawing') : t('party.draw.isDrawing', { name: nameOf(drawer) })}
         </T>
         <View style={[styles.topSide, { alignItems: 'flex-end' }]}>
-          <View style={[styles.timer, seconds <= 10 && g.phase !== 'reveal' && { backgroundColor: '#DC2626' }]}>
+          {clockOn ? (
+          <View style={[styles.timer, seconds <= 10 && { backgroundColor: '#DC2626' }]}>
             <Ionicons name="alarm" size={13} color="#fff" />
             <T style={styles.timerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
               {seconds}
             </T>
           </View>
+          ) : null}
         </View>
       </View>
+      )}
 
       {/* The word: a card like the room code — gold edge, dark pill, big gold letters; "N letters" under it */}
-      {g.phase === 'choose' ? null : (
+      {g.phase === 'choose' || ultraTop ? null : (
         <Animated.View style={[styles.wordWrap, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
           {/* Guessing: tap the word = the guess box with the keyboard (owner, 2026-12-06). */}
           <Pressable disabled={!guessing} onPress={openGuess} accessibilityLabel={t('party.draw.typeGuess')}>
@@ -784,7 +914,7 @@ export function DrawBoard({
       <Modal visible={guessOpen} transparent animationType="none" statusBarTranslucent onRequestClose={closeGuess} onShow={() => { setTimeout(() => guessRef.current?.focus(), 60); }}>
         <Animated.View style={[styles.gwRoot, { opacity: guessWin }]} onLayout={(e) => setWinLayoutH(e.nativeEvent.layout.height)}>
           <LinearGradient colors={['#1A0530', '#2E0B4F', '#12021F']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
-          <Animated.View style={[styles.gwBody, { paddingBottom: Math.max(12, kbH - Math.max(0, Dimensions.get('screen').height - winLayoutH - 60)) + 12, transform: [{ translateY: guessWin.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}>
+          <Animated.View style={[styles.gwBody, { paddingBottom: Math.max(12, kbPad) + 12, transform: [{ translateY: guessWin.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}>
             <View style={styles.gwTop}>
               <Pressable onPress={closeGuess} accessibilityLabel={t('common.close')} style={({ pressed }) => [styles.gwClose, pressed && { transform: [{ scale: 0.92 }] }]}>
                 <Ionicons name="chevron-down" size={22} color="#fff" />
@@ -807,7 +937,9 @@ export function DrawBoard({
                 </T>
               </View>
             </LinearGradient>
-            <ScrollView style={styles.gwFeed} contentContainerStyle={{ padding: 12, gap: 4 }} ref={(r) => { if (r) setTimeout(() => r.scrollToEnd({ animated: false }), 30); }}>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 4 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              {boardPreview}
+              <View style={[styles.gwFeed, { padding: 12, gap: 4, flex: 0 }]}>
               {feed.slice(-30).map((f) => (
                 <T key={f.key} style={[styles.feedLine, { fontSize: 15, lineHeight: 21 }, f.kind === 'guessed' && styles.feedGood, (f.kind === 'close' || f.kind === 'nearly') && styles.feedClose]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {f.kind === 'guessed'
@@ -819,6 +951,7 @@ export function DrawBoard({
                         : `${nameOf(f.userId)}: ${f.text}`}
                 </T>
               ))}
+              </View>
             </ScrollView>
             <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gwBoxEdge}>
               <View style={styles.gwBox}>
@@ -1189,6 +1322,19 @@ function ToolCoin({ on, ring, danger, label, onPress, children }: { on?: boolean
 }
 
 const styles = StyleSheet.create({
+  uRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md },
+  uBadge: { width: 56, height: 56, borderRadius: 28, padding: 2.5 },
+  uBadgeIn: { flex: 1, borderRadius: 26, backgroundColor: '#1A0710', alignItems: 'center', justifyContent: 'center' },
+  uBadgeNum: { fontFamily: 'serif', fontWeight: '700', fontSize: 17, lineHeight: 20, includeFontPadding: false },
+  uBadgeLbl: { fontFamily: fonts.bold, fontSize: 7.5, lineHeight: 9, letterSpacing: 0.8 },
+  uSym: { width: 22, height: 22 },
+  uPillRim: { borderRadius: 999, padding: 2.5 },
+  uPill: { flex: 1, borderRadius: 999, backgroundColor: '#1A0710', borderWidth: 1, margin: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  uWord: { fontFamily: 'serif', fontWeight: '700', fontSize: 26, lineHeight: 32, letterSpacing: 3, includeFontPadding: false },
+  uLetter: { fontFamily: 'serif', fontWeight: '700', textAlign: 'center', includeFontPadding: false, marginBottom: 4 },
+  uChoose: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17 },
+  uTimer: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
+  uTimerText: { fontFamily: 'serif', fontWeight: '700', fontSize: 17, lineHeight: 20, color: '#FFFFFF', includeFontPadding: false },
   top: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, height: 36, marginBottom: 4 },
   topSide: { width: 72 },
   roundPill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.35)' },
@@ -1270,7 +1416,7 @@ const styles = StyleSheet.create({
   gwClose: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   gwTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: '#fff' },
   gwWordEdge: { borderRadius: 18, padding: 1.5 },
-  gwWord: { borderRadius: 17, backgroundColor: '#1E0838', paddingVertical: 12, paddingHorizontal: 14, alignItems: 'center' },
+  gwWord: { borderRadius: 17, backgroundColor: '#1E0838', paddingVertical: 6, paddingHorizontal: 14, alignItems: 'center' },
   gwWordText: { fontFamily: fonts.display, fontSize: 26, lineHeight: 34, color: '#FDE68A', letterSpacing: 2 },
   gwLen: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.7)' },
   gwFeed: { flex: 1, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.25)' },

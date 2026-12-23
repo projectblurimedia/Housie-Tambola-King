@@ -58,18 +58,19 @@ function Die({ n, size, spin, delay = 0, look }: { n: number; size: number; spin
     5: [[0.26, 0.26], [0.74, 0.26], [0.5, 0.5], [0.26, 0.74], [0.74, 0.74]],
     6: [[0.28, 0.24], [0.72, 0.24], [0.28, 0.5], [0.72, 0.5], [0.28, 0.76], [0.72, 0.76]],
   };
-  const rot = spin.interpolate({ inputRange: [0, 1], outputRange: [`${-25 + delay * 40}deg`, `${720 + delay * 60}deg`] });
+    // Both dice rest straight (owner, 2026-12-23); they turn only while rolling.
+  const rot = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${delay > 0 ? -720 : 720}deg`] });
   return (
     <Animated.View
       style={{
         transform: [{ translateY: spin.interpolate({ inputRange: [0, 0.4, 0.7, 1], outputRange: [0, -size * 0.6, 0, 0] }) }, { rotate: rot }, { scale: spin.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1.15, 1] }) }],
       }}
     >
-      <View style={[styles.die, { width: size, height: size, borderRadius: size * 0.22 }, look && { borderColor: look.ultra ? look.line : look.dieEdge }]}>
-        <LinearGradient colors={look?.ultra ? [look.tile, look.ultra.tile2] : look ? [look.die, look.die] : ['#FFFFFF', '#F1E4FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={[styles.die, { width: size, height: size, borderRadius: size * 0.2 }, look && { borderColor: look.ultra ? ULTRA_ART[look.ultra.u].rushRim : look.dieEdge }]}>
+        <LinearGradient colors={look?.ultra ? ['#2E0D1A', '#12050A'] : look ? [look.die, look.die] : ['#FFFFFF', '#F1E4FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {/* Ultra packs: the approved dice — dark face, the pack symbol as pips. */}
         {look?.ultra ? (pips[n] ?? []).map(([x, y], i) => (
-          <Image key={i} source={ULTRA_ART[look.ultra!.u].strike} resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', left: x * size - size * 0.12 - 2, top: y * size - size * 0.1 - 2, width: size * 0.24, height: size * 0.2 }} />
+          <Image key={i} source={ULTRA_ART[look.ultra!.u].strike} resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', left: x * size - size * 0.11 - 2, top: y * size - size * 0.11 - 2, width: size * 0.22, height: size * 0.22 }} />
         )) : (pips[n] ?? []).map(([x, y], i) => (
           <View key={i} style={{ position: 'absolute', left: x * size - size * 0.085 - 2, top: y * size - size * 0.085 - 2, width: size * 0.17, height: size * 0.17, borderRadius: size, backgroundColor: look?.pip ?? '#0F172A' }} />
         ))}
@@ -416,7 +417,7 @@ export function BizBoard({
     // after the dice and the walk to the card square
     // timers in a ref: a refetch gives s.card a new object, which must not cancel them
     cardTimers.current.forEach(clearTimeout);
-    cardTimers.current = [setTimeout(() => setCard({ d: c.d ?? 's', c: c.c, u: c.u, to: c.to, n: c.n }), 1700), setTimeout(() => setCard(null), 1700 + 3700)];
+    cardTimers.current = [setTimeout(() => setCard({ d: c.d ?? 's', c: c.c, u: c.u, to: c.to, n: c.n }), 1700), setTimeout(() => setCard(null), 1700 + 2500)];
   }, [s.card]);
   useEffect(() => () => cardTimers.current.forEach(clearTimeout), []);
   const cardText = (d: string, c: number, to?: number, n?: number) =>
@@ -706,12 +707,17 @@ export function BizBoard({
         ) : (
           <View />
         )}
+        {/* The clock waits while the dice roll and the token walks (it starts when the next step starts). */}
+        {moving ? (
+          <View />
+        ) : (
         <View style={[styles.timer, seconds <= 5 && { backgroundColor: '#DC2626' }]}>
           <Ionicons name="time" size={12} color="#fff" />
           <T style={styles.timerText} maxFontSizeMultiplier={F}>
             {seconds}
           </T>
         </View>
+        )}
       </View>
 
       {/* The board */}
@@ -1109,13 +1115,15 @@ function ChanceCard({ kind, title, who, color, text, onClose }: { kind: 't' | 's
   useEffect(() => {
     Animated.sequence([
       Animated.spring(v, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }),
-      Animated.delay(2900),
+      Animated.delay(1700),
       Animated.timing(v, { toValue: 2, duration: 260, useNativeDriver: true }),
     ]).start();
   }, [v]);
   const gold = kind === 't';
   const frame: [string, string, string] = gold ? ['#FFF1A8', '#F5B700', '#92400E'] : ['#F5D0FE', '#C026D3', '#4A044E'];
+  // In its own full-screen layer, so the dim covers the whole phone (it stopped at the board's edges).
   return (
+    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
     <Animated.View pointerEvents="box-none" style={[styles.cardWrap, { opacity: v.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }) }]}>
       <Pressable style={styles.cardDim} onPress={onClose} />
       <Animated.View style={{ transform: [{ perspective: 800 }, { rotateY: v.interpolate({ inputRange: [0, 1, 2], outputRange: ['90deg', '0deg', '0deg'] }) }, { scale: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0.7, 1, 0.92] }) }] }}>
@@ -1148,6 +1156,7 @@ function ChanceCard({ kind, title, who, color, text, onClose }: { kind: 't' | 's
         </LinearGradient>
       </Animated.View>
     </Animated.View>
+    </Modal>
   );
 }
 

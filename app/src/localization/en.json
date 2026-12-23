@@ -1269,7 +1269,8 @@
       "eraser": "Eraser",
       "undo": "Undo",
       "redo": "Redo",
-      "clear": "Clear"
+      "clear": "Clear",
+      "roundShort": "ROUND"
     },
     "biz": {
       "title": "Business",

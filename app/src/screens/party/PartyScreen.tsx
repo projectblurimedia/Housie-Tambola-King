@@ -124,7 +124,10 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   // MY turn (Draw & Guess: everyone's last 5 seconds), and a buzz whenever someone misses a turn.
   const gs = state?.game.state as { turn?: unknown; picker?: unknown; misses?: Record<string, number> } | undefined;
   const meId = state?.me.userId;
-  const myClock = !!state && playing && (gs?.turn === meId || gs?.picker === meId || state.game.kind === 'draw');
+  const dg = state?.game.state as { drawer?: string; guessed?: Record<string, unknown> } | undefined;
+  // Draw & Guess: only while drawing goes on, for the drawer and those still guessing.
+  const drawClock = state?.game.kind === 'draw' && state.game.phase === 'draw' && !!meId && (dg?.drawer === meId || !dg?.guessed?.[meId]);
+  const myClock = !!state && playing && (state.game.kind === 'draw' ? drawClock : gs?.turn === meId || gs?.picker === meId);
   const lastTick = useRef<number | null>(null);
   useEffect(() => {
     if (!myClock || seconds == null || seconds < 1 || seconds > 5) {

@@ -369,7 +369,7 @@ export function LudoBoard({
                     }}
                   />
                 )}
-                {!moving && turnSettled ? (
+                {!moving && turnSettled && !rolling && landed && !holding && sent === null ? (
                   <View pointerEvents="none" style={styles.secsBadge}>
                     <T style={styles.secsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
                   </View>

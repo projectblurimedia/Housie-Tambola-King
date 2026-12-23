@@ -37,6 +37,8 @@ export function UltraDie({ value, rollKey, rolling, size, sym, rim, onStart, onL
     const id = setInterval(() => setShown(1 + Math.floor(Math.random() * 6)), 110);
     return () => {
       loop.stop();
+      // Never left half-turned (it rested tilted when the spin stopped mid-way).
+      spin.setValue(0);
       clearInterval(id);
     };
   }, [rolling, spin]);
@@ -62,6 +64,7 @@ export function UltraDie({ value, rollKey, rolling, size, sym, rim, onStart, onL
         Animated.timing(hop, { toValue: 0, duration: 150, easing: Easing.in(Easing.quad), useNativeDriver: true }),
       ]),
     ]).start(() => {
+      spin.setValue(0);
       clearInterval(id);
       setShown(value);
       landed.current?.();
@@ -83,15 +86,15 @@ export function UltraDie({ value, rollKey, rolling, size, sym, rim, onStart, onL
   }, [value]);
 
   // It always comes to rest straight (owner, 2026-12-23).
-  const rot = spin.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '360deg', '720deg'] });
-  const pip = size * 0.2;
+  const rot = spin.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '360deg', '720deg'], extrapolate: 'clamp' });
+  const pip = size * 0.22;
   return (
     <Animated.View style={{ width: size, height: size, transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.45] }) }, { rotate: rot }] }}>
       <View style={{ position: 'absolute', left: 2, top: 4, width: size, height: size, borderRadius: size * 0.24, backgroundColor: 'rgba(0,0,0,0.45)' }} />
       {/* Polished metal rim (the pack colour, lit top-left), then the dark face — like the approved dice. */}
-      <LinearGradient colors={['#FFF6D6', rim, '#6B4A10', rim]} locations={[0, 0.35, 0.75, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.24, padding: 2.5 }}>
-        <LinearGradient colors={['#3A1424', '#1E0A14', '#0E0509']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: size * 0.21, overflow: 'hidden' }}>
-          <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.2)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: size * 0.42 }} />
+      <LinearGradient colors={['#FFF1B8', rim, '#B8862A', rim]} locations={[0, 0.4, 0.75, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.2, padding: Math.max(1.6, size * 0.035) }}>
+        <LinearGradient colors={['#2E0D1A', '#1C0810', '#12050A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: size * 0.17, overflow: 'hidden' }}>
+          <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.08)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: size * 0.42 }} />
           {(PIPS[shown] ?? PIPS[1]).map(([x, y], i) => (
             <Image key={i} source={sym} resizeMode="contain" resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: x * (size - 5) - pip / 2, top: y * (size - 5) - pip / 2, width: pip, height: pip }} />
           ))}
