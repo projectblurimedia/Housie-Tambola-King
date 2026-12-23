@@ -1,10 +1,13 @@
-import React from 'react';
-import { Dimensions, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { PrizeWin } from '@/state/winnerStore';
 import { fonts } from '@/theme';
 import { ULTRA_WIN_CARDS, type WinText } from '@/theme/ultraWinCards';
-import { THEME_PACKS } from '@/theme/themePacks';
+import { THEME_PACKS, packFrameCode } from '@/theme/themePacks';
+import { splitAvatarKey } from '@/theme/premiumFrames';
+import { ULTRA_TICKET_CELLS } from '@/theme/ultraTicketCells';
+import { fastCount, type PrizeType } from '@/game/engine/ticket';
 import { Avatar } from './Avatar';
 import { formatRupees } from './Money';
 import { isFreeRoom } from '@/state/stakeStore';
@@ -13,6 +16,85 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 /** The ultra pack of an app theme key ("pk_uhearts" → 0), else null. */
 export const ultraOfTheme = (appTheme: string | undefined): number | null =>
   THEME_PACKS.find((p) => `pk_${p.id}` === appTheme)?.ultra ?? null;
+
+/** The ultra pack of a player's photo ring (an ultra pack ring), else null. */
+export const ultraOfAvatar = (avatarKey: string | null | undefined): number | null => {
+  const f = splitAvatarKey(avatarKey).frame;
+  if (!f) return null;
+  const p = THEME_PACKS.find((_, i) => packFrameCode(i) === f);
+  return p?.ultra ?? null;
+};
+
+/** The sample ticket on the winner card (same 15 numbers as the approved drawing). */
+const SAMPLE = [3, 0, 24, 0, 45, 51, 0, 72, 0, 0, 15, 0, 33, 0, 58, 64, 0, 88, 8, 0, 27, 39, 0, 0, 67, 79, 0];
+
+/** Which sample numbers the won prizes strike: Jaldi 5 = five at random, a line = that row, a column
+ *  prize = its column group, Full Housie = all of them. */
+function struckFor(prizes: PrizeType[]): Set<number> {
+  const nums = SAMPLE.map((n, i) => ({ n, r: Math.floor(i / 9), c: i % 9 })).filter((x) => x.n);
+  const out = new Set<number>();
+  for (const p of prizes) {
+    const fast = fastCount(p);
+    if (p === 'full_house') nums.forEach((x) => out.add(x.n));
+    else if (fast) [...nums].sort(() => Math.random() - 0.5).slice(0, fast).forEach((x) => out.add(x.n));
+    else if (p.startsWith('line_')) nums.filter((x) => x.r === Number(p.slice(5)) - 1).forEach((x) => out.add(x.n));
+    else {
+      const g = p === 'col_left' ? 0 : p === 'col_center' ? 1 : 2;
+      nums.filter((x) => Math.floor(x.c / 3) === g).forEach((x) => out.add(x.n));
+    }
+  }
+  return out;
+}
+
+function SheetCell({ src, n, side, x, y }: { src: number; n: number; side: number; x: number; y: number }) {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: x - side / 2, top: y - side / 2, width: side, height: side, overflow: 'hidden' }}>
+      <Image source={src} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: side * 10, height: side * 9, left: -((n - 1) % 10) * side, top: -Math.floor((n - 1) / 10) * side }} />
+    </View>
+  );
+}
+
+/** The small ticket drawn live over the card's own: the pack's ticket with only the won prize struck. */
+function WinTicket({ u, s, y0, prizes }: { u: number; s: number; y0: number; prizes: PrizeType[] }) {
+  const c = ULTRA_WIN_CARDS[u];
+  const cells = ULTRA_TICKET_CELLS[u];
+  const key = prizes.join('|');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const struck = useMemo(() => struckFor(prizes), [key]);
+  // Fit the card's sample spots: x = a + b · column, one y per row.
+  const spots = c.nums.map(([x, y, n]) => ({ x, y, i: SAMPLE.indexOf(n) })).filter((p) => p.i >= 0);
+  if (spots.length < 4) return null;
+  const cs = spots.map((p) => p.i % 9);
+  const mc = cs.reduce((a, v) => a + v, 0) / cs.length;
+  const mx = spots.reduce((a, p) => a + p.x, 0) / spots.length;
+  const b = spots.reduce((a, p, j) => a + (cs[j] - mc) * (p.x - mx), 0) / cs.reduce((a, v) => a + (v - mc) ** 2, 0);
+  const x4 = mx + b * (4 - mc);
+  const r1 = spots.filter((p) => Math.floor(p.i / 9) === 1);
+  const y1 = r1.reduce((a, p) => a + p.y, 0) / Math.max(1, r1.length);
+  const k = b / 56; // the approved cell is 56 units
+  const left = x4 - cells.cols[4] * k;
+  const top = y1 - cells.rows[1] * k;
+  const X = (v: number) => (left + v * k) * s;
+  const Y = (v: number) => (top + v * k - y0) * s;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Image source={cells.bg} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: X(0), top: Y(0), width: cells.W * k * s, height: cells.H * k * s }} />
+      {SAMPLE.map((n, i) => {
+        const x = X(cells.cols[i % 9]);
+        const y = Y(cells.rows[Math.floor(i / 9)]);
+        if (!n) {
+          const e = cells.eC * k * s;
+          return <Image key={i} source={cells.empty} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: x - e / 2, top: y - e / 2, width: e, height: e }} />;
+        }
+        return struck.has(n) ? (
+          <SheetCell key={i} src={cells.struck} n={n} side={cells.sC * k * s} x={x} y={y} />
+        ) : (
+          <SheetCell key={i} src={cells.plain} n={n} side={cells.nC * k * s} x={x} y={y} />
+        );
+      })}
+    </View>
+  );
+}
 
 /** Text placed on the picture: centred on (cx, cy) unless `left` is given. */
 function PicText({ spec, s, text, left, width }: { spec: WinText; s: number; text: string; left?: number; width?: number }) {
@@ -130,9 +212,10 @@ export function UltraWinCard({ u, items, meId, iWon, onClose }: { u: number; ite
           );
         })}
       </ScrollView>
-      {/* bottom: the approved small ticket, exactly as drawn (every number struck) */}
+      {/* bottom: the pack's small ticket with only the won prize struck */}
       <View>
         <Band img={c.img} W={c.W} H={c.H} y0={bottomY0} y1={c.H} s={s} />
+        <WinTicket u={u} s={s} y0={bottomY0} prizes={items.map((i) => i.prize)} />
         {c.caption ? <PicText spec={{ ...c.caption, cy: c.caption.cy - bottomY0 }} s={s} text={prizeNames} width={300} /> : null}
       </View>
     </View>

@@ -15,6 +15,7 @@ import { CoinAmount } from '@/components/CoinIcon';
 import { Avatar } from '@/components/Avatar';
 import { NameBadge } from '@/components/NameBadge';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
+import { HostStepSheet } from './parts/HostStepSheet';
 import { withTap } from '@/services/sounds';
 import { formatRupees } from '@/components/Money';
 import { PrizeList } from '@/components/PrizeList';
@@ -631,22 +632,17 @@ function LobbyPanel({
         </Row>
       )}
 
-      <ConfirmModal
-        visible={hostPop !== null && prizeMode === null}
-        icon={hostPop === 'ready' ? 'play' : 'trophy'}
-        gradient={['#F5B700', '#B87400']}
-        title={hostPop === 'ready' ? t('lobby.popAllReady') : t('lobby.popAllTickets')}
-        message={hostPop === 'ready' ? t('lobby.popAllReadyMsg') : t('lobby.popAllTicketsMsg')}
-        confirmLabel={hostPop === 'ready' ? t('lobby.startNow') : t('lobby.nextSetPrizes')}
-        cancelLabel={t('common.later')}
-        loading={start.isPending}
-        onConfirm={() => {
+      <HostStepSheet
+        step={prizeMode === null ? hostPop : null}
+        gameLabel={gameLabel(room, game.gameNo)}
+        busy={start.isPending}
+        onGo={() => {
           const p = hostPop;
           setHostPop(null);
           if (p === 'ready') start.mutate();
           else setPrizeMode('set');
         }}
-        onCancel={() => setHostPop(null)}
+        onLater={() => setHostPop(null)}
       />
       <PrizeSetupModal
         visible={prizeMode !== null}

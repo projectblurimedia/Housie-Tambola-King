@@ -18,7 +18,7 @@ import { isFreeRoom } from '@/state/stakeStore';
 import { Rays } from './Wordmark';
 import { Celebration, isCelebration, celebrationOfAvatar, celebrationMs, type CelebrationKey } from './Celebration';
 import { useCelebrationStore } from '@/state/celebrationStore';
-import { UltraWinCard, ultraOfTheme } from './UltraWinCard';
+import { UltraWinCard, ultraOfTheme, ultraOfAvatar } from './UltraWinCard';
 
 const SHOW_MS = 6500;
 const EXTRA_PRIZE_MS = 2500;
@@ -229,17 +229,16 @@ export function WinnerOverlay() {
   const glow = look.glow;
   const turn = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
-  // Ultra packs: the approved winner card itself (owner, 2026-12-23: everything as approved).
-  const ultra = ultraOfTheme(appTheme);
+  // Ultra packs: the approved winner card of the WINNER's pack (owner, 2026-12-23: everyone sees whose win it
+  // is — not their own card). Me: my theme's pack, else my ring's; others: their ultra ring. Winners from
+  // different packs (or none) get the ordinary card.
+  const winnerPacks = [...new Set(current.items.flatMap((i) => i.winners).map((w) => (w.userId === me.data?.id ? ultraOfTheme(appTheme) ?? ultraOfAvatar(w.avatarKey) : ultraOfAvatar(w.avatarKey)) ?? -1))];
+  const ultra = winnerPacks.length === 1 && winnerPacks[0] >= 0 ? winnerPacks[0] : null;
   if (ultra != null) {
     return (
       <Modal transparent visible animationType="fade" onRequestClose={dismiss} statusBarTranslucent>
-        <View style={[styles.backdrop, { backgroundColor: rgba(th.hero[0], 0.86) }]}>
-          <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-            <Animated.View style={[styles.bigRays, { opacity: card, transform: [{ rotate: turn }] }]}>
-              <Rays size={1100} color={look.rays} opacity={0.12} count={hasFullHouse ? 28 : 20} />
-            </Animated.View>
-          </View>
+        {/* just the card over one even dark layer (owner, 2026-12-23: no second layer of rays behind it) */}
+        <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.82)' }]}>
           <Confetti burstKey={`${current.id}:${itemsKey}`} />
           <Animated.View
             style={{

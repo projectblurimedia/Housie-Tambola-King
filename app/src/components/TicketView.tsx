@@ -364,9 +364,11 @@ function UltraTicket({ u, cells: tCells, marked, lastCalled, hinted, hintPulse, 
   const k = w / cells.W;
   // Exactly the approved ticket (owner, 2026-12-23): the picture at its own shape, every cell on the
   // approved spot, numbers / symbols / empty marks cut from the approved drawing.
-  const H = (w * cells.H) / cells.W;
+  // a little taller than the drawing (owner, 2026-12-23): the picture stretches, the rows follow
+  const TALL = 1.08;
+  const H = ((w * cells.H) / cells.W) * TALL;
   const colX = (c: number) => cells.cols[c] * k;
-  const rowY = (r: number) => cells.rows[r] * k;
+  const rowY = (r: number) => cells.rows[r] * k * TALL;
   const size = 44 * k;
   const eS = cells.eC * k;
   return (
