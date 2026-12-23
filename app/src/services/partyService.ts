@@ -56,12 +56,14 @@ export interface PartyRoundState {
   right?: number;
   wrong?: number;
   /** Every finished game: the players and scores when it ended (kept even if someone leaves after). */
-  final?: { userId: string; name: string; avatarKey: string; seat: number; score: number; active: boolean }[];
+  final?: { userId: string; name: string; avatarKey: string; seat: number; score: number; active: boolean; outAt?: string | null }[];
   tally?: Record<string, number>;
   votes?: Record<string, string>;
   firstId?: string;
   color?: number;
   shows?: string[];
+  /** Show: whose turn it is to pick a card (one player at a time, in turn order). */
+  picker?: string | null;
   /** Show: the kind each player showed with (userId → card) */
   showColors?: Record<string, number>;
   results?: ShowResult[];
@@ -438,6 +440,9 @@ export const partyService = {
   },
   async bizBail(id: string): Promise<void> {
     unwrap(await supabase.rpc('biz_bail', { p_game: id }));
+  },
+  async bizResign(id: string): Promise<void> {
+    unwrap(await supabase.rpc('biz_resign', { p_game: id }));
   },
   async bizEnd(id: string): Promise<void> {
     unwrap(await supabase.rpc('biz_end', { p_game: id }));

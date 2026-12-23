@@ -31,9 +31,11 @@ function spreadPics<T extends { x: number; y: number; s: number }>(layers: T[][]
   return out;
 }
 
-export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 30 }: { width: number; height: number; count?: number }) {
+export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 16 }: { width: number; height: number; count?: number }) {
   const appTheme = useSettingsStore((st) => st.appTheme);
-  const pack = useMemo(() => THEME_PACKS.find((p) => `pk_${p.id}` === appTheme) ?? null, [appTheme]);
+  // Owner (2026-12-23): plain shining dots only, never theme symbols.
+  void appTheme;
+  const pack = null as (typeof THEME_PACKS)[number] | null;
 
   // Ultra packs: their own approved symbol picture (owner, 2026-12-20).
   const ultraPic = pack?.ultra != null ? ULTRA_ART[pack.ultra].strike : null;
@@ -57,7 +59,9 @@ export const ThemeSymbols = memo(function ThemeSymbols({ width, height, count = 
         const x = (c + 0.2 + R() * 0.6) * cw;
         const y = (r + 0.2 + R() * 0.6) * rh;
         const size = (pack ? 7 : 5) + R() * (pack ? 5 : 5);
-        body[i % GROUPS] += motif(mot, x, y, size, cols3[i % cols3.length], dark, 0.5 + R() * 0.4);
+        const rr = 1.2 + R() * 1.6;
+        body[i % GROUPS] += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(rr * 2.4).toFixed(1)}" fill="#FFFFFF" opacity="0.12"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(1)}" fill="${cols3[i % cols3.length]}" opacity="${(0.6 + R() * 0.4).toFixed(2)}"/>`;
+        void mot; void dark;
         pics[i % GROUPS].push({ x, y, s: size * 2.6 });
         i++;
       }

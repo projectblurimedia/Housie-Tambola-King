@@ -73,9 +73,9 @@ export function ReadySheet({
   const rows = state.prizes.map((p) => ({ prize: p.prize, amount: Number(p.amount), status: p.status, winners: [] }));
 
   return (
-    <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={() => undefined} statusBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={[styles.backdrop, { backgroundColor: colors.overlay, paddingBottom: spacing.lg + insets.bottom }]}>
-        {/* Only the ✕ closes it — a tap outside does nothing. */}
+        {/* Stays open until I am ready (owner, 2026-12-23): no ✕, back does nothing. */}
         <Animated.View
           style={[
             styles.card,
@@ -103,7 +103,6 @@ export function ReadySheet({
                 {t('ready.title')}
               </T>
             </View>
-            <IconButton icon="close" color="#fff" onPress={onClose} />
           </LinearGradient>
 
           <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: spacing.md, gap: spacing.md }} keyboardShouldPersistTaps="handled">

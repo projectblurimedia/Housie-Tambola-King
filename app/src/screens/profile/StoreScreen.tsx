@@ -206,7 +206,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         const i = packOf(it.key);
         const p = THEME_PACKS[i];
         if (!p) break;
-        settings.set(on ? { appTheme: 'velvet', ticketSet: null, celebration: null, showBack: null, spyCard: null } : { appTheme: packKey(p) as AppThemeKey, ticketSet: packKey(p), celebration: packCelebration(p), showBack: packKey(p), spyCard: packKey(p) });
+        // The game boards follow the pack too (an older board pick used to win over the pack's boards).
+        settings.set(on ? { appTheme: 'velvet', ticketSet: null, celebration: null, showBack: null, spyCard: null, gameBoards: {} } : { appTheme: packKey(p) as AppThemeKey, ticketSet: packKey(p), celebration: packCelebration(p), showBack: packKey(p), spyCard: packKey(p), gameBoards: {} });
         // ring then badge one after the other, so the last answer has both
         void profileService
           .setFrame(on ? null : packFrameCode(i))

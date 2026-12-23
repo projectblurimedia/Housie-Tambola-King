@@ -1084,7 +1084,10 @@
       "cardsN_one": "{{count}} card each",
       "cardsN_other": "{{count}} cards each",
       "optCards": "Cards in hand",
-      "optCardsDesc": "Collect all of one kind to SHOW — 4 or 5 of a kind."
+      "optCardsDesc": "Collect all of one kind to SHOW — 4 or 5 of a kind.",
+      "yourPick": "Your turn to pick",
+      "isPicking": "{{name}} is picking…",
+      "waitPick": "Wait — {{name}} is picking a card"
     },
     "cards": "Cards",
     "newCategory": "New category",
@@ -1251,7 +1254,12 @@
         "pk_usteel": "Ultra Brushed Steel",
         "pk_urose": "Ultra Black Rose"
       },
-      "nextSoon": "Next turn is starting…"
+      "nextSoon": "Next turn is starting…",
+      "guessWhat": "Guess what {{name}} is drawing",
+      "yourWord": "YOUR WORD TO DRAW",
+      "drawIn_one": "{{count}} second to draw",
+      "drawIn_other": "{{count}} seconds to draw",
+      "startDrawing": "Start drawing"
     },
     "biz": {
       "title": "Business",
@@ -1361,7 +1369,7 @@
       "wholeCountry": "{{flag}} All of {{country}} is yours! Rents double — build houses",
       "bankrupt": "Bankrupt",
       "ask_broke": "Go bankrupt?",
-      "ask_brokeMsg": "You are in debt. Your places go back to the bank and you are out of this game (you can still watch and chat).",
+      "ask_brokeMsg": "Your places go back to the bank and you are out of this game now. The first player out finishes last. You can still watch and chat.",
       "ask_brokeYes": "Bankrupt",
       "ask_mortgage": "Mortgage this place?",
       "ask_mortgageMsg": "{{place}}: the bank gives you {{amount}} now. No rent is paid here until you pay it back.",
@@ -1467,7 +1475,18 @@
         "pk_udiamond": "Ultra Black Diamond",
         "pk_usteel": "Ultra Brushed Steel",
         "pk_urose": "Ultra Black Rose"
-      }
+      },
+      "act_addHouse": "Add a house",
+      "act_addHotel": "Upgrade to hotel",
+      "act_removeHouse": "Remove a house",
+      "act_removeHotel": "Back to 4 houses",
+      "act_borrow": "Borrow from bank",
+      "act_repay": "Repay the loan",
+      "act_sell": "Sell to bank",
+      "act_pay": "You pay {{amount}}",
+      "act_get": "You get {{amount}}",
+      "youDrew": "You drew this card",
+      "drewBy": "{{name}} drew this card"
     },
     "optOn": "ON",
     "optOff": "OFF",
@@ -1620,7 +1639,13 @@
         "pk_udiamond": "Ultra Black Diamond",
         "pk_usteel": "Ultra Brushed Steel",
         "pk_urose": "Ultra Black Rose"
-      }
+      },
+      "oneLeft": "{{name}} has one card left!",
+      "youDrew": "You drew",
+      "youDrewN_one": "You drew {{count}} card",
+      "youDrewN_other": "You drew {{count}} cards",
+      "drewFits": "It fits — play it or keep it",
+      "drewNoFit": "It does not fit — your turn passes"
     },
     "customPremium": "Custom · Premium"
   },

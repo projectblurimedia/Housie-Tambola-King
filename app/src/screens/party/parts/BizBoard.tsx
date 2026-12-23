@@ -14,6 +14,7 @@ import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { ShineSweep } from './Premium';
 import { SvgXml } from 'react-native-svg';
+import { BizHouses, HouseIcon, HotelIcon } from './BizHouses';
 import { bizLook, inkOn, type BizLook } from './bizLooks';
 
 const money = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
@@ -207,6 +208,8 @@ export function BizBoard({
     mortgage: (tile: number, on: boolean) => void;
     bail: () => void;
     end: () => void;
+    /** Give up: out now, at any time (first out = last place). */
+    resign: () => void;
     /** A double: end this move and roll again in one tap. */
     again: () => void;
     /** Mortgage off: sell a place back to the bank for half. */
@@ -252,7 +255,10 @@ export function BizBoard({
   const outWhy = (s as { outWhy?: Record<string, string> }).outWhy ?? {};
   const kickVotes = (s as { kick?: Record<string, string[]> }).kick ?? {};
   const pot = (s as { pot?: number }).pot ?? 0;
-  const myTurn = s.turn === me && g.status === 'playing' && !out.includes(me);
+  // While a token is still walking (dice first, then the walk) the board keeps showing the mover's turn.
+  const [walking, setWalking] = useState<string | null>(null);
+  const turnShown = walking ?? s.turn;
+  const myTurn = turnShown === me && g.status === 'playing' && !out.includes(me);
   const pos = (s.pos ?? {}) as Record<string, number>;
   const myPos = pos[me] ?? 0;
   const here = BIZ_BOARD[myPos];
@@ -316,14 +322,16 @@ export function BizBoard({
         Animated.timing(a, { toValue: xyOf(to, id), duration: 500, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start();
         continue;
       }
-      Animated.sequence(
-        Array.from({ length: steps }, (_, j) =>
+      setWalking(id);
+      Animated.sequence([
+        Animated.delay(800), // the dice land first
+        ...Array.from({ length: steps }, (_, j) =>
           Animated.parallel([
             Animated.timing(a, { toValue: xyOf((from + j + 1) % BIZ_TILES, id), duration: 150, easing: Easing.out(Easing.quad), useNativeDriver: false }),
             Animated.sequence([Animated.timing(hop, { toValue: 1, duration: 75, useNativeDriver: false }), Animated.timing(hop, { toValue: 0, duration: 75, useNativeDriver: false })]),
           ]),
         ),
-      ).start();
+      ]).start(() => setWalking((w) => (w === id ? null : w)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(pos), JSON.stringify(jail), G.u]);
@@ -390,15 +398,18 @@ export function BizBoard({
 
   // ------------------------------------------------------------ cards
   const [card, setCard] = useState<{ d: string; c: number; u: string; to?: number; n?: number } | null>(null);
+  const cardTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const cardAt = useRef((s.card as { at?: number } | undefined)?.at);
   useEffect(() => {
     const c = s.card as { d?: string; c: number; u: string; to?: number; n?: number; at: number } | undefined;
     if (!c || c.at === cardAt.current) return;
     cardAt.current = c.at;
-    setCard({ d: c.d ?? 's', c: c.c, u: c.u, to: c.to, n: c.n });
-    const id = setTimeout(() => setCard(null), 3400);
-    return () => clearTimeout(id);
+    // after the dice and the walk to the card square
+    // timers in a ref: a refetch gives s.card a new object, which must not cancel them
+    cardTimers.current.forEach(clearTimeout);
+    cardTimers.current = [setTimeout(() => setCard({ d: c.d ?? 's', c: c.c, u: c.u, to: c.to, n: c.n }), 1700), setTimeout(() => setCard(null), 1700 + 3700)];
   }, [s.card]);
+  useEffect(() => () => cardTimers.current.forEach(clearTimeout), []);
   const cardText = (d: string, c: number, to?: number, n?: number) =>
     d === 't' ? t(`party.biz.treasure${c}`) : c === 4 ? t('party.biz.surpriseTrip', { place: tileName(to ?? 0) }) : c === 8 ? t('party.biz.surprise8', { amount: money(n ?? 0) }) : t(`party.biz.surprise${c}`);
 
@@ -557,9 +568,9 @@ export function BizBoard({
           <LinearGradient colors={[lighten(ownCol), ownCol, shade(ownCol)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.band, bandStyle]}>
             {lv > 0
               ? inBand(
-                  <T style={{ fontSize: band * 0.52, lineHeight: band * 0.66 }} maxFontSizeMultiplier={F}>
-                    {lv === 5 ? '🏨' : '🏠'.repeat(Math.min(4, lv))}
-                  </T>,
+                  <View style={{ width: across, height: band, alignItems: 'center', justifyContent: 'center' }}>
+                    <BizHouses level={lv} length={across} thick={band} />
+                  </View>,
                 )
               : null}
           </LinearGradient>
@@ -645,11 +656,11 @@ export function BizBoard({
             <Die n={dice[0] || 1} size={G.u * 1.25} spin={spin} look={L} />
             <Die n={dice[1] || 1} size={G.u * 1.25} spin={spin} delay={1} look={L} />
           </View>
-          {g.status === 'playing' && s.turn ? (
-            <View style={[styles.turnLine, { borderColor: colorOf(s.turn) }]}>
-              <Token color={colorOf(s.turn)} size={G.u * 0.5} />
+          {g.status === 'playing' && turnShown ? (
+            <View style={[styles.turnLine, { borderColor: colorOf(turnShown) }]}>
+              <Token color={colorOf(turnShown)} size={G.u * 0.5} />
               <T style={[styles.turnLineText, myTurn && { color: '#FDE68A' }]} numberOfLines={1} maxFontSizeMultiplier={F}>
-                {myTurn ? t('party.board.yourTurn') : t('party.board.theirTurn', { name: nameOf(s.turn) })}
+                {myTurn ? t('party.board.yourTurn') : t('party.board.theirTurn', { name: nameOf(turnShown) })}
               </T>
             </View>
           ) : null}
@@ -680,7 +691,7 @@ export function BizBoard({
                   ...(anims[id] ??= new Animated.ValueXY(xyOf(pos[id] ?? 0, id))).getTranslateTransform(),
                   { translateY: (hops[id] ??= new Animated.Value(0)).interpolate({ inputRange: [0, 1], outputRange: [0, -tokenSize * 0.45] }) },
                 ],
-                zIndex: s.turn === id ? 3 : 2,
+                zIndex: turnShown === id ? 3 : 2,
               }}
             >
               <Token color={colorOf(id)} size={tokenSize} />
@@ -709,7 +720,7 @@ export function BizBoard({
           busy={busy}
           onBid={act.bid}
         />
-      ) : myTurn ? (
+      ) : myTurn && !walking ? (
         <View style={styles.actionBar}>
           {g.phase === 'roll' ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -758,6 +769,15 @@ export function BizBoard({
         </View>
       ) : null}
 
+      {g.status === 'playing' && players.some((p) => p.userId === me) && !out.includes(me) && (cash[me] ?? 0) >= 0 ? (
+        <Pressable onPress={() => setAsk({ kind: 'broke' })} disabled={busy} style={({ pressed }) => [styles.giveUp, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="flag" size={14} color="#FCA5A5" />
+          <T style={styles.giveUpText} maxFontSizeMultiplier={F}>
+            {t('party.biz.bankrupt')}
+          </T>
+        </Pressable>
+      ) : null}
+
       {incoming && !offerOpen ? (
         <Pressable onPress={() => setLaterKey('')} style={({ pressed }) => [styles.tradeBanner, pressed && { opacity: 0.8 }]}>
           <Ionicons name="swap-horizontal" size={18} color="#FDE68A" />
@@ -792,10 +812,10 @@ export function BizBoard({
           return (
             <Pressable key={p.userId} onPress={() => setWho(p.userId)} style={({ pressed }) => [styles.pCard, isOut && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.97 }] }]}>
               <LinearGradient
-                colors={[colorOf(p.userId) + (s.turn === p.userId && !isOut ? '88' : '44'), '#160A2C', '#0B0418']}
+                colors={[colorOf(p.userId) + (turnShown === p.userId && !isOut ? '88' : '44'), '#160A2C', '#0B0418']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.pFill, { borderColor: s.turn === p.userId && !isOut ? colorOf(p.userId) : 'rgba(255,255,255,0.16)' }]}
+                style={[styles.pFill, { borderColor: turnShown === p.userId && !isOut ? colorOf(p.userId) : 'rgba(255,255,255,0.16)' }]}
               >
                 <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} style={styles.pGloss} pointerEvents="none" />
                 <View style={[styles.pRing, { borderColor: colorOf(p.userId) }]}>
@@ -823,7 +843,7 @@ export function BizBoard({
                         🏝️ {vac[p.userId]}
                       </T>
                     ) : null}
-                    {s.turn === p.userId && !isOut ? <View style={[styles.pTurnDot, { backgroundColor: colorOf(p.userId) }]} /> : null}
+                    {turnShown === p.userId && !isOut ? <View style={[styles.pTurnDot, { backgroundColor: colorOf(p.userId) }]} /> : null}
                   </View>
                 </View>
               </LinearGradient>
@@ -975,29 +995,59 @@ export function BizBoard({
           const a = ask;
           setAsk(null);
           if (!a) return;
-          if (a.kind === 'broke') act.end();
+          if (a.kind === 'broke') act.resign();
           else if (a.kind === 'sell' && a.tile !== undefined) act.sell(a.tile);
           else if (a.tile !== undefined) act.mortgage(a.tile, a.kind === 'mortgage');
         }}
       />
 
       {/* Treasure / surprise card */}
-      {card ? (
-        <View pointerEvents="none" style={styles.cardWrap}>
-          <LinearGradient colors={card.d === 't' ? ['#F59E0B', '#B45309'] : ['#EC4899', '#9333EA']} style={styles.cardPop}>
-            <T style={{ fontSize: 38, lineHeight: 46 }} maxFontSizeMultiplier={F}>
-              {card.d === 't' ? '🧰' : '❓'}
-            </T>
-            <T style={styles.cardKind} maxFontSizeMultiplier={F}>
-              {(card.d === 't' ? t('party.biz.treasure') : t('party.biz.surprise')).toUpperCase()} · {nameOf(card.u)}
-            </T>
+      {card ? <ChanceCard key={card.u + card.c + (card.to ?? '') + (card.n ?? '')} kind={card.d === 't' ? 't' : 's'} title={card.d === 't' ? t('party.biz.treasure') : t('party.biz.surprise')} who={card.u === me ? t('party.biz.youDrew') : t('party.biz.drewBy', { name: nameOf(card.u) })} color={colorOf(card.u)} text={cardText(card.d, card.c, card.to, card.n)} /> : null}
+    </View>
+  );
+}
+
+/** Treasure / surprise card: dims the board, flips in, says clearly who drew it and what happens. */
+function ChanceCard({ kind, title, who, color, text }: { kind: 't' | 's'; title: string; who: string; color: string; text: string }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(v, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }),
+      Animated.delay(2900),
+      Animated.timing(v, { toValue: 2, duration: 260, useNativeDriver: true }),
+    ]).start();
+  }, [v]);
+  const gold = kind === 't';
+  const frame: [string, string, string] = gold ? ['#FFF1A8', '#F5B700', '#92400E'] : ['#F5D0FE', '#C026D3', '#4A044E'];
+  return (
+    <Animated.View pointerEvents="none" style={[styles.cardWrap, { opacity: v.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }) }]}>
+      <View style={styles.cardDim} />
+      <Animated.View style={{ transform: [{ perspective: 800 }, { rotateY: v.interpolate({ inputRange: [0, 1, 2], outputRange: ['90deg', '0deg', '0deg'] }) }, { scale: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0.7, 1, 0.92] }) }] }}>
+        <LinearGradient colors={frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cardFrame}>
+          <LinearGradient colors={gold ? ['#3B2106', '#1C1003'] : ['#2E0636', '#14021A']} style={styles.cardPop}>
+            <LinearGradient colors={frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.cardBand}>
+              <T style={styles.cardKind} maxFontSizeMultiplier={F}>
+                {title.toUpperCase()}
+              </T>
+            </LinearGradient>
+            <View style={[styles.cardBadge, { borderColor: frame[1] }]}>
+              <T style={{ fontSize: 40, lineHeight: 48 }} maxFontSizeMultiplier={F}>
+                {gold ? '💰' : '🎁'}
+              </T>
+            </View>
+            <View style={[styles.cardWho, { borderColor: color }]}>
+              <View style={[styles.cardDot, { backgroundColor: color }]} />
+              <T style={styles.cardWhoText} numberOfLines={1} maxFontSizeMultiplier={F}>
+                {who}
+              </T>
+            </View>
             <T style={styles.cardText} maxFontSizeMultiplier={F}>
-              {cardText(card.d, card.c, card.to, card.n)}
+              {text}
             </T>
           </LinearGradient>
-        </View>
-      ) : null}
-    </View>
+        </LinearGradient>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
@@ -1130,6 +1180,27 @@ function PlayerSheet(props: {
   );
 }
 
+/** One action in the place sheet: glossy icon, a clear name and what it costs / pays. */
+function ActTile({ icon, colors, title, sub, disabled, onPress }: { icon: keyof typeof Ionicons.glyphMap; colors: [string, string, string]; title: string; sub: string; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.actTile, disabled && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.97 }] }]}>
+      <LinearGradient colors={[colors[1] + '55', '#1A0B33', '#0D0520']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.actFill, { borderColor: colors[0] + '99' }]}>
+        <LinearGradient colors={colors} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={styles.actIcon}>
+          <Ionicons name={icon} size={20} color="#fff" />
+        </LinearGradient>
+        <View style={{ flex: 1 }}>
+          <T style={styles.actTitle} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
+            {title}
+          </T>
+          <T style={[styles.actSub, { color: colors[0] }]} numberOfLines={1} maxFontSizeMultiplier={F}>
+            {sub}
+          </T>
+        </View>
+      </LinearGradient>
+    </Pressable>
+  );
+}
+
 function TileSheet({
   tile,
   onClose,
@@ -1206,12 +1277,20 @@ function TileSheet({
               </T>
             </View>
             {tl.k === 'city' ? (
-              <>
-                {[t('party.biz.rentBase'), '🏠', '🏠🏠', '🏠🏠🏠', '🏠🏠🏠🏠', '🏨'].map((label, i) => (
+              <View style={styles.rentBox}>
+                {[0, 1, 2, 3, 4, 5].map((i) => (
                   <View key={i} style={[styles.rentRow, level === i && owner ? styles.rentOn : null]}>
-                    <T style={styles.rentLabel} maxFontSizeMultiplier={F}>
-                      {label}
-                    </T>
+                    <View style={styles.rentIcons}>
+                      {i === 0 ? (
+                        <T style={styles.rentLabel} maxFontSizeMultiplier={F}>
+                          {t('party.biz.rentBase')}
+                        </T>
+                      ) : i === 5 ? (
+                        <HotelIcon size={18} />
+                      ) : (
+                        Array.from({ length: i }, (_, k) => <HouseIcon key={k} size={16} />)
+                      )}
+                    </View>
                     <T style={styles.rentVal} maxFontSizeMultiplier={F}>
                       {money(tl.rent[i])}
                       {i === 0 ? `  (${t('party.biz.doubleWhole')})` : ''}
@@ -1221,54 +1300,66 @@ function TileSheet({
                 <T style={styles.houseCost} maxFontSizeMultiplier={F}>
                   {t('party.biz.houseCost', { amount: money(tl.house) })}
                 </T>
-              </>
+              </View>
             ) : (
               <T style={styles.houseCost} maxFontSizeMultiplier={F}>
                 {tl.k === 'air' ? t('party.biz.airRent') : t('party.biz.utilRent')}
               </T>
             )}
             {owner ? (
-              <T style={[styles.houseCost, { fontFamily: fonts.bold, color: '#0F172A' }]} maxFontSizeMultiplier={F}>
-                {t('party.biz.rentNow', { amount: money(rentNow) })}
-              </T>
+              <View style={styles.rentNowPill}>
+                <T style={styles.rentNowText} maxFontSizeMultiplier={F}>
+                  {t('party.biz.rentNow', { amount: money(rentNow) })}
+                </T>
+              </View>
             ) : null}
             {mine && canAct ? (
-              <View style={{ gap: 6, marginTop: 4 }}>
+              <View style={styles.actGrid}>
                 {tl.k === 'city' ? (
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    <Pressable disabled={busy || !wholeCountry || level >= 5} onPress={() => onBuild(true)} style={[styles.actionBtn, { flex: 1 }, (!wholeCountry || level >= 5) && { opacity: 0.45 }]}>
-                      <LinearGradient colors={['#34D399', '#059669']} style={styles.actionFill}>
-                        <T style={styles.actionText} maxFontSizeMultiplier={F}>
-                          {level >= 4 ? t('party.biz.buildHotel') : t('party.biz.buildHouse')}
-                        </T>
-                      </LinearGradient>
-                    </Pressable>
-                    <Pressable disabled={busy || level <= 0} onPress={() => onBuild(false)} style={[styles.actionBtn, styles.lightBtn, { flex: 1 }, level <= 0 && { opacity: 0.45 }]}>
-                      <T style={styles.lightText} maxFontSizeMultiplier={F}>
-                        {t('party.biz.sellHouse')}
-                      </T>
-                    </Pressable>
-                  </View>
-                ) : null}
-                {!wholeCountry && tl.k === 'city' ? (
-                  <T style={styles.hint} maxFontSizeMultiplier={F}>
-                    {t('party.biz.needWhole')}
-                  </T>
+                  <>
+                    <ActTile
+                      icon={level >= 4 ? 'business' : 'home'}
+                      colors={['#6EE7B7', '#059669', '#064E3B']}
+                      title={level >= 4 ? t('party.biz.act_addHotel') : t('party.biz.act_addHouse')}
+                      sub={t('party.biz.act_pay', { amount: money(tl.house) })}
+                      disabled={busy || !wholeCountry || level >= 5}
+                      onPress={() => onBuild(true)}
+                    />
+                    <ActTile
+                      icon="remove-circle"
+                      colors={['#FDE68A', '#D97706', '#78350F']}
+                      title={level >= 5 ? t('party.biz.act_removeHotel') : t('party.biz.act_removeHouse')}
+                      sub={t('party.biz.act_get', { amount: money(bizNice(tl.house / 2)) })}
+                      disabled={busy || level <= 0}
+                      onPress={() => onBuild(false)}
+                    />
+                  </>
                 ) : null}
                 {mortgageOn || mortgaged ? (
-                  <Pressable disabled={busy} onPress={() => onMortgage(!mortgaged)} style={[styles.actionBtn, styles.lightBtn]}>
-                    <T style={styles.lightText} maxFontSizeMultiplier={F}>
-                      {mortgaged ? t('party.biz.unmortgage', { amount: money(bizNice(price * 0.55)) }) : t('party.biz.mortgage', { amount: money(bizNice(price / 2)) })}
-                    </T>
-                  </Pressable>
+                  <ActTile
+                    icon={mortgaged ? 'lock-open' : 'cash'}
+                    colors={mortgaged ? ['#A5F3FC', '#0891B2', '#164E63'] : ['#C4B5FD', '#7C3AED', '#3B0764']}
+                    title={mortgaged ? t('party.biz.act_repay') : t('party.biz.act_borrow')}
+                    sub={mortgaged ? t('party.biz.act_pay', { amount: money(bizNice(price * 0.55)) }) : t('party.biz.act_get', { amount: money(bizNice(price / 2)) })}
+                    disabled={busy || (!mortgaged && level > 0)}
+                    onPress={() => onMortgage(!mortgaged)}
+                  />
                 ) : (
-                  <Pressable disabled={busy || level > 0} onPress={onSell} style={[styles.actionBtn, styles.lightBtn, level > 0 && { opacity: 0.45 }]}>
-                    <T style={styles.lightText} maxFontSizeMultiplier={F}>
-                      {t('party.biz.sellPlace', { amount: money(bizNice(price / 2)) })}
-                    </T>
-                  </Pressable>
+                  <ActTile
+                    icon="storefront"
+                    colors={['#FDA4AF', '#E11D48', '#4C0519']}
+                    title={t('party.biz.act_sell')}
+                    sub={t('party.biz.act_get', { amount: money(bizNice(price / 2)) })}
+                    disabled={busy || level > 0}
+                    onPress={onSell}
+                  />
                 )}
               </View>
+            ) : null}
+            {mine && canAct && !wholeCountry && tl.k === 'city' ? (
+              <T style={styles.hint} maxFontSizeMultiplier={F}>
+                {t('party.biz.needWhole')}
+              </T>
             ) : null}
           </View>
         </Pressable>
@@ -1495,6 +1586,8 @@ const styles = StyleSheet.create({
   offerClose: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   offerStale: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14, backgroundColor: 'rgba(220,38,38,0.2)', borderWidth: 1, borderColor: '#F87171' },
   offerStaleText: { flex: 1, fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, color: '#FECACA' },
+  giveUp: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(248,113,113,0.55)', backgroundColor: 'rgba(127,29,29,0.35)' },
+  giveUpText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: '#FCA5A5' },
   watchBar: { marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center' },
   watchText: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 18, color: '#E2E8F0', textAlign: 'center' },
   tradeBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 10, borderRadius: 14, backgroundColor: 'rgba(245,158,11,0.18)', borderWidth: 1, borderColor: '#F59E0B' },
@@ -1547,26 +1640,43 @@ const styles = StyleSheet.create({
   tradeSideHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 7, paddingHorizontal: 8 },
   tradeLabel: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: 'rgba(255,255,255,0.6)', letterSpacing: 1, marginTop: 2 },
   cashVal: { flex: 1, fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FDE68A', textAlign: 'center' },
-  tileCard: { borderRadius: 22, overflow: 'hidden', backgroundColor: '#fff' },
+  tileCard: { borderRadius: 22, overflow: 'hidden', backgroundColor: '#12082A', borderWidth: 1.5, borderColor: 'rgba(240,171,252,0.45)' },
   tileHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: spacing.md },
   tileFlag: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   tileTitle: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, color: '#fff' },
   tileSub: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, color: 'rgba(255,255,255,0.9)' },
   ownerPill: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, borderWidth: 1.5 },
   ownerDot: { width: 10, height: 10, borderRadius: 5 },
-  ownerLine: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#0F172A' },
-  rentRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3, paddingHorizontal: 8, borderRadius: 8 },
-  rentOn: { backgroundColor: '#EDE9FE' },
-  rentLabel: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: '#334155' },
-  rentVal: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#0F172A' },
-  houseCost: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 17, color: '#475569' },
-  hint: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: '#B45309', textAlign: 'center' },
+  ownerLine: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#F5F3FF' },
+  rentBox: { borderRadius: 14, padding: 6, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  rentIcons: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  rentNowPill: { alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(253,230,138,0.12)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.5)' },
+  rentNowText: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 18, color: '#FDE68A' },
+  actGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  actTile: { flexGrow: 1, flexBasis: '46%', borderRadius: 16, overflow: 'hidden' },
+  actFill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1.2 },
+  actIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  actTitle: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 18, color: '#fff' },
+  actSub: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16 },
+  rentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 10, minHeight: 28 },
+  rentOn: { backgroundColor: 'rgba(240,171,252,0.18)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.5)' },
+  rentLabel: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: '#E9D5FF' },
+  rentVal: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FDE68A' },
+  houseCost: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 17, color: '#C4B5FD', textAlign: 'center', marginTop: 4 },
+  hint: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: '#FCD34D', textAlign: 'center' },
   lightBtn: { borderWidth: 1.5, borderColor: '#CBD5E1', alignItems: 'center', backgroundColor: '#F8FAFC' },
   lightText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#334155' },
-  cardWrap: { position: 'absolute', left: 0, right: 0, top: '22%', alignItems: 'center' },
-  cardPop: { width: 260, padding: 18, borderRadius: 20, alignItems: 'center', gap: 4, borderWidth: 2.5, borderColor: '#fff' },
-  cardKind: { fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 15, color: 'rgba(255,255,255,0.9)', letterSpacing: 1 },
-  cardText: { fontFamily: fonts.display, fontSize: 17, lineHeight: 23, color: '#fff', textAlign: 'center' },
+  cardWrap: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', zIndex: 50 },
+  cardDim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(5,2,15,0.55)' },
+  cardFrame: { width: 270, borderRadius: 22, padding: 3 },
+  cardPop: { borderRadius: 19, alignItems: 'center', gap: 10, paddingBottom: 18, overflow: 'hidden' },
+  cardBand: { alignSelf: 'stretch', paddingVertical: 7, alignItems: 'center' },
+  cardKind: { fontFamily: fonts.display, fontSize: 15, lineHeight: 20, color: '#1A0B05', letterSpacing: 2 },
+  cardBadge: { width: 76, height: 76, borderRadius: 38, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
+  cardWho: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, borderWidth: 1.5, maxWidth: 230 },
+  cardDot: { width: 10, height: 10, borderRadius: 5 },
+  cardWhoText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#fff', flexShrink: 1 },
+  cardText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 24, color: '#FFF7E6', textAlign: 'center', paddingHorizontal: 16 },
 });
 
 const lighten = (hex: string) => mix(hex, '#FFFFFF', 0.45);

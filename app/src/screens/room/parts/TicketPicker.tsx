@@ -66,8 +66,8 @@ export function TicketPicker({
 
   return (
     <>
-      <Modal transparent visible={visible && !confirming} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-        {/* Only the ✕ (or Later / back) closes it — a tap outside does nothing. */}
+      <Modal transparent visible={visible && !confirming} animationType="fade" onRequestClose={() => undefined} statusBarTranslucent>
+        {/* Stays open until tickets are taken (owner, 2026-12-23): no ✕, no Later, back does nothing. */}
         <View style={[styles.backdrop, { backgroundColor: colors.overlay, paddingBottom: spacing.xl + insets.bottom }]}>
           <Animated.View
             style={[
@@ -90,9 +90,6 @@ export function TicketPicker({
                 <T variant="tiny" color="rgba(255,255,255,0.8)">
                   {t('lobby.upTo', { count: max })}
                 </T>
-                <Pressable onPress={onClose} hitSlop={10} style={styles.closeBtn} accessibilityLabel={t('common.close')}>
-                  <Ionicons name="close" size={18} color="#fff" />
-                </Pressable>
               </LinearGradient>
 
               <View style={{ padding: spacing.md, gap: spacing.md }}>
@@ -155,7 +152,6 @@ export function TicketPicker({
                     <Ionicons name="chevron-forward" size={18} color={colors.goldDark} />
                   </Pressable>
                 ) : null}
-                <Button title={t('lobby.later')} variant="ghost" small onPress={onClose} />
               </View>
             </Pressable>
           </Animated.View>

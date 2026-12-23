@@ -526,9 +526,12 @@ export function PartyFinished({
     const f = final.find((x) => x.userId === p.userId);
     return f ? { ...p, score: f.score } : p;
   });
+  // First out = last place (owner, 2026-12-23): players still in first, then the latest out.
+  const outTime = (p: PartyPlayer) => { const o = final.find((x) => x.userId === p.userId)?.outAt; return o ? new Date(o).getTime() : Number.MAX_SAFE_INTEGER; };
+  const stillIn = (p: PartyPlayer) => (outTime(p) === Number.MAX_SAFE_INTEGER ? 1 : 0);
   const ranked = all
     .filter((p) => p.active || p.score > 0 || winnerIds.includes(p.userId) || final.some((f) => f.userId === p.userId))
-    .sort((a, b) => Number(winnerIds.includes(b.userId)) - Number(winnerIds.includes(a.userId)) || (wins[b.userId] ?? 0) - (wins[a.userId] ?? 0) || b.score - a.score);
+    .sort((a, b) => Number(winnerIds.includes(b.userId)) - Number(winnerIds.includes(a.userId)) || (wins[b.userId] ?? 0) - (wins[a.userId] ?? 0) || stillIn(b) - stillIn(a) || b.score - a.score || outTime(b) - outTime(a));
   const champs = (winnerIds.length ? winnerIds.map((id) => all.find((p) => p.userId === id)) : ranked.slice(0, 1)).filter(Boolean) as PartyPlayer[];
   const iWon = champs.some((p) => p.userId === me);
   const payout = g.state.payout;

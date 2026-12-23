@@ -189,7 +189,7 @@ export function GameDock({
  * clear which colour is mine), a glossy top, a white-ringed photo, the first name in bold and the
  * three hearts; a little dot of that colour on the outer side. Gold edge = whose turn.
  */
-function Chip({ p, active, me, side }: { p: DockPlayer; active: boolean; me: boolean; side: 'left' | 'right' }) {
+export function Chip({ p, active, me, side }: { p: DockPlayer; active: boolean; me: boolean; side: 'left' | 'right' }) {
   const { t } = useTranslation();
   const body = (
     <LinearGradient

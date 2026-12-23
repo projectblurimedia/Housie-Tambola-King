@@ -105,9 +105,34 @@ export function RushBoard({
   }, [last?.at]);
   useEffect(() => {
     if (!shout) return;
-    const id = setTimeout(() => setShout(null), 1800);
+    const id = setTimeout(() => setShout(null), 2600);
     return () => clearTimeout(id);
   }, [shout]);
+  // ---------- a card I drew: shown big above first, then it goes into my hand
+  const prevHand = useRef<number[]>(hand);
+  const [drewShow, setDrewShow] = useState<{ cards: number[]; fits: boolean; at: number } | null>(null);
+  const drewAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const before = prevHand.current;
+    prevHand.current = hand;
+    if (hand.length <= before.length || !last || last.action !== 'draw' || last.userId !== me) return;
+    const got = hand.slice(before.length);
+    setDrewShow({ cards: got, fits: got.length === 1 && phase === 'drawn', at: Date.now() });
+    drewAnim.setValue(0);
+    Animated.sequence([
+      Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
+      Animated.delay(1100),
+      Animated.timing(drewAnim, { toValue: 2, duration: 380, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+    ]).start(() => setDrewShow(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hand.length]);
+  // "Last card!" announcement: pops and pulses for everyone
+  const shoutAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!shout) return;
+    shoutAnim.setValue(0);
+    Animated.spring(shoutAnim, { toValue: 1, friction: 4, tension: 90, useNativeDriver: true }).start();
+  }, [shout, shoutAnim]);
   const spin = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 9000, easing: Easing.linear, useNativeDriver: true }));
@@ -262,11 +287,22 @@ export function RushBoard({
         </Row>
         {shout ? (
           <View pointerEvents="none" style={styles.shout}>
-            <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} style={styles.shoutInner}>
-              <T style={styles.shoutText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-                📣 {shout.name}: {t('party.rush.lastCard')}
-              </T>
-            </LinearGradient>
+            <Animated.View style={[styles.shoutRing, { opacity: shoutAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0] }), transform: [{ scale: shoutAnim.interpolate({ inputRange: [0, 1], outputRange: [0.6, 2.2] }) }] }]} />
+            <Animated.View style={{ transform: [{ scale: shoutAnim.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }, { rotate: shoutAnim.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-8deg', '4deg', '0deg'] }) }] }}>
+              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.shoutInner}>
+                <T style={{ fontSize: 30, lineHeight: 36 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  📣
+                </T>
+                <View style={{ flexShrink: 1 }}>
+                  <T style={styles.shoutBig} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                    {t('party.rush.lastCard').toUpperCase()}
+                  </T>
+                  <T style={styles.shoutText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
+                    {t('party.rush.oneLeft', { name: shout.name })}
+                  </T>
+                </View>
+              </LinearGradient>
+            </Animated.View>
           </View>
         ) : null}
       </LinearGradient>
@@ -335,6 +371,42 @@ export function RushBoard({
         {t('party.rush.cardsInHand', { count: hand.length })}
       </T>
 
+      {/* The card(s) I drew: big above, then down into my hand */}
+      {drewShow ? (
+        <View pointerEvents="none" style={styles.drewWrap}>
+          <Animated.View
+            style={{
+              alignItems: 'center',
+              opacity: drewAnim.interpolate({ inputRange: [0, 0.4, 1, 1.7, 2], outputRange: [0, 1, 1, 0.8, 0] }),
+              transform: [
+                { translateY: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [-60, 0, 260] }) },
+                { scale: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0.5, 1, 0.45] }) },
+                { perspective: 700 },
+                { rotateY: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: ['180deg', '0deg', '0deg'] }) },
+              ],
+            }}
+          >
+            <T style={styles.drewTitle} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {drewShow.cards.length > 1 ? t('party.rush.youDrewN', { count: drewShow.cards.length }) : t('party.rush.youDrew')}
+            </T>
+            <View style={{ flexDirection: 'row' }}>
+              {drewShow.cards.slice(0, 6).map((c, i) => (
+                <View key={i} style={{ marginLeft: i ? -handW * 0.55 : 0, transform: [{ rotate: `${(i - (Math.min(6, drewShow.cards.length) - 1) / 2) * 7}deg` }] }}>
+                  <RushCard card={c} w={handW * 1.5} deck={deckNo} />
+                </View>
+              ))}
+            </View>
+            {drewShow.cards.length === 1 ? (
+              <View style={[styles.drewTag, { backgroundColor: drewShow.fits ? '#16A34A' : '#475569' }]}>
+                <T style={styles.drewTagText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {drewShow.fits ? t('party.rush.drewFits') : t('party.rush.drewNoFit')}
+                </T>
+              </View>
+            ) : null}
+          </Animated.View>
+        </View>
+      ) : null}
+
       {/* Wild: pick the colour */}
       <Modal visible={wildIdx !== null} transparent animationType="fade" onRequestClose={() => setWildIdx(null)} statusBarTranslucent>
         <Pressable style={styles.back} onPress={() => setWildIdx(null)}>
@@ -398,9 +470,15 @@ const styles = StyleSheet.create({
   pileGlow: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderWidth: 3, borderColor: '#FDE047' },
   colorPill: { paddingHorizontal: 12, height: 24, borderRadius: 12, justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)' },
   pendingPill: { paddingHorizontal: 10, height: 24, borderRadius: 12, justifyContent: 'center', backgroundColor: '#DC2626' },
-  shout: { position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center' },
-  shoutInner: { paddingHorizontal: 14, height: 30, borderRadius: 15, justifyContent: 'center' },
-  shoutText: { fontFamily: fonts.bold, fontSize: 13, color: '#3B1D00' },
+  shout: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', zIndex: 20 },
+  shoutRing: { position: 'absolute', width: 160, height: 160, borderRadius: 80, borderWidth: 4, borderColor: '#FDE68A' },
+  shoutInner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22, borderWidth: 2, borderColor: '#FFF7D6' },
+  shoutBig: { fontFamily: fonts.display, fontSize: 20, lineHeight: 25, color: '#3B1D00', letterSpacing: 1 },
+  shoutText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#4A2500' },
+  drewWrap: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', zIndex: 30 },
+  drewTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, color: '#FDE68A', marginBottom: 8, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 6 },
+  drewTag: { marginTop: 10, paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999 },
+  drewTagText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#fff' },
   statusRow: { alignItems: 'center', justifyContent: 'center', minHeight: 40, marginTop: 8 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, height: 40, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
   cardGlow: { shadowColor: '#FDE047', shadowOpacity: 0.95, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 8, borderRadius: 10 },

@@ -27,6 +27,8 @@ function spreadPics<T extends { x: number; y: number; s: number }>(layers: T[][]
   return out;
 }
 
+const NO_MOTIFS = true;
+
 export type StarRect = { x1: number; y1: number; x2: number; y2: number };
 
 /**
@@ -163,8 +165,8 @@ export function HeaderStars({
     const span = Math.max(0, h - 3 - y0);
     const rects = [...boxes, ...(avoid ? avoid(w, h) : [])];
     const pad = 5;
-    const up = top > 12 ? (dense ? TOP : TOP.filter((_, i) => i % 2 === 1)).map(([fx, fy, r]) => ({ px: fx * w, py: 4 + fy * (top - 8), r })) : [];
-    return [...up, ...(dense ? FIELD : FIELD.filter((_, i) => i % 2 === 0)).map(([fx, fy, r]) => ({ px: fx * w, py: y0 + fy * span, r }))]
+    const up = top > 12 ? (dense ? TOP.filter((_, i) => i % 2 === 1) : TOP.filter((_, i) => i % 4 === 1)).map(([fx, fy, r]) => ({ px: fx * w, py: 4 + fy * (top - 8), r })) : [];
+    return [...up, ...(dense ? FIELD.filter((_, i) => i % 2 === 0) : FIELD.filter((_, i) => i % 3 === 0)).map(([fx, fy, r]) => ({ px: fx * w, py: y0 + fy * span, r }))]
       .filter(({ px, py }) => !rects.some((b) => px > b.x1 - pad && px < b.x2 + pad && py > b.y1 - pad && py < b.y2 + pad))
       .map(({ px, py, r }) => ({ x: px as string | number, y: py as string | number, r }));
   }, [few, size, top, boxes, avoid, dense]);
@@ -174,7 +176,8 @@ export function HeaderStars({
   // Ultra packs: their own approved symbol picture (owner, 2026-12-20).
   const ultraPic = pack?.ultra != null ? ULTRA_ART[pack.ultra].strike : null;
   const motifXml = useMemo(() => {
-    if (!pack || !size.w || !size.h) return null;
+    // Owner (2026-12-23): headers always show plain shining dots, never theme symbols.
+    if (NO_MOTIFS || !pack || !size.w || !size.h) return null;
     const { w, h } = size;
     const cols = [pack.acc, pack.acc2, pack.metal[1]];
     const rects = [...boxes, ...(avoid ? avoid(w, h) : [])];

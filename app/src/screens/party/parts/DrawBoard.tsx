@@ -428,6 +428,20 @@ export function DrawBoard({
     };
   }, []);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // The guess card pops up at the start of every turn (with a sound) for those still guessing.
+  const guessPop = useRef(new Animated.Value(0)).current;
+  const guessingNow = !iDraw && g.phase === 'draw' && !iGuessed;
+  useEffect(() => {
+    if (!guessingNow) {
+      guessPop.setValue(0);
+      return;
+    }
+    guessPop.setValue(0);
+    playGameSound('drawTurn');
+    Animated.spring(guessPop, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }).start();
+  }, [guessingNow, turnKey, guessPop]);
+  // The drawer sees the word in a pop-up first and starts with one tap.
+  const [startAck, setStartAck] = useState('');
 
   // ------------------------------------------------------------ the word
   const shownWord = g.phase === 'reveal' ? (s.word ?? '') : iDraw || iGuessed ? (myWord ?? s.mask ?? '') : (s.mask ?? '');
@@ -464,7 +478,8 @@ export function DrawBoard({
   const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - 70 - chars * 3) / chars)));
   const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22 + (showLen ? 20 : 0);
   const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - COLORS.length * 6) / (COLORS.length + 1)));
-  const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : 66) + 60 + 54 + 16;
+  // Typing a guess: the players hide and the guess list shrinks to one line, so the board stays big.
+  const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? (kbOpen ? 18 : 46) : 0);
   const side = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
   const k = side / UNIT;
   // Everything already drawn is one memoised layer (redrawn only when a line is added / removed /
@@ -706,7 +721,7 @@ export function DrawBoard({
       {/* Guesses: the feed fills what is left, the box at the bottom */}
       {(
         <View style={styles.guessArea}>
-          <ScrollView ref={feedRef} style={styles.feed} contentContainerStyle={styles.feedIn} onContentSizeChange={feedEnd} onLayout={feedEnd}>
+          <ScrollView ref={feedRef} style={[styles.feed, kbOpen && styles.feedOne]} contentContainerStyle={styles.feedIn} onContentSizeChange={feedEnd} onLayout={feedEnd}>
             {feed.slice(-40).map((f) => (
               <T
                 key={f.key}
@@ -738,7 +753,26 @@ export function DrawBoard({
               ) : null}
             </Pressable>
             {guessing ? (
-              <>
+              <Animated.View style={[styles.guessCard, { opacity: guessPop, transform: [{ translateY: guessPop.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: guessPop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
+                <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessEdge}>
+                  <LinearGradient colors={['#3B0764', '#581C87', '#701A75']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessInner}>
+                    {!kbOpen ? (
+                      <View style={styles.guessHead}>
+                        <View style={[styles.guessTimer, seconds <= 10 && { backgroundColor: '#DC2626' }]}>
+                          <Ionicons name="time" size={13} color="#fff" />
+                          <T style={styles.guessTimerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                            {seconds}s
+                          </T>
+                        </View>
+                        <T style={styles.guessTitle} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                          {t('party.draw.guessWhat', { name: nameOf(drawer) })}
+                        </T>
+                        <T style={styles.guessLen} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                          {t('party.draw.letters', { count: wordLen })}
+                        </T>
+                      </View>
+                    ) : null}
+                    <View style={styles.guessRow}>
                 <TextInput
                   ref={guessRef}
                   value={text}
@@ -759,7 +793,10 @@ export function DrawBoard({
                     <Ionicons name="send" size={19} color="#3B0764" />
                   </LinearGradient>
                 </Pressable>
-              </>
+                    </View>
+                  </LinearGradient>
+                </LinearGradient>
+              </Animated.View>
             ) : iGuessed && g.phase === 'draw' ? (
               <View style={[styles.gotBar, { flex: 1, marginTop: 0 }]}>
                 <T style={styles.gotText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -832,6 +869,46 @@ export function DrawBoard({
           onChoose(i);
         }}
       />
+
+      {/* The drawer: the word to draw, in a pop-up that stays until Start drawing is tapped */}
+      <Modal visible={iDraw && g.phase === 'draw' && !!myWord && startAck !== turnKey} transparent animationType="fade" onRequestClose={() => undefined} statusBarTranslucent>
+        <View style={styles.chooseBack}>
+          <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.revealEdge}>
+            <LinearGradient colors={['#3B0764', '#6B21A8', '#86198F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.revealCard}>
+              <View style={styles.revealIcon}>
+                <T style={{ fontSize: 30, lineHeight: 38 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  ✏️
+                </T>
+              </View>
+              <T style={styles.revealLabel} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {t('party.draw.yourWord')}
+              </T>
+              <View style={styles.revealPlate}>
+                <T style={styles.revealWord} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {(myWord ?? '').toUpperCase()}
+                </T>
+              </View>
+              <T style={styles.revealSub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                ⏱ {t('party.draw.drawIn', { count: seconds })}
+              </T>
+              <Pressable
+                onPress={() => {
+                  playGameSound('drawPick');
+                  setStartAck(turnKey);
+                }}
+                style={({ pressed }) => [styles.startBtn, pressed && { transform: [{ scale: 0.96 }] }]}
+              >
+                <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.startFill}>
+                  <Ionicons name="brush" size={18} color="#3B1D00" />
+                  <T style={styles.startText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {t('party.draw.startDrawing')}
+                  </T>
+                </LinearGradient>
+              </Pressable>
+            </LinearGradient>
+          </LinearGradient>
+        </View>
+      </Modal>
 
       {/* The word at the end of a turn: a pop-up over the board */}
       <Modal visible={g.phase === 'reveal' && revealClosed !== turnKey} transparent animationType="fade" onRequestClose={() => setRevealClosed(turnKey)} statusBarTranslucent>
@@ -1049,6 +1126,7 @@ const styles = StyleSheet.create({
   pScore: { fontFamily: fonts.display, fontSize: 13, lineHeight: 17, color: '#FDE68A' },
   pPlus: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: '#4ADE80' },
   guessArea: { flex: 1, marginTop: 10, paddingHorizontal: spacing.md, paddingBottom: 6 },
+  feedOne: { flex: 0, minHeight: 26, height: 26, paddingVertical: 0 },
   feed: { flex: 1, minHeight: 56, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.25)' },
   // room on the left for the floating chat button
   feedIn: { paddingVertical: 8, paddingRight: 8, paddingLeft: 66, gap: 3 },
@@ -1068,6 +1146,18 @@ const styles = StyleSheet.create({
   rowNoteText: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.7)' },
   sendBtn: { width: 46, height: 46, borderRadius: 23, overflow: 'hidden', borderWidth: 2, borderColor: '#FFF7D6' },
   sendFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  guessCard: { flex: 1 },
+  guessEdge: { borderRadius: 20, padding: 1.6 },
+  guessInner: { borderRadius: 18.5, padding: 7, gap: 6 },
+  guessHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 2 },
+  guessTimer: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.18)' },
+  guessTimerText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 15, color: '#fff' },
+  guessTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FDE68A' },
+  guessLen: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15, color: 'rgba(255,255,255,0.75)' },
+  guessRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  startBtn: { marginTop: 14, alignSelf: 'stretch', height: 50, borderRadius: 25, overflow: 'hidden', borderWidth: 1.5, borderColor: '#FFF7D6' },
+  startFill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  startText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: '#3B1D00' },
   gotBar: { marginTop: 8, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(22,163,74,0.35)', borderWidth: 1.5, borderColor: '#4ADE80' },
   gotText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#fff' },
   pickerCard: { borderRadius: 24, padding: spacing.md, backgroundColor: 'rgba(30,10,60,0.96)', borderWidth: 1.5, borderColor: 'rgba(240,171,252,0.5)' },

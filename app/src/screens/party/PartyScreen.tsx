@@ -402,6 +402,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 mortgage: (tile, on) => act(() => partyService.bizMortgage(partyId, tile, on)),
                 bail: () => act(() => partyService.bizBail(partyId)),
                 end: () => act(() => partyService.bizEnd(partyId)),
+                resign: () => act(() => partyService.bizResign(partyId)),
                 // A double: one tap ends this move and rolls again.
                 again: () => {
                   buzz('light');

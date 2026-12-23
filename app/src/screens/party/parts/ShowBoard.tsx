@@ -245,6 +245,27 @@ export function ShowBoard({
   const pickedCount = playing.filter((p) => p.picked).length;
   const folded = g.phase === 'pass' && (iShowed || me.pick !== null);
   const [peek, setPeek] = useState(false);
+  // One player picks at a time (owner, 2026-12-23): the server's picker, else the first in seat order
+  // starting one seat further each pass (the same rule as the server, before its first pick).
+  const bySeat = [...playing].sort((a, b) => a.seat - b.seat);
+  const picker = g.phase !== 'pass' ? null : (g.state.picker ?? (bySeat.length ? bySeat[(Math.max(1, g.turnNo) - 1) % bySeat.length]?.userId : null));
+  const myPickTurn = picker === me.userId && !iShowed && me.pick === null;
+  const turnPop = useRef(new Animated.Value(0)).current;
+  const [popOn, setPopOn] = useState(false);
+  useEffect(() => {
+    if (!myPickTurn) {
+      setPopOn(false);
+      return;
+    }
+    setPopOn(true);
+    playGameSound('deal');
+    turnPop.setValue(0);
+    Animated.sequence([
+      Animated.spring(turnPop, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }),
+      Animated.delay(1500),
+      Animated.timing(turnPop, { toValue: 2, duration: 300, useNativeDriver: true }),
+    ]).start(() => setPopOn(false));
+  }, [myPickTurn, g.turnNo, g.roundNo, turnPop]);
   useEffect(() => {
     if (!folded) setPeek(false);
   }, [folded]);
@@ -336,7 +357,7 @@ export function ShowBoard({
           {g.phase === 'pass' ? (
             <T variant="tiny" color="rgba(255,255,255,0.8)" center maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
               {shows.length ? `${t('party.show.playOn')} · ` : ''}
-              {t('party.show.picked', { count: pickedCount, total: playing.length })}
+              {picker ? (picker === me.userId ? t('party.show.yourPick') : t('party.show.isPicking', { name: nameOf(picker) })) : t('party.show.picked', { count: pickedCount, total: playing.length })}
             </T>
           ) : null}
         </View>
@@ -345,7 +366,8 @@ export function ShowBoard({
           const isMe = p.userId === me.userId;
           const isNext = p.userId === next?.userId;
           const out = place >= 0;
-          const ringColors: [string, string] = out ? ['#FFF1A8', '#B87400'] : isMe ? ['#FFF1A8', '#D4A017'] : isNext ? ['#86EFAC', '#16A34A'] : ['rgba(255,255,255,0.85)', 'rgba(255,255,255,0.3)'];
+          const isPicker = p.userId === picker;
+          const ringColors: [string, string] = out ? ['#FFF1A8', '#B87400'] : isPicker ? ['#FDE68A', '#F97316'] : isMe ? ['#FFF1A8', '#D4A017'] : isNext ? ['#86EFAC', '#16A34A'] : ['rgba(255,255,255,0.85)', 'rgba(255,255,255,0.3)'];
           return (
             <View key={p.userId} style={[styles.seat, { left: size / 2 + x - SEAT / 2, top: size / 2 + y - SEAT / 2 }]}>
               <View style={styles.chair}>
@@ -364,6 +386,11 @@ export function ShowBoard({
                   </View>
                 ) : null;
               })()}
+              {isPicker && !out ? (
+                <View style={[styles.badge, { backgroundColor: '#F97316' }]}>
+                  <Ionicons name="hand-left" size={11} color="#fff" />
+                </View>
+              ) : null}
               {g.phase === 'pass' && !out && p.picked ? (
                 <View style={[styles.badge, { backgroundColor: colors.success }]}>
                   <Ionicons name="checkmark" size={11} color="#fff" />
@@ -378,7 +405,7 @@ export function ShowBoard({
               ) : null}
               <LinearGradient
                 colors={isMe ? ['#7A4B00', '#3B2400'] : ['rgba(15,10,30,0.92)', 'rgba(15,10,30,0.75)']}
-                style={[styles.namePlate, { borderColor: isMe || out ? 'rgba(253,230,138,0.8)' : isNext ? 'rgba(134,239,172,0.8)' : 'rgba(255,255,255,0.25)' }]}
+                style={[styles.namePlate, { borderColor: isPicker && !out ? '#F97316' : isMe || out ? 'rgba(253,230,138,0.8)' : isNext ? 'rgba(134,239,172,0.8)' : 'rgba(255,255,255,0.25)' }]}
               >
                 <T style={styles.seatName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {isMe ? t('party.you') : p.name}
@@ -387,6 +414,23 @@ export function ShowBoard({
             </View>
           );
         })}
+        {popOn ? (
+          <View pointerEvents="none" style={styles.turnPopWrap}>
+            <Animated.View style={{ opacity: turnPop.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }), transform: [{ scale: turnPop.interpolate({ inputRange: [0, 1, 2], outputRange: [0.4, 1, 1.1] }) }] }}>
+              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.turnPop}>
+                <T style={{ fontSize: 28, lineHeight: 34 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  🃏
+                </T>
+                <T style={styles.turnPopBig} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {t('party.board.yourTurn').toUpperCase()}
+                </T>
+                <T style={styles.turnPopSub} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {t('party.show.pickOne', { name: next?.name ?? '' })}
+                </T>
+              </LinearGradient>
+            </Animated.View>
+          </View>
+        ) : null}
       </View>
 
       {g.phase === 'reveal' ? (
@@ -420,7 +464,9 @@ export function ShowBoard({
                 ? t('party.show.youHaveShow')
                 : me.pick !== null
                   ? t('party.show.cardSent', { name: next?.name ?? '' })
-                  : t('party.show.pickOne', { name: next?.name ?? '' })}
+                  : myPickTurn
+                    ? t('party.show.pickOne', { name: next?.name ?? '' })
+                    : t('party.show.waitPick', { name: nameOf(picker ?? undefined) })}
           </T>
 
           {/* My hand: big on my turn, folded once my card is sent (tap to see). */}
@@ -436,7 +482,7 @@ export function ShowBoard({
                     options={options}
                     selected={me.pick === i}
                     fresh={freshSlots.includes(i)}
-                    disabled={g.phase !== 'pass' || iShowed}
+                    disabled={g.phase !== 'pass' || iShowed || !myPickTurn}
                     onPress={() => {
                       playGameSound('pick');
                       onPick(i);
@@ -507,7 +553,7 @@ export function ShowBoard({
                 options={options}
                 selected={me.pick === i}
                 fresh={false}
-                disabled={iShowed || g.phase !== 'pass'}
+                disabled
                 onPress={() => {
                   playGameSound('pick');
                   onPick(i);
@@ -526,6 +572,10 @@ export function ShowBoard({
 }
 
 const styles = StyleSheet.create({
+  turnPopWrap: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', zIndex: 20 },
+  turnPop: { alignItems: 'center', paddingHorizontal: 22, paddingVertical: 12, borderRadius: 22, borderWidth: 2, borderColor: '#FFF7D6', maxWidth: 260 },
+  turnPopBig: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: '#3B1D00', letterSpacing: 1 },
+  turnPopSub: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#4A2500', textAlign: 'center' },
   centre: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SEAT + 18 },
   centreIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.5)' },
   centreText: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 18, color: '#fff', textAlign: 'center', marginTop: 6, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
