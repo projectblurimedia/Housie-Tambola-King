@@ -30,6 +30,7 @@ if (!URL || !KEY) throw new Error('Set EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SU
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
+const openRooms = [];
 const check = (cond, label) => {
   console.log(`${cond ? '✔' : '✘'} ${label}`);
   if (!cond) failures++;
@@ -135,6 +136,7 @@ try {
     p_title: 'Smoke Series', p_kind: 'series', p_visibility: 'public', p_max_players: 5,
     p_ticket_price: 10, p_call_interval_seconds: 3, p_series_length: 2, p_prizes: prizes,
   });
+  openRooms.push(room.roomId);
   check(/^[A-Z2-9]{6}$/.test(room.code), `series room created (${room.code})`);
   // Play coins for the whole game: tickets cost coins and prizes pay coins.
   await host.rpc('set_stake_mode', { p_room: room.roomId, p_mode: 'coins' });
@@ -701,6 +703,8 @@ try {
     await third.rpc('delete_my_account').catch(() => undefined);
   }
 } finally {
+  // A run that stops half-way must not leave its public test room listed as live.
+  for (const id of openRooms) await host.rpc('end_room', { p_room: id }).catch(() => undefined);
   await host.rpc('delete_my_account').catch(() => undefined);
   await friend.rpc('delete_my_account').catch(() => undefined);
 }

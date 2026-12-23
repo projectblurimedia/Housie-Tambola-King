@@ -29,6 +29,7 @@ import { PartyChat } from './parts/PartyChat';
 import { JoinRequests, PartyWaiting } from './parts/PartyJoinParts';
 import { toAppError } from '@/services/errors';
 import { PartyMenu } from './parts/PartyMenu';
+import { LeaveRoomButton } from '@/components/LeaveRoomButton';
 import { useMyBoards } from './parts/GameBoards';
 import { playGameSound, withTap } from '@/services/sounds';
 
@@ -291,12 +292,6 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               }
             />
           ) : null}
-          {/* Leave game: a red exit button in the header while playing (owner, 2026-12-01). */}
-          {g.status === 'playing' ? (
-            <Pressable onPress={withTap(() => setConfirm('leave'))} accessibilityLabel={t('party.leaveGame')} hitSlop={4} style={({ pressed }) => [styles.leaveBtn, pressed && { opacity: 0.8 }]}>
-              <Ionicons name="exit-outline" size={20} color="#fff" />
-            </Pressable>
-          ) : null}
           <PartyMenu
             kind={g.kind}
             onRules={() => setRulesOpen(true)}
@@ -457,6 +452,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
           )}
         </>
       )}
+      {/* Leave game at the bottom of the page, like a Housie room (Draw & Guess: in the ☰ menu). */}
+      {g.status === 'playing' && !huntLive ? <LeaveRoomButton label={t('party.leaveGame')} onPress={() => setConfirm('leave')} /> : null}
       {/* Room for the floating chat button below the last item. */}
       {huntLive ? null : <View style={{ height: 96 }} />}
       <RulesModal kind={g.kind} visible={rulesOpen} onClose={() => setRulesOpen(false)} />

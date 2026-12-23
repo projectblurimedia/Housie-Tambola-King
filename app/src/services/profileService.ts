@@ -45,6 +45,11 @@ export const profileService = {
     return unwrap(await supabase.rpc('set_my_card_back', { p_code: code })) as Me;
   },
 
+  /** My winner celebration, played on every phone when I win (null = the default card). */
+  async setCelebration(code: string | null): Promise<void> {
+    unwrap(await supabase.rpc('set_my_celebration', { p_code: code }));
+  },
+
   /** Profile → Games / Prizes: every Housie room and party game I played, and every prize. */
   async gameHistory(): Promise<GameHistory> {
     return unwrap(await supabase.rpc('get_my_game_history')) as GameHistory;

@@ -18,7 +18,8 @@
     "on": "On",
     "off": "Off",
     "delete": "Delete",
-    "info": "More info"
+    "info": "More info",
+    "later": "Later"
   },
   "app": {
     "tagline": "Play Housie live with family & friends",
@@ -368,7 +369,11 @@
     "chooseTicketsSub": "Pick 1 to {{count}} tickets for this game",
     "readySub": "See the prizes and get ready",
     "mySettings": "Your game settings (only you)",
-    "choosePrizesHint": "Free room: choose which prizes this game has — no amounts."
+    "choosePrizesHint": "Free room: choose which prizes this game has — no amounts.",
+    "popAllTickets": "Everyone has tickets!",
+    "popAllTicketsMsg": "All players took their tickets. Set the prizes now.",
+    "popAllReady": "Everyone is ready!",
+    "popAllReadyMsg": "All players are ready. Start the game now."
   },
   "game": {
     "getReady": "Get ready…",

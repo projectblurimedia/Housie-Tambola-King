@@ -367,7 +367,7 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
         )}
       </View>
       <View style={{ width: w || 1, height: w ? (w * g.H) / g.W : 1, alignSelf: 'center' }}>
-        <Image source={art.ticket} style={StyleSheet.absoluteFill} resizeMode="stretch" />
+        <Image source={art.ticket} style={{ position: 'absolute', left: 0, top: 0, width: w || 1, height: w ? (w * g.H) / g.W : 1 }} resizeMode="stretch" />
         {w
           ? cells.map((n, i) => {
               if (!n) return null;

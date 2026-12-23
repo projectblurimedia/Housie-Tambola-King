@@ -384,6 +384,21 @@ function LobbyPanel({
   });
   const openTickets = useMutation({ mutationFn: () => roomService.openTickets(game.id), onSuccess: refresh, onError });
   const start = useMutation({ mutationFn: () => roomService.start(game.id), onSuccess: refresh, onError });
+  // Host pop-up when everyone has taken tickets / everyone is ready (once per game and step).
+  const [hostPop, setHostPop] = useState<'tickets' | 'ready' | null>(null);
+  const popShown = useRef('');
+  useEffect(() => {
+    if (!isHost) return;
+    const step = allHaveTickets ? 'tickets' : allReady ? 'ready' : null;
+    if (!step) {
+      setHostPop(null);
+      return;
+    }
+    const key = game.id + ':' + step;
+    if (popShown.current === key) return;
+    popShown.current = key;
+    setHostPop(step);
+  }, [isHost, allHaveTickets, allReady, game.id]);
 
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
   const remove = useMutation({
@@ -616,6 +631,23 @@ function LobbyPanel({
         </Row>
       )}
 
+      <ConfirmModal
+        visible={hostPop !== null && prizeMode === null}
+        icon={hostPop === 'ready' ? 'play' : 'trophy'}
+        gradient={['#F5B700', '#B87400']}
+        title={hostPop === 'ready' ? t('lobby.popAllReady') : t('lobby.popAllTickets')}
+        message={hostPop === 'ready' ? t('lobby.popAllReadyMsg') : t('lobby.popAllTicketsMsg')}
+        confirmLabel={hostPop === 'ready' ? t('lobby.startNow') : t('lobby.nextSetPrizes')}
+        cancelLabel={t('common.later')}
+        loading={start.isPending}
+        onConfirm={() => {
+          const p = hostPop;
+          setHostPop(null);
+          if (p === 'ready') start.mutate();
+          else setPrizeMode('set');
+        }}
+        onCancel={() => setHostPop(null)}
+      />
       <PrizeSetupModal
         visible={prizeMode !== null}
         pot={Number(game.pot)}

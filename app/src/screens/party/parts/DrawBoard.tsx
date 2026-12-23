@@ -443,7 +443,6 @@ export function DrawBoard({
     Animated.spring(guessPop, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }).start();
   }, [guessingNow, turnKey, guessPop]);
   // The drawer sees the word in a pop-up first and starts with one tap.
-  const [startAck, setStartAck] = useState('');
 
   // ------------------------------------------------------------ the word
   const shownWord = g.phase === 'reveal' ? (s.word ?? '') : iDraw || iGuessed ? (myWord ?? s.mask ?? '') : (s.mask ?? '');
@@ -860,44 +859,6 @@ export function DrawBoard({
       />
 
       {/* The drawer: the word to draw, in a pop-up that stays until Start drawing is tapped */}
-      <Modal visible={iDraw && g.phase === 'draw' && !!myWord && startAck !== turnKey} transparent animationType="fade" onRequestClose={() => undefined} statusBarTranslucent>
-        <View style={styles.chooseBack}>
-          <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.revealEdge}>
-            <LinearGradient colors={['#3B0764', '#6B21A8', '#86198F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.revealCard}>
-              <View style={styles.revealIcon}>
-                <T style={{ fontSize: 30, lineHeight: 38 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  ✏️
-                </T>
-              </View>
-              <T style={styles.revealLabel} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {t('party.draw.yourWord')}
-              </T>
-              <View style={styles.revealPlate}>
-                <T style={styles.revealWord} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {(myWord ?? '').toUpperCase()}
-                </T>
-              </View>
-              <T style={styles.revealSub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                ⏱ {t('party.draw.drawIn', { count: seconds })}
-              </T>
-              <Pressable
-                onPress={() => {
-                  playGameSound('drawPick');
-                  setStartAck(turnKey);
-                }}
-                style={({ pressed }) => [styles.startBtn, pressed && { transform: [{ scale: 0.96 }] }]}
-              >
-                <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.startFill}>
-                  <Ionicons name="brush" size={18} color="#3B1D00" />
-                  <T style={styles.startText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {t('party.draw.startDrawing')}
-                  </T>
-                </LinearGradient>
-              </Pressable>
-            </LinearGradient>
-          </LinearGradient>
-        </View>
-      </Modal>
 
       {/* The word at the end of a turn: a pop-up over the board */}
       <Modal visible={g.phase === 'reveal' && revealClosed !== turnKey} transparent animationType="fade" onRequestClose={() => setRevealClosed(turnKey)} statusBarTranslucent>

@@ -17,6 +17,7 @@ import { formatRupees } from './Money';
 import { isFreeRoom } from '@/state/stakeStore';
 import { Rays } from './Wordmark';
 import { Celebration, isCelebration, celebrationOfAvatar, celebrationMs, type CelebrationKey } from './Celebration';
+import { useCelebrationStore } from '@/state/celebrationStore';
 
 const SHOW_MS = 6500;
 const EXTRA_PRIZE_MS = 2500;
@@ -114,6 +115,12 @@ export function WinnerOverlay() {
   const soundsOn = useSettingsStore((s) => s.sounds);
   const haptics = useSettingsStore((s) => s.haptics);
   const celebration = useSettingsStore((s) => s.celebration);
+  const picks = useCelebrationStore((s) => s.byUser);
+  /** A winner's celebration: their own pick, else their theme-pack ring's. */
+  const celOf = (w: { userId: string; avatarKey?: string | null }): CelebrationKey | null => {
+    const k = picks[w.userId];
+    return isCelebration(k) ? k : celebrationOfAvatar(w.avatarKey);
+  };
   const me = useMe();
   const card = useRef(new Animated.Value(0)).current;
   /** Trophy / glow / sparkles breathing. */
@@ -161,7 +168,7 @@ export function WinnerOverlay() {
     ];
     loops.forEach((l) => l.start());
     // The card stays until the longest celebration it may play has finished.
-    const cels = current.items.flatMap((i) => i.winners).map((w) => celebrationOfAvatar(w.avatarKey)).filter(Boolean) as CelebrationKey[];
+    const cels = current.items.flatMap((i) => i.winners).map(celOf).filter(Boolean) as CelebrationKey[];
     if (isCelebration(celebration)) cels.push(celebration);
     const celMs = cels.reduce((m, k) => Math.max(m, celebrationMs(k) + 400), 0);
     const timer = setTimeout(dismiss, Math.max(SHOW_MS, celMs) + (current.items.length - 1) * EXTRA_PRIZE_MS);
@@ -176,10 +183,17 @@ export function WinnerOverlay() {
   const multi = current.items.length > 1;
   const iWon = current.items.some((i) => i.winners.some((w) => w.userId === me.data?.id));
   // My own pick when I won; otherwise the pack celebration of a winner wearing a pack ring — on every phone.
+  // Everyone sees the winner's own celebration and hears its sound (owner, 2026-12-23). I won: my own
+  // pick. Several winners with different picks: the plain card and its default sound.
+  const winnerCels = [...new Set(current.items.flatMap((i) => i.winners).filter((w) => w.userId !== me.data?.id).map((w) => celOf(w) ?? '-'))];
   const shownCel: CelebrationKey | null =
     iWon && isCelebration(celebration)
       ? celebration
-      : (current.items.flatMap((i) => i.winners).map((w) => celebrationOfAvatar(w.avatarKey)).find(Boolean) ?? null);
+      : iWon
+        ? null
+        : winnerCels.length === 1 && isCelebration(winnerCels[0])
+          ? winnerCels[0]
+          : null;
   const hasFullHouse = current.items.some((i) => i.prize === 'full_house');
   // Everything in the chosen app theme (owner, 2026-12-11). Lines / columns / fast: the theme's own
   // metal frame and glow. Full Housie stands apart: a gold frame inside a ring of the theme's colours,

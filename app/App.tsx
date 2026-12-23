@@ -144,6 +144,17 @@ function LooksSync() {
       .catch(() => undefined)
       .finally(() => (busy.current = false));
   }, [have, want, qc]);
+  // My winner celebration (every phone plays the winner's own): sent once per app start and on change.
+  const celebration = useSettingsStore((s) => s.celebration);
+  const celOk = access.can('celebration', celebration);
+  const celWant = celebration && celOk ? celebration : null;
+  const celSent = useRef<string | null | undefined>(undefined);
+  const meId = me.data?.id;
+  useEffect(() => {
+    if (!meId || celSent.current === `${meId}:${celWant}`) return;
+    celSent.current = `${meId}:${celWant}`;
+    profileService.setCelebration(celWant).catch(() => (celSent.current = undefined));
+  }, [meId, celWant]);
   return null;
 }
 
