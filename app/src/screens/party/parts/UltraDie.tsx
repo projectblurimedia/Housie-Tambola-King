@@ -82,8 +82,8 @@ export function UltraDie({ value, rollKey, rolling, size, sym, rim, onStart, onL
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
-  // It comes to rest a little tilted, like a real die (and the approved design).
-  const rot = spin.interpolate({ inputRange: [0, 1, 2], outputRange: ['-8deg', '352deg', '712deg'] });
+  // It always comes to rest straight (owner, 2026-12-23).
+  const rot = spin.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '360deg', '720deg'] });
   const pip = size * 0.2;
   return (
     <Animated.View style={{ width: size, height: size, transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.45] }) }, { rotate: rot }] }}>

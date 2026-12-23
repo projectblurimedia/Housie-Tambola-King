@@ -1,6 +1,6 @@
 import React, { memo, useRef } from 'react';
 import { Image, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop, Path, Ellipse } from 'react-native-svg';
 
 let seq = 0;
 
@@ -16,8 +16,8 @@ export const LudoCoin = memo(function LudoCoin({ color, dark, size, glow, sym, r
         <Svg width={size} height={size} viewBox="0 0 40 40" style={{ position: 'absolute' }}>
           <Defs>
             <RadialGradient id={`${id}f`} cx="40%" cy="34%" r="70%">
-              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
-              <Stop offset="0.35" stopColor={color} />
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.4} />
+              <Stop offset="0.3" stopColor={color} />
               <Stop offset="1" stopColor={dark} />
             </RadialGradient>
             <LinearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
@@ -28,14 +28,19 @@ export const LudoCoin = memo(function LudoCoin({ color, dark, size, glow, sym, r
             </LinearGradient>
           </Defs>
           {glow ? <Circle cx={20} cy={20} r={19.6} fill="#FDE047" opacity={0.35} /> : null}
-          <Circle cx={20.6} cy={21.8} r={17} fill="#000" opacity={0.4} />
-          <Circle cx={20} cy={20} r={17} fill={`url(#${id}g)`} />
-          <Circle cx={20} cy={20} r={14.2} fill={`url(#${id}f)`} stroke="#5A3A00" strokeWidth={0.6} />
-          <Circle cx={20} cy={20} r={11.2} fill="none" stroke="#FFFFFF" strokeOpacity={0.55} strokeWidth={0.7} strokeDasharray="1.2 1.4" />
-          <Circle cx={15.5} cy={13.5} r={3} fill="#FFFFFF" opacity={0.4} />
+          <Circle cx={20.8} cy={22} r={17.2} fill="#000" opacity={0.45} />
+          {/* polished rim, a dark groove, then the domed colour face */}
+          <Circle cx={20} cy={20} r={17.4} fill={`url(#${id}g)`} stroke="#4A2E00" strokeWidth={0.5} />
+          <Circle cx={20} cy={20} r={14.9} fill="#2A1A00" opacity={0.7} />
+          <Circle cx={20} cy={20} r={14.2} fill={`url(#${id}f)`} />
+          <Path d="M8.2 17.5 A12 12 0 0 1 28.5 9.6" fill="none" stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={1} strokeLinecap="round" />
+          <Circle cx={20} cy={20} r={11.6} fill="none" stroke="#FFFFFF" strokeOpacity={0.6} strokeWidth={0.75} strokeDasharray="1.1 1.3" />
+          <Ellipse cx={15} cy={12.6} rx={4.2} ry={2.2} fill="#FFFFFF" opacity={0.38} transform="rotate(-28 15 12.6)" />
         </Svg>
-        <Image source={sym} tintColor="#5A3A00" resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', width: size * 0.42, height: size * 0.42, opacity: 0.55, transform: [{ translateY: size * 0.02 }] }} />
-        <Image source={sym} tintColor="#F7C948" resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', width: size * 0.4, height: size * 0.4 }} />
+        {/* the pack symbol in gold with a dark edge, as on the approved coins */}
+        <Image source={sym} tintColor="#3A2200" resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', width: size * 0.52, height: size * 0.52, opacity: 0.8, transform: [{ translateY: size * 0.015 }] }} />
+        <Image source={sym} tintColor="#FFD54A" resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', width: size * 0.46, height: size * 0.46 }} />
+        <Image source={sym} tintColor="#FFF6C8" resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', width: size * 0.46, height: size * 0.46, opacity: 0.35, transform: [{ translateX: -size * 0.012 }, { translateY: -size * 0.015 }, { scale: 0.8 }] }} />
       </View>
     );
   }

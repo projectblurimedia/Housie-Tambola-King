@@ -1496,7 +1496,9 @@
       "act_pay": "మీరు చెల్లించేది {{amount}}",
       "act_get": "మీకు వచ్చేది {{amount}}",
       "youDrew": "మీరు ఈ కార్డు తీశారు",
-      "drewBy": "{{name}} ఈ కార్డు తీశారు"
+      "drewBy": "{{name}} ఈ కార్డు తీశారు",
+      "waitMove": "కదులుతోంది…",
+      "waitTurn": "{{name}} వంతు"
     },
     "optOn": "ఆన్",
     "optOff": "ఆఫ్",

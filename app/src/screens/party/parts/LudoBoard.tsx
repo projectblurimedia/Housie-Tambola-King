@@ -502,6 +502,8 @@ function yardSpot(u: number | undefined, side: number, i: number): [number, numb
  * On a turned ultra board: the centre medallion and every safe square drawn again from the upright
  * picture and turned back, so their symbols stand straight whichever corner is mine.
  */
+// Each approved board's centre medallion, in cells (measured from the pictures), so the whole piece stands upright.
+const CENTRE_D = [2.35, 2.2, 1.6, 2.15, 2.15, 2.15, 1.55, 2.1];
 const UprightPatches = React.memo(function UprightPatches({ u, size, m, cell, turn, stars }: { u: number; size: number; m: number; cell: number; turn: number; stars: boolean }) {
   const src = ULTRA_ART[u].ludo;
   // Start squares keep their arrows turned with the board (they show the way to go); only the symbol squares are redrawn.
@@ -517,7 +519,7 @@ const UprightPatches = React.memo(function UprightPatches({ u, size, m, cell, tu
         const [r, c] = LUDO_TRACK[sq];
         return patch('s' + sq, m + (c + 0.5) * cell, m + (r + 0.5) * cell, cell * 0.98, false);
       })}
-      {patch('centre', m + 7.5 * cell, m + 7.5 * cell, cell * 1.6, true)}
+      {patch('centre', m + 7.5 * cell, m + 7.5 * cell, cell * CENTRE_D[u], u !== 6)}
     </>
   );
 });

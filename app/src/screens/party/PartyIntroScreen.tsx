@@ -5,7 +5,7 @@ import { MyBoardRow, useMyBoards } from './parts/GameBoards';
 import { EmptyCard } from '@/components/EmptyCard';
 import React, { useEffect, useRef, useState } from 'react';
 import { withTap } from '@/services/sounds';
-import { ActivityIndicator, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, RefreshControl } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { BigAction, SectionHeading } from '@/screens/home/HomeScreen';
 import { PartyGamesStack, PartyPublicCard } from './parts/PartyLists';
 import { PartyMenu } from './parts/PartyMenu';
@@ -262,18 +262,16 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       right={<PartyMenu kind={kind} onRules={() => setRulesOpen(true)} />}
       footer={mode === 'intro' || mode === 'join' ? <AdBanner placement="lists_banner" /> : undefined}
       // Pull down to reload the public games and my games (owner, 2026-12-23).
-      refreshControl={
-        mode !== 'create' ? (
-          <RefreshControl
-            refreshing={publicGames.isRefetching || mine.isRefetching}
-            onRefresh={() => {
-              refetchPublic();
-              refetchMine();
-            }}
-            tintColor="#FFFFFF"
-            colors={[look.colors[0], look.accent]}
-          />
-        ) : undefined
+      pullRefresh={
+        mode !== 'create'
+          ? {
+              refreshing: publicGames.isRefetching || mine.isRefetching,
+              onRefresh: () => {
+                refetchPublic();
+                refetchMine();
+              },
+            }
+          : undefined
       }
     >
       {/* Hero: the game's illustration on its own colours, name, line, and quick facts */}

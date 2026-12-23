@@ -843,6 +843,18 @@ export function BizBoard({
             <GlowButton shine colors={['#F5D0FE', '#C084FC', '#7C3AED', '#312E81']} icon="checkmark-done" label={t('party.biz.endTurn')} onPress={act.end} disabled={busy} />
           )}
         </View>
+      ) : !out.includes(me) && g.status === 'playing' ? (
+        // The bar never goes away (owner, 2026-12-23: the rows under it jumped up and down): while the token
+        // walks or someone else plays, the same bar shows a faded button saying what is happening.
+        <View style={styles.actionBar}>
+          <GlowButton
+            colors={['#FBCFE8', '#F472B6', '#C026D3', '#6D28D9']}
+            icon={myTurn ? 'walk' : 'hourglass'}
+            label={myTurn ? t('party.biz.waitMove') : t('party.biz.waitTurn', { name: nameOf(turnShown ?? '') })}
+            onPress={() => {}}
+            disabled
+          />
+        </View>
       ) : out.includes(me) ? (
         <View style={styles.watchBar}>
           <T style={styles.watchText} maxFontSizeMultiplier={F}>

@@ -28,6 +28,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSheen } from './GlassSheen';
+import { PullToRefresh } from './PullToRefresh';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
@@ -96,6 +97,7 @@ export function Screen({
   onBack,
   padded = true,
   refreshControl,
+  pullRefresh,
   style,
   headerColors,
   backgroundColors,
@@ -119,6 +121,8 @@ export function Screen({
   onBack?: () => void;
   padded?: boolean;
   refreshControl?: React.ReactElement;
+  /** Our own pull-to-refresh (like Housie Join Room) round the page's ScrollView. */
+  pullRefresh?: { refreshing: boolean; onRefresh: () => void };
   style?: StyleProp<ViewStyle>;
   /** A different header gradient (e.g. a party game's own colours). */
   headerColors?: readonly [string, string, ...string[]];
@@ -142,6 +146,8 @@ export function Screen({
       {/* Edge-to-edge Android doesn't resize the window for the keyboard: pad on both platforms. */}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {scroll ? (
+          pullRefresh ? (
+            <PullToRefresh refreshing={pullRefresh.refreshing} onRefresh={pullRefresh.onRefresh}>
           <ScrollView
             ref={scrollRef as never}
             onScroll={onScroll}
@@ -153,6 +159,20 @@ export function Screen({
           >
             {children}
           </ScrollView>
+            </PullToRefresh>
+          ) : (
+          <ScrollView
+            ref={scrollRef as never}
+            onScroll={onScroll}
+            scrollEventThrottle={onScroll ? 100 : undefined}
+            contentContainerStyle={[inner, { paddingTop: spacing.lg, paddingBottom: spacing.xxl }]}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={refreshControl as never}
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+          )
         ) : (
           <View style={[{ flex: 1, paddingTop: spacing.lg }, inner]}>{children}</View>
         )}

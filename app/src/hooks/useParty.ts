@@ -50,7 +50,8 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
       skew.current = Date.now() - new Date(s.serverNow).getTime();
       return s;
     },
-    refetchInterval: connected ? 15000 : 4000,
+    // In the lobby check every 2.5 s, so nobody is left waiting if the start broadcast is missed.
+    refetchInterval: (q) => (q.state.data?.game.status === 'lobby' ? 2500 : connected ? 15000 : 4000),
     // Not a member yet (waiting for the host): show that at once, no retries.
     retry: (n, err) => toAppError(err).code !== 'NOT_A_MEMBER' && n < 3,
   });

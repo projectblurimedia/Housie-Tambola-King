@@ -1496,7 +1496,9 @@
       "act_pay": "You pay {{amount}}",
       "act_get": "You get {{amount}}",
       "youDrew": "You drew this card",
-      "drewBy": "{{name}} drew this card"
+      "drewBy": "{{name}} drew this card",
+      "waitMove": "Moving…",
+      "waitTurn": "{{name}}'s turn"
     },
     "optOn": "ON",
     "optOff": "OFF",
