@@ -50,7 +50,7 @@ import { TICKET_SETS, isTicketSet } from '@/theme/premiumTickets';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { THEME_PACKS, packCelebration, packFrameCode, packKey, type ThemePack } from '@/theme/themePacks';
 import type { ScreenProps } from '@/navigation/types';
-import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { useIsAdmin, useIsRealAdmin } from '@/hooks/useIsAdmin';
 import { UltraPacks } from './UltraPacks';
 
 const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']> = {
@@ -101,6 +101,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const data = store.data ?? storeService.defaults();
   const [kind, setKind] = useState<StoreKind | 'ultra'>('pass');
   const isAdmin = useIsAdmin();
+  const realAdmin = useIsRealAdmin();
   const [preview, setPreview] = useState<StoreItem | null>(null);
   // "More below" arrow (owner, 2026-12-14): shows while there is more list under the screen; a tap scrolls one screen down.
   const scrollRef = React.useRef<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null);
@@ -147,7 +148,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   }, [data.items]);
   const kinds: (StoreKind | 'ultra')[] = STORE_KINDS.filter((k) => (byKind.get(k) ?? []).length);
   // Ultra packs: admin / premium preview only, right after Theme packs (owner, 2026-12-20).
-  if (isAdmin) kinds.splice(Math.max(0, kinds.indexOf('bundle')) + 1, 0, 'ultra');
+  if (realAdmin) kinds.splice(Math.max(0, kinds.indexOf('bundle')) + 1, 0, 'ultra');
   const list = kind === 'ultra' ? [] : (byKind.get(kind) ?? []);
   const wide = kind !== 'ultra' && WIDE.includes(kind);
   const cols = wide ? 2 : 3;

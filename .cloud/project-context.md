@@ -274,6 +274,7 @@ _Last updated: 2026-12-23_
 - 2026-12-23 round 15 (app only): photos inside ultra rings drawn 1.2× the ring hole (they cover its inner band, the ring still fits the box), Players tab avatars 44; Profile Game boards line names Business, Draw & Guess, Home Run, Colour Rush (no more Snakes / Ashta Chamma), prize sounds line without ladders; Home coin pill opens Profile (no toast).
 - 2026-12-23 round 16 (app only): ultra Housie tickets 8 % taller, the top symbol drawn 1.45× with room above it; **the winner card is the winner's pack** (their ultra ring, mine = my theme's pack; winners from different packs or none = the ordinary card) on every phone, over one even dark layer (no rays behind it); its small ticket is the pack's live ticket with only the won prize struck (Jaldi = that many at random, a line = that row, a column prize = its group, Full Housie = all; UltraWinCard WinTicket); host pop-ups (everyone has tickets / everyone is ready) slide up with the lobby chime like Choose tickets / I'm ready (parts/HostStepSheet), with Later.
 - 2026-12-23 round 17 (app only): the host also gets a slide-up card after a game — in a series "Next game is ready!" → Start the game (once the winner card is gone), in an ended normal room → Play again (Later closes both); a line / column group I won with a ticket now fades its numbers softly (no wash or dark box over it), normal and ultra tickets.
+- 2026-12-23 (migration 20270228000005_ultra_admin_only, applied): **ultra packs are the admin account's alone** — _look_ok refuses ultra rings F54–F61, badges G81–G88 and packs PK15–PK22 (boards through _board_ok) to everyone else, premium preview accounts included (_is_ultra_code); ultra rings / badges / card backs / celebrations taken off the other accounts; app lookAccess + Store Ultra tab = role admin only (useIsRealAdmin). Winner cards: only the card, one even dark layer and the celebration (no turning rays or confetti behind it); ultra card pictures cut to the card frame (+ its ribbon) with clear corners (u{n}_win.webp, scratchpad match/win3.cjs).
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts
@@ -283,7 +284,7 @@ Admin web: mobile + password (temporary), admin 7093054784.
 ## Status
 | Area | State |
 |---|---|
-| DB (123 migrations (latest 20270228000004_biz_turn_15s)) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
+| DB (124 migrations (latest 20270228000005_ultra_admin_only)) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
 | Edge Function send-sms-hook | Written; not deployed (phone OTP optional; guests use anonymous sign-in) |
 | App | typecheck clean, 24 unit tests; EAS project @projectblurimedia/housie-tambola-king; latest preview APK versionCode 5 (2026-11-19: PIN login, expo-audio, screen-orientation, blank native splash, new icon) via EAS (local keystore in app/credentials/, gitignored — back it up) |
 | Admin web | Live: https://housie-tambola-king-admin.vercel.app (Vercel account projectblurimedia@gmail.com) |

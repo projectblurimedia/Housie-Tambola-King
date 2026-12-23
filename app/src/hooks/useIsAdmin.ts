@@ -5,3 +5,6 @@ import { useSettingsStore } from '@/state/settingsStore';
  * preview (admin site → Players). Premium looks are a preview until the store opens.
  */
 export const useIsAdmin = () => useSettingsStore((s) => s.lastMe?.role === 'admin' || !!s.lastMe?.premiumPreview);
+
+/** The real admin account only (ultra packs are the admin's alone — not premium preview accounts). */
+export const useIsRealAdmin = () => useSettingsStore((s) => s.lastMe?.role === 'admin');

@@ -58,12 +58,17 @@ export const packCode = (i: number) => `PK${String(i + 1).padStart(2, '0')}`;
 
 interface Who {
   admin: boolean;
+  /** the admin account itself (ultra packs are for it alone) */
+  realAdmin: boolean;
   premiumPack: string | null;
   owned: OwnedLook[];
 }
 
 function canWith(w: Who, kind: LookKind, key: string | null | undefined): boolean {
   if (isFreeLook(kind, key)) return true;
+  // Ultra packs: the admin only (owner, 2026-12-23) — same rule as the server's _look_ok.
+  const ui = packIndexOf(kind, String(key));
+  if (ui >= 0 && THEME_PACKS[ui]?.ultra != null) return w.realAdmin;
   if (w.admin) return true;
   const now = Date.now();
   const has = (code: string) => w.owned.some((o) => o.code === code && live(o, now));
@@ -80,6 +85,7 @@ function who(): Who {
   const me = useSettingsStore.getState().lastMe;
   return {
     admin: me?.role === 'admin' || !!me?.premiumPreview,
+    realAdmin: me?.role === 'admin',
     premiumPack: me?.isPremium ? (me.premiumPack ?? null) : null,
     owned: useWalletStore.getState().owned,
   };
@@ -97,8 +103,14 @@ export function ownedItem(code: string): OwnedLook | null {
 }
 
 /** A pack / pass applies (bought, Premium's pack, or admin). */
+const isUltraPack = (code: string) => {
+  const m = /^PK(\d{2})$/.exec(code);
+  return !!m && THEME_PACKS[Number(m[1]) - 1]?.ultra != null;
+};
+
 export function canUsePack(code: string): boolean {
   const w = who();
+  if (isUltraPack(code)) return w.realAdmin;
   if (w.admin) return true;
   const now = Date.now();
   return w.owned.some((o) => (o.code === code || o.code === 'ALL') && live(o, now)) || w.premiumPack === code;
@@ -112,11 +124,11 @@ export function useLookAccess() {
   const isPremium = useSettingsStore((s) => !!s.lastMe?.isPremium);
   const pack = useSettingsStore((s) => s.lastMe?.premiumPack ?? null);
   return useMemo(() => {
-    const w: Who = { admin: role === 'admin' || preview, premiumPack: isPremium ? pack : null, owned };
+    const w: Who = { admin: role === 'admin' || preview, realAdmin: role === 'admin', premiumPack: isPremium ? pack : null, owned };
     return {
       admin: w.admin,
       can: (kind: LookKind, key: string | null | undefined) => canWith(w, kind, key),
-      canPack: (code: string) => w.admin || w.premiumPack === code || owned.some((o) => (o.code === code || o.code === 'ALL') && live(o, Date.now())),
+      canPack: (code: string) => (isUltraPack(code) ? w.realAdmin : w.admin || w.premiumPack === code || owned.some((o) => (o.code === code || o.code === 'ALL') && live(o, Date.now()))),
     };
   }, [owned, role, preview, isPremium, pack]);
 }

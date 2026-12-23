@@ -239,7 +239,6 @@ export function WinnerOverlay() {
       <Modal transparent visible animationType="fade" onRequestClose={dismiss} statusBarTranslucent>
         {/* just the card over one even dark layer (owner, 2026-12-23: no second layer of rays behind it) */}
         <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.82)' }]}>
-          <Confetti burstKey={`${current.id}:${itemsKey}`} />
           <Animated.View
             style={{
               opacity: card,
@@ -257,14 +256,8 @@ export function WinnerOverlay() {
   return (
     <Modal transparent visible animationType="fade" onRequestClose={dismiss} statusBarTranslucent>
       {/* Taps outside don't close it — only the ✕ (or the phone's back button). */}
-      <View style={[styles.backdrop, { backgroundColor: rgba(th.hero[0], 0.82) }]}>
-        {/* Big golden rays turning slowly behind the card. */}
-        <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-          <Animated.View style={[styles.bigRays, { opacity: card, transform: [{ rotate: turn }] }]}>
-            <Rays size={1100} color={look.rays} opacity={hasFullHouse ? 0.18 : 0.13} count={hasFullHouse ? 28 : 20} />
-          </Animated.View>
-        </View>
-        <Confetti burstKey={`${current.id}:${itemsKey}`} />
+      {/* Just the card, one even dark layer and the celebration (owner, 2026-12-23: nothing else behind the card). */}
+      <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.82)' }]}>
         <Animated.View
           style={[
             styles.card,
