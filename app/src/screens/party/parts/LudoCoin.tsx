@@ -5,8 +5,19 @@ import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop, Path, Ellipse 
 let seq = 0;
 
 /** A Home Run token: a flat glossy coin in the player's colour with a gold rim, centred in its square. */
-export const LudoCoin = memo(function LudoCoin({ color, dark, size, glow, sym, rim }: { color: string; dark: string; size: number; glow?: boolean; sym?: number; rim?: string }) {
+export const LudoCoin = memo(function LudoCoin({ color, dark, size, glow, sym, rim, pic, picSide }: { color: string; dark: string; size: number; glow?: boolean; sym?: number; rim?: string; pic?: number; picSide?: number }) {
   const id = useRef(`lc${++seq}`).current;
+  // Ultra packs: the approved piece itself (a picture rendered from the approved design, shadow included),
+  // centred on the square.
+  if (pic != null) {
+    const side = picSide ?? size * 1.3;
+    return (
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        {glow ? <View style={{ position: 'absolute', width: size * 1.05, height: size * 1.05, borderRadius: size, backgroundColor: '#FDE047', opacity: 0.32 }} /> : null}
+        <Image source={pic} resizeMode="contain" resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: side, height: side }} />
+      </View>
+    );
+  }
   // Ultra packs (approved boards, owner 2026-12-23): a metal-rimmed coin in the player's colour with a
   // fine dotted ring and the pack symbol in gold in the middle, exactly like the approved Home Run board.
   if (sym != null) {

@@ -18,6 +18,7 @@ import { isFreeRoom } from '@/state/stakeStore';
 import { Rays } from './Wordmark';
 import { Celebration, isCelebration, celebrationOfAvatar, celebrationMs, type CelebrationKey } from './Celebration';
 import { useCelebrationStore } from '@/state/celebrationStore';
+import { UltraWinCard, ultraOfTheme } from './UltraWinCard';
 
 const SHOW_MS = 6500;
 const EXTRA_PRIZE_MS = 2500;
@@ -115,6 +116,7 @@ export function WinnerOverlay() {
   const soundsOn = useSettingsStore((s) => s.sounds);
   const haptics = useSettingsStore((s) => s.haptics);
   const celebration = useSettingsStore((s) => s.celebration);
+  const appTheme = useSettingsStore((s) => s.appTheme);
   const picks = useCelebrationStore((s) => s.byUser);
   /** A winner's celebration: their own pick, else their theme-pack ring's. */
   const celOf = (w: { userId: string; avatarKey?: string | null }): CelebrationKey | null => {
@@ -226,6 +228,32 @@ export function WinnerOverlay() {
       };
   const glow = look.glow;
   const turn = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+
+  // Ultra packs: the approved winner card itself (owner, 2026-12-23: everything as approved).
+  const ultra = ultraOfTheme(appTheme);
+  if (ultra != null) {
+    return (
+      <Modal transparent visible animationType="fade" onRequestClose={dismiss} statusBarTranslucent>
+        <View style={[styles.backdrop, { backgroundColor: rgba(th.hero[0], 0.86) }]}>
+          <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
+            <Animated.View style={[styles.bigRays, { opacity: card, transform: [{ rotate: turn }] }]}>
+              <Rays size={1100} color={look.rays} opacity={0.12} count={hasFullHouse ? 28 : 20} />
+            </Animated.View>
+          </View>
+          <Confetti burstKey={`${current.id}:${itemsKey}`} />
+          <Animated.View
+            style={{
+              opacity: card,
+              transform: [{ scale: card.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+            }}
+          >
+            <UltraWinCard u={ultra} items={current.items} meId={me.data?.id} iWon={iWon} onClose={dismiss} />
+          </Animated.View>
+          {shownCel ? <Celebration kind={shownCel} playKey={current.id} /> : null}
+        </View>
+      </Modal>
+    );
+  }
 
   return (
     <Modal transparent visible animationType="fade" onRequestClose={dismiss} statusBarTranslucent>

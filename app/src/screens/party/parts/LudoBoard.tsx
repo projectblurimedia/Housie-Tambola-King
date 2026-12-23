@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Die3D } from './Die3D';
 import { ULTRA_ART } from '@/theme/ultraAssets';
 import { UltraDie } from './UltraDie';
+import { DIE_BOX, ULTRA_COINS, ULTRA_COIN_BOX, ULTRA_DICE } from '@/theme/ultraPieces';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type DockPlayer } from './GameDock';
 
@@ -347,8 +348,8 @@ export function LudoBoard({
                     rollKey={rolledAt}
                     rolling={rolling}
                     size={DIE}
-                    sym={ULTRA_ART[look.ultra!].strike}
-                    rim={ULTRA_ART[look.ultra!].rushRim ?? '#FDE68A'}
+                    faces={ULTRA_DICE[look.ultra!]}
+                    box={DIE_BOX}
                     onStart={() => playGameSound('dice')}
                     onLanded={() => {
                       setLandedAt(rolledAt);
@@ -458,7 +459,7 @@ export function LudoBoard({
                         ]}
                       />
                     ) : null}
-                    <LudoCoin color={c.hex} dark={c.dark} size={pawnSize} glow={uid === shownTurn} sym={upright ? ULTRA_ART[look.ultra!].strike : undefined} rim={upright ? ULTRA_ART[look.ultra!].rushRim : undefined} />
+                    <LudoCoin color={c.hex} dark={c.dark} size={pawnSize} glow={uid === shownTurn} pic={upright ? ULTRA_COINS[look.ultra!][sides[uid] ?? 0] : undefined} picSide={upright ? cell * ULTRA_COIN_BOX[look.ultra!] * (pawnSize / cell / 0.86) : undefined} />
                   </Pressable>
                 </Animated.View>
               );

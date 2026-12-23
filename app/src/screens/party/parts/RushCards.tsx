@@ -9,6 +9,7 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { rushColor, rushValue } from '@/game/engine/rush';
 import { darkOf } from './BoardBits';
 import { rushDeck, type RushDeck } from './rushDecks';
+import { ULTRA_RUSH_FACES } from '@/theme/ultraRushFaces';
 
 export const CARD_RATIO = 1.48;
 const lighten = (hex: string, k = 0.35) => {
@@ -64,6 +65,42 @@ export const RushCard = React.memo(function RushCard({ card, w, deck = 0, dim, c
   const r = w * 0.13;
   const gem = w * 0.56;
   const ink = wild ? '#FFFFFF' : base;
+  // Ultra packs: the approved card face (owner, 2026-12-23: "same as what we saved"), the value written
+  // where the approved card writes it, in its colours.
+  if (d.ultra != null) {
+    const F = ULTRA_RUSH_FACES[d.ultra][c >= 0 ? c : 4];
+    const k = w / 76;
+    const v = rushValue(card);
+    const label = typeof v === 'number' ? String(v) : v === 'draw2' ? '+2' : v === 'wild4' ? '+4' : v === 'wild' ? 'W' : '';
+    const icon = v === 'skip' ? 'ban' : v === 'reverse' ? 'repeat' : null;
+    const slots = label.length > 1 ? F.two : F.one;
+    return (
+      <View style={[{ width: w, height: h }, dim && { opacity: 0.45 }]}>
+        <Image source={F.img} resizeMode="stretch" resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: w / 2 - F.hx * k, top: h / 2 - F.hy * k, width: 2 * F.hx * k, height: 2 * F.hy * k }} />
+        {slots.map((sl, i) => {
+          const fs = sl.fs * k;
+          const box = fs * 2.4;
+          return (
+            <View key={i} pointerEvents="none" style={{ position: 'absolute', left: w / 2 + sl.x * k - box / 2, top: h / 2 + sl.y * k - box / 2, width: box, height: box, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${sl.rot}deg` }] }}>
+              {icon ? (
+                <Ionicons name={icon} size={fs * 1.05} color={sl.fill} />
+              ) : (
+                <T
+                  style={{ fontFamily: sl.serif ? 'serif' : fonts.bold, fontWeight: sl.w === '900' || sl.w === '800' ? '900' : '700', fontSize: fs, lineHeight: fs * 1.22, color: sl.fill, textAlign: 'center', includeFontPadding: false, ...(sl.stroke ? { textShadowColor: sl.stroke, textShadowRadius: Math.max(1, (sl.sw ?? 1) * k * 1.4) } : null) }}
+                  maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
+                >
+                  {label}
+                </T>
+              )}
+            </View>
+          );
+        })}
+        {wild && chosenColor !== undefined ? (
+          <View pointerEvents="none" style={{ position: 'absolute', left: w / 2 - w * 0.09, top: h / 2 + h * 0.3, width: w * 0.18, height: w * 0.18, borderRadius: w, backgroundColor: d.suits[chosenColor], borderWidth: Math.max(1, w * 0.025), borderColor: '#FFFFFF' }} />
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View style={[styles.card, { width: w, height: h, borderRadius: r, backgroundColor: d.rim, padding: Math.max(2, w * 0.05) }, dim && { opacity: 0.45 }]}>
       <LinearGradient colors={wild ? ['#374151', '#0B0F19'] : [lighten(base, 0.22), base, darkOf(base, 0.3)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: r * 0.75, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>

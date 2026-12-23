@@ -5,6 +5,8 @@ import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, Radi
 import { drawLook, glitterPath, paperDeco } from './drawLooks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
 import { Gem, drawUiOf } from './drawUi';
+import { UltraDrawPanel, panelUnits, panelWordStyle } from './UltraDrawPanel';
+import { DRAW_PANELS } from '@/theme/ultraDrawPanels';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { partyService } from '@/services/partyService';
@@ -501,7 +503,7 @@ export function DrawBoard({
   const line = (st: Stroke, c: string, key: string) => {
     const d = pathOf(st, k);
     const w = Math.max(1.5, st.w * k);
-    if (isWhite(c) && look.pic != null) return null;
+    if (isWhite(c) && (look.pic != null || look.ultra != null)) return null;
     if (isWhite(c)) return <Path key={key} d={d} stroke={paperBase} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
     const col = look.grad && c.toUpperCase() === look.ink.toUpperCase() ? 'url(#inkg)' : c;
     if (!look.glow && !look.glitter && !look.chalk && !look.opacity) return <Path key={key} d={d} stroke={col} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
@@ -542,11 +544,18 @@ export function DrawBoard({
   const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - COLORS.length * 6) / (COLORS.length + 1)));
   // Typing a guess: the players hide and the guess list shrinks to one line, so the board stays big.
   // Pack papers: one row like the approved design (round badge · symbol · word pill · symbol · ring timer) + a small line.
-  const ultraTop = look.ultra != null;
+  // Ultra packs: the approved Draw & Guess panel (top bar, framed paper, tray) round the canvas.
+  const usePanel = look.ultra != null;
+  const ultraTop = false;
   const uRowH = Math.max(62, cellW * 1.25 + 30);
   const topH = ultraTop ? uRowH + 6 + 18 + 8 : 40 + wordH + 8;
   const fixed = topH + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
-  const wantSide = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
+  const panelU = usePanel ? panelUnits(look.ultra!, drawing) : null;
+  // panel: the extra tool row under it (drawer) and the status line instead of the top bar + tray
+  const fixedP = 22 + (drawing ? 46 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
+  const wantSide = panelU
+    ? Math.max(120, Math.floor(panelU.paperW * Math.min((screenW - spacing.md * 2) / panelU.W, hostH ? (hostH - fixedP) / panelU.H : 9)))
+    : Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
   // The keyboard opening changes the space twice in a row (the keyboard event, then the screen resize):
   // the board waits until the space settles and changes size once (it used to shrink in two jumps).
   const [outerSide, setOuterSide] = useState(wantSide);
@@ -561,7 +570,7 @@ export function DrawBoard({
     return () => clearTimeout(id);
   }, [wantSide, hostH]);
   // Ultra papers: the approved frame round the canvas takes a slice of the space.
-  const frameT = look.ultra != null ? 7 : 0;
+  const frameT = 0;
   const side = outerSide - 2 * frameT;
   const k = side / UNIT;
   // Everything already drawn is one memoised layer (redrawn only when a line is added / removed /
@@ -633,6 +642,124 @@ export function DrawBoard({
       </View>
     </View>
   ) : null;
+
+  // The canvas (on ultra packs the panel's own paper shows through it).
+  const canvasEl = (
+        <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }, usePanel ? { borderRadius: 0, backgroundColor: 'transparent' } : null]} onLayout={measure} {...pan.panHandlers}>
+          {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
+          <Svg width={side} height={side} pointerEvents="none">
+            <Defs>
+              {look.paper.length > 1 ? (
+                <RadialGradient id="paperg" cx="30%" cy="30%" r="85%">
+                  <Stop offset="0" stopColor={look.paper[0]} />
+                  <Stop offset="1" stopColor={look.paper[1]} />
+                </RadialGradient>
+              ) : null}
+              {look.grad ? (
+                <SvgLinear id="inkg" x1={0} y1={0} x2={side} y2={side} gradientUnits="userSpaceOnUse">
+                  {look.grad.map((c, i) => (
+                    <Stop key={i} offset={i / (look.grad!.length - 1)} stopColor={c} />
+                  ))}
+                </SvgLinear>
+              ) : null}
+            </Defs>
+            {look.pic == null && !usePanel ? <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} /> : null}
+            {look.deco ? <Path d={paperDeco(look, side)} {...(look.deco === 'grid' ? { stroke: look.decoColor, strokeWidth: 0.6, strokeOpacity: 0.45, fill: 'none' } : { fill: look.decoColor, fillOpacity: look.deco === 'dust' ? 0.12 : 0.7 })} /> : null}
+            {baseLayer}
+          </Svg>
+          {/* The line being drawn right now, on its own layer: only it redraws while the finger moves. */}
+          {liveLine ? (
+            <Svg width={side} height={side} pointerEvents="none" style={StyleSheet.absoluteFill}>
+              {look.grad ? (
+                <Defs>
+                  <SvgLinear id="inkg" x1={0} y1={0} x2={side} y2={side} gradientUnits="userSpaceOnUse">
+                    {look.grad.map((c, i) => (
+                      <Stop key={i} offset={i / (look.grad!.length - 1)} stopColor={c} />
+                    ))}
+                  </SvgLinear>
+                </Defs>
+              ) : null}
+              {line(liveLine, liveLine.c, liveLine.id)}
+            </Svg>
+          ) : null}
+          {/* Each paper's own edge colour (premium papers; plain keeps the pink). */}
+          <View pointerEvents="none" style={[styles.canvasEdge, look.key !== 'plain' && { borderColor: look.edge ?? look.grad?.[1] ?? look.ink }, look.ultra != null && { borderWidth: 0 }]} />
+          {g.phase === 'choose' && !iDraw ? (
+            <View style={styles.canvasNote} pointerEvents="none">
+              <T style={{ fontSize: 42, lineHeight: 50 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                🤔
+              </T>
+              <T style={styles.canvasNoteText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {t('party.draw.choosing', { name: nameOf(drawer) })}
+              </T>
+            </View>
+          ) : null}
+        </View>
+  );
+  // Ultra panel: the word in the approved letters, the tools in the approved tray, the rest under it.
+  const panelChars = Math.max(1, shownWord.length);
+  const pws = usePanel ? panelWordStyle(look.ultra!, side, panelChars + (shownWord.includes('_') ? panelChars * 0.6 : 0)) : null;
+  const panelWord = !usePanel ? null : g.phase === 'choose' ? (
+    <T style={[styles.uChoose, { color: pws!.color, fontSize: Math.min(13, pws!.fontSize * 0.6) }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+      {iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })}
+    </T>
+  ) : (
+    <T style={[pws!, { textAlign: 'center', includeFontPadding: false, letterSpacing: pws!.fontSize * 0.18 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+      {shownWord.toUpperCase().split('').map((ch) => (ch === '_' ? '_' : ch === ' ' ? '  ' : ch)).join(' ')}
+    </T>
+  );
+  const pTray = usePanel ? DRAW_TRAY(look.ultra!, side) : null;
+  const panelTray = !usePanel || !drawing ? null : (
+    <>
+      {palette.slice(0, pTray!.gems).map((c) => {
+        const on = color === c && !eraser;
+        return (
+          <Pressable key={c} onPress={() => { setColor(c); setEraser(false); }} style={{ width: pTray!.d, height: pTray!.d, borderRadius: pTray!.d, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: on ? '#FFFFFF' : 'transparent' }}>
+            <Gem shape={ui.gem} color={c} size={pTray!.d * 0.8} id={`pg${c.slice(1)}`} />
+          </Pressable>
+        );
+      })}
+      <PanelCoin d={pTray!.d} coin={ui.coin} on={!eraser && !filling} ring={toolRing} label={t('party.draw.pen')} onPress={() => { setEraser(false); setFilling(false); }}>
+        <Ionicons name="brush" size={pTray!.d * 0.45} color={ui.ink} />
+      </PanelCoin>
+      <PanelCoin d={pTray!.d} coin={ui.coin} on={filling} ring={toolRing} label={t('party.draw.fill')} onPress={() => { setFilling((v) => !v); setEraser(false); }}>
+        <MaterialCommunityIcons name="format-color-fill" size={pTray!.d * 0.5} color={ui.ink} />
+      </PanelCoin>
+      <PanelCoin d={pTray!.d} coin={ui.coin} on={eraser} ring={toolRing} label={t('party.draw.eraser')} onPress={() => { setEraser((e) => !e); setFilling(false); }}>
+        <MaterialCommunityIcons name="eraser" size={pTray!.d * 0.5} color={ui.ink} />
+      </PanelCoin>
+      <PanelCoin d={pTray!.d} coin={ui.coin} ring={toolRing} label={t('party.draw.undo')} onPress={undo}>
+        <Ionicons name="arrow-undo" size={pTray!.d * 0.45} color={ui.ink} />
+      </PanelCoin>
+    </>
+  );
+  // Under the panel: all colours, the three sizes of the pen or eraser, redo, clear.
+  const panelExtra = !usePanel ? null : (
+    <View style={styles.panelExtra}>
+      <Pressable onPress={() => setPickerOpen(true)} style={[styles.gemSlot, { width: 34, height: 34 }, !palette.slice(0, pTray!.gems).includes(color) && !eraser && { borderColor: '#FFFFFF' }]}>
+        <LinearGradient colors={['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 28, height: 28, borderRadius: 28, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 12, height: 12, borderRadius: 12, backgroundColor: palette.slice(0, pTray!.gems).includes(color) ? '#FFFFFF' : color, borderWidth: 1.5, borderColor: '#fff' }} />
+        </LinearGradient>
+      </Pressable>
+      <View style={[styles.toolSplit, { backgroundColor: trayRim + '55' }]} />
+      {(eraser ? ERASER_SIZES : SIZES).map((sz, i) => {
+        const on = eraser ? eraserSize === sz : size === sz && !filling;
+        const dot = 5 + i * 5;
+        return (
+          <PanelCoin d={34} coin={ui.coin} key={sz} on={on} ring={toolRing} label={String(sz)} onPress={() => { if (eraser) setEraserSize(sz); else { setSize(sz); setFilling(false); } }}>
+            <View style={{ width: dot, height: dot, borderRadius: dot, backgroundColor: eraser ? '#FFFFFF' : color === '#FFFFFF' ? '#9CA3AF' : color, borderWidth: 1, borderColor: ui.ink }} />
+          </PanelCoin>
+        );
+      })}
+      <View style={[styles.toolSplit, { backgroundColor: trayRim + '55' }]} />
+      <PanelCoin d={34} coin={ui.coin} ring={toolRing} label={t('party.draw.redo')} onPress={redo}>
+        <Ionicons name="arrow-redo" size={16} color={ui.ink} />
+      </PanelCoin>
+      <PanelCoin d={34} coin={ui.coin} ring={toolRing} danger label={t('party.draw.clear')} onPress={clear}>
+        <Ionicons name="trash" size={15} color="#fff" />
+      </PanelCoin>
+    </View>
+  );
 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setHostH(e.nativeEvent.layout.height)}>
@@ -715,7 +842,7 @@ export function DrawBoard({
         </View>
       ) : null}
       {/* Top: round · chat · timer */}
-      {ultraTop ? null : (
+      {ultraTop || usePanel ? null : (
       <View style={styles.top}>
         <View style={styles.topSide}>
           <View style={styles.roundPill}>
@@ -742,7 +869,7 @@ export function DrawBoard({
       )}
 
       {/* The word: a card like the room code — gold edge, dark pill, big gold letters; "N letters" under it */}
-      {g.phase === 'choose' || ultraTop ? null : (
+      {g.phase === 'choose' || ultraTop || usePanel ? null : (
         <Animated.View style={[styles.wordWrap, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
           {/* Guessing: tap the word = the guess box with the keyboard (owner, 2026-12-06). */}
           <Pressable disabled={!guessing} onPress={openGuess} accessibilityLabel={t('party.draw.typeGuess')}>
@@ -786,63 +913,35 @@ export function DrawBoard({
         </Animated.View>
       )}
 
-      {/* The canvas (ultra papers: inside the approved frame) */}
-      <View style={{ width: side + 2 * frameT, height: side + 2 * frameT, alignSelf: 'center' }}>
-      {look.ultra != null ? <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 10 }]} /> : null}
-      <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }, frameT ? { position: 'absolute', left: frameT, top: frameT, borderRadius: 2 } : null]} onLayout={measure} {...pan.panHandlers}>
-        {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
-        <Svg width={side} height={side} pointerEvents="none">
-          <Defs>
-            {look.paper.length > 1 ? (
-              <RadialGradient id="paperg" cx="30%" cy="30%" r="85%">
-                <Stop offset="0" stopColor={look.paper[0]} />
-                <Stop offset="1" stopColor={look.paper[1]} />
-              </RadialGradient>
-            ) : null}
-            {look.grad ? (
-              <SvgLinear id="inkg" x1={0} y1={0} x2={side} y2={side} gradientUnits="userSpaceOnUse">
-                {look.grad.map((c, i) => (
-                  <Stop key={i} offset={i / (look.grad!.length - 1)} stopColor={c} />
-                ))}
-              </SvgLinear>
-            ) : null}
-          </Defs>
-          {look.pic == null ? <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} /> : null}
-          {look.deco ? <Path d={paperDeco(look, side)} {...(look.deco === 'grid' ? { stroke: look.decoColor, strokeWidth: 0.6, strokeOpacity: 0.45, fill: 'none' } : { fill: look.decoColor, fillOpacity: look.deco === 'dust' ? 0.12 : 0.7 })} /> : null}
-          {baseLayer}
-        </Svg>
-        {/* The line being drawn right now, on its own layer: only it redraws while the finger moves. */}
-        {liveLine ? (
-          <Svg width={side} height={side} pointerEvents="none" style={StyleSheet.absoluteFill}>
-            {look.grad ? (
-              <Defs>
-                <SvgLinear id="inkg" x1={0} y1={0} x2={side} y2={side} gradientUnits="userSpaceOnUse">
-                  {look.grad.map((c, i) => (
-                    <Stop key={i} offset={i / (look.grad!.length - 1)} stopColor={c} />
-                  ))}
-                </SvgLinear>
-              </Defs>
-            ) : null}
-            {line(liveLine, liveLine.c, liveLine.id)}
-          </Svg>
-        ) : null}
-        {/* Each paper's own edge colour (premium papers; plain keeps the pink). */}
-        <View pointerEvents="none" style={[styles.canvasEdge, look.key !== 'plain' && { borderColor: look.edge ?? look.grad?.[1] ?? look.ink }, look.ultra != null && { borderWidth: 0 }]} />
-        {g.phase === 'choose' && !iDraw ? (
-          <View style={styles.canvasNote} pointerEvents="none">
-            <T style={{ fontSize: 42, lineHeight: 50 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              🤔
-            </T>
-            <T style={styles.canvasNoteText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {t('party.draw.choosing', { name: nameOf(drawer) })}
-            </T>
-          </View>
-        ) : null}
-      </View>
-      </View>
+      {/* The canvas: plain papers in their own edge; ultra packs inside the approved panel */}
+      {usePanel ? (
+        <UltraDrawPanel
+          u={look.ultra!}
+          side={side}
+          withTray={drawing}
+          round={`${g.roundNo}/${g.rounds}`}
+          word={panelWord}
+          seconds={seconds}
+          maxSeconds={turnFull.current.max}
+          clockOn={clockOn}
+          onPillPress={guessing ? openGuess : undefined}
+          canvas={canvasEl}
+          tray={panelTray}
+        />
+      ) : (
+        <View style={{ width: side, height: side, alignSelf: 'center' }}>{canvasEl}</View>
+      )}
+      {usePanel ? (
+        <T style={[styles.choosing, { flex: 0, marginTop: 4, height: 18 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+          {g.phase === 'choose' ? (iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })) : drawing ? t('party.draw.yourDrawing') : t('party.draw.isDrawing', { name: nameOf(drawer) })}
+          {showLen && g.phase !== 'choose' ? `  ·  ${t('party.draw.letters', { count: wordLen })}` : ''}
+        </T>
+      ) : null}
+
 
       {/* Drawer's tools: the colour balls in one row (the rainbow ball opens all colours), then brushes, eraser, undo, clear */}
-      {drawing ? (
+      {drawing && usePanel ? panelExtra : null}
+      {drawing && !usePanel ? (
         // The tray like the approved design (owner, 2026-12-23): a dark pill in a polished rim, the colours
         // as glossy gems (the pack's own symbol on pack papers), the tools as gold coins, a ring on the one in use.
         <LinearGradient colors={ui.rim} locations={[0, 0.3, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.trayRim}>
@@ -1318,6 +1417,28 @@ function ChoiceCard({ word, index, letters, onPress }: { word: string; index: nu
 }
 
 /** A drawing tool as a gold coin; a ring round the one in use (approved tray). */
+/** The tray of the approved panel: how many colour gems fit and the size of a gem / tool coin. */
+function DRAW_TRAY(u: number, side: number) {
+  const P = DRAW_PANELS[u];
+  const s = side / P.paper.w;
+  const h = P.tray.h * s;
+  const w = P.tray.w * s - h * 0.6;
+  const d = Math.max(20, Math.min(40, h * 0.74, w / 11.6));
+  const gems = Math.max(3, Math.min(7, Math.floor(w / (d * 1.06)) - 4));
+  return { d, gems };
+}
+
+/** A gold tool coin of a fixed size (inside the approved tray). */
+function PanelCoin({ d, on, ring, danger, label, onPress, children, coin }: { d: number; on?: boolean; ring: string; danger?: boolean; coin: [string, string, string]; label: string; onPress: () => void; children: React.ReactNode }) {
+  return (
+    <Pressable onPress={onPress} accessibilityLabel={label} hitSlop={4} style={({ pressed }) => [{ width: d, height: d, borderRadius: d, borderWidth: 2, borderColor: on ? ring : 'transparent', padding: 1 }, pressed && { transform: [{ scale: 0.92 }] }]}>
+      <LinearGradient colors={danger ? ['#FCA5A5', '#DC2626', '#7F1D1D'] : coin} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.coin, { borderRadius: d }]}>
+        <View style={[styles.coinFace, { borderRadius: d }, danger && { borderColor: 'rgba(255,255,255,0.35)' }]}>{children}</View>
+      </LinearGradient>
+    </Pressable>
+  );
+}
+
 function ToolCoin({ on, ring, danger, label, onPress, children, coin }: { on?: boolean; ring: string; danger?: boolean; coin: [string, string, string]; label: string; onPress: () => void; children: React.ReactNode }) {
   return (
     <Pressable onPress={onPress} accessibilityLabel={label} style={({ pressed }) => [styles.coinSlot, on && { borderColor: ring }, pressed && { transform: [{ scale: 0.92 }] }]}>
@@ -1329,6 +1450,7 @@ function ToolCoin({ on, ring, danger, label, onPress, children, coin }: { on?: b
 }
 
 const styles = StyleSheet.create({
+  panelExtra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 6, height: 40 },
   uRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md },
   uBadge: { width: 56, height: 56, borderRadius: 28, padding: 2.5 },
   uBadgeIn: { flex: 1, borderRadius: 26, backgroundColor: '#1A0710', alignItems: 'center', justifyContent: 'center' },

@@ -471,7 +471,8 @@
     "you": "అది మీరే! 🎉",
     "sharedNote": "🤝 పంచుకున్న గెలుపు",
     "congrats": "అభినందనలు!",
-    "fullHouseRibbon": "★ ఫుల్ హౌసీ ★"
+    "fullHouseRibbon": "★ ఫుల్ హౌసీ ★",
+    "wonAmount": "{{amount}} గెలిచారు"
   },
   "results": {
     "allGames": "ప్రతి ఆట ఫలితాలు",

@@ -17,6 +17,7 @@ import { SvgXml } from 'react-native-svg';
 import { BizHouses, HouseIcon, HotelIcon } from './BizHouses';
 import { bizLook, inkOn, type BizLook } from './bizLooks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
+import { DIE_BOX, ULTRA_DICE } from '@/theme/ultraPieces';
 
 const money = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 const F = FIXED_SHAPE_SCALE;
@@ -66,6 +67,12 @@ function Die({ n, size, spin, delay = 0, look }: { n: number; size: number; spin
         transform: [{ translateY: spin.interpolate({ inputRange: [0, 0.4, 0.7, 1], outputRange: [0, -size * 0.6, 0, 0] }) }, { rotate: rot }, { scale: spin.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1.15, 1] }) }],
       }}
     >
+      {look?.ultra ? (
+        // Ultra packs: the approved die picture (shadow included), same as on the Home Run board.
+        <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+          <Image source={ULTRA_DICE[look.ultra.u][(n >= 1 && n <= 6 ? n : 1) - 1]} resizeMode="contain" resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: size * DIE_BOX, height: size * DIE_BOX }} />
+        </View>
+      ) : (
       <View style={[styles.die, { width: size, height: size, borderRadius: size * 0.2 }, look && { borderColor: look.ultra ? ULTRA_ART[look.ultra.u].rushRim : look.dieEdge }]}>
         <LinearGradient colors={look?.ultra ? ['#2E0D1A', '#12050A'] : look ? [look.die, look.die] : ['#FFFFFF', '#F1E4FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {/* Ultra packs: the approved dice — dark face, the pack symbol as pips. */}
@@ -75,6 +82,7 @@ function Die({ n, size, spin, delay = 0, look }: { n: number; size: number; spin
           <View key={i} style={{ position: 'absolute', left: x * size - size * 0.085 - 2, top: y * size - size * 0.085 - 2, width: size * 0.17, height: size * 0.17, borderRadius: size, backgroundColor: look?.pip ?? '#0F172A' }} />
         ))}
       </View>
+      )}
     </Animated.View>
   );
 }

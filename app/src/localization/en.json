@@ -471,7 +471,8 @@
     "you": "That's you! 🎉",
     "sharedNote": "🤝 Shared win",
     "congrats": "CONGRATULATIONS!",
-    "fullHouseRibbon": "★ FULL HOUSIE ★"
+    "fullHouseRibbon": "★ FULL HOUSIE ★",
+    "wonAmount": "Won {{amount}}"
   },
   "results": {
     "allGames": "Results of every game",
