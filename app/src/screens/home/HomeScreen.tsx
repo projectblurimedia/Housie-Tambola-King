@@ -527,7 +527,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
                 <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={44} ring="#FDE68A" />
               </Pressable>
               {me.data ? (
-                <CoinPill coins={me.data.coins ?? 0} label={formatCoins(me.data.coins ?? 0)} onPress={() => showToast({ variant: 'info', title: t('coins.playOnly') })} />
+                <CoinPill coins={me.data.coins ?? 0} label={formatCoins(me.data.coins ?? 0)} onPress={() => navigation.navigate('Profile')} />
               ) : null}
               </StarBox>
             </View>

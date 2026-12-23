@@ -60,7 +60,7 @@ export function PlayersPanel({ state, me }: { state: RoomState; me: Me }) {
           {state.joinRequests.map((r) => (
             <Card key={r.userId} style={{ paddingVertical: spacing.sm, borderColor: colors.pink }}>
               <Row>
-                <Avatar avatarKey={r.avatarKey} size={40} />
+                <Avatar avatarKey={r.avatarKey} size={44} />
                 <T variant="h3" numberOfLines={1} style={{ flex: 1 }}>
                   {r.name}
                 </T>
@@ -86,7 +86,7 @@ export function PlayersPanel({ state, me }: { state: RoomState; me: Me }) {
               </LinearGradient>
             ) : null}
             <Row>
-              <Avatar avatarKey={m.avatarKey} size={40} ring={m.userId === room.hostId ? colors.gold : undefined} />
+              <Avatar avatarKey={m.avatarKey} size={44} ring={m.userId === room.hostId ? colors.gold : undefined} />
               <View style={{ flex: 1, gap: 4 }}>
                 <T variant="h3" numberOfLines={1}>
                   {m.name}

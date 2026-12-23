@@ -627,7 +627,7 @@
     "musicDesc": "Soft music while you play and browse",
     "buttonSoundsDesc": "A little pop on every tap",
     "prizeSounds": "Prize & game sounds",
-    "prizeSoundsDesc": "Winners, dice, ladders and more",
+    "prizeSoundsDesc": "Winners, dice, cards and more",
     "strikeSoundDesc": "A pop when you strike a number",
     "on": "ON",
     "off": "OFF",
@@ -2401,7 +2401,7 @@
   },
   "boards": {
     "title": "Game boards",
-    "rowValue": "Snakes, Ashta Chamma, Business, Draw",
+    "rowValue": "Business, Draw & Guess, Home Run, Colour Rush",
     "hint": "The board used in every game you create — all players see it. Not chosen: your theme pack's board.",
     "yourBoard": "Your board",
     "change": "Change",

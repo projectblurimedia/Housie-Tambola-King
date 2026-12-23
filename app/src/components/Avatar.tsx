@@ -127,9 +127,10 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
   if (!framed) return disc;
   const k = photo / 2 / PHOTO_R;
   if (ultraRing) {
-    // Never larger than the box (it was cut by cards / lists): the photo shrinks to the ring's hole.
+    // The ring stays inside the box (it was cut by cards / lists); the photo is drawn a little larger than
+    // the ring's hole and covers the inner part of the band, so it reads as big as an ordinary framed photo.
     const q = Math.min(photo / 2 / ultraRing.hole, size / 2 / ultraRing.reach);
-    const ph = ultraRing.hole * q * 2;
+    const ph = Math.min(ultraRing.hole * q * 2 * 1.2, photo);
     return (
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         <Image pointerEvents="none" resizeMethod="scale" fadeDuration={0} source={ultraRing.src} style={{ position: 'absolute', left: size / 2 - ultraRing.cx * q, top: size / 2 - ultraRing.cy * q, width: ultraRing.W * q, height: ultraRing.H * q }} />
