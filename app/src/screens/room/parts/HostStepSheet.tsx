@@ -82,7 +82,11 @@ export function HostStepSheet({
               </T>
             </View>
           </LinearGradient>
-          <View style={{ padding: spacing.md, gap: spacing.md }}>
+          {/* as tall as the Choose tickets / I'm ready cards (owner, 2026-12-24): a big gold icon on top */}
+          <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.md, minHeight: 300 }}>
+            <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bigIcon}>
+              <Ionicons name={ICON[s]} size={36} color="#3B1D00" />
+            </LinearGradient>
             <T center muted>
               {t(MSG[s])}
             </T>
@@ -97,7 +101,8 @@ export function HostStepSheet({
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: spacing.md },
-  card: { borderRadius: radius.xl, overflow: 'hidden' },
+  card: { borderRadius: radius.xl, overflow: 'hidden', alignSelf: 'center', width: '100%', maxWidth: 380 },
+  bigIcon: { width: 78, height: 78, borderRadius: 39, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.55)' },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   headIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
 });

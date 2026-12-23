@@ -131,8 +131,10 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
     // the ring's hole and covers the inner part of the band, so it reads as big as an ordinary framed photo.
     // The ring may reach a little past the box (like the crowns / wings of the other rings), so the
     // photo stays as big as an ordinary framed photo (owner, 2026-12-23: it looked smaller than normal).
-    const q = Math.min(photo / 2 / ultraRing.hole, (size * 0.6) / ultraRing.reach);
-    const ph = Math.min(ultraRing.hole * q * 2 * 1.2, photo);
+    const q = Math.min(photo / 2 / ultraRing.hole, (size * 0.64) / ultraRing.reach);
+    // exactly in the hole (a hair over its edge), so every band of the approved ring shows (owner,
+    // 2026-12-24: a photo 1.2× the hole hid the inner rim and the ring looked like a different one)
+    const ph = ultraRing.hole * q * 2 * 1.04;
     return (
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         <Image pointerEvents="none" resizeMethod="scale" fadeDuration={0} source={ultraRing.src} style={{ position: 'absolute', left: size / 2 - ultraRing.cx * q, top: size / 2 - ultraRing.cy * q, width: ultraRing.W * q, height: ultraRing.H * q }} />
