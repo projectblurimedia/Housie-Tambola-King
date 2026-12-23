@@ -1,6 +1,6 @@
 import React, { memo, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Defs, G, LinearGradient, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { currentAppTheme, mixHex } from '@/theme/colors';
 import { useSettingsStore } from '@/state/settingsStore';
 
@@ -20,48 +20,6 @@ function rng(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-/**
- * Ultra Brushed Steel (approved pk08 app theme): a carbon-fibre weave — small dark squares, each with a
- * light top-left half and a darker bottom-right half, turned every other square — with a soft amber
- * glow from the header line and a vignette.
- */
-function CarbonPage({ W, H }: { W: number; H: number }) {
-  const c = 9; // one weave square (px)
-  return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#0C0D10' }]}>
-      <Svg width={W} height={H}>
-        <Defs>
-          <LinearGradient id="cfA" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#3A3E46" />
-            <Stop offset="1" stopColor="#15171B" />
-          </LinearGradient>
-          <LinearGradient id="cfB" x1="1" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#1E2025" />
-            <Stop offset="1" stopColor="#08090B" />
-          </LinearGradient>
-          <Pattern id="cf" x={0} y={0} width={c * 2} height={c * 2} patternUnits="userSpaceOnUse">
-            <Rect x={0} y={0} width={c} height={c} fill="url(#cfA)" />
-            <Rect x={c} y={c} width={c} height={c} fill="url(#cfA)" />
-            <Rect x={c} y={0} width={c} height={c} fill="url(#cfB)" />
-            <Rect x={0} y={c} width={c} height={c} fill="url(#cfB)" />
-          </Pattern>
-          <RadialGradient id="cfGlow" cx={W / 2} cy={0} r={Math.max(W, H) * 0.55} gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor="#F59E0B" stopOpacity={0.16} />
-            <Stop offset="1" stopColor="#F59E0B" stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="cfVig" cx="0.5" cy="0.45" r="0.75">
-            <Stop offset="0.5" stopColor="#000000" stopOpacity={0} />
-            <Stop offset="1" stopColor="#000000" stopOpacity={0.55} />
-          </RadialGradient>
-        </Defs>
-        <Rect width={W} height={H} fill="url(#cf)" />
-        <Rect width={W} height={H} fill="url(#cfGlow)" />
-        <Rect width={W} height={H} fill="url(#cfVig)" />
-      </Svg>
-    </View>
-  );
 }
 
 export const PageBackground = memo(function PageBackground() {
@@ -84,7 +42,6 @@ export const PageBackground = memo(function PageBackground() {
       return { x: r() * W, y, rad: 0.35 + r() * 0.8, o: 0.1 + 0.36 * r() * (0.35 + (0.65 * y) / H) };
     });
   }, [W, H]);
-  if (appTheme === 'pk_usteel') return <CarbonPage W={W} H={H} />;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: a }]}>
       <Svg width={W} height={H}>
