@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { drawLook, glitterPath, paperDeco } from './drawLooks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
-import { DrawFrame, DRAW_FRAME_S } from './DrawFrame';
+import { Gem, drawUiOf } from './drawUi';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { partyService } from '@/services/partyService';
@@ -120,11 +120,13 @@ export function DrawBoard({
   const paperBase = look.paper[look.paper.length - 1];
   const palette = look.key === 'plain' ? COLORS : [look.ink, ...COLORS.filter((c) => c.toUpperCase() !== look.ink.toUpperCase())].slice(0, COLORS.length);
   // The drawer's tools sit in one framed tray (approved design): the pack's rim colour on ultra papers.
-  const trayRim = look.ultra != null ? ULTRA_ART[look.ultra].rushRim : '#FDE68A';
-  const trayBg: [string, string] = ['#24121C', '#100810'];
+  // Every colour round the board from the pack's approved design (drawUi.tsx).
+  const ui = drawUiOf(look.ultra);
+  const trayRim = ui.rim[1];
+  const trayBg = ui.tray;
   // Colour gems = the pack's own symbol on pack papers; the active tool's ring in the pack's colour.
   const gemSym = look.ultra != null ? ULTRA_ART[look.ultra].strike : null;
-  const toolRing = look.ultra != null ? ULTRA_ART[look.ultra].rushSuits[0] : '#E11D48';
+  const toolRing = ui.ring;
   const players = useMemo(() => state.players.filter((p) => p.active).sort((a, b) => a.seat - b.seat), [state.players]);
   const nameOf = (id?: string) => (id === me ? t('party.you') : players.find((p) => p.userId === id)?.name.split(' ')[0] ?? '');
   const role = state.me.role ?? '';
@@ -557,7 +559,7 @@ export function DrawBoard({
     return () => clearTimeout(id);
   }, [wantSide, hostH]);
   // Ultra papers: the approved frame round the canvas takes a slice of the space.
-  const frameT = look.ultra != null ? Math.round(outerSide * 0.0016 * (DRAW_FRAME_S[look.ultra] ?? 34)) : 0;
+  const frameT = look.ultra != null ? 7 : 0;
   const side = outerSide - 2 * frameT;
   const k = side / UNIT;
   // Everything already drawn is one memoised layer (redrawn only when a line is added / removed /
@@ -596,13 +598,13 @@ export function DrawBoard({
   // The board inside the guess window: the same drawing, scaled to the window's width (read only).
   const full = side + 2 * frameT;
   const kbPad = Math.max(0, kbH - Math.max(0, Dimensions.get('screen').height - winLayoutH - 60));
-  const pvAvail = winLayoutH ? winLayoutH - kbPad - 250 : 320;
-  const pvSide = Math.max(170, Math.min(screenW - spacing.md * 2, 420, pvAvail));
+  const pvAvail = winLayoutH ? winLayoutH - kbPad - 290 : 300;
+  const pvSide = Math.max(150, Math.min(Math.round(screenW * 0.7), 360, pvAvail));
   const boardPreview = guessOpen ? (
     <View style={{ width: pvSide, height: pvSide, alignSelf: 'center', overflow: 'hidden' }}>
       <View style={{ position: 'absolute', width: full, height: full, left: (pvSide - full) / 2, top: (pvSide - full) / 2, transform: [{ scale: pvSide / full }] }}>
-        {look.ultra != null ? <DrawFrame u={look.ultra} inner={side} t={frameT} /> : null}
-        <View style={[styles.canvas, { width: side, height: side, position: 'absolute', left: frameT, top: frameT }]}>
+        {look.ultra != null ? <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 10 }]} /> : null}
+        <View style={{ width: side, height: side, position: 'absolute', left: frameT, top: frameT, borderRadius: 3, overflow: 'hidden', backgroundColor: look.paper[0] }}>
           {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
           <Svg width={side} height={side}>
             <Defs>
@@ -634,9 +636,9 @@ export function DrawBoard({
       {ultraTop ? (
         <View style={{ marginBottom: 8 }}>
           <View style={[styles.uRow, { height: uRowH }]}>
-            <LinearGradient colors={['#FFF4C2', trayRim, '#6B4A10', trayRim]} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.uBadge}>
-              <View style={styles.uBadgeIn}>
-                <T style={[styles.uBadgeNum, { color: trayRim }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.uBadge}>
+              <View style={[styles.uBadgeIn, { backgroundColor: ui.pill[1] }]}>
+                <T style={[styles.uBadgeNum, { color: ui.letter }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {g.roundNo}/{g.rounds}
                 </T>
                 <T style={[styles.uBadgeLbl, { color: trayRim }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -644,16 +646,16 @@ export function DrawBoard({
                 </T>
               </View>
             </LinearGradient>
-            {gemSym != null ? <Image source={gemSym} resizeMode="contain" resizeMethod="scale" style={styles.uSym} /> : null}
+            {ui.sideSym && gemSym != null ? <Image source={gemSym} resizeMode="contain" resizeMethod="scale" style={styles.uSym} /> : null}
             <Pressable style={{ flex: 1 }} disabled={!guessing} onPress={openGuess} accessibilityLabel={t('party.draw.typeGuess')}>
-              <LinearGradient colors={['#FFF4C2', trayRim, '#6B4A10', trayRim]} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.uPillRim, { height: uRowH - 8 }]}>
-                <View style={[styles.uPill, { borderColor: trayRim + '66' }]}>
+              <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.uPillRim, { height: uRowH - 8 }]}>
+                <LinearGradient colors={ui.pill} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.uPill, { borderColor: trayRim + '66' }]}>
                   {g.phase === 'choose' ? (
-                    <T style={[styles.uChoose, { color: trayRim }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    <T style={[styles.uChoose, { color: ui.letter }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                       {iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })}
                     </T>
                   ) : !shownWord.includes('_') ? (
-                    <T style={[styles.uWord, { color: trayRim }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    <T style={[styles.uWord, { color: ui.letter }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                       {shownWord.toUpperCase()}
                     </T>
                   ) : (
@@ -663,22 +665,22 @@ export function DrawBoard({
                           <View key={i} style={{ width: cellW * 0.45 }} />
                         ) : (
                           <View key={i} style={[styles.letterBox, { width: cellW, height: cellW * 1.2 }]}>
-                            <T style={[styles.uLetter, { color: trayRim, fontSize: cellW * 0.92, lineHeight: cellW * 1.1 }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                            <T style={[styles.uLetter, { color: ui.letter, fontSize: cellW * 0.92, lineHeight: cellW * 1.1 }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                               {ch === '_' ? '' : ch.toUpperCase()}
                             </T>
-                            {ch === '_' ? <View style={[styles.letterLine, { backgroundColor: trayRim, height: 3.5 }]} /> : null}
+                            {ch === '_' ? <View style={[styles.letterLine, { backgroundColor: ui.letter, height: 3.5 }]} /> : null}
                           </View>
                         ),
                       )}
                     </View>
                   )}
-                </View>
+                </LinearGradient>
               </LinearGradient>
             </Pressable>
-            {gemSym != null ? <Image source={gemSym} resizeMode="contain" resizeMethod="scale" style={styles.uSym} /> : null}
+            {ui.sideSym && gemSym != null ? <Image source={gemSym} resizeMode="contain" resizeMethod="scale" style={styles.uSym} /> : null}
             <View style={styles.uTimer}>
               <Svg width={56} height={56} style={StyleSheet.absoluteFill}>
-                <Circle cx={28} cy={28} r={26} fill="#1A0710" stroke={trayRim} strokeWidth={2.5} />
+                <Circle cx={28} cy={28} r={26} fill={ui.pill[1]} stroke={trayRim} strokeWidth={2.5} />
                 <Circle cx={28} cy={28} r={21.5} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={3.5} />
                 {clockOn ? (
                   <Circle
@@ -686,7 +688,7 @@ export function DrawBoard({
                     cy={28}
                     r={21.5}
                     fill="none"
-                    stroke={seconds <= 10 ? '#EF4444' : toolRing}
+                    stroke={seconds <= 10 ? '#EF4444' : ui.arc}
                     strokeWidth={3.5}
                     strokeLinecap="round"
                     strokeDasharray={[2 * Math.PI * 21.5 * Math.min(1, seconds / turnFull.current.max), 999]}
@@ -696,8 +698,7 @@ export function DrawBoard({
               </Svg>
               {clockOn ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}>
-                  {gemSym != null ? <Image source={gemSym} resizeMode="contain" style={{ width: 11, height: 11 }} /> : null}
-                  <T style={styles.uTimerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
+                  <T style={[styles.uTimerText, { color: ui.letter }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
                 </View>
               ) : (
                 <Ionicons name={g.phase === 'reveal' ? 'checkmark' : 'hourglass'} size={20} color={trayRim} />
@@ -784,7 +785,7 @@ export function DrawBoard({
 
       {/* The canvas (ultra papers: inside the approved frame) */}
       <View style={{ width: side + 2 * frameT, height: side + 2 * frameT, alignSelf: 'center' }}>
-      {look.ultra != null ? <DrawFrame u={look.ultra} inner={side} t={frameT} /> : null}
+      {look.ultra != null ? <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 10 }]} /> : null}
       <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }, frameT ? { position: 'absolute', left: frameT, top: frameT, borderRadius: 2 } : null]} onLayout={measure} {...pan.panHandlers}>
         {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
         <Svg width={side} height={side} pointerEvents="none">
@@ -841,7 +842,7 @@ export function DrawBoard({
       {drawing ? (
         // The tray like the approved design (owner, 2026-12-23): a dark pill in a polished rim, the colours
         // as glossy gems (the pack's own symbol on pack papers), the tools as gold coins, a ring on the one in use.
-        <LinearGradient colors={['#FFF4C2', trayRim, '#6B4A10', trayRim]} locations={[0, 0.3, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.trayRim}>
+        <LinearGradient colors={ui.rim} locations={[0, 0.3, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.trayRim}>
         <LinearGradient colors={trayBg} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.tray, { borderColor: trayRim + '55' }]}>
           <View style={styles.ballRow}>
             {palette.map((c) => {
@@ -855,11 +856,8 @@ export function DrawBoard({
                   }}
                   style={[styles.gemSlot, { width: ballW + 4, height: ballW + 4 }, on && { borderColor: '#FFFFFF' }]}
                 >
-                  {gemSym != null ? (
-                    <>
-                      <Image source={gemSym} tintColor={c} resizeMode="contain" resizeMethod="scale" style={{ width: ballW * 0.86, height: ballW * 0.86 }} />
-                      <View pointerEvents="none" style={{ position: 'absolute', left: ballW * 0.3, top: ballW * 0.26, width: ballW * 0.18, height: ballW * 0.1, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.7)', transform: [{ rotate: '-25deg' }] }} />
-                    </>
+                  {look.ultra != null ? (
+                    <Gem shape={ui.gem} color={c} size={ballW * 0.84} id={`gm${c.slice(1)}`} />
                   ) : (
                     <View style={{ width: ballW * 0.82, height: ballW * 0.82, borderRadius: ballW, backgroundColor: c, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', overflow: 'hidden' }}>
                       <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.6)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '55%' }} />
@@ -876,33 +874,33 @@ export function DrawBoard({
           </View>
           {/* One row: pen · fill · eraser | the three sizes of the pen or eraser | undo · redo · clear */}
           <View style={styles.toolRow}>
-            <ToolCoin on={!eraser && !filling} ring={toolRing} label={t('party.draw.pen')} onPress={() => { setEraser(false); setFilling(false); }}>
-              <Ionicons name="brush" size={17} color={TOOL_INK} />
+            <ToolCoin coin={ui.coin} on={!eraser && !filling} ring={toolRing} label={t('party.draw.pen')} onPress={() => { setEraser(false); setFilling(false); }}>
+              <Ionicons name="brush" size={17} color={ui.ink} />
             </ToolCoin>
-            <ToolCoin on={filling} ring={toolRing} label={t('party.draw.fill')} onPress={() => { setFilling((v) => !v); setEraser(false); }}>
-              <MaterialCommunityIcons name="format-color-fill" size={19} color={TOOL_INK} />
+            <ToolCoin coin={ui.coin} on={filling} ring={toolRing} label={t('party.draw.fill')} onPress={() => { setFilling((v) => !v); setEraser(false); }}>
+              <MaterialCommunityIcons name="format-color-fill" size={19} color={ui.ink} />
             </ToolCoin>
-            <ToolCoin on={eraser} ring={toolRing} label={t('party.draw.eraser')} onPress={() => { setEraser((e) => !e); setFilling(false); }}>
-              <MaterialCommunityIcons name="eraser" size={19} color={TOOL_INK} />
+            <ToolCoin coin={ui.coin} on={eraser} ring={toolRing} label={t('party.draw.eraser')} onPress={() => { setEraser((e) => !e); setFilling(false); }}>
+              <MaterialCommunityIcons name="eraser" size={19} color={ui.ink} />
             </ToolCoin>
             <View style={[styles.toolSplit, { backgroundColor: trayRim + '55' }]} />
             {(eraser ? ERASER_SIZES : SIZES).map((sz, i) => {
               const on = eraser ? eraserSize === sz : size === sz && !filling;
               const dot = 5 + i * 5;
               return (
-                <ToolCoin key={sz} on={on} ring={toolRing} label={String(sz)} onPress={() => { if (eraser) setEraserSize(sz); else { setSize(sz); setFilling(false); } }}>
-                  <View style={{ width: dot, height: dot, borderRadius: dot, backgroundColor: eraser ? '#FFFFFF' : color === '#FFFFFF' ? '#9CA3AF' : color, borderWidth: 1, borderColor: TOOL_INK }} />
+                <ToolCoin coin={ui.coin} key={sz} on={on} ring={toolRing} label={String(sz)} onPress={() => { if (eraser) setEraserSize(sz); else { setSize(sz); setFilling(false); } }}>
+                  <View style={{ width: dot, height: dot, borderRadius: dot, backgroundColor: eraser ? '#FFFFFF' : color === '#FFFFFF' ? '#9CA3AF' : color, borderWidth: 1, borderColor: ui.ink }} />
                 </ToolCoin>
               );
             })}
             <View style={[styles.toolSplit, { backgroundColor: trayRim + '55' }]} />
-            <ToolCoin ring={toolRing} label={t('party.draw.undo')} onPress={undo}>
-              <Ionicons name="arrow-undo" size={17} color={TOOL_INK} />
+            <ToolCoin coin={ui.coin} ring={toolRing} label={t('party.draw.undo')} onPress={undo}>
+              <Ionicons name="arrow-undo" size={17} color={ui.ink} />
             </ToolCoin>
-            <ToolCoin ring={toolRing} label={t('party.draw.redo')} onPress={redo}>
-              <Ionicons name="arrow-redo" size={17} color={TOOL_INK} />
+            <ToolCoin coin={ui.coin} ring={toolRing} label={t('party.draw.redo')} onPress={redo}>
+              <Ionicons name="arrow-redo" size={17} color={ui.ink} />
             </ToolCoin>
-            <ToolCoin ring={toolRing} danger label={t('party.draw.clear')} onPress={clear}>
+            <ToolCoin coin={ui.coin} ring={toolRing} danger label={t('party.draw.clear')} onPress={clear}>
               <Ionicons name="trash" size={16} color="#fff" />
             </ToolCoin>
           </View>
@@ -910,10 +908,10 @@ export function DrawBoard({
         </LinearGradient>
       ) : null}
 
-      {/* The guess window: hint word, timer, the latest guesses and a big box over the keyboard */}
+      {/* The guess window (pack colours): hint word, timer, the drawing, the last guesses, a big box over the keyboard */}
       <Modal visible={guessOpen} transparent animationType="none" statusBarTranslucent onRequestClose={closeGuess} onShow={() => { setTimeout(() => guessRef.current?.focus(), 60); }}>
         <Animated.View style={[styles.gwRoot, { opacity: guessWin }]} onLayout={(e) => setWinLayoutH(e.nativeEvent.layout.height)}>
-          <LinearGradient colors={['#1A0530', '#2E0B4F', '#12021F']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={ui.page} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
           <Animated.View style={[styles.gwBody, { paddingBottom: Math.max(12, kbPad) + 12, transform: [{ translateY: guessWin.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}>
             <View style={styles.gwTop}>
               <Pressable onPress={closeGuess} accessibilityLabel={t('common.close')} style={({ pressed }) => [styles.gwClose, pressed && { transform: [{ scale: 0.92 }] }]}>
@@ -922,26 +920,30 @@ export function DrawBoard({
               <T style={styles.gwTitle} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                 {t('party.draw.guessWhat', { name: nameOf(drawer) })}
               </T>
-              <View style={[styles.timer, seconds <= 10 && { backgroundColor: '#DC2626' }]}>
-                <Ionicons name="time" size={14} color="#fff" />
-                <T style={styles.timerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
+              <View style={styles.gwTimer}>
+                <Svg width={46} height={46} style={StyleSheet.absoluteFill}>
+                  <Circle cx={23} cy={23} r={21} fill={ui.pill[1]} stroke={trayRim} strokeWidth={2} />
+                  <Circle cx={23} cy={23} r={17} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={3} />
+                  <Circle cx={23} cy={23} r={17} fill="none" stroke={seconds <= 10 ? '#EF4444' : ui.arc} strokeWidth={3} strokeLinecap="round" strokeDasharray={[2 * Math.PI * 17 * Math.min(1, seconds / turnFull.current.max), 999]} transform="rotate(-90 23 23)" />
+                </Svg>
+                <T style={[styles.uTimerText, { fontSize: 15, color: ui.letter }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
               </View>
             </View>
-            <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gwWordEdge}>
-              <View style={styles.gwWord}>
-                <T style={styles.gwWordText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gwWordEdge}>
+              <LinearGradient colors={ui.pill} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.gwWord}>
+                <T style={[styles.gwWordText, { color: ui.letter }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {(s.mask ?? '').split('').join(' ')}
                 </T>
-                <T style={styles.gwLen} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                <T style={[styles.gwLen, { color: ui.letter }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {t('party.draw.letters', { count: wordLen })}
                 </T>
-              </View>
+              </LinearGradient>
             </LinearGradient>
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 4 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-              {boardPreview}
-              <View style={[styles.gwFeed, { padding: 12, gap: 4, flex: 0 }]}>
-              {feed.slice(-30).map((f) => (
-                <T key={f.key} style={[styles.feedLine, { fontSize: 15, lineHeight: 21 }, f.kind === 'guessed' && styles.feedGood, (f.kind === 'close' || f.kind === 'nearly') && styles.feedClose]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            <View style={{ flex: 1, justifyContent: 'center' }}>{boardPreview}</View>
+            {/* The last guesses: two lines, newest at the bottom */}
+            <View style={[styles.gwFeed, { borderColor: trayRim + '55' }]}>
+              {feed.slice(-2).map((f) => (
+                <T key={f.key} numberOfLines={1} style={[styles.feedLine, { fontSize: 14, lineHeight: 20 }, f.kind === 'guessed' && styles.feedGood, (f.kind === 'close' || f.kind === 'nearly') && styles.feedClose]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {f.kind === 'guessed'
                     ? t('party.draw.gotIt', { name: nameOf(f.userId), points: f.points ?? 0 })
                     : f.kind === 'close'
@@ -951,10 +953,9 @@ export function DrawBoard({
                         : `${nameOf(f.userId)}: ${f.text}`}
                 </T>
               ))}
-              </View>
-            </ScrollView>
-            <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gwBoxEdge}>
-              <View style={styles.gwBox}>
+            </View>
+            <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gwBoxEdge}>
+              <LinearGradient colors={ui.tray} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.gwBox}>
                 <TextInput
                   ref={guessRef}
                   value={text}
@@ -970,11 +971,11 @@ export function DrawBoard({
                   maxLength={40}
                 />
                 <Pressable onPress={send} style={({ pressed }) => [styles.gwSend, pressed && { transform: [{ scale: 0.92 }] }]}>
-                  <LinearGradient colors={['#FDE68A', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sendFill}>
-                    <Ionicons name="send" size={22} color="#3B0764" />
+                  <LinearGradient colors={ui.coin} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sendFill}>
+                    <Ionicons name="send" size={20} color={ui.ink} />
                   </LinearGradient>
                 </Pressable>
-              </View>
+              </LinearGradient>
             </LinearGradient>
           </Animated.View>
         </Animated.View>
@@ -1309,12 +1310,11 @@ function ChoiceCard({ word, index, letters, onPress }: { word: string; index: nu
   );
 }
 
-const TOOL_INK = '#3B2106';
 /** A drawing tool as a gold coin; a ring round the one in use (approved tray). */
-function ToolCoin({ on, ring, danger, label, onPress, children }: { on?: boolean; ring: string; danger?: boolean; label: string; onPress: () => void; children: React.ReactNode }) {
+function ToolCoin({ on, ring, danger, label, onPress, children, coin }: { on?: boolean; ring: string; danger?: boolean; coin: [string, string, string]; label: string; onPress: () => void; children: React.ReactNode }) {
   return (
     <Pressable onPress={onPress} accessibilityLabel={label} style={({ pressed }) => [styles.coinSlot, on && { borderColor: ring }, pressed && { transform: [{ scale: 0.92 }] }]}>
-      <LinearGradient colors={danger ? ['#FCA5A5', '#DC2626', '#7F1D1D'] : ['#FFF4C2', '#E2B65A', '#8A6A1C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.coin}>
+      <LinearGradient colors={danger ? ['#FCA5A5', '#DC2626', '#7F1D1D'] : coin} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.coin}>
         <View style={[styles.coinFace, danger && { borderColor: 'rgba(255,255,255,0.35)' }]}>{children}</View>
       </LinearGradient>
     </Pressable>
@@ -1353,8 +1353,8 @@ const styles = StyleSheet.create({
   letterLine: { position: 'absolute', left: 1, right: 1, bottom: 0, height: 3, borderRadius: 2, backgroundColor: '#FDE68A' },
   letter: { fontFamily: fonts.display, color: '#FDE68A', textAlign: 'center', includeFontPadding: false, marginBottom: 3 },
   wordLen: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: '#FDE68A', letterSpacing: 1, paddingTop: 5, paddingBottom: 1 },
-  canvas: { alignSelf: 'center', borderRadius: 16, overflow: 'hidden', backgroundColor: '#fff' },
-  canvasEdge: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 16, borderWidth: 3, borderColor: '#F0ABFC' },
+  canvas: { alignSelf: 'center', borderRadius: 10, overflow: 'hidden', backgroundColor: '#fff' },
+  canvasEdge: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 10, borderWidth: 3, borderColor: '#F0ABFC' },
   canvasNote: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 6 },
   canvasNoteText: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: '#334155' },
   revealEdge: { borderRadius: 28, padding: 2.5 },
@@ -1413,13 +1413,14 @@ const styles = StyleSheet.create({
   gwRoot: { flex: 1 },
   gwBody: { flex: 1, paddingTop: 44, paddingHorizontal: spacing.md, gap: 12 },
   gwTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  gwTimer: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
   gwClose: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   gwTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: '#fff' },
   gwWordEdge: { borderRadius: 18, padding: 1.5 },
   gwWord: { borderRadius: 17, backgroundColor: '#1E0838', paddingVertical: 6, paddingHorizontal: 14, alignItems: 'center' },
   gwWordText: { fontFamily: fonts.display, fontSize: 26, lineHeight: 34, color: '#FDE68A', letterSpacing: 2 },
   gwLen: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.7)' },
-  gwFeed: { flex: 1, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.25)' },
+  gwFeed: { height: 58, justifyContent: 'flex-end', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.25)' },
   gwBoxEdge: { borderRadius: 30, padding: 1.5 },
   gwBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 29, backgroundColor: '#2A0B47', paddingLeft: 18, paddingRight: 5, height: 58 },
   gwInput: { flex: 1, fontFamily: fonts.semibold, fontSize: 18, color: '#fff', paddingVertical: 0 },

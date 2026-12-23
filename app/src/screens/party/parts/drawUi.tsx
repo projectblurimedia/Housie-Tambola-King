@@ -1,0 +1,85 @@
+import React from 'react';
+import { View } from 'react-native';
+import Svg, { Defs, LinearGradient as SvgLinear, Path, Stop } from 'react-native-svg';
+
+/**
+ * Draw & Guess around the board, per pack, from the approved designs (docs/premium/packs/pk0X/09):
+ * metal rim, the word pill, letters, timer arc, the colour gems' shape and the tool coins.
+ */
+export type GemShape = 'heart' | 'lipstick' | 'round' | 'hex' | 'star' | 'diamond';
+export interface DrawUi {
+  /** Rim gradient (4 stops, lit top-left) for the badge, pill, timer, frame and tray. */
+  rim: [string, string, string, string];
+  /** Word pill / badge / timer inside. */
+  pill: [string, string];
+  letter: string;
+  arc: string;
+  /** Tray inside. */
+  tray: [string, string];
+  gem: GemShape;
+  coin: [string, string, string];
+  ink: string;
+  ring: string;
+  /** The guess window's page. */
+  page: [string, string, string];
+  sideSym?: boolean;
+}
+
+const GOLD: DrawUi['rim'] = ['#FFF1B8', '#D4A24C', '#8A5A1C', '#E2B65A'];
+const SILVER: DrawUi['rim'] = ['#FFFFFF', '#C8D3E0', '#6B7A8F', '#DCE4EE'];
+
+export const DRAW_UI_DEFAULT: DrawUi = {
+  rim: GOLD,
+  pill: ['#2A0B47', '#1A0530'],
+  letter: '#FDE68A',
+  arc: '#E11D48',
+  tray: ['#24121C', '#100810'],
+  gem: 'round',
+  coin: ['#FFF4C2', '#E2B65A', '#8A6A1C'],
+  ink: '#3B2106',
+  ring: '#E11D48',
+  page: ['#1A0530', '#2E0B4F', '#12021F'],
+};
+
+/** Index = ultra pack u (0 Hearts, 1 Kisses, 2 Royal Gold, 3 Frozen, 4 Galaxy, 5 Black Diamond, 6 Steel, 7 Black Rose). */
+export const DRAW_UI: DrawUi[] = [
+  { rim: GOLD, pill: ['#2A0A14', '#14040A'], letter: '#E9C46A', arc: '#E11D48', tray: ['#2A0A14', '#12040A'], gem: 'heart', coin: ['#FFF1B8', '#D4A24C', '#8A5A1C'], ink: '#3B2106', ring: '#E11D48', page: ['#3A0A1C', '#22060F', '#12030A'], sideSym: true },
+  { rim: ['#FFE4EC', '#E8A0B4', '#9D4A66', '#F5C2D2'], pill: ['#8A1E4A', '#5A0F2E'], letter: '#FDE2EA', arc: '#E11D48', tray: ['#5A0F2E', '#3A0820'], gem: 'lipstick', coin: ['#FFE4EC', '#F5A9C0', '#C2607E'], ink: '#7A1238', ring: '#E11D48', page: ['#5A0F2E', '#3A0820', '#22040F'] },
+  { rim: GOLD, pill: ['#16110A', '#080604'], letter: '#E9C46A', arc: '#DC2626', tray: ['#16110A', '#080604'], gem: 'round', coin: ['#FFF1B8', '#D4A24C', '#8A5A1C'], ink: '#3B2106', ring: '#DC2626', page: ['#1E170C', '#100C06', '#060402'] },
+  { rim: SILVER, pill: ['#EAF5FF', '#B9D7F0'], letter: '#0B2545', arc: '#38BDF8', tray: ['#163A63', '#0B2545'], gem: 'hex', coin: ['#FFFFFF', '#D6E6F5', '#8EA9C6'], ink: '#1D4E89', ring: '#2563EB', page: ['#1E4A7A', '#123359', '#0A1F3A'] },
+  { rim: ['#FBCFE8', '#EC4899', '#7C3AED', '#C084FC'], pill: ['#1A0F3A', '#0D0722'], letter: '#F5F3FF', arc: '#22D3EE', tray: ['#1A0F3A', '#0D0722'], gem: 'star', coin: ['#E9D5FF', '#A855F7', '#4C1D95'], ink: '#FFFFFF', ring: '#22D3EE', page: ['#2A1260', '#160A3A', '#0A0420'] },
+  { rim: SILVER, pill: ['#141418', '#050507'], letter: '#FFFFFF', arc: '#E5E7EB', tray: ['#141418', '#050507'], gem: 'diamond', coin: ['#FFFFFF', '#B8BEC8', '#5A606B'], ink: '#111827', ring: '#FFFFFF', page: ['#1C1C22', '#0E0E12', '#050507'] },
+  { rim: ['#F7F8FA', '#A7AEB8', '#4B525C', '#D1D6DD'], pill: ['#2A2E34', '#16191D'], letter: '#F59E0B', arc: '#F59E0B', tray: ['#2A2E34', '#16191D'], gem: 'round', coin: ['#F7F8FA', '#B5BCC6', '#5D646E'], ink: '#1F2328', ring: '#F59E0B', page: ['#2C3036', '#1A1D21', '#0E1013'] },
+  { rim: GOLD, pill: ['#1E0810', '#0E0306'], letter: '#E9C46A', arc: '#DC2626', tray: ['#1E0810', '#0E0306'], gem: 'heart', coin: ['#FFF1B8', '#D4A24C', '#8A5A1C'], ink: '#3B2106', ring: '#DC2626', page: ['#2E0A16', '#1A050C', '#0C0205'] },
+];
+
+export const drawUiOf = (u: number | null | undefined): DrawUi => (u != null ? (DRAW_UI[u] ?? DRAW_UI_DEFAULT) : DRAW_UI_DEFAULT);
+
+const SHAPES: Record<GemShape, string> = {
+  heart: 'M12 21 C5 16 2 12.5 2 8.5 A4.8 4.8 0 0 1 12 6 A4.8 4.8 0 0 1 22 8.5 C22 12.5 19 16 12 21Z',
+  round: 'M12 3 A9 9 0 1 1 11.99 3Z',
+  hex: 'M12 2.5 L20.2 7.25 L20.2 16.75 L12 21.5 L3.8 16.75 L3.8 7.25Z',
+  star: 'M12 2.5 L14.6 8.8 L21.4 9.3 L16.2 13.7 L17.8 20.4 L12 16.8 L6.2 20.4 L7.8 13.7 L2.6 9.3 L9.4 8.8Z',
+  diamond: 'M7 4 L17 4 L21.5 9 L12 21 L2.5 9Z',
+  lipstick: 'M9 11 L9 6 Q9 2.5 13 2 L15 2 L15 11Z M7.5 11.5 L16.5 11.5 L16.5 15 L7.5 15Z M8 15.5 L16 15.5 L16 22 L8 22Z',
+};
+
+/** A colour as a glossy gem in the pack's shape. */
+export function Gem({ shape, color, size, id }: { shape: GemShape; color: string; size: number; id: string }) {
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Defs>
+          <SvgLinear id={`${id}g`} x1="0" y1="0" x2="0.8" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
+            <Stop offset="0.35" stopColor={color} />
+            <Stop offset="1" stopColor={color} />
+          </SvgLinear>
+        </Defs>
+        <Path d={SHAPES[shape]} fill={color} />
+        <Path d={SHAPES[shape]} fill={`url(#${id}g)`} stroke="rgba(0,0,0,0.35)" strokeWidth={0.8} />
+        <Path d="M7 7.5 Q8.5 5.5 11 5.8" stroke="#FFFFFF" strokeOpacity={0.75} strokeWidth={1.4} strokeLinecap="round" fill="none" />
+      </Svg>
+    </View>
+  );
+}

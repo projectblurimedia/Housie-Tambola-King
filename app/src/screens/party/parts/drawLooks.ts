@@ -49,7 +49,7 @@ export const DRAW_LOOKS: DrawLook[] = [
   // Theme packs (PACK_DRAW_FROM + i).
   ...THEME_PACKS.map((p): DrawLook =>
     p.ultra != null
-      ? { key: `pk_${p.id}`, ...p.draw, paper: [ULTRA_ART[p.ultra].paperColor], deco: undefined, pic: ULTRA_ART[p.ultra].paper, edge: ULTRA_ART[p.ultra].rushRim, ultra: p.ultra }
+      ? { key: `pk_${p.id}`, ...p.draw, paper: [ULTRA_ART[p.ultra].paperColor], deco: undefined, pic: undefined, edge: ULTRA_ART[p.ultra].rushRim, ultra: p.ultra }
       : { key: `pk_${p.id}`, ...p.draw },
   ),
 ];
