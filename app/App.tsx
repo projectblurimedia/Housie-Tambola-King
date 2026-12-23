@@ -50,6 +50,8 @@ import { useWalletStore } from '@/state/walletStore';
 import { profileService } from '@/services/profileService';
 import { cardBackCode } from '@/theme/premiumCards';
 import { splitAvatarKey } from '@/theme/premiumFrames';
+import { THEME_PACKS, packFrameCode, packKey } from '@/theme/themePacks';
+import { packBadgeCode } from '@/theme/premiumBadges';
 import { FRIENDS_TARGET, registerForPush, roomFromNotification } from '@/services/pushService';
 import { startAds } from '@/services/ads';
 import { connectBilling, refreshWallet } from '@/services/billing';
@@ -155,6 +157,31 @@ function LooksSync() {
     celSent.current = `${meId}:${celWant}`;
     profileService.setCelebration(celWant).catch(() => (celSent.current = undefined));
   }, [meId, celWant]);
+  // An ultra pack theme brings its own photo ring + name badge (owner, 2026-12-23: the theme was on
+  // but the ring did not show anywhere). Set when the theme is picked, or when no ring / another
+  // pack's ring is worn.
+  const appTheme = useSettingsStore((s) => s.appTheme);
+  const ultraOk = useSettingsStore((s) => s.lastMe?.role === 'admin' || !!s.lastMe?.ultraAccess);
+  const frame = me.data ? (splitAvatarKey(me.data.avatarKey).frame ?? null) : undefined;
+  const themeSeen = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (frame === undefined || !meId) return;
+    const prev = themeSeen.current;
+    themeSeen.current = `${meId}:${appTheme}`;
+    const i = THEME_PACKS.findIndex((p) => packKey(p) === appTheme);
+    if (i < 0 || THEME_PACKS[i].ultra == null || !ultraOk) return;
+    const ring = packFrameCode(i);
+    if (frame === ring) return;
+    const picked = prev !== undefined && prev !== themeSeen.current;
+    // another pack's ring (e.g. the plain Kisses ring under Ultra Kisses) is swapped too
+    const packRing = !!frame && THEME_PACKS.some((_, k) => packFrameCode(k) === frame);
+    if (!picked && frame && !packRing) return;
+    void profileService
+      .setFrame(ring)
+      .then(() => profileService.setBadge(packBadgeCode(i)))
+      .then((next) => qc.setQueryData(['me'], next))
+      .catch(() => undefined);
+  }, [appTheme, ultraOk, frame, meId, qc]);
   return null;
 }
 

@@ -65,6 +65,7 @@ function Cell({
   mark,
   onPress,
   canStrike,
+  faded,
 }: {
   n: number;
   struck: boolean;
@@ -81,6 +82,8 @@ function Cell({
   mark?: { kind: MarkKind; colors: [string, string]; ultra?: number };
   onPress?: (n: number) => void;
   canStrike?: (n: number) => boolean;
+  /** In a won line / column: drawn faded, so no elevation shadow (it showed through the fade). */
+  faded?: boolean;
 }) {
   const pop = useRef(new Animated.Value(struck ? 1 : 0)).current;
   const ultra = mark?.ultra != null ? ULTRA_ART[mark.ultra] : null;
@@ -188,6 +191,7 @@ function Cell({
               elevation: 0,
               shadowOpacity: 0,
             },
+            faded && { elevation: 0, shadowOpacity: 0 },
           ]}
         >
           {isLast && !struck ? (
@@ -584,6 +588,7 @@ export const TicketView = memo(function TicketView({
                             mark={mark}
                             onPress={onPressNumber}
                             canStrike={canStrike}
+                            faded={!!fade}
                           />
                           </View>
                         </React.Fragment>

@@ -7,4 +7,4 @@ import { useSettingsStore } from '@/state/settingsStore';
 export const useIsAdmin = () => useSettingsStore((s) => s.lastMe?.role === 'admin' || !!s.lastMe?.premiumPreview);
 
 /** The real admin account only (ultra packs are the admin's alone — not premium preview accounts). */
-export const useIsRealAdmin = () => useSettingsStore((s) => s.lastMe?.role === 'admin');
+export const useIsRealAdmin = () => useSettingsStore((s) => s.lastMe?.role === 'admin' || !!s.lastMe?.ultraAccess);

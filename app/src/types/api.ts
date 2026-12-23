@@ -16,6 +16,8 @@ export interface Me {
   role: 'player' | 'admin';
   /** May use every premium look (the admin, or a player the admin allowed) while nothing is sold. */
   premiumPreview?: boolean;
+  /** Admin or an account given the ultra packs (server profiles.ultra_access). */
+  ultraAccess?: boolean;
   isBanned: boolean;
   bannedReason: string | null;
   gamesPlayed: number;

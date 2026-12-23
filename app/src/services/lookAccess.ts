@@ -85,7 +85,7 @@ function who(): Who {
   const me = useSettingsStore.getState().lastMe;
   return {
     admin: me?.role === 'admin' || !!me?.premiumPreview,
-    realAdmin: me?.role === 'admin',
+    realAdmin: me?.role === 'admin' || !!me?.ultraAccess,
     premiumPack: me?.isPremium ? (me.premiumPack ?? null) : null,
     owned: useWalletStore.getState().owned,
   };
@@ -121,14 +121,15 @@ export function useLookAccess() {
   const owned = useWalletStore((s) => s.owned);
   const role = useSettingsStore((s) => s.lastMe?.role);
   const preview = useSettingsStore((s) => !!s.lastMe?.premiumPreview);
+  const ultraOk = useSettingsStore((s) => !!s.lastMe?.ultraAccess);
   const isPremium = useSettingsStore((s) => !!s.lastMe?.isPremium);
   const pack = useSettingsStore((s) => s.lastMe?.premiumPack ?? null);
   return useMemo(() => {
-    const w: Who = { admin: role === 'admin' || preview, realAdmin: role === 'admin', premiumPack: isPremium ? pack : null, owned };
+    const w: Who = { admin: role === 'admin' || preview, realAdmin: role === 'admin' || ultraOk, premiumPack: isPremium ? pack : null, owned };
     return {
       admin: w.admin,
       can: (kind: LookKind, key: string | null | undefined) => canWith(w, kind, key),
       canPack: (code: string) => (isUltraPack(code) ? w.realAdmin : w.admin || w.premiumPack === code || owned.some((o) => (o.code === code || o.code === 'ALL') && live(o, Date.now()))),
     };
-  }, [owned, role, preview, isPremium, pack]);
+  }, [owned, role, ultraOk, preview, isPremium, pack]);
 }
