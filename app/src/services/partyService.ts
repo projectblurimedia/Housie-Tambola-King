@@ -458,6 +458,10 @@ export const partyService = {
   async bizSetToken(id: string, token: string): Promise<void> {
     unwrap(await supabase.rpc('biz_set_token', { p_game: id, p_token: token }));
   },
+  /** Draw & Guess: my own paper (everyone sees the drawer's). */
+  async drawSetLook(id: string, look: number): Promise<void> {
+    unwrap(await supabase.rpc('draw_set_look', { p_game: id, p_look: look }));
+  },
   /** Business: vote a player out (3+ players; all the others must vote). */
   async bizVoteKick(id: string, target: string): Promise<void> {
     unwrap(await supabase.rpc('biz_vote_kick', { p_game: id, p_target: target }));

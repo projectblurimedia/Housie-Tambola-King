@@ -28,6 +28,8 @@ export type DrawLook = {
   opacity?: number;
   /** Ultra packs: the approved paper picture under the drawing (rubbed-out parts show it again). */
   pic?: number;
+  /** Frame colour round the canvas (ultra packs). */
+  edge?: string;
 };
 
 export const DRAW_LOOKS: DrawLook[] = [
@@ -45,7 +47,7 @@ export const DRAW_LOOKS: DrawLook[] = [
   // Theme packs (PACK_DRAW_FROM + i).
   ...THEME_PACKS.map((p): DrawLook =>
     p.ultra != null
-      ? { key: `pk_${p.id}`, ...p.draw, paper: [ULTRA_ART[p.ultra].paperColor], deco: undefined, pic: ULTRA_ART[p.ultra].paper }
+      ? { key: `pk_${p.id}`, ...p.draw, paper: [ULTRA_ART[p.ultra].paperColor], deco: undefined, pic: ULTRA_ART[p.ultra].paper, edge: ULTRA_ART[p.ultra].rushRim }
       : { key: `pk_${p.id}`, ...p.draw },
   ),
 ];

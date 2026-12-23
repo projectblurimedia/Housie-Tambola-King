@@ -97,6 +97,7 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `draw_choose` | `p_game, p_index` | – (Draw & Guess: the drawer picks one of the word choices) | `NOT_NOW`, `INVALID_WORD` |
 | `draw_guess` | `p_game, p_text` | `{ result: correct / close / wrong, points?, word? }` (right = by order + time left, the drawer earns per right guess; wrong guesses are broadcast as "guess", one letter off as "close" {userId}) | `NOT_NOW` |
 | `biz_resign` | `p_game` | – (give up at any time: on my turn = bankrupt, else out at once; first out = last place) | `GAME_NOT_RUNNING` |
+| `draw_set_look` | `p_game, p_look` | – (Draw & Guess: my own paper, options.looks[me]; a look I may not use counts as 0) | NOT_NOW, NOT_A_MEMBER |
 | `biz_roll` / `biz_buy(p_buy)` / `biz_end` / `biz_bail` | `p_game` | – (Business turn: roll two dice → buy or skip → act → end turn; doubles roll again, 3 doubles = jail) | `NOT_YOUR_TURN`, `NOT_ENOUGH_CASH` |
 | `biz_build` / `biz_mortgage` | `p_game, p_tile, p_up / p_on` | – (build / sell a house (½ back) on a whole country; mortgage ½ price, pay back 55 % — all amounts rounded by `_biz_nice` (5s under 100, else 10s); mortgaging needs options.mortgage on) | `NEED_WHOLE_COUNTRY`, `MAX_LEVEL`, `SELL_HOUSES_FIRST`, `NOT_YOURS` |
 | `biz_set_token` | `p_game, p_token` | – (lobby or game: colour c0–c9, each once; players without one get a free one at random at the start) | `TOKEN_TAKEN`, `INVALID_TOKEN` |

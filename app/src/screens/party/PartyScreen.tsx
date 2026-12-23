@@ -29,6 +29,7 @@ import { PartyChat } from './parts/PartyChat';
 import { JoinRequests, PartyWaiting } from './parts/PartyJoinParts';
 import { toAppError } from '@/services/errors';
 import { PartyMenu } from './parts/PartyMenu';
+import { useMyBoards } from './parts/GameBoards';
 import { playGameSound, withTap } from '@/services/sounds';
 
 const buzz = (kind: 'light' | 'heavy' | 'success') => {
@@ -104,6 +105,14 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   };
   const party = useParty(partyId, onEvent);
   const state = party.data;
+  // Draw & Guess: send my own paper once I am in the game (everyone sees the drawer's paper).
+  const myDraw = useMyBoards().draw;
+  const drawKind = state?.game.kind === 'draw' && state.game.status !== 'finished' && state.players.some((pl) => pl.userId === state.me.userId);
+  const sentLook = (state?.game.options as { looks?: Record<string, number> } | undefined)?.looks?.[state?.me.userId ?? ''];
+  useEffect(() => {
+    if (!drawKind || sentLook === myDraw) return;
+    partyService.drawSetLook(partyId, myDraw).catch(() => undefined);
+  }, [drawKind, sentLook, myDraw, partyId]);
   const playing = state?.game.status === 'playing';
   const now = useNow(playing);
   // Hide & Hunt counts down to the phase's end (its deadline also marks walkers arriving).

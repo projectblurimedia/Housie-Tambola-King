@@ -110,7 +110,9 @@ export function DrawBoard({
   const drawer = s.drawer;
   const iDraw = drawer === me;
   // The host's canvas look (premium papers / brushes; 0 = plain white).
-  const look = drawLook((g.options as { look?: number }).look);
+  // The drawer's own paper (sent by their phone); players on older apps: the host's paper / plain.
+  const opts = g.options as { look?: number; looks?: Record<string, number> };
+  const look = drawLook(drawer && opts.looks?.[drawer] != null ? opts.looks[drawer] : drawer && drawer === state.game.hostId ? opts.look : 0);
   const paperBase = look.paper[look.paper.length - 1];
   const palette = look.key === 'plain' ? COLORS : [look.ink, ...COLORS.filter((c) => c.toUpperCase() !== look.ink.toUpperCase())].slice(0, COLORS.length);
   const players = useMemo(() => state.players.filter((p) => p.active).sort((a, b) => a.seat - b.seat), [state.players]);
@@ -480,7 +482,7 @@ export function DrawBoard({
   const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22 + (showLen ? 20 : 0);
   const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - COLORS.length * 6) / (COLORS.length + 1)));
   // Typing a guess: the players hide and the guess list shrinks to one line, so the board stays big.
-  const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? (kbOpen ? 18 : 46) : 0);
+  const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
   const side = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
   const k = side / UNIT;
   // Everything already drawn is one memoised layer (redrawn only when a line is added / removed /
@@ -626,6 +628,7 @@ export function DrawBoard({
             {line(liveLine, liveLine.c, liveLine.id)}
           </Svg>
         ) : null}
+        <View pointerEvents="none" style={[styles.canvasEdge, look.edge != null && { borderColor: look.edge }]} />
         {g.phase === 'choose' && !iDraw ? (
           <View style={styles.canvasNote} pointerEvents="none">
             <T style={{ fontSize: 42, lineHeight: 50 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -758,22 +761,6 @@ export function DrawBoard({
               <Animated.View style={[styles.guessCard, { opacity: guessPop, transform: [{ translateY: guessPop.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: guessPop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
                 <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessEdge}>
                   <LinearGradient colors={['#3B0764', '#581C87', '#701A75']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessInner}>
-                    {!kbOpen ? (
-                      <View style={styles.guessHead}>
-                        <View style={[styles.guessTimer, seconds <= 10 && { backgroundColor: '#DC2626' }]}>
-                          <Ionicons name="time" size={13} color="#fff" />
-                          <T style={styles.guessTimerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                            {seconds}s
-                          </T>
-                        </View>
-                        <T style={styles.guessTitle} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                          {t('party.draw.guessWhat', { name: nameOf(drawer) })}
-                        </T>
-                        <T style={styles.guessLen} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                          {t('party.draw.letters', { count: wordLen })}
-                        </T>
-                      </View>
-                    ) : null}
                     <View style={styles.guessRow}>
                 <TextInput
                   ref={guessRef}
@@ -1102,7 +1089,8 @@ const styles = StyleSheet.create({
   letterLine: { position: 'absolute', left: 1, right: 1, bottom: 0, height: 3, borderRadius: 2, backgroundColor: '#FDE68A' },
   letter: { fontFamily: fonts.display, color: '#FDE68A', textAlign: 'center', includeFontPadding: false, marginBottom: 3 },
   wordLen: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: '#FDE68A', letterSpacing: 1, paddingTop: 5, paddingBottom: 1 },
-  canvas: { alignSelf: 'center', borderRadius: 16, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 3, borderColor: '#F0ABFC' },
+  canvas: { alignSelf: 'center', borderRadius: 16, overflow: 'hidden', backgroundColor: '#fff' },
+  canvasEdge: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 16, borderWidth: 3, borderColor: '#F0ABFC' },
   canvasNote: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 6 },
   canvasNoteText: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: '#334155' },
   revealEdge: { borderRadius: 28, padding: 2.5 },
