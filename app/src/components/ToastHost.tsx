@@ -28,6 +28,7 @@ export function ToastHost() {
   const scale = useRef(new Animated.Value(0.92)).current;
   const timer = useRef(new Animated.Value(1)).current;
   const drag = useRef(new Animated.Value(0)).current;
+  const dragX = useRef(new Animated.Value(0)).current;
 
   const close = useMemo(
     () => () => {
@@ -41,15 +42,36 @@ export function ToastHost() {
 
   const pan = useMemo(
     () =>
+      // Swipe up, left or right to close (the move wins over the card's tap once the finger travels).
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 6,
-        onPanResponderMove: (_, g) => drag.setValue(Math.min(0, g.dy)),
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 6 || Math.abs(g.dx) > 6,
+        onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dy) > 8 || Math.abs(g.dx) > 8,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderMove: (_, g) => {
+          if (Math.abs(g.dx) > Math.abs(g.dy)) {
+            dragX.setValue(g.dx);
+            drag.setValue(0);
+          } else {
+            drag.setValue(Math.min(0, g.dy));
+            dragX.setValue(0);
+          }
+        },
         onPanResponderRelease: (_, g) => {
-          if (g.dy < -24) close();
+          const side = Math.abs(g.dx) > Math.abs(g.dy);
+          if (side && (Math.abs(g.dx) > 70 || Math.abs(g.vx) > 0.6)) {
+            Animated.timing(dragX, { toValue: g.dx > 0 ? 520 : -520, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => hide());
+            return;
+          }
+          if (!side && (g.dy < -24 || g.vy < -0.6)) close();
           Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+          Animated.spring(dragX, { toValue: 0, useNativeDriver: true }).start();
+        },
+        onPanResponderTerminate: () => {
+          Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+          Animated.spring(dragX, { toValue: 0, useNativeDriver: true }).start();
         },
       }),
-    [drag, close],
+    [drag, dragX, close, hide],
   );
 
   useEffect(() => {
@@ -59,6 +81,7 @@ export function ToastHost() {
     scale.setValue(0.92);
     timer.setValue(1);
     drag.setValue(0);
+    dragX.setValue(0);
     Animated.parallel([
       Animated.spring(y, { toValue: 0, useNativeDriver: true, friction: 8, tension: 70 }),
       Animated.spring(scale, { toValue: 1, useNativeDriver: true, friction: 6 }),
@@ -66,14 +89,14 @@ export function ToastHost() {
     ]).start();
     const t = setTimeout(close, ms);
     return () => clearTimeout(t);
-  }, [toast, y, scale, timer, drag, close]);
+  }, [toast, y, scale, timer, drag, dragX, close]);
 
   if (!toast) return null;
   const v = VARIANTS[toast.variant];
   return (
     <Animated.View
       pointerEvents="box-none"
-      style={[styles.wrap, { top: insets.top + 8, transform: [{ translateY: Animated.add(y, drag) }, { scale }] }]}
+      style={[styles.wrap, { top: insets.top + 8, transform: [{ translateY: Animated.add(y, drag) }, { translateX: dragX }, { scale }], opacity: dragX.interpolate({ inputRange: [-300, 0, 300], outputRange: [0.2, 1, 0.2], extrapolate: 'clamp' }) }]}
       {...pan.panHandlers}
     >
       <Pressable onPress={close} style={[styles.card, { borderColor: v.edge + 'AA' }]}>

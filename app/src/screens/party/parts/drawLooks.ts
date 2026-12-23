@@ -1,4 +1,5 @@
 import { THEME_PACKS } from '@/theme/themePacks';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 /**
  * Draw & Guess canvas looks. 0 = plain white paper; 1–10 = the premium papers / brushes (owner's
  * picks R01, R02, R05, R07–R12, R14 from the premium gallery) — admin preview for now (the server
@@ -25,6 +26,8 @@ export type DrawLook = {
   chalk?: boolean;
   /** Marker ink a little see-through. */
   opacity?: number;
+  /** Ultra packs: the approved paper picture under the drawing (rubbed-out parts show it again). */
+  pic?: number;
 };
 
 export const DRAW_LOOKS: DrawLook[] = [
@@ -40,7 +43,11 @@ export const DRAW_LOOKS: DrawLook[] = [
   { key: 'kraft', paper: ['#C8A170'], ink: '#1C1917', opacity: 0.88 },
   { key: 'ice', paper: ['#0C4A6E'], ink: '#E0F2FE', glow: true, glitter: '#BAE6FD' },
   // Theme packs (PACK_DRAW_FROM + i).
-  ...THEME_PACKS.map((p): DrawLook => ({ key: `pk_${p.id}`, ...p.draw })),
+  ...THEME_PACKS.map((p): DrawLook =>
+    p.ultra != null
+      ? { key: `pk_${p.id}`, ...p.draw, paper: [ULTRA_ART[p.ultra].paperColor], deco: undefined, pic: ULTRA_ART[p.ultra].paper }
+      : { key: `pk_${p.id}`, ...p.draw },
+  ),
 ];
 export const PREMIUM_DRAW_FROM = 1;
 

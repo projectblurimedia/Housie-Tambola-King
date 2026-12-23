@@ -2389,7 +2389,8 @@
     "rowValue": "Snakes, Ashta Chamma, Business, Draw",
     "hint": "The board used in every game you create — all players see it. Not chosen: your theme pack's board.",
     "yourBoard": "Your board",
-    "change": "Change"
+    "change": "Change",
+    "selected": "Selected"
   },
   "limits": {
     "premiumPlayers": "Premium: up to {{count}} players",

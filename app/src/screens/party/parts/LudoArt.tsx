@@ -1,4 +1,6 @@
 import React from 'react';
+import { Image } from 'react-native';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 import Svg, { Circle, Defs, G, Line, LinearGradient as SvgGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { LUDO_HOME_COL, LUDO_STARS, LUDO_STARTS, LUDO_TRACK, LUDO_YARD } from '@/game/engine/ludo';
 import { LUDO_LOOKS, sideColors, type LudoLook } from './ludoLooks';
@@ -37,6 +39,8 @@ export const LudoBoardArt = React.memo(function LudoBoardArt({
   svgRef?: React.Ref<Svg>;
 }) {
   const look: LudoLook = LUDO_LOOKS[lookNo] ?? LUDO_LOOKS[0];
+  // Ultra packs: the owner's approved board picture (same 15 × 15 grid and margin as the drawn board).
+  if (look.ultra != null) return <Image source={ULTRA_ART[look.ultra].ludo} style={{ width: size, height: size, borderRadius: size * 0.035 }} />;
   const sides = sideColors(look);
   const m = size * LUDO_MARGIN;
   const cell = (size - 2 * m) / 15;

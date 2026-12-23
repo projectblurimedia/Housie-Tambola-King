@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,7 @@ import { playGameSound, withTap } from '@/services/sounds';
 import { rushCanPlay, rushIsWild, rushSorted } from '@/game/engine/rush';
 import { CARD_RATIO, RushBack, RushCard, RushWheel } from './RushCards';
 import { rushDeck } from './rushDecks';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 import { Chances } from './BoardBits';
 
 const COLOR_KEYS = ['red', 'yellow', 'green', 'blue'] as const;
@@ -218,13 +219,14 @@ export function RushBoard({
       </View>
 
       {/* The table */}
-      <LinearGradient colors={[deck.felt[0], deck.felt[1]]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[styles.table, { borderColor: deck.edge }]}>
+      <LinearGradient colors={[deck.felt[0], deck.felt[1]]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[styles.table, { borderColor: deck.edge }, deck.ultra != null && { borderWidth: 0 }]}>
+        {deck.ultra != null ? <Image source={ULTRA_ART[deck.ultra].rushFelt} style={styles.feltPic} resizeMode="stretch" /> : null}
         {/* Direction ring */}
         <Animated.View
           pointerEvents="none"
           style={[
             styles.dirRing,
-            { borderColor: `${deck.edge}55`, transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: (s.dir ?? 1) >= 0 ? ['0deg', '360deg'] : ['360deg', '0deg'] }) }] },
+            { borderColor: deck.ultra != null ? 'transparent' : `${deck.edge}55`, transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: (s.dir ?? 1) >= 0 ? ['0deg', '360deg'] : ['360deg', '0deg'] }) }] },
           ]}
         >
           {[0, 90, 180, 270].map((a) => (
@@ -464,6 +466,7 @@ const styles = StyleSheet.create({
   miniFan: { flexDirection: 'row', alignItems: 'center', marginTop: 3, height: 26 },
   countBadge: { marginLeft: 4, minWidth: 20, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   countText: { color: '#fff', fontFamily: fonts.bold, fontSize: 11, lineHeight: 14 },
+  feltPic: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' },
   table: { borderRadius: 26, borderWidth: 2, paddingVertical: spacing.lg, alignItems: 'center', overflow: 'hidden', minHeight: 200, justifyContent: 'center' },
   dirRing: { position: 'absolute', width: 176, height: 176, borderRadius: 88, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   dirArrow: { position: 'absolute' },

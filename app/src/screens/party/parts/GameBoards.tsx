@@ -57,6 +57,14 @@ const SECTIONS: { kind: GameBoardKind; emoji: string; title: string; premiumFrom
   { kind: 'draw', emoji: '🎨', title: 'party.draw.title', premiumFrom: PREMIUM_DRAW_FROM },
 ];
 
+/** A board's picture at any size (pickers, the Create screen row, the selected card). */
+export function BoardPreview({ kind, index, size }: { kind: GameBoardKind; index: number; size: number }) {
+  if (kind === 'ludo') return <LudoLookThumb index={index} size={size} />;
+  if (kind === 'rush') return <RushDeckThumb index={index} size={size} />;
+  if (kind === 'biz') return <BizMapPreview id="world" size={size} lookNo={index} look="grout" />;
+  return <DrawLookThumb index={index} size={size} />;
+}
+
 /** Profile → Looks → Game boards: one row of my boards per game (owned / pack / free only). */
 /** All four games' boards (Profile → Looks), or only one game's when opened from that game's Create screen. */
 export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
@@ -84,7 +92,27 @@ export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
               {boardName(t, sec.kind, mine[sec.kind])}
             </T>
           </View>
+          {only ? (
+            <View style={[styles.selCard, { borderColor: colors.border }]}>
+              <GlassSheen radius={radius.lg} />
+              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.selRing}>
+                <View style={styles.selInner}>
+                  <BoardPreview kind={sec.kind} index={mine[sec.kind]} size={150} />
+                </View>
+              </LinearGradient>
+              <View style={styles.selTag}>
+                <Ionicons name="checkmark-circle" size={14} color="#3B1D00" />
+                <T variant="tiny" color="#3B1D00" style={{ fontFamily: fonts.bold }}>
+                  {t('boards.selected')}
+                </T>
+              </View>
+              <T variant="h3" numberOfLines={1} style={{ textAlign: 'center' }}>
+                {boardName(t, sec.kind, mine[sec.kind])}
+              </T>
+            </View>
+          ) : null}
           <LookPicker
+            selectedFirst
             allowed={(i) => can(sec.kind, String(i))}
             count={COUNT[sec.kind]}
             ids={sec.kind === 'rush' ? RUSH_DECK_IDS : undefined}
@@ -92,17 +120,7 @@ export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
             value={mine[sec.kind]}
             onChange={(i) => set({ gameBoards: { ...saved, [sec.kind]: i } })}
             name={(i) => boardName(t, sec.kind, i)}
-            renderPreview={(i) =>
-              sec.kind === 'ludo' ? (
-                <LudoLookThumb index={i} />
-              ) : sec.kind === 'rush' ? (
-                <RushDeckThumb index={i} />
-              ) : sec.kind === 'biz' ? (
-                <BizMapPreview id="world" size={78} lookNo={i} look="grout" />
-              ) : (
-                <DrawLookThumb index={i} />
-              )
-            }
+            renderPreview={(i) => <BoardPreview kind={sec.kind} index={i} size={78} />}
           />
         </View>
       ))}
@@ -118,8 +136,10 @@ export function MyBoardRow({ kind, accent, onChange }: { kind: GameBoardKind; ac
   return (
     <Pressable onPress={withTap(onChange)} style={({ pressed }) => [styles.row, { backgroundColor: 'transparent', borderColor: colors.border }, pressed && { opacity: 0.85 }]}>
       <GlassSheen radius={radius.lg} />
-      <LinearGradient colors={accent} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rowIcon}>
-        <Ionicons name="color-palette" size={18} color="#fff" />
+      <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.rowThumbRing}>
+        <View style={styles.rowThumb}>
+          <BoardPreview kind={kind} index={mine[kind]} size={54} />
+        </View>
       </LinearGradient>
       <View style={{ flex: 1 }}>
         <T variant="tiny" muted>
@@ -129,11 +149,12 @@ export function MyBoardRow({ kind, accent, onChange }: { kind: GameBoardKind; ac
           {boardName(t, kind, mine[kind])}
         </T>
       </View>
-      <View style={[styles.change, { borderColor: accent[1] }]}>
-        <T variant="tiny" color={accent[1]} style={{ fontFamily: fonts.semibold }}>
+      <LinearGradient colors={accent} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.change}>
+        <Ionicons name="swap-horizontal" size={14} color="#fff" />
+        <T variant="tiny" color="#FFFFFF" style={{ fontFamily: fonts.bold }}>
           {t('boards.change')}
         </T>
-      </View>
+      </LinearGradient>
     </Pressable>
   );
 }
@@ -141,6 +162,11 @@ export function MyBoardRow({ kind, accent, onChange }: { kind: GameBoardKind; ac
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.lg, borderWidth: 1 },
-  rowIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  change: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  rowThumbRing: { padding: 2, borderRadius: 12 },
+  rowThumb: { width: 54, height: 54, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  change: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  selCard: { alignItems: 'center', gap: 8, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
+  selRing: { padding: 3, borderRadius: 16 },
+  selInner: { width: 150, height: 150, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  selTag: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
 });

@@ -1,5 +1,6 @@
 import { pawnSet } from './BoardBits';
 import { THEME_PACKS, rgba } from '@/theme/themePacks';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 /**
  * Royal Pachisi board looks (the old Ashta Chamma looks, owner 2026-12-16). 0 = the free board;
  * 1–10 = the premium boards C01–C10; 11–24 = theme packs. Purely visual: squares, safe squares
@@ -32,6 +33,8 @@ export type LudoLook = {
   swatch: [string, string];
   /** The four pawn colours that match this board (sides 0–3); none = the usual red / green / yellow / blue. */
   pawns?: [string, string, string, string];
+  /** Ultra pack (0–7): the board is the approved picture (theme/ultraAssets). */
+  ultra?: number;
 };
 
 export const LUDO_LOOKS: LudoLook[] = [
@@ -60,7 +63,8 @@ export const LUDO_LOOKS: LudoLook[] = [
     deco: p.chammaDeco,
     decoColor: p.dark ? p.metal[1] : p.metal[2],
     swatch: [p.dark ? p.hero[1] : p.paper[1], p.hero[0]],
-    pawns: [p.pawns[0], p.pawns[1], p.pawns[2], p.pawns[3]],
+    pawns: p.ultra != null ? ULTRA_ART[p.ultra].ludoPawns : [p.pawns[0], p.pawns[1], p.pawns[2], p.pawns[3]],
+    ultra: p.ultra,
   })),
 ];
 

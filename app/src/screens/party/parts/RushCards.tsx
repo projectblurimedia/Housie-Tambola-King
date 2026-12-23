@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { T } from '@/components/ui';
@@ -104,6 +105,7 @@ export const RushBack = React.memo(function RushBack({ w, deck = 0 }: { w: numbe
   const d = rushDeck(deck);
   const h = Math.round(w * CARD_RATIO);
   const r = w * 0.13;
+  if (d.ultra != null) return <Image source={ULTRA_ART[d.ultra].rushBack} style={{ width: w, height: h }} resizeMode="stretch" />;
   return (
     <View style={[styles.card, { width: w, height: h, borderRadius: r, backgroundColor: d.edge, padding: Math.max(1.5, w * 0.04) }]}>
       <LinearGradient colors={[d.back[0], d.back[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: r * 0.8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>

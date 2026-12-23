@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { drawLook, glitterPath, paperDeco } from './drawLooks';
@@ -456,6 +456,7 @@ export function DrawBoard({
   const line = (st: Stroke, c: string, key: string) => {
     const d = pathOf(st, k);
     const w = Math.max(1.5, st.w * k);
+    if (isWhite(c) && look.pic != null) return null;
     if (isWhite(c)) return <Path key={key} d={d} stroke={paperBase} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
     const col = look.grad && c.toUpperCase() === look.ink.toUpperCase() ? 'url(#inkg)' : c;
     if (!look.glow && !look.glitter && !look.chalk && !look.opacity) return <Path key={key} d={d} stroke={col} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
@@ -589,6 +590,7 @@ export function DrawBoard({
 
       {/* The canvas */}
       <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }]} onLayout={measure} {...pan.panHandlers}>
+        {look.pic != null ? <Image source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
         <Svg width={side} height={side} pointerEvents="none">
           <Defs>
             {look.paper.length > 1 ? (
@@ -605,7 +607,7 @@ export function DrawBoard({
               </SvgLinear>
             ) : null}
           </Defs>
-          <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} />
+          {look.pic == null ? <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} /> : null}
           {look.deco ? <Path d={paperDeco(look, side)} {...(look.deco === 'grid' ? { stroke: look.decoColor, strokeWidth: 0.6, strokeOpacity: 0.45, fill: 'none' } : { fill: look.decoColor, fillOpacity: look.deco === 'dust' ? 0.12 : 0.7 })} /> : null}
           {baseLayer}
         </Svg>

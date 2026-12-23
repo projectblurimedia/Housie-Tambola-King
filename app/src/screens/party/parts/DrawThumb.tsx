@@ -1,5 +1,5 @@
 import React from 'react';
-import Svg, { Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Image as SvgImage, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { DRAW_LOOKS, glitterPath, paperDeco } from './drawLooks';
 
 // A little drawing (house, sun, flower) in canvas units 0–1000, drawn in the look's brush.
@@ -35,8 +35,15 @@ export const DrawLookThumb = React.memo(function DrawLookThumb({ index, size = 7
             ))}
           </LinearGradient>
         ) : null}
+        <ClipPath id={`${id}c`}>
+          <Rect x={0} y={0} width={size} height={size} rx={size * 0.08} />
+        </ClipPath>
       </Defs>
-      <Rect x={0} y={0} width={size} height={size} rx={size * 0.08} fill={`url(#${id}p)`} />
+      {look.pic != null ? (
+        <SvgImage href={look.pic} x={0} y={0} width={size} height={size} preserveAspectRatio="none" clipPath={`url(#${id}c)`} />
+      ) : (
+        <Rect x={0} y={0} width={size} height={size} rx={size * 0.08} fill={`url(#${id}p)`} />
+      )}
       {look.deco ? <Path d={paperDeco(look, size)} {...(look.deco === 'grid' ? { stroke: look.decoColor, strokeWidth: 0.5, strokeOpacity: 0.5, fill: 'none' } : { fill: look.decoColor, fillOpacity: look.deco === 'dust' ? 0.15 : 0.75 })} /> : null}
       {DOODLE.map((s, i) => {
         const d = pathOf(s.p, k);

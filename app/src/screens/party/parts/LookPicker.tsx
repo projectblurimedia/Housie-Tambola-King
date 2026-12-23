@@ -18,6 +18,7 @@ export function LookPicker({
   renderPreview,
   allowed,
   ids,
+  selectedFirst,
 }: {
   count: number;
   /** The look numbers to list (sparse sets, e.g. Colour Rush decks); else 0 … count − 1. */
@@ -29,10 +30,15 @@ export function LookPicker({
   renderPreview: (i: number) => React.ReactNode;
   /** Only looks this player may use (owned, its pack, the pass, admin). */
   allowed?: (i: number) => boolean;
+  /** List the chosen look first (it is in view straight away). */
+  selectedFirst?: boolean;
 }) {
+  const all = ids ?? Array.from({ length: count }, (_, i) => i);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const order = React.useMemo(() => (selectedFirst && all.includes(value) ? [value, ...all.filter((i) => i !== value)] : all), [selectedFirst, count, ids]);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 8 }}>
-      {(ids ?? Array.from({ length: count }, (_, i) => i)).map((i) => {
+      {order.map((i) => {
         if (allowed && !allowed(i)) return null;
         const active = value === i;
         return (

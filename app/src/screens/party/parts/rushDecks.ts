@@ -1,5 +1,6 @@
 import { THEME_PACKS } from '@/theme/themePacks';
 import { PACK_RUSH_FROM } from '@/theme/themePacks';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 
 /**
  * Colour Rush card decks (owner, 2026-12-16). 0 = the free Royal deck; 9–19 = the premium decks
@@ -19,6 +20,8 @@ export type RushDeck = {
   suits: [string, string, string, string];
   /** The table's felt under the piles. */
   felt: [string, string];
+  /** ultra pack u: the approved table + card back pictures (theme/ultraAssets) */
+  ultra?: number;
 };
 
 const CLASSIC: RushDeck['suits'] = ['#E5383B', '#F5B301', '#1FA34A', '#1F6FEB'];
@@ -52,6 +55,10 @@ THEME_PACKS.forEach((p, i) => {
     suits: p.dark ? NEON : CLASSIC,
     felt: [p.hero[2], p.hero[0]],
   };
+  if (p.ultra != null) {
+    const u = ULTRA_ART[p.ultra];
+    BASE[PACK_RUSH_FROM + i] = { ...BASE[PACK_RUSH_FROM + i], ultra: p.ultra, suits: u.rushSuits, rim: u.rushRim, edge: u.rushRim, gem: '#FFFFFF' };
+  }
 });
 
 export const RUSH_DECKS: Readonly<Record<number, RushDeck>> = BASE;
