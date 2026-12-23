@@ -252,6 +252,9 @@ function Cell({
   );
 }
 
+/** How much a square of a won line / column group fades. */
+const WON_FADE = 0.42;
+
 /** Over a finished line: a light wash of the paper colour and a green tick badge at the right end. */
 function RowDone({ paper }: { paper: string }) {
   const pop = useRef(new Animated.Value(0)).current;
@@ -295,9 +298,9 @@ function SheetCell({ src, n, side }: { src: number; n: number; side: number }) {
   );
 }
 
-function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, u, k, cx, cy, onPress, canStrike }: {
+function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, u, k, cx, cy, faded, onPress, canStrike }: {
   n: number; struck: boolean; isLast: boolean; isHinted: boolean; hintPulse: Animated.Value; hint: string;
-  u: number; k: number; cx: number; cy: number; onPress?: (n: number) => void; canStrike?: (n: number) => boolean;
+  u: number; k: number; cx: number; cy: number; faded?: boolean; onPress?: (n: number) => void; canStrike?: (n: number) => boolean;
 }) {
   const cells = ULTRA_TICKET_CELLS[u];
   const pop = useRef(new Animated.Value(struck ? 1 : 0)).current;
@@ -320,7 +323,7 @@ function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, u, k, cx, cy,
   const tap = 52 * k; // the touch area: one approved square
   const rippling = !struck && (isHinted || isLast);
   return (
-    <Animated.View style={{ position: 'absolute', left: cx - tap / 2, top: cy - tap / 2, width: tap, height: tap, transform: [{ translateX: shake }] }}>
+    <Animated.View style={{ position: 'absolute', left: cx - tap / 2, top: cy - tap / 2, width: tap, height: tap, opacity: faded ? WON_FADE : 1, transform: [{ translateX: shake }] }}>
       {rippling ? (
         <Animated.View
           pointerEvents="none"
@@ -369,7 +372,8 @@ function UltraTicket({ u, cells: tCells, marked, lastCalled, hinted, hintPulse, 
   const H = ((w * cells.H) / cells.W) * TALL;
   const colX = (c: number) => cells.cols[c] * k;
   const rowY = (r: number) => cells.rows[r] * k * TALL;
-  const size = 44 * k;
+  /** a square in a line / column group I won with this ticket fades softly */
+  const wonAt = (i: number) => !!wonLines?.[Math.floor(i / COLS)] || !!wonCols?.[Math.floor((i % COLS) / 3)];
   const eS = cells.eC * k;
   return (
     <View style={styles.ultraWrap} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
@@ -382,7 +386,7 @@ function UltraTicket({ u, cells: tCells, marked, lastCalled, hinted, hintPulse, 
         {w
           ? tCells.map((n, i) =>
               n ? null : (
-                <Image key={'e' + i} source={cells.empty} resizeMethod="scale" fadeDuration={0} pointerEvents="none" style={{ position: 'absolute', width: eS, height: eS, left: colX(i % COLS) - eS / 2, top: rowY(Math.floor(i / COLS)) - eS / 2 }} />
+                <Image key={'e' + i} source={cells.empty} resizeMethod="scale" fadeDuration={0} pointerEvents="none" style={{ opacity: wonAt(i) ? WON_FADE : 1, position: 'absolute', width: eS, height: eS, left: colX(i % COLS) - eS / 2, top: rowY(Math.floor(i / COLS)) - eS / 2 }} />
               ),
             )
           : null}
@@ -404,6 +408,7 @@ function UltraTicket({ u, cells: tCells, marked, lastCalled, hinted, hintPulse, 
                   k={k}
                   cx={colX(c)}
                   cy={rowY(r)}
+                  faded={wonAt(i)}
                   onPress={onPressNumber}
                   canStrike={canStrike}
                 />
@@ -411,8 +416,6 @@ function UltraTicket({ u, cells: tCells, marked, lastCalled, hinted, hintPulse, 
             })
           : null}
         {/* Lines / column groups I won with this ticket: a soft dark wash over them. */}
-        {w ? wonLines?.map((done, r) => (done ? <View key={'wl' + r} pointerEvents="none" style={{ position: 'absolute', left: colX(0) - size * 0.6, width: colX(8) - colX(0) + size * 1.2, top: rowY(r) - size * 0.55, height: size * 1.1, borderRadius: size * 0.3, backgroundColor: 'rgba(0,0,0,0.38)' }} /> : null)) : null}
-        {w ? wonCols?.map((done, c) => (done ? <View key={'wc' + c} pointerEvents="none" style={{ position: 'absolute', left: colX(3 * c) - size * 0.55, width: colX(3 * c + 2) - colX(3 * c) + size * 1.1, top: rowY(0) - size * 0.6, height: rowY(2) - rowY(0) + size * 1.2, borderRadius: size * 0.3, backgroundColor: 'rgba(0,0,0,0.38)' }} /> : null)) : null}
         {w ? claimedLines?.map((done, r) => (done ? <LineTick key={'l' + r} colors={tickColors} style={{ right: -6, top: rowY(r) - 8 }} /> : null)) : null}
         {w ? claimedCols?.map((done, c) => (done ? <LineTick key={'c' + c} colors={tickColors} style={{ bottom: -6, left: colX(3 * c + 1) - 8 }} /> : null)) : null}
       </View>
@@ -550,10 +553,12 @@ export const TicketView = memo(function TicketView({
                       const c = group * 3 + k;
                       const n = cells[r * COLS + c];
                       const line = k > 0 ? <View style={[styles.fLine, { backgroundColor: theme.faint }]} /> : null;
+                      // a line / column group I won: its numbers fade softly (owner, 2026-12-23: no wash over it)
+                      const fade = lineDone || !!wonCols?.[group] ? { opacity: WON_FADE } : null;
                       return n === 0 ? (
                         <React.Fragment key={c}>
                           {line}
-                          <View style={styles.slot}>
+                          <View style={[styles.slot, fade]}>
                             <View
                               style={[styles.circleWrap, styles.blankCircle, { borderRadius: corner, backgroundColor: theme.blankCell }]}
                             >
@@ -564,6 +569,7 @@ export const TicketView = memo(function TicketView({
                       ) : (
                         <React.Fragment key={c}>
                           {line}
+                          <View style={[{ flex: 1 }, fade]}>
                           <Cell
                             n={n}
                             struck={marked.has(n)}
@@ -579,14 +585,13 @@ export const TicketView = memo(function TicketView({
                             onPress={onPressNumber}
                             canStrike={canStrike}
                           />
+                          </View>
                         </React.Fragment>
                       );
                     })}
-                    {wonCols?.[group] ? <RowDone paper={theme.paper} /> : null}
                   </View>
                 </React.Fragment>
               ))}
-              {lineDone ? <RowDone paper={theme.paper} /> : null}
             </View>
           </View>
           );

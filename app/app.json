@@ -123,7 +123,9 @@
         }
       ]
     ],
-    "runtimeVersion": "1.2.1",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "updates": {
       "enabled": true,
       "fallbackToCacheTimeout": 0,

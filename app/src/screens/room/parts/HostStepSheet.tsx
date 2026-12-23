@@ -13,6 +13,13 @@ import { heroGradient, radius, spacing, useThemeColors } from '@/theme';
  * The host's next step (everyone has tickets → Set prizes, everyone is ready → Start) as a card that slides
  * up with a chime, the same as the players' Choose tickets / I'm ready cards — with Later to close it.
  */
+export type HostStep = 'tickets' | 'ready' | 'next' | 'again';
+
+const ICON: Record<HostStep, keyof typeof Ionicons.glyphMap> = { tickets: 'trophy', ready: 'play', next: 'play-circle', again: 'refresh' };
+const TITLE: Record<HostStep, string> = { tickets: 'lobby.popAllTickets', ready: 'lobby.popAllReady', next: 'lobby.popNextGame', again: 'results.gameOver' };
+const MSG: Record<HostStep, string> = { tickets: 'lobby.popAllTicketsMsg', ready: 'lobby.popAllReadyMsg', next: 'lobby.popNextGameMsg', again: 'lobby.popPlayAgainMsg' };
+const GO: Record<HostStep, string> = { tickets: 'lobby.nextSetPrizes', ready: 'lobby.startNow', next: 'lobby.startGame', again: 'results.playAgain' };
+
 export function HostStepSheet({
   step,
   gameLabel,
@@ -20,7 +27,7 @@ export function HostStepSheet({
   onGo,
   onLater,
 }: {
-  step: 'tickets' | 'ready' | null;
+  step: HostStep | null;
   gameLabel: string;
   busy: boolean;
   onGo: () => void;
@@ -32,7 +39,7 @@ export function HostStepSheet({
   const pop = useRef(new Animated.Value(0)).current;
   const shown = useRef<string | null>(null);
   // Keep the last step while it slides away.
-  const last = useRef<'tickets' | 'ready'>('tickets');
+  const last = useRef<HostStep>('tickets');
   if (step) last.current = step;
   const s = last.current;
 
@@ -40,7 +47,7 @@ export function HostStepSheet({
     if (!step) return;
     pop.setValue(0);
     Animated.spring(pop, { toValue: 1, friction: 7, tension: 70, useNativeDriver: true }).start();
-    if (shown.current !== step) playGameSound(step === 'ready' ? 'lobbyReady' : 'lobbyTickets');
+    if (shown.current !== step) playGameSound(step === 'tickets' ? 'lobbyTickets' : 'lobbyReady');
     shown.current = step;
   }, [step, pop]);
 
@@ -64,22 +71,22 @@ export function HostStepSheet({
             <HeaderStars avoid={(w, h) => [{ x1: 0, y1: 0, x2: 60, y2: h }]} />
             <GoldLine />
             <View style={styles.headIcon}>
-              <Ionicons name={s === 'ready' ? 'play' : 'trophy'} size={18} color="#3B1D00" />
+              <Ionicons name={ICON[s]} size={18} color="#3B1D00" />
             </View>
             <View style={{ flex: 1 }}>
               <T variant="tiny" color="rgba(255,255,255,0.8)">
                 {gameLabel}
               </T>
               <T variant="h3" color="#fff">
-                {s === 'ready' ? t('lobby.popAllReady') : t('lobby.popAllTickets')}
+                {t(TITLE[s])}
               </T>
             </View>
           </LinearGradient>
           <View style={{ padding: spacing.md, gap: spacing.md }}>
             <T center muted>
-              {s === 'ready' ? t('lobby.popAllReadyMsg') : t('lobby.popAllTicketsMsg')}
+              {t(MSG[s])}
             </T>
-            <Button title={s === 'ready' ? t('lobby.startNow') : t('lobby.nextSetPrizes')} variant="gold" icon={s === 'ready' ? 'play' : 'trophy'} loading={busy} onPress={onGo} />
+            <Button title={t(GO[s])} variant="gold" icon={ICON[s]} loading={busy} onPress={onGo} />
             <Button title={t('common.later')} variant="ghost" onPress={onLater} />
           </View>
         </Animated.View>

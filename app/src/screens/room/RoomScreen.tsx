@@ -15,7 +15,7 @@ import { CoinAmount } from '@/components/CoinIcon';
 import { Avatar } from '@/components/Avatar';
 import { NameBadge } from '@/components/NameBadge';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
-import { HostStepSheet } from './parts/HostStepSheet';
+import { HostStepSheet, type HostStep } from './parts/HostStepSheet';
 import { withTap } from '@/services/sounds';
 import { formatRupees } from '@/components/Money';
 import { PrizeList } from '@/components/PrizeList';
@@ -386,11 +386,14 @@ function LobbyPanel({
   const openTickets = useMutation({ mutationFn: () => roomService.openTickets(game.id), onSuccess: refresh, onError });
   const start = useMutation({ mutationFn: () => roomService.start(game.id), onSuccess: refresh, onError });
   // Host pop-up when everyone has taken tickets / everyone is ready (once per game and step).
-  const [hostPop, setHostPop] = useState<'tickets' | 'ready' | null>(null);
+  // Also after a game of a series: the next game's lobby is open → "Start the game" (once the winner card is gone).
+  const [hostPop, setHostPop] = useState<HostStep | null>(null);
   const popShown = useRef('');
+  const winnerUp = useWinnerStore((s) => s.queue.length > 0);
+  const nextReady = phase === 'joining' && !!state.previousGameId && state.members.length >= 2 && !winnerUp;
   useEffect(() => {
     if (!isHost) return;
-    const step = allHaveTickets ? 'tickets' : allReady ? 'ready' : null;
+    const step: HostStep | null = allHaveTickets ? 'tickets' : allReady ? 'ready' : nextReady ? 'next' : null;
     if (!step) {
       setHostPop(null);
       return;
@@ -399,7 +402,7 @@ function LobbyPanel({
     if (popShown.current === key) return;
     popShown.current = key;
     setHostPop(step);
-  }, [isHost, allHaveTickets, allReady, game.id]);
+  }, [isHost, allHaveTickets, allReady, nextReady, game.id]);
 
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
   const remove = useMutation({
@@ -635,11 +638,12 @@ function LobbyPanel({
       <HostStepSheet
         step={prizeMode === null ? hostPop : null}
         gameLabel={gameLabel(room, game.gameNo)}
-        busy={start.isPending}
+        busy={start.isPending || openTickets.isPending}
         onGo={() => {
           const p = hostPop;
           setHostPop(null);
           if (p === 'ready') start.mutate();
+          else if (p === 'next') openTickets.mutate();
           else setPrizeMode('set');
         }}
         onLater={() => setHostPop(null)}
@@ -703,8 +707,28 @@ function EndedPanel({
   // The app's own confirmation (same style as NearbyU), never a system alert.
   const [confirmDelete, setConfirmDelete] = useState(false);
   const askDelete = () => setConfirmDelete(true);
+  // The host gets "Play again" sliding up once the winner card is gone (Later closes it).
+  const winnerUp = useWinnerStore((s) => s.queue.length > 0);
+  const [againPop, setAgainPop] = useState(false);
+  const againShown = useRef<string | null>(null);
+  useEffect(() => {
+    if (room.hostId !== me.id || winnerUp || !lastGame || againShown.current === lastGame) return;
+    againShown.current = lastGame;
+    const id = setTimeout(() => setAgainPop(true), 1200);
+    return () => clearTimeout(id);
+  }, [room.hostId, me.id, winnerUp, lastGame]);
   return (
     <View style={{ gap: spacing.md }}>
+      <HostStepSheet
+        step={againPop ? 'again' : null}
+        gameLabel={room.title}
+        busy={busy}
+        onGo={() => {
+          setAgainPop(false);
+          onPlayAgain();
+        }}
+        onLater={() => setAgainPop(false)}
+      />
       {/* Minimal, premium "completed" card in the app theme's header colours: gold trophy, title, one line. */}
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.doneCard}>
         <LinearGradient colors={['rgba(253,230,138,0.16)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.7 }} style={StyleSheet.absoluteFill} />
