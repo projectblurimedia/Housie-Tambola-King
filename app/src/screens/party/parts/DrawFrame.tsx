@@ -24,7 +24,7 @@ export function DrawFrame({ u, inner, t }: { u: number; inner: number; t: number
     const fy = th / sh;
     return (
       <View key={key} pointerEvents="none" style={{ position: 'absolute', left: tx, top: ty, width: tw + 0.5, height: th + 0.5, overflow: 'hidden' }}>
-        <Image source={art.dframe} resizeMode="stretch" style={{ position: 'absolute', left: -sx * fx, top: -sy * fy, width: (iw / PXU) * fx, height: (ih / PXU) * fy }} />
+        <Image resizeMethod="scale" fadeDuration={0} source={art.dframe} resizeMode="stretch" style={{ position: 'absolute', left: -sx * fx, top: -sy * fy, width: (iw / PXU) * fx, height: (ih / PXU) * fy }} />
       </View>
     );
   };

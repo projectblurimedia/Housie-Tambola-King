@@ -613,7 +613,7 @@ export function DrawBoard({
       <View style={{ width: side + 2 * frameT, height: side + 2 * frameT, alignSelf: 'center' }}>
       {look.ultra != null ? <DrawFrame u={look.ultra} inner={side} t={frameT} /> : null}
       <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }, frameT ? { position: 'absolute', left: frameT, top: frameT, borderRadius: 2 } : null]} onLayout={measure} {...pan.panHandlers}>
-        {look.pic != null ? <Image source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
+        {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
         <Svg width={side} height={side} pointerEvents="none">
           <Defs>
             {look.paper.length > 1 ? (

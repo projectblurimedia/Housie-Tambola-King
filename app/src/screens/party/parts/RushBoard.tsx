@@ -220,7 +220,7 @@ export function RushBoard({
 
       {/* The table */}
       <LinearGradient colors={[deck.felt[0], deck.felt[1]]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[styles.table, { borderColor: deck.edge }, deck.ultra != null && { borderWidth: 0 }]}>
-        {deck.ultra != null ? <Image source={ULTRA_ART[deck.ultra].rushFelt} style={styles.feltPic} resizeMode="stretch" /> : null}
+        {deck.ultra != null ? <Image resizeMethod="scale" fadeDuration={0} source={ULTRA_ART[deck.ultra].rushFelt} style={styles.feltPic} resizeMode="stretch" /> : null}
         {/* Direction ring */}
         <Animated.View
           pointerEvents="none"

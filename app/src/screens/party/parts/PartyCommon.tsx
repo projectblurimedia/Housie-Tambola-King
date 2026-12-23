@@ -248,7 +248,9 @@ export function PartyLobby({
   const [removing, setRemoving] = useState<PartyPlayer | null>(null);
   const isHost = state.game.hostId === state.me.userId;
   const players = state.players.filter((p) => p.active);
-  const need = Math.max(0, PARTY_LIMITS[state.game.kind][0] - players.length);
+  // Home Run seats up to 4 (or the host's max): the empty seats show, so it never looks like a 1 vs 1 game.
+  const seatMax = state.game.kind === 'ludo' ? Number((state.game.options as { maxPlayers?: number }).maxPlayers ?? 4) : 0;
+  const need = Math.max(0, (seatMax || PARTY_LIMITS[state.game.kind][0]) - players.length);
   const look = PARTY_LOOK[state.game.kind];
   // Copy: the icon turns into a green tick and the button says Copied ✓ for 2 s (plus a toast).
   const [copied, setCopied] = useState(false);
@@ -365,8 +367,8 @@ export function PartyLobby({
           </T>
         )}
       </Row>
-      {/* Royal Pachisi with two (or one waiting for an opponent): a 1 vs 1 card (owner). */}
-      {state.game.kind === 'ludo' && players.length <= 2 ? (
+      {/* Home Run set to 2 players: a 1 vs 1 card (owner). 3–4 seats: every seat, empty ones waiting. */}
+      {state.game.kind === 'ludo' && seatMax <= 2 ? (
         <VsCard
           players={players}
           meId={state.me.userId}

@@ -40,7 +40,7 @@ export const LudoBoardArt = React.memo(function LudoBoardArt({
 }) {
   const look: LudoLook = LUDO_LOOKS[lookNo] ?? LUDO_LOOKS[0];
   // Ultra packs: the owner's approved board picture (same 15 × 15 grid and margin as the drawn board).
-  if (look.ultra != null) return <Image source={ULTRA_ART[look.ultra].ludo} style={{ width: size, height: size, borderRadius: size * 0.035 }} />;
+  if (look.ultra != null) return <Image resizeMethod="scale" fadeDuration={0} source={ULTRA_ART[look.ultra].ludo} style={{ width: size, height: size, borderRadius: size * 0.035 }} />;
   const sides = sideColors(look);
   const m = size * LUDO_MARGIN;
   const cell = (size - 2 * m) / 15;

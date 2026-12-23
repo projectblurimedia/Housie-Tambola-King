@@ -12,6 +12,7 @@ import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { LudoBoardArt, LUDO_MARGIN } from './LudoArt';
 import { ludoLook, sideColors } from './ludoLooks';
 import { LudoCoin } from './LudoCoin';
+import { Ionicons } from '@expo/vector-icons';
 import { Die3D } from './Die3D';
 import { Chip, type DockPlayer } from './GameDock';
 
@@ -335,13 +336,23 @@ export function LudoBoard({
                   </View>
                 ) : null}
               </>
-            ) : null}
+            ) : (
+              <Ionicons name="cube-outline" size={22} color="rgba(255,255,255,0.22)" />
+            )}
           </Pressable>
         );
+        // Name and die in ONE card per player (owner, 2026-12-23): the card lights up gold on their turn.
         return (
-          <View key={corner} style={[styles.corner, side === 'right' && { flexDirection: 'row-reverse' }]}>
-            <View style={{ flex: 1 }}>{p ? <Chip p={p} active={active} me={mine} side={side} /> : null}</View>
-            {dieSlot}
+          <View key={corner} style={styles.corner}>
+            {p ? (
+              <View style={[styles.seatCard, side === 'right' && { flexDirection: 'row-reverse' }, active && styles.seatCardOn]}>
+                <View style={{ flex: 1 }}>
+                  <Chip p={p} active={active} me={mine} side={side} />
+                </View>
+                <View style={styles.seatSplit} />
+                {dieSlot}
+              </View>
+            ) : null}
           </View>
         );
       })}
@@ -454,7 +465,10 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', borderWidth: 3, borderColor: '#FDE047', backgroundColor: 'rgba(253,224,71,0.25)' },
   yardAvatar: { position: 'absolute', width: 30, height: 30, borderRadius: 15, overflow: 'hidden', borderWidth: 2, borderColor: '#FFFFFF' },
   cornerRow: { alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginVertical: 6 },
-  corner: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 56 },
+  corner: { flex: 1, minHeight: 64 },
+  seatCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.38)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)' },
+  seatCardOn: { borderColor: '#FACC15', backgroundColor: 'rgba(250,204,21,0.12)', shadowColor: '#FACC15', shadowOpacity: 0.6, shadowRadius: 10, elevation: 6 },
+  seatSplit: { width: 1, alignSelf: 'stretch', marginVertical: 6, backgroundColor: 'rgba(255,255,255,0.16)' },
   dieSlot: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   dieGlow: { position: 'absolute', width: 56, height: 56, borderRadius: 16, borderWidth: 3, borderColor: '#FACC15', backgroundColor: 'rgba(250,204,21,0.15)' },
   secsBadge: { position: 'absolute', top: -2, right: -2, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B91C1C', borderWidth: 1.5, borderColor: '#FDE68A' },

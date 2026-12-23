@@ -65,9 +65,12 @@ function Die({ n, size, spin, delay = 0, look }: { n: number; size: number; spin
         transform: [{ translateY: spin.interpolate({ inputRange: [0, 0.4, 0.7, 1], outputRange: [0, -size * 0.6, 0, 0] }) }, { rotate: rot }, { scale: spin.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1.15, 1] }) }],
       }}
     >
-      <View style={[styles.die, { width: size, height: size, borderRadius: size * 0.22 }, look && { borderColor: look.dieEdge }]}>
-        <LinearGradient colors={look ? [look.die, look.die] : ['#FFFFFF', '#F1E4FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        {(pips[n] ?? []).map(([x, y], i) => (
+      <View style={[styles.die, { width: size, height: size, borderRadius: size * 0.22 }, look && { borderColor: look.ultra ? look.line : look.dieEdge }]}>
+        <LinearGradient colors={look?.ultra ? [look.tile, look.ultra.tile2] : look ? [look.die, look.die] : ['#FFFFFF', '#F1E4FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        {/* Ultra packs: the approved dice — dark face, the pack symbol as pips. */}
+        {look?.ultra ? (pips[n] ?? []).map(([x, y], i) => (
+          <Image key={i} source={ULTRA_ART[look.ultra!.u].strike} resizeMode="contain" resizeMethod="scale" style={{ position: 'absolute', left: x * size - size * 0.12 - 2, top: y * size - size * 0.1 - 2, width: size * 0.24, height: size * 0.2 }} />
+        )) : (pips[n] ?? []).map(([x, y], i) => (
           <View key={i} style={{ position: 'absolute', left: x * size - size * 0.085 - 2, top: y * size - size * 0.085 - 2, width: size * 0.17, height: size * 0.17, borderRadius: size, backgroundColor: look?.pip ?? '#0F172A' }} />
         ))}
       </View>
@@ -80,7 +83,7 @@ const CentreArt = React.memo(function CentreArt({ look }: { look: BizLook }) {
   if (look.centreImg != null)
     return (
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { justifyContent: 'center' }]}>
-        <Image source={look.centreImg} style={{ width: '100%', height: '62%', opacity: 0.95 }} resizeMode="cover" />
+        <Image resizeMethod="scale" fadeDuration={0} source={look.centreImg} style={{ width: '100%', height: '62%', opacity: 0.95 }} resizeMode="cover" />
       </View>
     );
   return (
@@ -259,9 +262,14 @@ export function BizBoard({
   const pot = (s as { pot?: number }).pot ?? 0;
   // While a token is still walking (dice first, then the walk) the board keeps showing the mover's turn.
   const [walking, setWalking] = useState<string | null>(null);
-  const turnShown = walking ?? s.turn;
-  const myTurn = turnShown === me && g.status === 'playing' && !out.includes(me);
+  const shown = useRef<Record<string, number>>({});
   const pos = (s.pos ?? {}) as Record<string, number>;
+  // A token whose new square has arrived but has not started walking yet (the walk starts in an effect,
+  // after this render): counts as walking already, so Buy / Auction never flash up before the walk.
+  const pendingWalk = order.find((id) => shown.current[id] !== undefined && shown.current[id] !== (pos[id] ?? 0)) ?? null;
+  const moving = walking ?? pendingWalk;
+  const turnShown = moving ?? s.turn;
+  const myTurn = turnShown === me && g.status === 'playing' && !out.includes(me);
   const myPos = pos[me] ?? 0;
   const here = BIZ_BOARD[myPos];
   const inJail = (jail[me] ?? 0) > 0;
@@ -285,7 +293,6 @@ export function BizBoard({
   // ------------------------------------------------------------ tokens walk tile by tile
   const anims = useRef<Record<string, Animated.ValueXY>>({}).current;
   const hops = useRef<Record<string, Animated.Value>>({}).current;
-  const shown = useRef<Record<string, number>>({});
   const tokenSize = G.u * 0.5;
   const jailRect = G.rect(10);
   const cellW = G.c * 0.56;
@@ -478,6 +485,53 @@ export function BizBoard({
   const buyPrice = here && 'price' in here ? here.price : 0;
   const rounds = s.maxRounds ? t('party.biz.roundOf', { n: s.round ?? 1, total: s.maxRounds }) : t('party.biz.round', { n: s.round ?? 1 });
 
+  // ------------------------------------------------------------ ultra square (approved board look)
+  // Dark square with a thin light edge; a rounded pill on the outer edge in the country's colour (the
+  // owner's colour once bought, with the houses); name + price small in the middle; treasure /
+  // surprise / tax / airports / companies show the pack symbol.
+  const renderUltraTile = (i: number, r: Rect & { side: string }, grp: { color: string } | null, vertical: boolean) => {
+    const tl = BIZ_BOARD[i];
+    const own = owner[i];
+    const ownCol = own ? colorOf(own) : null;
+    const lv = level[i] ?? 0;
+    const across = vertical ? r.h : r.w;
+    const deep = vertical ? r.w : r.h;
+    const pillT = Math.max(4, deep * 0.12);
+    const pillPad = across * 0.12;
+    const pillCol = ownCol ?? grp?.color ?? null;
+    const pill =
+      r.side === 'top' ? { left: pillPad, right: pillPad, top: 3, height: pillT } : r.side === 'bottom' ? { left: pillPad, right: pillPad, bottom: 3, height: pillT } : r.side === 'left' ? { top: pillPad, bottom: pillPad, left: 3, width: pillT } : { top: pillPad, bottom: pillPad, right: 3, width: pillT };
+    const priceText = 'price' in tl ? `₹${tl.price}` : tl.k === 'tax' ? (tl.pct ? `${tl.pct}%` : `₹${tl.tax}`) : '';
+    const sym = !grp; // specials carry the pack symbol
+    const inner = deep - pillT - 6;
+    const ink = L!.ink;
+    return (
+      <Pressable key={i} onPress={() => (tl.k === 'city' || tl.k === 'air' || tl.k === 'util' ? setTile(i) : undefined)} style={[styles.tile, { left: r.x, top: r.y, width: r.w, height: r.h }, mort[i] && { opacity: 0.45 }]}>
+        <LinearGradient colors={[L!.tile, UB!.tile2]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: tileRad, borderWidth: 1, borderColor: L!.line + '99' }]} />
+        {ownCol ? <View style={[StyleSheet.absoluteFill, { borderRadius: tileRad, backgroundColor: ownCol + '22' }]} /> : null}
+        {pillCol ? (
+          <LinearGradient colors={[lighten(pillCol), pillCol]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ position: 'absolute', borderRadius: pillT }, pill, ownCol ? { borderWidth: 1, borderColor: '#FFFFFF' } : null]} />
+        ) : null}
+        <View style={{ position: 'absolute', left: r.side === 'left' ? pillT + 4 : 2, right: r.side === 'right' ? pillT + 4 : 2, top: r.side === 'top' ? pillT + 4 : 2, bottom: r.side === 'bottom' ? pillT + 4 : 2, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: inner, height: across - 4, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: vertical ? '0deg' : '-90deg' }] }}>
+            {sym ? <Image source={ULTRA_ART[UB!.u].strike} style={{ width: Math.min(inner, across) * 0.7, height: Math.min(inner, across) * 0.5 }} resizeMode="contain" resizeMethod="scale" /> : null}
+            <T style={{ color: ink, fontFamily: fonts.bold, fontSize: G.u * 0.24, lineHeight: G.u * 0.3, maxWidth: inner - 2 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
+              {tileName(i)}
+            </T>
+            {lv > 0 ? (
+              <BizHouses level={lv} length={inner * 0.9} thick={G.u * 0.3} />
+            ) : priceText ? (
+              <T style={{ color: L!.line, fontFamily: fonts.bold, fontSize: G.u * 0.22, lineHeight: G.u * 0.28 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
+                {priceText}
+              </T>
+            ) : null}
+          </View>
+        </View>
+        {mort[i] ? <Ionicons name="lock-closed" size={G.u * 0.3} color="#F87171" style={{ position: 'absolute', right: 2, bottom: 2 }} /> : null}
+      </Pressable>
+    );
+  };
+
   // ------------------------------------------------------------ one tile
   const renderTile = (i: number) => {
     const tl = BIZ_BOARD[i];
@@ -526,8 +580,7 @@ export function BizBoard({
       const uc = UB ? UB.corners[i === 0 ? 0 : i === 20 ? 2 : 3] : null;
       return (
         <LinearGradient key={i} colors={uc ? [lighten(uc), uc, shade(uc)] : look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, styles.corner, edge, { left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: rad, overflow: 'hidden' }]}>
-          {UB ? <Image source={ULTRA_ART[UB.u].strike} style={{ position: 'absolute', width: r.w * 0.9, height: r.w * 0.9, left: r.w * 0.05, top: r.h / 2 - r.w * 0.45, opacity: 0.22 }} resizeMode="contain" /> : null}
-          {look.art}
+          {UB ? <Image source={ULTRA_ART[UB.u].strike} style={{ width: r.w * 0.5, height: r.w * 0.36 }} tintColor="#FFFFFF" resizeMode="contain" resizeMethod="scale" /> : look.art}
           <T style={[styles.cornerTitle, { fontSize: G.c * 0.15, lineHeight: G.c * 0.19 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
             {look.title}
           </T>
@@ -541,6 +594,7 @@ export function BizBoard({
         </LinearGradient>
       );
     }
+    if (UB) return renderUltraTile(i, r, grp, vertical);
     // The strip on the outer edge: the owner's colour (only once someone buys it), else the price.
     const bandStyle =
       r.side === 'top' ? { left: 0, right: 0, top: 0, height: band } : r.side === 'bottom' ? { left: 0, right: 0, bottom: 0, height: band } : r.side === 'left' ? { left: 0, top: 0, bottom: 0, width: band } : { right: 0, top: 0, bottom: 0, width: band };
@@ -567,8 +621,7 @@ export function BizBoard({
     return (
       <Pressable key={i} onPress={() => (tl.k === 'city' || tl.k === 'air' || tl.k === 'util' ? setTile(i) : undefined)} style={[styles.tile, { left: r.x, top: r.y, width: r.w, height: r.h }, mort[i] && { opacity: 0.45 }]}>
         <View style={[StyleSheet.absoluteFill, edge, { borderRadius: rad, overflow: 'hidden' }]}>
-        <LinearGradient colors={ownCol ? [ownCol + '30', L ? L.tile : '#120624'] : UB ? [L!.tile, UB.tile2] : L ? (grp ? [L.tile, L.tile] : [L.special, L.special]) : ['#120624', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        {UB && !grp ? <Image source={ULTRA_ART[UB.u].strike} style={{ position: 'absolute', width: Math.min(r.w, r.h) * 0.8, height: Math.min(r.w, r.h) * 0.8, left: (r.w - Math.min(r.w, r.h) * 0.8) / 2, top: (r.h - Math.min(r.w, r.h) * 0.8) / 2, opacity: 0.28 }} resizeMode="contain" /> : null}
+        <LinearGradient colors={ownCol ? [ownCol + '30', L ? L.tile : '#120624'] : L ? (grp ? [L.tile, L.tile] : [L.special, L.special]) : ['#120624', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {ownCol ? (
           <LinearGradient colors={[lighten(ownCol), ownCol, shade(ownCol)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.band, bandStyle]}>
             {lv > 0
@@ -725,7 +778,7 @@ export function BizBoard({
           busy={busy}
           onBid={act.bid}
         />
-      ) : myTurn && !walking ? (
+      ) : myTurn && !moving ? (
         <View style={styles.actionBar}>
           {g.phase === 'roll' ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -774,14 +827,6 @@ export function BizBoard({
         </View>
       ) : null}
 
-      {g.status === 'playing' && players.some((p) => p.userId === me) && !out.includes(me) && (cash[me] ?? 0) >= 0 ? (
-        <Pressable onPress={() => setAsk({ kind: 'broke' })} disabled={busy} style={({ pressed }) => [styles.giveUp, pressed && { opacity: 0.7 }]}>
-          <Ionicons name="flag" size={14} color="#FCA5A5" />
-          <T style={styles.giveUpText} maxFontSizeMultiplier={F}>
-            {t('party.biz.bankrupt')}
-          </T>
-        </Pressable>
-      ) : null}
 
       {incoming && !offerOpen ? (
         <Pressable onPress={() => setLaterKey('')} style={({ pressed }) => [styles.tradeBanner, pressed && { opacity: 0.8 }]}>
@@ -861,6 +906,16 @@ export function BizBoard({
           );
         })}
       </View>
+
+      {/* Bankrupt sits at the bottom, just above Leave game (owner, 2026-12-23). */}
+      {g.status === 'playing' && players.some((p) => p.userId === me) && !out.includes(me) && (cash[me] ?? 0) >= 0 ? (
+        <Pressable onPress={() => setAsk({ kind: 'broke' })} disabled={busy} style={({ pressed }) => [styles.giveUp, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="flag" size={14} color="#FCA5A5" />
+          <T style={styles.giveUpText} maxFontSizeMultiplier={F}>
+            {t('party.biz.bankrupt')}
+          </T>
+        </Pressable>
+      ) : null}
 
       {/* A player's card */}
       <PlayerSheet
@@ -1591,8 +1646,8 @@ const styles = StyleSheet.create({
   offerClose: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   offerStale: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14, backgroundColor: 'rgba(220,38,38,0.2)', borderWidth: 1, borderColor: '#F87171' },
   offerStaleText: { flex: 1, fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, color: '#FECACA' },
-  giveUp: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(248,113,113,0.55)', backgroundColor: 'rgba(127,29,29,0.35)' },
-  giveUpText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: '#FCA5A5' },
+  giveUp: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 16, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(248,113,113,0.55)', backgroundColor: 'rgba(127,29,29,0.35)' },
+  giveUpText: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 19, color: '#FCA5A5' },
   watchBar: { marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center' },
   watchText: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 18, color: '#E2E8F0', textAlign: 'center' },
   tradeBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 10, borderRadius: 14, backgroundColor: 'rgba(245,158,11,0.18)', borderWidth: 1, borderColor: '#F59E0B' },

@@ -211,7 +211,7 @@ function Cell({
           )}
           {ultra ? (
             <Animated.View pointerEvents="none" style={[styles.mark, { opacity: pop, transform: [{ scale: pop }] }]}>
-              <Image source={ultra.strike} style={styles.ultraImg} resizeMode="contain" />
+              <Image resizeMethod="scale" fadeDuration={0} source={ultra.strike} style={styles.ultraImg} resizeMode="contain" />
             </Animated.View>
           ) : null}
           <Text
@@ -317,7 +317,7 @@ function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, size, fontSiz
       ) : null}
       <Pressable onPress={press} disabled={!onPress} accessibilityLabel={`${n}${struck ? ' struck' : ''}`} style={styles.ultraPress}>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: pop, transform: [{ scale: pop }] }]}>
-          <Image source={art.strike} style={{ width: size, height: size }} resizeMode="contain" />
+          <Image resizeMethod="scale" fadeDuration={0} source={art.strike} style={{ width: size, height: size }} resizeMode="contain" />
         </Animated.View>
         <Text
           maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
@@ -367,7 +367,13 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
         )}
       </View>
       <View style={{ width: w || 1, height: w ? (w * g.H) / g.W : 1, alignSelf: 'center' }}>
-        <Image source={art.ticket} style={{ position: 'absolute', left: 0, top: 0, width: w || 1, height: w ? (w * g.H) / g.W : 1 }} resizeMode="stretch" />
+        {/* Drawn only once the size is known (a 1 px first layout made Android decode a tiny, blurry copy);
+            the rounded clip hides the picture's black corners. */}
+        {w ? (
+          <View style={{ position: 'absolute', left: 0, top: 0, width: w, height: (w * g.H) / g.W, borderRadius: w * 0.032, overflow: 'hidden' }}>
+            <Image source={art.ticket} style={{ width: w, height: (w * g.H) / g.W }} resizeMode="stretch" resizeMethod="scale" fadeDuration={0} />
+          </View>
+        ) : null}
         {/* Empty squares: a small dot, like the approved ticket. */}
         {w
           ? cells.map((n, i) =>
