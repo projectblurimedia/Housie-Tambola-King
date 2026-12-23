@@ -1,21 +1,15 @@
-/**
- * Ultra Housie tickets, cell by cell, exactly as the approved ticket drawings (docs/premium/packs/pk0X/05):
- * for every number 1–90 its struck look (the pack symbol with the number on it) and its plain look,
- * cut from the approved design script (scratchpad tk/bake.cjs) into one sheet per look (10 × 9 cells,
- * number n at column (n−1) % 10, row ⌊(n−1) / 10⌋), plus the empty-square mark.
- * cols / rows = the approved cell centres in ticket-picture units (ULTRA_ART.grid W × H);
- * sC / nC / eC = the side of one sheet cell in the same units, centred on the cell centre.
- */
-export interface UltraTicketCells { struck: number; plain: number; empty: number; sC: number; nC: number; eC: number; cols: number[]; rows: number[] }
+/** Ultra pack Housie tickets, cut from the approved drawings (scratchpad tk/bake2.cjs): a clean background with
+ * the top symbol whole, and for every number 1–90 the approved struck look and plain number on 10 × 9 sheets.
+ * Sizes and cell centres are in background units (W × H). */
+export interface UltraTicketCells { bg: number; struck: number; plain: number; empty: number; W: number; H: number; sC: number; nC: number; eC: number; cols: number[]; rows: number[] }
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 export const ULTRA_TICKET_CELLS: UltraTicketCells[] = [
-  { struck: require('../../assets/ultra/u0_tks.png'), plain: require('../../assets/ultra/u0_tkn.png'), empty: require('../../assets/ultra/u0_tke.png'), sC: 60, nC: 60, eC: 56, cols: [60,116,172,228,284,340,396,452,508], rows: [60,116,172] },
-  { struck: require('../../assets/ultra/u1_tks.png'), plain: require('../../assets/ultra/u1_tkn.png'), empty: require('../../assets/ultra/u1_tke.png'), sC: 60, nC: 60, eC: 56, cols: [57,113,169,225,281,337,393,449,505], rows: [62,118,174] },
-  { struck: require('../../assets/ultra/u2_tks.png'), plain: require('../../assets/ultra/u2_tkn.png'), empty: require('../../assets/ultra/u2_tke.png'), sC: 60, nC: 60, eC: 56, cols: [61.5,117.5,173.5,229.5,285.5,341.5,397.5,453.5,509.5], rows: [70.4,126.4,182.4] },
-  { struck: require('../../assets/ultra/u3_tks.png'), plain: require('../../assets/ultra/u3_tkn.png'), empty: require('../../assets/ultra/u3_tke.png'), sC: 78, nC: 60, eC: 56, cols: [61.5,117.5,173.5,229.5,285.5,341.5,397.5,453.5,509.5], rows: [85.1,141.1,197.1] },
-  { struck: require('../../assets/ultra/u4_tks.png'), plain: require('../../assets/ultra/u4_tkn.png'), empty: require('../../assets/ultra/u4_tke.png'), sC: 68, nC: 60, eC: 56, cols: [61.5,117.5,173.5,229.5,285.5,341.5,397.5,453.5,509.5], rows: [70.3,126.3,182.3] },
-  { struck: require('../../assets/ultra/u5_tks.png'), plain: require('../../assets/ultra/u5_tkn.png'), empty: require('../../assets/ultra/u5_tke.png'), sC: 60, nC: 60, eC: 56, cols: [61.5,117.5,173.5,229.5,285.5,341.5,397.5,453.5,509.5], rows: [69.4,125.4,181.4] },
-  { struck: require('../../assets/ultra/u6_tks.png'), plain: require('../../assets/ultra/u6_tkn.png'), empty: require('../../assets/ultra/u6_tke.png'), sC: 60, nC: 60, eC: 56, cols: [65.5,121.5,177.5,233.5,289.5,345.5,401.5,457.5,513.5], rows: [70.9,126.9,182.9] },
-  { struck: require('../../assets/ultra/u7_tks.png'), plain: require('../../assets/ultra/u7_tkn.png'), empty: require('../../assets/ultra/u7_tke.png'), sC: 60, nC: 60, eC: 56, cols: [65.5,121.5,177.5,233.5,289.5,345.5,401.5,457.5,513.5], rows: [72.3,128.3,184.3] },
+  { bg: require('../../assets/ultra/u0_tkbg.webp'), struck: require('../../assets/ultra/u0_tks.webp'), plain: require('../../assets/ultra/u0_tkn.webp'), empty: require('../../assets/ultra/u0_tke.webp'), W: 572, H: 236, sC: 67.2, nC: 67.2, eC: 62.7, cols: [50.8,109.6,168.4,227.2,286,344.8,403.6,462.4,521.2], rows: [56.4,118,179.6] },
+  { bg: require('../../assets/ultra/u1_tkbg.webp'), struck: require('../../assets/ultra/u1_tks.webp'), plain: require('../../assets/ultra/u1_tkn.webp'), empty: require('../../assets/ultra/u1_tke.webp'), W: 572, H: 238, sC: 67.2, nC: 67.2, eC: 62.7, cols: [50.8,109.6,168.4,227.2,286,344.8,403.6,462.4,521.2], rows: [63.4,125,186.6] },
+  { bg: require('../../assets/ultra/u2_tkbg.webp'), struck: require('../../assets/ultra/u2_tks.webp'), plain: require('../../assets/ultra/u2_tkn.webp'), empty: require('../../assets/ultra/u2_tke.webp'), W: 576, H: 244, sC: 67.2, nC: 67.2, eC: 62.7, cols: [52.8,111.6,170.4,229.2,288,346.8,405.6,464.4,523.2], rows: [67.3,128.9,190.5] },
+  { bg: require('../../assets/ultra/u3_tkbg.webp'), struck: require('../../assets/ultra/u3_tks.webp'), plain: require('../../assets/ultra/u3_tkn.webp'), empty: require('../../assets/ultra/u3_tke.webp'), W: 576, H: 246, sC: 99.7, nC: 68.3, eC: 62.7, cols: [52.8,111.6,170.4,229.2,288,346.8,405.6,464.4,523.2], rows: [86.8,146.2,205.5] },
+  { bg: require('../../assets/ultra/u4_tkbg.webp'), struck: require('../../assets/ultra/u4_tks.webp'), plain: require('../../assets/ultra/u4_tkn.webp'), empty: require('../../assets/ultra/u4_tke.webp'), W: 576, H: 244, sC: 76.2, nC: 67.2, eC: 62.7, cols: [52.8,111.6,170.4,229.2,288,346.8,405.6,464.4,523.2], rows: [67.2,128.8,190.4] },
+  { bg: require('../../assets/ultra/u5_tkbg.webp'), struck: require('../../assets/ultra/u5_tks.webp'), plain: require('../../assets/ultra/u5_tkn.webp'), empty: require('../../assets/ultra/u5_tke.webp'), W: 576, H: 244, sC: 67.2, nC: 67.2, eC: 62.7, cols: [52.8,111.6,170.4,229.2,288,346.8,405.6,464.4,523.2], rows: [66.3,127.9,189.5] },
+  { bg: require('../../assets/ultra/u6_tkbg.webp'), struck: require('../../assets/ultra/u6_tks.webp'), plain: require('../../assets/ultra/u6_tkn.webp'), empty: require('../../assets/ultra/u6_tke.webp'), W: 584, H: 248, sC: 67.2, nC: 67.2, eC: 62.7, cols: [56.8,115.6,174.4,233.2,292,350.8,409.6,468.4,527.2], rows: [67.8,129.4,191] },
+  { bg: require('../../assets/ultra/u7_tkbg.webp'), struck: require('../../assets/ultra/u7_tks.webp'), plain: require('../../assets/ultra/u7_tkn.webp'), empty: require('../../assets/ultra/u7_tke.webp'), W: 584, H: 248, sC: 67.2, nC: 67.2, eC: 62.7, cols: [62.4,119.8,177.2,234.6,292,349.4,406.8,464.2,521.6], rows: [70.3,130.8,191.3] },
 ];

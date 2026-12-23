@@ -356,17 +356,15 @@ function UltraTicket({ u, cells: tCells, marked, lastCalled, hinted, hintPulse, 
   tickColors: [string, string];
   claimedLines?: readonly boolean[]; claimedCols?: readonly boolean[]; wonLines?: readonly boolean[]; wonCols?: readonly boolean[];
 }) {
-  const art = ULTRA_ART[u];
-  const g = art.grid;
+  const cells = ULTRA_TICKET_CELLS[u];
   const win = useWindowDimensions();
   const [boxW, setBoxW] = useState(0);
   // Exact size: the measured width, never wider than the screen (it must never spill over the side).
-  const w = boxW ? Math.min(boxW - 14, win.width - 26) : 0;
-  const k = w / g.W;
+  const w = boxW ? Math.min(boxW - 6, win.width - 18) : 0;
+  const k = w / cells.W;
   // Exactly the approved ticket (owner, 2026-12-23): the picture at its own shape, every cell on the
   // approved spot, numbers / symbols / empty marks cut from the approved drawing.
-  const H = (w * g.H) / g.W;
-  const cells = ULTRA_TICKET_CELLS[u];
+  const H = (w * cells.H) / cells.W;
   const colX = (c: number) => cells.cols[c] * k;
   const rowY = (r: number) => cells.rows[r] * k;
   const size = 44 * k;
@@ -375,13 +373,9 @@ function UltraTicket({ u, cells: tCells, marked, lastCalled, hinted, hintPulse, 
     <View style={styles.ultraWrap} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
       {/* No "#1" tag or brand line above the approved ticket (owner, 2026-12-23). */}
       <View style={{ width: w || 1, height: w ? H : 1, alignSelf: 'center' }}>
-        {/* Drawn only once the size is known (a 1 px first layout made Android decode a tiny, blurry copy);
-            the rounded clip hides the picture's black corners. */}
-        {w ? (
-          <View style={{ position: 'absolute', left: 0, top: 0, width: w, height: H, borderRadius: w * 0.032, overflow: 'hidden' }}>
-            <Image source={art.ticket} style={{ width: w, height: H }} resizeMode="stretch" resizeMethod="scale" fadeDuration={0} />
-          </View>
-        ) : null}
+        {/* Drawn only once the size is known (a 1 px first layout made Android decode a tiny, blurry copy).
+            The whole approved picture with clear corners, so the symbol on the top edge is never cut. */}
+        {w ? <Image source={cells.bg} style={{ position: 'absolute', left: 0, top: 0, width: w, height: H }} resizeMode="stretch" resizeMethod="scale" fadeDuration={0} /> : null}
         {/* Empty squares: the approved empty mark. */}
         {w
           ? tCells.map((n, i) =>
