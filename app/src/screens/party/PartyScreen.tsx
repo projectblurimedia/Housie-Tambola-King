@@ -120,6 +120,30 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const seconds =
     state?.game.kind === 'draw' && state.game.phase !== 'reveal' ? party.secondsTo(state.game.state.ends, now) : party.secondsLeft(now);
 
+  // Turn timer sounds in every party game (owner, 2026-12-23): a tick for each of the last 5 seconds of
+  // MY turn (Draw & Guess: everyone's last 5 seconds), and a buzz whenever someone misses a turn.
+  const gs = state?.game.state as { turn?: unknown; picker?: unknown; misses?: Record<string, number> } | undefined;
+  const meId = state?.me.userId;
+  const myClock = !!state && playing && (gs?.turn === meId || gs?.picker === meId || state.game.kind === 'draw');
+  const lastTick = useRef<number | null>(null);
+  useEffect(() => {
+    if (!myClock || seconds == null || seconds < 1 || seconds > 5) {
+      lastTick.current = null;
+      return;
+    }
+    if (lastTick.current === seconds) return;
+    lastTick.current = seconds;
+    playGameSound('tick');
+  }, [myClock, seconds]);
+  const missTotal = Object.values(gs?.misses ?? {}).reduce((a, b) => a + (Number(b) || 0), 0);
+  const lastMiss = useRef<number | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    if (lastMiss.current != null && missTotal > lastMiss.current) playGameSound('missed');
+    lastMiss.current = missTotal;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missTotal, partyId]);
+
   /** Run an action; refresh the state after it (broadcasts also do). */
   const act = async (fn: () => Promise<void>, opts?: { optimistic?: (s: PartyState) => PartyState }): Promise<boolean> => {
     if (opts?.optimistic) qc.setQueryData<PartyState>(partyKey(partyId), (old) => (old ? opts.optimistic!(old) : old));

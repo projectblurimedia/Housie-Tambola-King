@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Avatar } from '@/components/Avatar';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { formatRupees } from '@/components/Money';
+import { PublicRoomCard } from '@/components/PublicRoomCard';
 import { Button, Card, EmptyState, Pill, Row, Screen, Spacer, T, TextField } from '@/components/ui';
 import { roomService } from '@/services/roomService';
 import { errorMessage } from '@/localization/errorMessages';
@@ -128,48 +129,14 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
           </>
         }
         ListEmptyComponent={rooms.isLoading ? undefined : <EmptyState icon="earth-outline" title={t('join.empty')} />}
-        renderItem={({ item }) => isSponsored(item) ? <SponsoredCard /> : (
-          <Card>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Row gap={6}>
-                  <Pill label={t(`kind.${item.kind}`)} color={item.kind === 'series' ? colors.pink : colors.primary} />
-                  <Pill
-                    label={item.gameStatus === 'running' ? t('join.playing') : t('join.waiting')}
-                    color={item.gameStatus === 'running' ? colors.success : colors.primary}
-                  />
-                </Row>
-                <T variant="h3" numberOfLines={1}>
-                  {item.title}
-                </T>
-                <Row gap={6}>
-                  <Avatar avatarKey={item.hostAvatar ?? 'a1'} size={18} />
-                  <T variant="small" muted numberOfLines={1}>
-                    {t('join.hostedBy', { name: item.hostName ?? '' })}
-                  </T>
-                </Row>
-                <Row gap={spacing.md}>
-                  <Row gap={4}>
-                    <Ionicons name="people" size={14} color={colors.textMuted} />
-                    <T variant="small" muted>
-                      {t('join.players', { count: item.memberCount, max: item.maxPlayers })}
-                    </T>
-                  </Row>
-                  <T variant="smallBold" color={colors.goldDark}>
-                    🎫 {formatRupees(item.ticketPrice)}
-                  </T>
-                </Row>
-              </View>
-              <Button
-                title={item.isMember ? t('join.open') : t('join.join')}
-                variant={item.isMember ? 'primary' : 'gold'}
-                small
-                loading={joining === item.id}
-                onPress={() => (item.isMember ? joinPublic(item) : setConfirmRoom(item))}
-              />
-            </Row>
-          </Card>
-        )}
+        renderItem={({ item }) =>
+          isSponsored(item) ? (
+            <SponsoredCard />
+          ) : (
+            // Same card as the party games' public list (owner, 2026-12-23).
+            <PublicRoomCard room={item} wide ad={showAd} busy={joining === item.id} onPress={() => (item.isMember ? joinPublic(item) : setConfirmRoom(item))} />
+          )
+        }
       />
       </PullToRefresh>
       <AdBanner placement="lists_banner" />

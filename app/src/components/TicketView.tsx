@@ -32,6 +32,9 @@ interface Props {
   claimedLines?: readonly boolean[];
   /** Column prizes already won: [left, centre, right] → a tick under that column group. */
   claimedCols?: readonly boolean[];
+  /** Lines / column groups whose prize I won WITH THIS ticket → washed out lightly (only those). */
+  wonLines?: readonly boolean[];
+  wonCols?: readonly boolean[];
   /** Someone else's ticket look (a ticket picture shared in chat): drawn in THEIR style, not mine. */
   look?: TicketLook | null;
 }
@@ -337,11 +340,11 @@ function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, size, fontSiz
 }
 
 /** Ultra pack ticket: the approved ticket picture with the live numbers placed on its grid. */
-function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, onPressNumber, canStrike, label, badge, brand, tickColors, claimedLines, claimedCols }: {
+function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, onPressNumber, canStrike, tickColors, claimedLines, claimedCols, wonLines, wonCols }: {
   u: number; cells: Cells; marked: ReadonlySet<number>; lastCalled?: number | null; hinted?: ReadonlySet<number>;
   hintPulse: Animated.Value; hint: string; onPressNumber?: (n: number) => void; canStrike?: (n: number) => boolean;
-  label?: string; badge?: string; brand: string; tickColors: [string, string];
-  claimedLines?: readonly boolean[]; claimedCols?: readonly boolean[];
+  tickColors: [string, string];
+  claimedLines?: readonly boolean[]; claimedCols?: readonly boolean[]; wonLines?: readonly boolean[]; wonCols?: readonly boolean[];
 }) {
   const art = ULTRA_ART[u];
   const g = art.grid;
@@ -402,6 +405,9 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
               );
             })
           : null}
+        {/* Lines / column groups I won with this ticket: a soft dark wash over them. */}
+        {w ? wonLines?.map((done, r) => (done ? <View key={'wl' + r} pointerEvents="none" style={{ position: 'absolute', left: colX(0) - size * 0.6, width: colX(8) - colX(0) + size * 1.2, top: rowY(r) - size * 0.55, height: size * 1.1, borderRadius: size * 0.3, backgroundColor: 'rgba(0,0,0,0.38)' }} /> : null)) : null}
+        {w ? wonCols?.map((done, c) => (done ? <View key={'wc' + c} pointerEvents="none" style={{ position: 'absolute', left: colX(3 * c) - size * 0.55, width: colX(3 * c + 2) - colX(3 * c) + size * 1.1, top: rowY(0) - size * 0.6, height: rowY(2) - rowY(0) + size * 1.2, borderRadius: size * 0.3, backgroundColor: 'rgba(0,0,0,0.38)' }} /> : null)) : null}
         {w ? claimedLines?.map((done, r) => (done ? <LineTick key={'l' + r} colors={tickColors} style={{ right: -6, top: rowY(r) - 8 }} /> : null)) : null}
         {w ? claimedCols?.map((done, c) => (done ? <LineTick key={'c' + c} colors={tickColors} style={{ bottom: -6, left: colX(3 * c + 1) - 8 }} /> : null)) : null}
       </View>
@@ -423,6 +429,8 @@ export const TicketView = memo(function TicketView({
   look,
   claimedLines,
   claimedCols,
+  wonLines,
+  wonCols,
 }: Props) {
   // Centre of each row inside the frame, for the line ticks drawn outside the ticket box.
   const [rowMid, setRowMid] = useState<number[]>([0, 0, 0]);
@@ -496,12 +504,11 @@ export const TicketView = memo(function TicketView({
         hint={hint}
         onPressNumber={onPressNumber}
         canStrike={canStrike}
-        label={label}
-        badge={badge}
-        brand={theme.brand}
         tickColors={tickColors}
         claimedLines={claimedLines}
         claimedCols={claimedCols}
+        wonLines={wonLines}
+        wonCols={wonCols}
       />
     );
   }
@@ -515,24 +522,10 @@ export const TicketView = memo(function TicketView({
           cardTop.current = e.nativeEvent.layout.y;
         }}
       >
-        <View style={styles.header}>
-          <LinearGradient colors={goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.tag}>
-            <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.tagText}>🎫 {label ?? ''}</Text>
-          </LinearGradient>
-          {badge ? (
-            <View style={styles.badge}>
-              <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.badgeText} numberOfLines={1}>
-                🏆 {badge}
-              </Text>
-            </View>
-          ) : (
-            <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1} style={[styles.brand, { color: theme.brand }]}>♛ HOUSIE TAMBOLA KING</Text>
-          )}
-        </View>
+        {/* No "#1" tag, prize ribbon or brand line above any ticket (owner, 2026-12-23). */}
         {[0, 1, 2].map((r) => {
-          // A finished line (all 5 numbers struck) is washed out lightly with a tick on its right.
-          const rowNums = cells.slice(r * COLS, r * COLS + COLS).filter((n) => n > 0);
-          const lineDone = rowNums.length > 0 && rowNums.every((n) => marked.has(n));
+          // Washed out lightly only when I won that line with this ticket (owner, 2026-12-23).
+          const lineDone = !!wonLines?.[r];
           return (
           <View
             key={r}
@@ -584,6 +577,7 @@ export const TicketView = memo(function TicketView({
                         </React.Fragment>
                       );
                     })}
+                    {wonCols?.[group] ? <RowDone paper={theme.paper} /> : null}
                   </View>
                 </React.Fragment>
               ))}

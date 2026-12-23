@@ -262,13 +262,18 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
     [state.prizes],
   );
 
-  const wonByTicket = (ticketId: string) =>
-    state.prizes
-      .filter((p) =>
-        p.winners.some((w) => w.userId === me.id && state.myTickets.find((tk) => tk.id === ticketId)?.serial === w.ticketSerial),
-      )
-      .map((p) => t(`prizes.${p.prize}`))
-      .join(' · ');
+  // Prizes I won with each of my tickets (serial → prize keys): only those lines / columns wash out.
+  const wonByTicket = useMemo(() => {
+    const m = new Map<number, Set<string>>();
+    for (const p of state.prizes)
+      for (const w of p.winners)
+        if (w.userId === me.id && w.ticketSerial != null) {
+          const set = m.get(w.ticketSerial) ?? new Set<string>();
+          set.add(p.prize);
+          m.set(w.ticketSerial, set);
+        }
+    return m;
+  }, [state.prizes, me.id]);
 
   const [chatOpen, setChatOpen] = useState(false);
   // Pause requests: live ones + the room state's (last minute), newer than the host's last dismiss.
@@ -542,9 +547,10 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
                   onPressNumber={autoRule ? undefined : pressHandlers[i]}
                   canStrike={canStrike}
                   label={`#${tk.serial}`}
-                  badge={wonByTicket(tk.id) || undefined}
                   claimedLines={claimedLines}
                   claimedCols={claimedCols}
+                  wonLines={(['line_1', 'line_2', 'line_3'] as const).map((k) => !!wonByTicket.get(tk.serial)?.has(k))}
+                  wonCols={(['col_left', 'col_center', 'col_right'] as const).map((k) => !!wonByTicket.get(tk.serial)?.has(k))}
                 />
               ))}
             </>

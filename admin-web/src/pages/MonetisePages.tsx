@@ -419,7 +419,13 @@ export function AdsPage() {
         <code style={{ userSelect: 'all' }}>https://lpquvqgguvwfmualfkkl.supabase.co/functions/v1/admob-ssv</code>
       </div>
 
-      <div className="form-grid">
+      {!ads.enabled ? (
+        <div className="panel info-strip ads-off-note">
+          <strong>Ads are off.</strong> Nothing below is active until “Ads on” is switched on again.
+        </div>
+      ) : null}
+      {/* With the master switch off, every other ad setting is faded and locked (owner, 2026-12-23). */}
+      <div className={'form-grid' + (ads.enabled ? '' : ' ads-off')}>
         <FormCard icon="📣" title="Ads" sub="Master switches">
           <SetRow title="Ads on" desc="Off = no ads anywhere in the app (saved at once)">
             {/* Saved the moment it is flipped (it used to need the Save button at the bottom, so ads stayed on). */}
@@ -494,6 +500,7 @@ export function AdsPage() {
         </FormCard>
       </div>
 
+      <div className={ads.enabled ? '' : 'ads-off-block'}>
       <FormCard icon="🧩" title="Ad units" sub="AdMob unit ids — switch a placement off without a new app build">
         <div className="unit-list">
           {ads.units.map((u, i) => (
@@ -509,6 +516,7 @@ export function AdsPage() {
           ))}
         </div>
       </FormCard>
+      </div>
 
       <div className="save-bar">
         <button className="btn" disabled={busy} onClick={() => save()}>

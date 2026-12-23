@@ -36,7 +36,7 @@ export function HowToPlayScreen() {
       <T variant="small" muted center style={{ marginBottom: spacing.sm }}>
         {t('howToPlay.intro')}
       </T>
-      <TicketView cells={DEMO} marked={TOP_LINE} label={t('prizes.line_1')} badge="✓" />
+      <TicketView cells={DEMO} marked={TOP_LINE} wonLines={[true, false, false]} />
       <Spacer />
       {STEPS.map((step, i) => {
         const n = i + 1;

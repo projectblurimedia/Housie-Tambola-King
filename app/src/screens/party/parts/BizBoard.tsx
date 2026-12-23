@@ -489,7 +489,7 @@ export function BizBoard({
   // Dark square with a thin light edge; a rounded pill on the outer edge in the country's colour (the
   // owner's colour once bought, with the houses); name + price small in the middle; treasure /
   // surprise / tax / airports / companies show the pack symbol.
-  const renderUltraTile = (i: number, r: Rect & { side: string }, grp: { color: string } | null, vertical: boolean) => {
+  const renderUltraTile = (i: number, r: Rect & { side: string }, grp: { color: string; flag: string } | null, vertical: boolean) => {
     const tl = BIZ_BOARD[i];
     const own = owner[i];
     const ownCol = own ? colorOf(own) : null;
@@ -498,7 +498,9 @@ export function BizBoard({
     const deep = vertical ? r.w : r.h;
     const pillT = Math.max(4, deep * 0.12);
     const pillPad = across * 0.12;
-    const pillCol = ownCol ?? grp?.color ?? null;
+    // The edge pill shows only the buyer's colour (owner, 2026-12-23: not the country colour); the
+    // country shows as its flag on the inner edge, like the other boards.
+    const pillCol = ownCol;
     const pill =
       r.side === 'top' ? { left: pillPad, right: pillPad, top: 3, height: pillT } : r.side === 'bottom' ? { left: pillPad, right: pillPad, bottom: 3, height: pillT } : r.side === 'left' ? { top: pillPad, bottom: pillPad, left: 3, width: pillT } : { top: pillPad, bottom: pillPad, right: 3, width: pillT };
     const priceText = 'price' in tl ? `₹${tl.price}` : tl.k === 'tax' ? (tl.pct ? `${tl.pct}%` : `₹${tl.tax}`) : '';
@@ -527,6 +529,19 @@ export function BizBoard({
             ) : null}
           </View>
         </View>
+        {grp ? (
+          <View
+            style={[
+              styles.flag,
+              { width: G.u * 0.52, height: G.u * 0.52, borderRadius: G.u, borderColor: L!.line },
+              r.side === 'top' ? { bottom: -G.u * 0.18, left: r.w / 2 - G.u * 0.26 } : r.side === 'bottom' ? { top: -G.u * 0.18, left: r.w / 2 - G.u * 0.26 } : r.side === 'left' ? { right: -G.u * 0.18, top: r.h / 2 - G.u * 0.26 } : { left: -G.u * 0.18, top: r.h / 2 - G.u * 0.26 },
+            ]}
+          >
+            <T style={{ fontSize: G.u * 0.32, lineHeight: G.u * 0.4 }} maxFontSizeMultiplier={F}>
+              {grp.flag}
+            </T>
+          </View>
+        ) : null}
         {mort[i] ? <Ionicons name="lock-closed" size={G.u * 0.3} color="#F87171" style={{ position: 'absolute', right: 2, bottom: 2 }} /> : null}
       </Pressable>
     );

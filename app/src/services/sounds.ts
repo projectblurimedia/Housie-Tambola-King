@@ -104,7 +104,7 @@ export function playStrikeSound() {
   }
 }
 
-export type GameSound = 'dice' | 'step' | 'winSpy' | 'winShow' | 'winRush' | 'winLudo' | 'move' | 'cut' | 'home' | 'deal' | 'reveal' | 'right' | 'wrong' | 'pass' | 'pick' | 'show' | 'lucky' | 'safe'
+export type GameSound = 'dice' | 'step' | 'winSpy' | 'winShow' | 'winRush' | 'winLudo' | 'move' | 'cut' | 'home' | 'deal' | 'reveal' | 'right' | 'wrong' | 'pass' | 'pick' | 'show' | 'lucky' | 'safe' | 'tick' | 'missed'
   // Draw & Guess and Business: their own sounds (owner, 2026-12-03)
   | 'drawTurn' | 'drawPick' | 'drawCorrect' | 'drawDing' | 'drawClose' | 'drawReveal' | 'winDraw'
   | 'bizDice' | 'bizBuy' | 'bizCoins' | 'bizCard' | 'bizJail' | 'bizBuild' | 'bizTrade' | 'bizTurn' | 'bizSet' | 'winBiz'
@@ -114,6 +114,9 @@ const GAME_SOURCES: Record<GameSound, number> = {
   dice: require('../../assets/sounds/dice.wav'),
   lobbyTickets: require('../../assets/sounds/lobby_tickets.wav'),
   lobbyReady: require('../../assets/sounds/lobby_ready.wav'),
+  // Turn timer (scripts/make-timer-sounds.cjs): a tick for each of my last 5 seconds, a buzz when a turn is missed.
+  tick: require('../../assets/sounds/tick.wav'),
+  missed: require('../../assets/sounds/missed.wav'),
   step: require('../../assets/sounds/step.wav'),
   // Each party game's winner (owner's picks; scripts/make-win-sounds.cjs): Find the Spy (was Find Seeta) = shehnai + dhol,
   // Show = rock victory, Colour Rush = guitar hero, Royal Pachisi = steel drum party.
@@ -155,7 +158,7 @@ const GAME_SOURCES: Record<GameSound, number> = {
   safe: require('../../assets/sounds/safe.wav'),
 };
 const gamePlayers: Partial<Record<GameSound, Player>> = {};
-const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, winSpy: 0.9, winShow: 0.9, winRush: 0.9, winLudo: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85, safe: 0.8,
+const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, winSpy: 0.9, winShow: 0.9, winRush: 0.9, winLudo: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85, safe: 0.8, tick: 0.7, missed: 0.8,
   winDraw: 0.9, winBiz: 0.9, drawTurn: 0.7, drawPick: 0.6, drawCorrect: 0.85, drawDing: 0.6, drawClose: 0.7, drawReveal: 0.8,
   bizDice: 0.9, bizBuy: 0.8, bizCoins: 0.7, bizCard: 0.8, bizJail: 0.85, bizBuild: 0.75, bizTrade: 0.8, bizTurn: 0.6, bizSet: 0.9, lobbyTickets: 0.8, lobbyReady: 0.85 };
 

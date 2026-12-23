@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { drawLook, glitterPath, paperDeco } from './drawLooks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
-import { DrawFrame } from './DrawFrame';
+import { DrawFrame, DRAW_FRAME_S } from './DrawFrame';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { partyService } from '@/services/partyService';
@@ -536,7 +536,7 @@ export function DrawBoard({
     return () => clearTimeout(id);
   }, [wantSide, hostH]);
   // Ultra papers: the approved frame round the canvas takes a slice of the space.
-  const frameT = look.ultra != null ? Math.round(outerSide * 0.06) : 0;
+  const frameT = look.ultra != null ? Math.round(outerSide * 0.0016 * (DRAW_FRAME_S[look.ultra] ?? 34)) : 0;
   const side = outerSide - 2 * frameT;
   const k = side / UNIT;
   // Everything already drawn is one memoised layer (redrawn only when a line is added / removed /
@@ -675,7 +675,8 @@ export function DrawBoard({
             {line(liveLine, liveLine.c, liveLine.id)}
           </Svg>
         ) : null}
-        <View pointerEvents="none" style={[styles.canvasEdge, look.ultra != null && { borderWidth: 0 }]} />
+        {/* Each paper's own edge colour (premium papers; plain keeps the pink). */}
+        <View pointerEvents="none" style={[styles.canvasEdge, look.key !== 'plain' && { borderColor: look.edge ?? look.grad?.[1] ?? look.ink }, look.ultra != null && { borderWidth: 0 }]} />
         {g.phase === 'choose' && !iDraw ? (
           <View style={styles.canvasNote} pointerEvents="none">
             <T style={{ fontSize: 42, lineHeight: 50 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>

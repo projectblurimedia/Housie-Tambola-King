@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
 import { T } from '@/components/ui';
@@ -7,7 +7,7 @@ import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import type { PartyState } from '@/services/partyService';
 import { playGameSound } from '@/services/sounds';
-import { LUDO_HOME, LUDO_YARD, ludoCell, ludoOptions, ludoPath, ludoSafe, ludoSquare } from '@/game/engine/ludo';
+import { LUDO_HOME, LUDO_STARS, LUDO_TRACK, LUDO_YARD, ludoCell, ludoOptions, ludoPath, ludoSafe, ludoSquare } from '@/game/engine/ludo';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { LudoBoardArt, LUDO_MARGIN } from './LudoArt';
 import { ludoLook, sideColors } from './ludoLooks';
@@ -65,11 +65,11 @@ export function LudoBoard({
   const sides = s.sides ?? {};
   const tokens = s.tokens ?? {};
   const mySide = sides[me];
-  // My yard bottom-left (side 3's corner): turn the board by quarter turns. Ultra pack boards are the
-  // approved pictures with upright symbols (hearts, lips, crowns …): turning them laid the symbols on
-  // their side (owner, 2026-12-23), so those boards are never turned.
+  // My yard always bottom-left (side 3's corner, like Ludo King): turn the board by quarter turns.
+  // Ultra pack boards are pictures with upright symbols (hearts, lips, crowns …): the centre and the
+  // safe squares are drawn again on top, turned back, so their symbols stay upright (UprightPatches).
   const upright = look.ultra != null;
-  const turn = mySide === undefined || upright ? 0 : ((3 - mySide + 4) % 4) * 90;
+  const turn = mySide === undefined ? 0 : ((3 - mySide + 4) % 4) * 90;
   const isMyTurn = s.turn === me;
   const outOf = (uid: string) => !state.players.find((p) => p.userId === uid)?.active;
 
@@ -156,6 +156,15 @@ export function LudoBoard({
     }
   }, [busy, rolling]);
   const landed = landedAt === rolledAt;
+  // After the die lands the roll stays with its player for a moment, so everyone sees the number
+  // before the next player's turn (and timer) shows (owner, 2026-12-23).
+  const [heldAt, setHeldAt] = useState<number | undefined>(s.rolled?.at);
+  useEffect(() => {
+    if (!landed || rolledAt === undefined || heldAt === rolledAt) return;
+    const id = setTimeout(() => setHeldAt(rolledAt), 1100);
+    return () => clearTimeout(id);
+  }, [landed, rolledAt, heldAt]);
+  const holding = heldAt !== rolledAt;
 
   // Safety: a die that never reports landing (it moved on to the next corner) counts as landed.
   useEffect(() => {
@@ -241,7 +250,7 @@ export function LudoBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finishing]);
 
-  const canRoll = isMyTurn && g.phase === 'roll' && !rolling && !moving && !(!!s.last && s.last.at !== seenMove.current) && landed && g.status === 'playing';
+  const canRoll = isMyTurn && g.phase === 'roll' && !rolling && !moving && !(!!s.last && s.last.at !== seenMove.current) && landed && !holding && g.status === 'playing';
   const roll = () => {
     if (!canRoll) return;
     setRolling(true);
@@ -283,7 +292,8 @@ export function LudoBoard({
   // The turn passes only after the die has landed AND the coin has finished walking (owner, 2026-12-23):
   // a move that has arrived but not started walking yet still belongs to its player.
   const pendingMove = !!s.last && s.last.at !== seenMove.current;
-  const shownTurn = (moving || pendingMove) && s.last ? s.last.userId : !landed && s.rolled ? s.rolled.userId : s.turn;
+  const shownTurn = (moving || pendingMove) && s.last ? s.last.userId : holding && s.rolled ? s.rolled.userId : s.turn;
+  const turnSettled = shownTurn === s.turn;
   const status = useMemo(() => {
     const r = s.rolled;
     if (!r) return t('party.ludo.start');
@@ -313,7 +323,7 @@ export function LudoBoard({
 
   // ---------- the four corners (like a Ludo table): each player beside their own yard; the die sits
   // at the corner of whoever's turn it is and is tapped there (owner, 2026-12-23).
-  const q = mySide === undefined || upright ? 0 : (3 - mySide + 4) % 4;
+  const q = mySide === undefined ? 0 : (3 - mySide + 4) % 4;
   const atCorner = (corner: number) => dockPlayers.find((p) => ((sides[p.userId] ?? 0) + q) % 4 === corner);
   const corners = (leftCorner: number, rightCorner: number) => (
     <View style={[styles.cornerRow, { width: size }]}>
@@ -357,7 +367,7 @@ export function LudoBoard({
                     }}
                   />
                 )}
-                {!moving ? (
+                {!moving && turnSettled ? (
                   <View pointerEvents="none" style={styles.secsBadge}>
                     <T style={styles.secsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
                   </View>
@@ -394,7 +404,10 @@ export function LudoBoard({
       <View style={[styles.boardWrap, { width: size, height: size }]}>
         <View style={{ width: size, height: size, transform: [{ rotate: `${turn}deg` }] }}>
           {opened ? (
-            <LudoBoardArt size={size} lookNo={lookNo} stars={s.stars !== false} idPrefix="game" />
+            <>
+              <LudoBoardArt size={size} lookNo={lookNo} stars={s.stars !== false} idPrefix="game" />
+              {upright && turn ? <UprightPatches u={look.ultra!} size={size} m={m} cell={cell} turn={turn} stars={s.stars !== false} /> : null}
+            </>
           ) : (
             <View style={[styles.wait, { width: size, height: size, backgroundColor: look.bg }]}>
               <ActivityIndicator color="#fff" />
@@ -443,7 +456,7 @@ export function LudoBoard({
                         ]}
                       />
                     ) : null}
-                    <LudoCoin color={c.hex} dark={c.dark} size={pawnSize} glow={uid === shownTurn} sym={upright ? ULTRA_ART[look.ultra!].strike : undefined} />
+                    <LudoCoin color={c.hex} dark={c.dark} size={pawnSize} glow={uid === shownTurn} sym={upright ? ULTRA_ART[look.ultra!].strike : undefined} rim={upright ? ULTRA_ART[look.ultra!].rushRim : undefined} />
                   </Pressable>
                 </Animated.View>
               );
@@ -464,6 +477,30 @@ export function LudoBoard({
 }
 
 const DIE = 50;
+
+/**
+ * On a turned ultra board: the centre medallion and every safe square drawn again from the upright
+ * picture and turned back, so their symbols stand straight whichever corner is mine.
+ */
+const UprightPatches = React.memo(function UprightPatches({ u, size, m, cell, turn, stars }: { u: number; size: number; m: number; cell: number; turn: number; stars: boolean }) {
+  const src = ULTRA_ART[u].ludo;
+  // Start squares keep their arrows turned with the board (they show the way to go); only the symbol squares are redrawn.
+  const squares = stars ? LUDO_STARS : [];
+  const patch = (key: string, cx: number, cy: number, d: number, round: boolean) => (
+    <View key={key} pointerEvents="none" style={{ position: 'absolute', left: cx - d / 2, top: cy - d / 2, width: d, height: d, borderRadius: round ? d / 2 : cell * 0.08, overflow: 'hidden', transform: [{ rotate: `${-turn}deg` }] }}>
+      <Image source={src} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: -(cx - d / 2), top: -(cy - d / 2), width: size, height: size }} />
+    </View>
+  );
+  return (
+    <>
+      {squares.map((sq) => {
+        const [r, c] = LUDO_TRACK[sq];
+        return patch('s' + sq, m + (c + 0.5) * cell, m + (r + 0.5) * cell, cell * 0.98, false);
+      })}
+      {patch('centre', m + 7.5 * cell, m + 7.5 * cell, cell * 1.6, true)}
+    </>
+  );
+});
 
 /**
  * One card per player (owner, 2026-12-23): a dark glass card with the player's colour as a band along
