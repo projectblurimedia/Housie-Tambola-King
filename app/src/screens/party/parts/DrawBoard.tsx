@@ -3,6 +3,7 @@ import { ActivityIndicator, Animated, Easing, Image, Keyboard, Modal, PanRespond
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { drawLook, glitterPath, paperDeco } from './drawLooks';
+import { DrawFrame } from './DrawFrame';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { partyService } from '@/services/partyService';
@@ -470,6 +471,22 @@ export function DrawBoard({
     );
   };
 
+  // Room chat button: inside the guess card with the box and send (owner, 2026-12-23), else beside the note.
+  const chatButton = (
+    <Pressable onPress={openChat} accessibilityLabel={t('chat.title')} style={({ pressed }) => [styles.chatBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
+      <LinearGradient colors={['#C084FC', '#7E22CE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chatFill}>
+        <Ionicons name="chatbubbles" size={19} color="#fff" />
+      </LinearGradient>
+      {chatUnread > 0 ? (
+        <View style={styles.unread} pointerEvents="none">
+          <T style={styles.unreadText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {chatUnread > 9 ? '9+' : chatUnread}
+          </T>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+
   // Sizes: the canvas takes what is left after the fixed parts — no empty gaps around it.
   const { width: screenW } = useWindowDimensions();
   const [hostH, setHostH] = useState(0);
@@ -482,7 +499,10 @@ export function DrawBoard({
   const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - COLORS.length * 6) / (COLORS.length + 1)));
   // Typing a guess: the players hide and the guess list shrinks to one line, so the board stays big.
   const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
-  const side = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
+  const outerSide = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
+  // Ultra papers: the approved frame round the canvas takes a slice of the space.
+  const frameT = look.ultra != null ? Math.round(outerSide * 0.06) : 0;
+  const side = outerSide - 2 * frameT;
   const k = side / UNIT;
   // Everything already drawn is one memoised layer (redrawn only when a line is added / removed /
   // erased / filled); the newest plain line is the live layer above it.
@@ -589,8 +609,10 @@ export function DrawBoard({
         </Animated.View>
       )}
 
-      {/* The canvas */}
-      <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }]} onLayout={measure} {...pan.panHandlers}>
+      {/* The canvas (ultra papers: inside the approved frame) */}
+      <View style={{ width: side + 2 * frameT, height: side + 2 * frameT, alignSelf: 'center' }}>
+      {look.ultra != null ? <DrawFrame u={look.ultra} inner={side} t={frameT} /> : null}
+      <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }, frameT ? { position: 'absolute', left: frameT, top: frameT, borderRadius: 2 } : null]} onLayout={measure} {...pan.panHandlers}>
         {look.pic != null ? <Image source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
         <Svg width={side} height={side} pointerEvents="none">
           <Defs>
@@ -627,7 +649,7 @@ export function DrawBoard({
             {line(liveLine, liveLine.c, liveLine.id)}
           </Svg>
         ) : null}
-        <View pointerEvents="none" style={[styles.canvasEdge, look.edge != null && { borderColor: look.edge }]} />
+        <View pointerEvents="none" style={[styles.canvasEdge, look.ultra != null && { borderWidth: 0 }]} />
         {g.phase === 'choose' && !iDraw ? (
           <View style={styles.canvasNote} pointerEvents="none">
             <T style={{ fontSize: 42, lineHeight: 50 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -638,6 +660,7 @@ export function DrawBoard({
             </T>
           </View>
         ) : null}
+      </View>
       </View>
 
       {/* Drawer's tools: the colour balls in one row (the rainbow ball opens all colours), then brushes, eraser, undo, clear */}
@@ -744,23 +767,13 @@ export function DrawBoard({
             ))}
           </ScrollView>
           <View style={styles.inputRow}>
-            <Pressable onPress={openChat} accessibilityLabel={t('chat.title')} style={({ pressed }) => [styles.chatBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
-              <LinearGradient colors={['#C084FC', '#7E22CE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chatFill}>
-                <Ionicons name="chatbubbles" size={19} color="#fff" />
-              </LinearGradient>
-              {chatUnread > 0 ? (
-                <View style={styles.unread} pointerEvents="none">
-                  <T style={styles.unreadText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {chatUnread > 9 ? '9+' : chatUnread}
-                  </T>
-                </View>
-              ) : null}
-            </Pressable>
+            {guessing ? null : chatButton}
             {guessing ? (
               <Animated.View style={[styles.guessCard, { opacity: guessPop, transform: [{ translateY: guessPop.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: guessPop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
                 <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessEdge}>
                   <LinearGradient colors={['#3B0764', '#581C87', '#701A75']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessInner}>
                     <View style={styles.guessRow}>
+                {chatButton}
                 <TextInput
                   ref={guessRef}
                   value={text}

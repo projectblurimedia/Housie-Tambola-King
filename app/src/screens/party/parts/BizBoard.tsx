@@ -16,6 +16,7 @@ import { ShineSweep } from './Premium';
 import { SvgXml } from 'react-native-svg';
 import { BizHouses, HouseIcon, HotelIcon } from './BizHouses';
 import { bizLook, inkOn, type BizLook } from './bizLooks';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 
 const money = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 const F = FIXED_SHAPE_SCALE;
@@ -248,7 +249,8 @@ export function BizBoard({
   const tileRad = gold ? 0 : G.u * 0.14;
   // Premium board look (options.look 1–16): its own squares, frame, middle and dice.
   const L = bizLook((g.options as { look?: number }).look);
-  const edge = L ? { borderWidth: gold ? 0.8 : 1, borderColor: L.line } : gold ? styles.edgeGold : styles.edgeNeon;
+  const UB = L?.ultra;
+  const edge = UB ? { borderWidth: 1, borderColor: L!.line + 'B3' } : L ? { borderWidth: gold ? 0.8 : 1, borderColor: L.line } : gold ? styles.edgeGold : styles.edgeNeon;
   const inset = (r0: Rect): Rect => ({ ...r0, x: r0.x + tileGap / 2, y: r0.y + tileGap / 2, w: r0.w - tileGap, h: r0.h - tileGap });
   const auctionOn = g.options.auction !== false;
   const mortgageOn = g.options.mortgage !== false;
@@ -488,7 +490,7 @@ export function BizBoard({
     const vertical = r.side === 'left' || r.side === 'right';
     if (r.side === 'corner' && i === 10) {
       return (
-        <LinearGradient key={i} colors={['#57534E', '#292524', '#1C1917']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, edge, { left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: rad, overflow: 'hidden' }]}>
+        <LinearGradient key={i} colors={UB ? [lighten(UB.corners[1]), UB.corners[1], shade(UB.corners[1])] : ['#57534E', '#292524', '#1C1917']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, edge, { left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: rad, overflow: 'hidden' }]}>
           <View style={{ position: 'absolute', left: cell.x - r.x, top: cell.y - r.y }}>
             <PrisonBack w={cell.w} h={cell.h} />
           </View>
@@ -521,8 +523,10 @@ export function BizBoard({
                   sub: pot ? money(pot) : g.options.vacationCash === false ? '' : '₹0',
                 }
               : { colors: ['#F87171', '#B91C1C', '#7F1D1D'], art: <T style={{ fontSize: G.c * 0.28, lineHeight: G.c * 0.36 }} maxFontSizeMultiplier={F}>👮</T>, title: t('party.biz.gojail'), sub: '' };
+      const uc = UB ? UB.corners[i === 0 ? 0 : i === 20 ? 2 : 3] : null;
       return (
-        <LinearGradient key={i} colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, styles.corner, edge, { left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: rad, overflow: 'hidden' }]}>
+        <LinearGradient key={i} colors={uc ? [lighten(uc), uc, shade(uc)] : look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, styles.corner, edge, { left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: rad, overflow: 'hidden' }]}>
+          {UB ? <Image source={ULTRA_ART[UB.u].strike} style={{ position: 'absolute', width: r.w * 0.9, height: r.w * 0.9, left: r.w * 0.05, top: r.h / 2 - r.w * 0.45, opacity: 0.22 }} resizeMode="contain" /> : null}
           {look.art}
           <T style={[styles.cornerTitle, { fontSize: G.c * 0.15, lineHeight: G.c * 0.19 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
             {look.title}
@@ -563,7 +567,8 @@ export function BizBoard({
     return (
       <Pressable key={i} onPress={() => (tl.k === 'city' || tl.k === 'air' || tl.k === 'util' ? setTile(i) : undefined)} style={[styles.tile, { left: r.x, top: r.y, width: r.w, height: r.h }, mort[i] && { opacity: 0.45 }]}>
         <View style={[StyleSheet.absoluteFill, edge, { borderRadius: rad, overflow: 'hidden' }]}>
-        <LinearGradient colors={ownCol ? [ownCol + '30', L ? L.tile : '#120624'] : L ? (grp ? [L.tile, L.tile] : [L.special, L.special]) : ['#120624', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={ownCol ? [ownCol + '30', L ? L.tile : '#120624'] : UB ? [L!.tile, UB.tile2] : L ? (grp ? [L.tile, L.tile] : [L.special, L.special]) : ['#120624', '#05010F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        {UB && !grp ? <Image source={ULTRA_ART[UB.u].strike} style={{ position: 'absolute', width: Math.min(r.w, r.h) * 0.8, height: Math.min(r.w, r.h) * 0.8, left: (r.w - Math.min(r.w, r.h) * 0.8) / 2, top: (r.h - Math.min(r.w, r.h) * 0.8) / 2, opacity: 0.28 }} resizeMode="contain" /> : null}
         {ownCol ? (
           <LinearGradient colors={[lighten(ownCol), ownCol, shade(ownCol)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.band, bandStyle]}>
             {lv > 0
@@ -575,7 +580,7 @@ export function BizBoard({
               : null}
           </LinearGradient>
         ) : priceText ? (
-          <View style={[styles.band, styles.bandFree, L && { backgroundColor: L.line + '30' }, bandStyle]}>
+          <View style={[styles.band, styles.bandFree, L && { backgroundColor: L.line + '30' }, UB && { backgroundColor: L!.line + '22', borderColor: L!.line + '66', borderWidth: 0.6, margin: 1.5, borderRadius: band }, bandStyle]}>
             {inBand(
               <T style={[styles.price, L && { color: L.ink }, { fontSize: band * 0.5, lineHeight: band * 0.64, maxWidth: across - 2 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
                 {priceText}

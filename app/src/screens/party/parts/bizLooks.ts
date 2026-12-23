@@ -31,7 +31,22 @@ export type BizLook = {
   light: boolean;
   /** Ultra packs: the approved board's middle emblem as a picture (instead of centreArt). */
   centreImg?: number;
+  /** Ultra packs (approved boards): pack number u, second tile shade, the four corner colours (START,
+   *  prison, Vacation, go to prison) — tiles are drawn with a thin light edge and the pack symbol. */
+  ultra?: { u: number; tile2: string; corners: [string, string, string, string] };
 };
+
+/** Colours sampled from the approved Business boards (docs/premium/packs/pk0X/08-business.png). */
+const ULTRA_BIZ: Partial<BizLook>[] = [
+  { bg: '#220B12', tile: '#24121A', line: '#FBE1A0', ultra: { u: 0, tile2: '#0E0507', corners: ['#FF5173', '#D61F43', '#930A28', '#CB1B3E'] } },
+  { bg: '#461232', tile: '#3B1429', line: '#F4C9B9', ultra: { u: 1, tile2: '#290D1C', corners: ['#D0344E', '#E11E75', '#7E32C0', '#F97417'] } },
+  { bg: '#1D1812', tile: '#2B2015', line: '#EFD284', ultra: { u: 2, tile2: '#1A130C', corners: ['#B33B46', '#1E3F94', '#246A4E', '#5B2282'] } },
+  { bg: '#20486A', tile: '#4D82BB', line: '#CFE3F5', ultra: { u: 3, tile2: '#1F5591', corners: ['#5082EF', '#16BB84', '#D3274D', '#F5A112'] } },
+  { bg: '#351852', tile: '#334C9A', line: '#C99BF2', ultra: { u: 4, tile2: '#1E1245', corners: ['#F06CAD', '#4085F6', '#1DAC7D', '#F5A011'] } },
+  { bg: '#171624', tile: '#232334', line: '#EEF0F2', ultra: { u: 5, tile2: '#11111A', corners: ['#CD5568', '#359776', '#B87C16', '#4060BE'] } },
+  { bg: '#383B41', tile: '#E1E3E7', line: '#8A9099', ink: '#1F2937', light: true, ultra: { u: 6, tile2: '#B5BAC0', corners: ['#9AA0A8', '#82878E', '#474B51', '#585C60'] } },
+  { bg: '#17060B', tile: '#22191C', line: '#EFD184', ultra: { u: 7, tile2: '#110A0C', corners: ['#5A0A1E', '#4A0818', '#3A0612', '#44071A'] } },
+];
 
 export const BIZ_LOOKS: (BizLook | null)[] = [
   null,
@@ -69,7 +84,7 @@ export const BIZ_LOOKS: (BizLook | null)[] = [
     pip: p.dark ? p.hero[1] : p.acc,
     ink: p.dark ? '#E2E8F0' : p.ink,
     light: !p.dark,
-    ...(p.ultra != null ? { centreImg: ULTRA_ART[p.ultra].bizc, centreArt: '' } : null),
+    ...(p.ultra != null ? { centreImg: ULTRA_ART[p.ultra].bizc, centreArt: '', special: ULTRA_BIZ[p.ultra].tile, ...ULTRA_BIZ[p.ultra] } : null),
     ...(p.bizOver as Partial<BizLook> | undefined),
   })),
 ];

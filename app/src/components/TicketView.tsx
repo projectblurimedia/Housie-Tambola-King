@@ -317,7 +317,7 @@ function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, size, fontSiz
       ) : null}
       <Pressable onPress={press} disabled={!onPress} accessibilityLabel={`${n}${struck ? ' struck' : ''}`} style={styles.ultraPress}>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: pop, transform: [{ scale: pop }] }]}>
-          <Image source={art.strike} style={styles.ultraImg} resizeMode="contain" />
+          <Image source={art.strike} style={{ width: size, height: size }} resizeMode="contain" />
         </Animated.View>
         <Text
           maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
@@ -326,7 +326,7 @@ function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, size, fontSiz
             { fontSize, color: struck ? art.num : art.ink },
             struck
               ? { textShadowColor: art.numStroke ?? 'transparent', textShadowRadius: art.numStroke ? 3 : 0, transform: [{ translateY: (art.numDy ?? 0) * size }] }
-              : { textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } },
+              : { fontStyle: 'italic', textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } },
           ]}
         >
           {n}
@@ -368,6 +368,14 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
       </View>
       <View style={{ width: w || 1, height: w ? (w * g.H) / g.W : 1, alignSelf: 'center' }}>
         <Image source={art.ticket} style={{ position: 'absolute', left: 0, top: 0, width: w || 1, height: w ? (w * g.H) / g.W : 1 }} resizeMode="stretch" />
+        {/* Empty squares: a small dot, like the approved ticket. */}
+        {w
+          ? cells.map((n, i) =>
+              n ? null : (
+                <View key={'e' + i} pointerEvents="none" style={{ position: 'absolute', width: 4, height: 4, borderRadius: 2, backgroundColor: art.ink, opacity: 0.45, left: (g.x0 + g.d * (i % COLS)) * k - 2, top: (g.y0 + g.d * Math.floor(i / COLS)) * k - 2 }} />
+              ),
+            )
+          : null}
         {w
           ? cells.map((n, i) => {
               if (!n) return null;

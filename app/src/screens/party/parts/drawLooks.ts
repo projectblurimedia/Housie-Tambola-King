@@ -30,6 +30,8 @@ export type DrawLook = {
   pic?: number;
   /** Frame colour round the canvas (ultra packs). */
   edge?: string;
+  /** Ultra pack u (its approved frame goes round the canvas). */
+  ultra?: number;
 };
 
 export const DRAW_LOOKS: DrawLook[] = [
@@ -47,7 +49,7 @@ export const DRAW_LOOKS: DrawLook[] = [
   // Theme packs (PACK_DRAW_FROM + i).
   ...THEME_PACKS.map((p): DrawLook =>
     p.ultra != null
-      ? { key: `pk_${p.id}`, ...p.draw, paper: [ULTRA_ART[p.ultra].paperColor], deco: undefined, pic: ULTRA_ART[p.ultra].paper, edge: ULTRA_ART[p.ultra].rushRim }
+      ? { key: `pk_${p.id}`, ...p.draw, paper: [ULTRA_ART[p.ultra].paperColor], deco: undefined, pic: ULTRA_ART[p.ultra].paper, edge: ULTRA_ART[p.ultra].rushRim, ultra: p.ultra }
       : { key: `pk_${p.id}`, ...p.draw },
   ),
 ];

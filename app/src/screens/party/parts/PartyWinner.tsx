@@ -12,6 +12,9 @@ import type { PartyPlayer, PartyState } from '@/services/partyService';
 import { fonts, spacing } from '@/theme';
 import { GOLD_EDGE, PARTY_THEME } from './Premium';
 import { playGameSound } from '@/services/sounds';
+import { Celebration, isCelebration, celebrationOfAvatar, type CelebrationKey } from '@/components/Celebration';
+import { useCelebrationStore } from '@/state/celebrationStore';
+import { useSettingsStore } from '@/state/settingsStore';
 
 const shownFor = new Set<string>();
 const WIN_SOUND = { spy: 'winSpy', show: 'winShow', ludo: 'winLudo', rush: 'winRush', draw: 'winDraw', biz: 'winBiz' } as const;
@@ -31,13 +34,33 @@ export function PartyWinner({ state }: { state: PartyState }) {
   const card = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
   const trophy = useRef(new Animated.Value(0)).current;
+  const picks = useCelebrationStore((st) => st.byUser);
+  const loadPicks = useCelebrationStore((st) => st.load);
+  const myCel = useSettingsStore((st) => st.celebration);
+  const playerIds = state.players.map((p) => p.userId).join(',');
+  // Everyone's celebration picks are read ahead, so the winner card plays at once.
+  useEffect(() => {
+    if (playerIds) void loadPicks(playerIds.split(','));
+  }, [playerIds, loadPicks]);
+  /** The winner's own celebration (Housie rules): mine when I won; one other winner = theirs;
+   *  several winners with different picks = the plain card with the game's own music. */
+  const celOf = (id: string): CelebrationKey | null => {
+    const k = picks[id];
+    if (isCelebration(k)) return k;
+    const p = state.players.find((x) => x.userId === id);
+    return celebrationOfAvatar(p?.avatarKey);
+  };
+  const iWonNow = winnerIds.includes(state.me.userId);
+  const others = [...new Set(winnerIds.filter((id) => id !== state.me.userId).map((id) => celOf(id) ?? '-'))];
+  const shownCel: CelebrationKey | null = iWonNow ? (isCelebration(myCel) ? myCel : null) : others.length === 1 && isCelebration(others[0]) ? others[0] : null;
 
   useEffect(() => {
     if (g.status !== 'finished' || shownFor.has(key)) return;
     shownFor.add(key);
     setVisible(true);
     // Every party game has its own winner music (owner's picks), played with the winner card.
-    playGameSound(WIN_SOUND[g.kind]);
+    // (the winner's own celebration brings its own sound instead)
+    if (!shownCel) playGameSound(WIN_SOUND[g.kind]);
     card.setValue(0);
     trophy.setValue(0);
     Animated.sequence([
@@ -109,6 +132,7 @@ export function PartyWinner({ state }: { state: PartyState }) {
             </LinearGradient>
           </LinearGradient>
         </Animated.View>
+        {shownCel ? <Celebration kind={shownCel} playKey={key} /> : null}
       </View>
     </Modal>
   );
