@@ -350,22 +350,11 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
   // Exact size: the measured width, never wider than the screen (it must never spill over the side).
   const w = boxW ? Math.min(boxW - 14, win.width - 26) : 0;
   const k = w / g.W;
-  const size = g.d * k * 0.92;
-  const fontSize = Math.max(10, Math.min(22, g.fs * k));
+  const size = g.d * k * 1.0;
+  const fontSize = Math.max(11, Math.min(25, g.fs * k * 1.12));
   return (
     <View style={styles.ultraWrap} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
-      <View style={styles.ultraHead}>
-        <LinearGradient colors={goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.tag}>
-          <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.tagText}>🎫 {label ?? ''}</Text>
-        </LinearGradient>
-        {badge ? (
-          <View style={styles.badge}>
-            <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.badgeText} numberOfLines={1}>🏆 {badge}</Text>
-          </View>
-        ) : (
-          <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1} style={[styles.brand, { color: brand }]}>♛ HOUSIE TAMBOLA KING</Text>
-        )}
-      </View>
+      {/* No "#1" tag or brand line above the approved ticket (owner, 2026-12-23). */}
       <View style={{ width: w || 1, height: w ? (w * g.H) / g.W : 1, alignSelf: 'center' }}>
         {/* Drawn only once the size is known (a 1 px first layout made Android decode a tiny, blurry copy);
             the rounded clip hides the picture's black corners. */}

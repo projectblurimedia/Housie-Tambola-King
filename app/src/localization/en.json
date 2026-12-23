@@ -1264,7 +1264,12 @@
       "yourWord": "YOUR WORD TO DRAW",
       "drawIn_one": "{{count}} second to draw",
       "drawIn_other": "{{count}} seconds to draw",
-      "startDrawing": "Start drawing"
+      "startDrawing": "Start drawing",
+      "pen": "Pen",
+      "eraser": "Eraser",
+      "undo": "Undo",
+      "redo": "Redo",
+      "clear": "Clear"
     },
     "biz": {
       "title": "Business",

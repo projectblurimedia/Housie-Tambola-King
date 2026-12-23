@@ -17,10 +17,15 @@ import { frameXml, splitAvatarKey } from '@/theme/premiumFrames';
 import { THEME_PACKS, packFrameCode } from '@/theme/themePacks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
 
-/** Ultra pack rings are pictures (180-unit box, photo hole at (90, 98), radius 35). */
-const ULTRA_RING = new Map<string, number>();
+/** Ultra pack rings are pictures. Each knows its box and photo hole: most are a 180-unit box with the
+ *  hole at (90, 98) r 35; Hearts / Kisses (u 0 / 1) are the approved rings re-drawn 2026-12-23 —
+ *  300 × 336 units, hole at (150, 168) r 89. */
+type RingPic = { src: number; W: number; H: number; cx: number; cy: number; hole: number };
+const ULTRA_RING = new Map<string, RingPic>();
 THEME_PACKS.forEach((p, i) => {
-  if (p.ultra != null) ULTRA_RING.set(packFrameCode(i), ULTRA_ART[p.ultra].ring);
+  if (p.ultra == null) return;
+  const geo = p.ultra <= 1 ? { W: 300, H: 336, cx: 150, cy: 168, hole: 89 } : { W: 180, H: 180, cx: 90, cy: 98, hole: 35 };
+  ULTRA_RING.set(packFrameCode(i), { src: ULTRA_ART[p.ultra].ring, ...geo });
 });
 
 /** 50 built-in avatars (no uploads → no moderation needed). Keys a1…a50 match the server check; a1–a12 never change. */
@@ -121,11 +126,11 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
   if (!framed) return disc;
   const k = photo / 2 / PHOTO_R;
   if (ultraRing) {
-    // hole radius 35 units ↔ the photo's 36 → scale the 180-unit box by photo / 2 / 35
-    const q = photo / 2 / 35;
+    // the ring's hole fits the photo exactly
+    const q = photo / 2 / ultraRing.hole;
     return (
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        <Image pointerEvents="none" source={ultraRing} style={{ position: 'absolute', left: size / 2 - 90 * q, top: size / 2 - 98 * q, width: 180 * q, height: 180 * q }} />
+        <Image pointerEvents="none" resizeMethod="scale" fadeDuration={0} source={ultraRing.src} style={{ position: 'absolute', left: size / 2 - ultraRing.cx * q, top: size / 2 - ultraRing.cy * q, width: ultraRing.W * q, height: ultraRing.H * q }} />
         {/* the photo on top, inside the ring's hole */}
         {disc}
       </View>

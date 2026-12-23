@@ -83,7 +83,7 @@ const CentreArt = React.memo(function CentreArt({ look }: { look: BizLook }) {
   if (look.centreImg != null)
     return (
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { justifyContent: 'center' }]}>
-        <Image resizeMethod="scale" fadeDuration={0} source={look.centreImg} style={{ width: '100%', height: '62%', opacity: 0.95 }} resizeMode="cover" />
+        <Image resizeMethod="scale" fadeDuration={0} source={look.centreImg} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
       </View>
     );
   return (
@@ -702,14 +702,20 @@ export function BizBoard({
         {Array.from({ length: BIZ_TILES }, (_, i) => renderTile(i))}
 
         {/* The middle: map, dice, the latest moves */}
-        <View style={[styles.centre, { left: G.c + 6, top: G.c + 6, width: G.size - 2 * G.c - 12, height: G.size - 2 * G.c - 12 }, L && { backgroundColor: L.centre, borderRadius: 8, overflow: 'hidden' }]}>
+        <View style={[styles.centre, { left: G.c + 6, top: G.c + 6, width: G.size - 2 * G.c - 12, height: G.size - 2 * G.c - 12 }, L && { backgroundColor: L.centre, borderRadius: 8, overflow: 'hidden' }, UB && { left: G.c + 2, top: G.c + 2, width: G.size - 2 * G.c - 4, height: G.size - 2 * G.c - 4, justifyContent: 'flex-end', paddingBottom: 6, gap: 4 }]}>
           {L ? <CentreArt look={L} /> : <View pointerEvents="none" style={styles.glow} />}
-          <T style={[styles.mapTitle, L && { color: L.title, textShadowColor: L.titleEdge, textShadowRadius: 3 }]} maxFontSizeMultiplier={F}>
-            {t('party.biz.title').toUpperCase()}
-          </T>
-          <T style={[styles.mapSub, L && { color: inkOn(L.centre) }]} maxFontSizeMultiplier={F}>
-            {t(`party.biz.map_${g.options.map ?? 'world'}`)}
-          </T>
+          {/* Ultra packs: the approved middle (title + emblem) fills the whole centre in HD; dice, turn and
+              the last moves sit in its lower part. */}
+          {UB ? null : (
+            <>
+              <T style={[styles.mapTitle, L && { color: L.title, textShadowColor: L.titleEdge, textShadowRadius: 3 }]} maxFontSizeMultiplier={F}>
+                {t('party.biz.title').toUpperCase()}
+              </T>
+              <T style={[styles.mapSub, L && { color: inkOn(L.centre) }]} maxFontSizeMultiplier={F}>
+                {t(`party.biz.map_${g.options.map ?? 'world'}`)}
+              </T>
+            </>
+          )}
           <View style={styles.diceRow}>
             <Die n={dice[0] || 1} size={G.u * 1.25} spin={spin} look={L} />
             <Die n={dice[1] || 1} size={G.u * 1.25} spin={spin} delay={1} look={L} />
@@ -722,9 +728,9 @@ export function BizBoard({
               </T>
             </View>
           ) : null}
-          <View style={styles.logBox}>
-            {log.slice(0, 4).map((e, i) => (
-              <T key={i} style={[styles.logLine, L && { color: inkOn(L.centre) }, { opacity: 1 - i * 0.18 }]} numberOfLines={1} maxFontSizeMultiplier={F}>
+          <View style={[styles.logBox, UB && { backgroundColor: "rgba(0,0,0,0.42)", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 3 }]}>
+            {log.slice(0, UB ? 2 : 4).map((e, i) => (
+              <T key={i} style={[styles.logLine, L && { color: inkOn(L.centre) }, UB && { color: '#FFFFFF', textShadowColor: '#000', textShadowRadius: 3 }, { opacity: 1 - i * 0.18 }]} numberOfLines={1} maxFontSizeMultiplier={F}>
                 <T style={{ color: colorOf(e.u), fontFamily: fonts.bold }}>●</T> {logText(e as BizLogEntry)}
               </T>
             ))}

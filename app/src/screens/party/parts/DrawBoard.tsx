@@ -3,6 +3,7 @@ import { ActivityIndicator, Animated, Easing, Image, Keyboard, Modal, PanRespond
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { drawLook, glitterPath, paperDeco } from './drawLooks';
+import { ULTRA_ART } from '@/theme/ultraAssets';
 import { DrawFrame } from './DrawFrame';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +29,8 @@ export type DrawFeedItem = { key: number; kind: 'guess' | 'guessed' | 'close' | 
 /** The colour balls in one row under the canvas (the rainbow ball opens all 50). */
 const COLORS = ['#111827', '#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#A855F7', '#EC4899', '#92400E'];
 const SIZES = [6, 14, 28];
+/** Eraser sizes (small / medium / big), like the brush. */
+const ERASER_SIZES = [18, 40, 72];
 const UNIT = 1000;
 
 /** The eraser draws white lines (it rubs out to the white canvas). */
@@ -37,7 +40,7 @@ type Paint = { st: Stroke; key: string } | { clip: Stroke; key: string; items: {
 
 /**
  * What to draw, in order: every stroke and fill. A fill tucks one cell under the lines round it, so the
- * earlier lines near it are drawn again on top — but only INSIDE the fill (clipped to it). The strokes come
+ * earlier lines near it are drawn again, whole, on top of it (sharp borders). The strokes come
  * here with the eraser already applied (eraseLines: rubbed-out parts of lines are gone), so only real
  * lines are drawn again and nothing rubbed out can show through (owner, 2026-12-06).
  * Lines of the colour the fill replaced are not drawn again — the fill is meant to cover them.
@@ -116,6 +119,9 @@ export function DrawBoard({
   const look = drawLook(drawer && opts.looks?.[drawer] != null ? opts.looks[drawer] : drawer && drawer === state.game.hostId ? opts.look : 0);
   const paperBase = look.paper[look.paper.length - 1];
   const palette = look.key === 'plain' ? COLORS : [look.ink, ...COLORS.filter((c) => c.toUpperCase() !== look.ink.toUpperCase())].slice(0, COLORS.length);
+  // The drawer's tools sit in one framed tray (approved design): the pack's rim colour on ultra papers.
+  const trayRim = look.ultra != null ? ULTRA_ART[look.ultra].rushRim : '#FDE68A';
+  const trayBg: [string, string] = ['rgba(0,0,0,0.5)', 'rgba(0,0,0,0.28)'];
   const players = useMemo(() => state.players.filter((p) => p.active).sort((a, b) => a.seat - b.seat), [state.players]);
   const nameOf = (id?: string) => (id === me ? t('party.you') : players.find((p) => p.userId === id)?.name.split(' ')[0] ?? '');
   const role = state.me.role ?? '';
@@ -301,9 +307,12 @@ export function DrawBoard({
   const [color, setColor] = useState(palette[0]);
   const [size, setSize] = useState(SIZES[1]);
   const [eraser, setEraser] = useState(false);
+  const [eraserSize, setEraserSize] = useState(ERASER_SIZES[1]);
   const [filling, setFilling] = useState(false);
-  const tool = useRef({ color, size, eraser, filling });
-  tool.current = { color, size, eraser, filling };
+  const tool = useRef({ color, size, eraser, filling, eraserSize });
+  tool.current = { color, size, eraser, filling, eraserSize };
+  /** Undone lines / fills, newest last (Redo puts them back; a new line clears it). */
+  const redoStack = useRef<Stroke[]>([]);
   const canvas = useRef<React.ComponentRef<typeof View>>(null);
   const box = useRef({ x: 0, y: 0, w: 1, h: 1 });
   const measure = () => canvas.current?.measure((_x: number, _y: number, w: number, h: number, px: number, py: number) => (box.current = { x: px, y: py, w, h }));
@@ -337,12 +346,14 @@ export function DrawBoard({
             if (!r) return;
             const fl: Stroke = { id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, c: tl.color, w: 0, p: [], f: r.runs, o: r.replaced };
             strokes.current.push(fl);
+            redoStack.current = [];
             queue({ t: 'f', id: fl.id, c: fl.c, f: fl.f ?? [], o: fl.o });
             bump();
             return;
           }
-          const st: Stroke = { id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, c: tl.eraser ? '#FFFFFF' : tl.color, w: tl.eraser ? 40 : tl.size, p: [x, y] };
+          const st: Stroke = { id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, c: tl.eraser ? '#FFFFFF' : tl.color, w: tl.eraser ? tl.eraserSize : tl.size, p: [x, y] };
           current.current = st;
+          redoStack.current = [];
           strokes.current.push(st);
           pending.current = [x, y];
           bump();
@@ -378,11 +389,22 @@ export function DrawBoard({
   const undo = () => {
     const last = strokes.current.pop();
     if (!last) return;
+    redoStack.current.push(last);
     queue({ t: 'u', id: last.id });
+    bump();
+  };
+  const redo = () => {
+    const st = redoStack.current.pop();
+    if (!st) return;
+    strokes.current.push(st);
+    // Sent again under its own id: every phone (and a late joiner replaying the list) gets it back.
+    queue(st.f ? { t: 'f', id: st.id, c: st.c, f: st.f, o: st.o } : { t: 's', id: st.id, c: st.c, w: st.w, i: 0, p: st.p });
+    pushNow();
     bump();
   };
   const clear = () => {
     strokes.current = [];
+    redoStack.current = [];
     queue({ t: 'c' });
     bump();
   };
@@ -498,8 +520,21 @@ export function DrawBoard({
   const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22 + (showLen ? 20 : 0);
   const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - COLORS.length * 6) / (COLORS.length + 1)));
   // Typing a guess: the players hide and the guess list shrinks to one line, so the board stays big.
-  const fixed = 40 + wordH + 8 + (drawing ? ballW + 10 + 56 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
-  const outerSide = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
+  const fixed = 40 + wordH + 8 + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
+  const wantSide = Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
+  // The keyboard opening changes the space twice in a row (the keyboard event, then the screen resize):
+  // the board waits until the space settles and changes size once (it used to shrink in two jumps).
+  const [outerSide, setOuterSide] = useState(wantSide);
+  const sideSet = useRef(false);
+  useEffect(() => {
+    if (!sideSet.current) {
+      sideSet.current = hostH > 0;
+      setOuterSide(wantSide);
+      return;
+    }
+    const id = setTimeout(() => setOuterSide(wantSide), 160);
+    return () => clearTimeout(id);
+  }, [wantSide, hostH]);
   // Ultra papers: the approved frame round the canvas takes a slice of the space.
   const frameT = look.ultra != null ? Math.round(outerSide * 0.06) : 0;
   const side = outerSide - 2 * frameT;
@@ -516,19 +551,10 @@ export function DrawBoard({
   const baseLayer = useMemo(
     () =>
       paintOrder(eraseLines(base)).map((it) => {
-        if ('clip' in it) {
-          const cid = `fc${it.clip.id}`;
-          return (
-            <G key={it.key}>
-              <Defs>
-                <ClipPath id={cid}>
-                  <Path d={runsPath(it.clip.f ?? [], side / FILL_GRID)} />
-                </ClipPath>
-              </Defs>
-              <G clipPath={`url(#${cid})`}>{it.items.map(({ st, color }) => line(st, color, st.id))}</G>
-            </G>
-          );
-        }
+        // The lines round a fill are drawn again WHOLE on top of it (2026-12-23): the fill's grid edge
+        // used to cut through them, so borders looked blurry. Rubbed-out parts are already cut away
+        // (eraseLines), so nothing erased comes back.
+        if ('clip' in it) return <G key={it.key}>{it.items.map(({ st, color }) => line(st, color, st.id))}</G>;
         const { st, key } = it;
         return st.f ? <Path key={key} d={runsPath(st.f, side / FILL_GRID)} fill={isWhite(st.c) ? paperBase : st.c} /> : line(st, st.c, key);
       }),
@@ -665,7 +691,7 @@ export function DrawBoard({
 
       {/* Drawer's tools: the colour balls in one row (the rainbow ball opens all colours), then brushes, eraser, undo, clear */}
       {drawing ? (
-        <>
+        <LinearGradient colors={trayBg} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.tray, { borderColor: trayRim }]}>
           <View style={styles.ballRow}>
             {palette.map((c) => (
               <Pressable
@@ -683,26 +709,39 @@ export function DrawBoard({
               </LinearGradient>
             </Pressable>
           </View>
+          {/* One row: pen · fill · eraser | the three sizes of the pen or eraser | undo · redo · clear */}
           <View style={styles.toolRow}>
-            {SIZES.map((sz) => (
-              <Pressable key={sz} onPress={() => { setSize(sz); setEraser(false); setFilling(false); }} style={[styles.toolBtn, size === sz && !eraser && !filling && styles.toolOn]}>
-                <View style={{ width: sz / 1.6 + 4, height: sz / 1.6 + 4, borderRadius: 20, backgroundColor: color === '#FFFFFF' ? '#9CA3AF' : color, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' }} />
-              </Pressable>
-            ))}
-            <Pressable onPress={() => { setFilling((v) => !v); setEraser(false); }} accessibilityLabel={t('party.draw.fill')} style={[styles.toolBtn, filling && styles.toolOn]}>
-              <MaterialCommunityIcons name="format-color-fill" size={22} color={filling ? '#FDE68A' : '#fff'} />
+            <Pressable onPress={() => { setEraser(false); setFilling(false); }} accessibilityLabel={t('party.draw.pen')} style={[styles.toolBtn, { borderColor: trayRim + '66' }, !eraser && !filling && styles.toolOn]}>
+              <Ionicons name="brush" size={18} color={!eraser && !filling ? '#FDE68A' : '#fff'} />
             </Pressable>
-            <Pressable onPress={() => { setEraser((e) => !e); setFilling(false); }} style={[styles.toolBtn, eraser && styles.toolOn]}>
-              <Ionicons name="bandage" size={19} color="#fff" />
+            <Pressable onPress={() => { setFilling((v) => !v); setEraser(false); }} accessibilityLabel={t('party.draw.fill')} style={[styles.toolBtn, { borderColor: trayRim + '66' }, filling && styles.toolOn]}>
+              <MaterialCommunityIcons name="format-color-fill" size={20} color={filling ? '#FDE68A' : '#fff'} />
             </Pressable>
-            <Pressable onPress={undo} style={styles.toolBtn}>
-              <Ionicons name="arrow-undo" size={19} color="#fff" />
+            <Pressable onPress={() => { setEraser((e) => !e); setFilling(false); }} accessibilityLabel={t('party.draw.eraser')} style={[styles.toolBtn, { borderColor: trayRim + '66' }, eraser && styles.toolOn]}>
+              <MaterialCommunityIcons name="eraser" size={20} color={eraser ? '#FDE68A' : '#fff'} />
             </Pressable>
-            <Pressable onPress={clear} style={[styles.toolBtn, { backgroundColor: 'rgba(220,38,38,0.75)' }]}>
-              <Ionicons name="trash" size={19} color="#fff" />
+            <View style={[styles.toolSplit, { backgroundColor: trayRim + '55' }]} />
+            {(eraser ? ERASER_SIZES : SIZES).map((sz, i) => {
+              const on = eraser ? eraserSize === sz : size === sz && !filling;
+              const dot = 6 + i * 6;
+              return (
+                <Pressable key={sz} onPress={() => { if (eraser) setEraserSize(sz); else { setSize(sz); setFilling(false); } }} style={[styles.toolBtn, { borderColor: trayRim + '66' }, on && styles.toolOn]}>
+                  <View style={{ width: dot, height: dot, borderRadius: dot, backgroundColor: eraser ? '#FFFFFF' : color === '#FFFFFF' ? '#9CA3AF' : color, borderWidth: eraser ? 1.5 : 1, borderColor: eraser ? '#9CA3AF' : 'rgba(255,255,255,0.7)' }} />
+                </Pressable>
+              );
+            })}
+            <View style={[styles.toolSplit, { backgroundColor: trayRim + '55' }]} />
+            <Pressable onPress={undo} accessibilityLabel={t('party.draw.undo')} style={[styles.toolBtn, { borderColor: trayRim + '66' }]}>
+              <Ionicons name="arrow-undo" size={18} color="#fff" />
+            </Pressable>
+            <Pressable onPress={redo} accessibilityLabel={t('party.draw.redo')} style={[styles.toolBtn, { borderColor: trayRim + '66' }]}>
+              <Ionicons name="arrow-redo" size={18} color="#fff" />
+            </Pressable>
+            <Pressable onPress={clear} accessibilityLabel={t('party.draw.clear')} style={[styles.toolBtn, styles.toolDanger]}>
+              <Ionicons name="trash" size={17} color="#fff" />
             </Pressable>
           </View>
-        </>
+        </LinearGradient>
       ) : null}
 
       {/* Players under the canvas: equal glass cards (hidden while typing) */}
@@ -1075,11 +1114,14 @@ const styles = StyleSheet.create({
   revealPlate: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.6)' },
   revealWord: { fontFamily: fonts.display, fontSize: 32, lineHeight: 40, color: '#FDE68A', letterSpacing: 4 },
   revealSub: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: '#fff', marginTop: 2 },
-  ballRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.md, marginTop: 10 },
+  tray: { marginHorizontal: spacing.md, marginTop: 10, paddingVertical: 8, paddingHorizontal: 8, borderRadius: 20, borderWidth: 1.5 },
+  ballRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   ball: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.45)' },
   ballOn: { borderColor: '#FDE68A', borderWidth: 3.5, transform: [{ scale: 1.1 }] },
-  toolRow: { flexDirection: 'row', gap: 6, paddingHorizontal: spacing.md, marginTop: 10 },
-  toolBtn: { flex: 1, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
+  toolRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 },
+  toolSplit: { width: 1, height: 26, marginHorizontal: 1 },
+  toolDanger: { backgroundColor: 'rgba(220,38,38,0.75)', borderColor: 'rgba(254,202,202,0.6)' },
+  toolBtn: { flex: 1, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
   toolOn: { borderColor: '#FDE68A', backgroundColor: 'rgba(253,230,138,0.22)' },
   playersRow: { paddingHorizontal: spacing.md, gap: 8, paddingTop: 10, paddingBottom: 2 },
   pCard: { width: 128, height: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)' },

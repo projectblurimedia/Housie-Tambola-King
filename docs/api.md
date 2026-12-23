@@ -95,7 +95,7 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `show_pick` | `p_game, p_index (0–4)` | – (only state.picker may pick, one at a time in turn order, 12 s each; all picked → every card passes to the next seat) | `NOT_NOW`, `INVALID_CARD`, `NOT_YOUR_TURN` |
 | `show_call` | `p_game` | – (needs 4 of a kind; that player takes the next place and leaves the circle, the rest play on; one left = round over) | `NOT_A_SHOW`, `NOT_NOW` |
 | `draw_choose` | `p_game, p_index` | – (Draw & Guess: the drawer picks one of the word choices) | `NOT_NOW`, `INVALID_WORD` |
-| `draw_guess` | `p_game, p_text` | `{ result: correct / close / wrong, points?, word? }` (right = by order + time left, the drawer earns per right guess; wrong guesses are broadcast as "guess", one letter off as "close" {userId}) | `NOT_NOW` |
+| `draw_guess` | `p_game, p_text` | `{ result: correct / close / wrong, points?, word? }` (right = by order + time left, the drawer earns per right guess; wrong guesses are broadcast as "guess", one letter off as "close" {userId}) | `NOT_NOW` Spaces are ignored ("clock tower" = "clocktower"). |
 | `biz_resign` | `p_game` | – (give up at any time: on my turn = bankrupt, else out at once; first out = last place) | `GAME_NOT_RUNNING` |
 | `draw_set_look` | `p_game, p_look` | – (Draw & Guess: my own paper, options.looks[me]; a look I may not use counts as 0) | NOT_NOW, NOT_A_MEMBER |
 | `set_my_celebration` | `p_code` | – (my winner celebration key; one I may not use = none) | – |

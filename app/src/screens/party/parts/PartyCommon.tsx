@@ -250,7 +250,9 @@ export function PartyLobby({
   const players = state.players.filter((p) => p.active);
   // Home Run seats up to 4 (or the host's max): the empty seats show, so it never looks like a 1 vs 1 game.
   const seatMax = state.game.kind === 'ludo' ? Number((state.game.options as { maxPlayers?: number }).maxPlayers ?? 4) : 0;
-  const need = Math.max(0, (seatMax || PARTY_LIMITS[state.game.kind][0]) - players.length);
+  // Players still needed to start (Home Run: 2–4, so 2 is enough); open seats are only shown.
+  const need = Math.max(0, PARTY_LIMITS[state.game.kind][0] - players.length);
+  const openSeats = Math.max(need, (seatMax || 0) - players.length);
   const look = PARTY_LOOK[state.game.kind];
   // Copy: the icon turns into a green tick and the button says Copied ✓ for 2 s (plus a toast).
   const [copied, setCopied] = useState(false);
@@ -387,7 +389,7 @@ export function PartyLobby({
             ) : null}
           </PlayerChip>
         ))}
-        {Array.from({ length: need }, (_, i) => (
+        {Array.from({ length: openSeats }, (_, i) => (
           <View key={`empty${i}`} style={styles.chip}>
             <View style={[styles.emptySeat, { borderColor: colors.border }]}>
               <Ionicons name="person-add" size={18} color={colors.textMuted} />

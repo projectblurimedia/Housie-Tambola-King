@@ -7,7 +7,7 @@ import { spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import type { PartyState } from '@/services/partyService';
 import { playGameSound } from '@/services/sounds';
-import { LUDO_HOME, LUDO_YARD, ludoCell, ludoOptions, ludoPath } from '@/game/engine/ludo';
+import { LUDO_HOME, LUDO_YARD, ludoCell, ludoOptions, ludoPath, ludoSafe, ludoSquare } from '@/game/engine/ludo';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { LudoBoardArt, LUDO_MARGIN } from './LudoArt';
 import { ludoLook, sideColors } from './ludoLooks';
@@ -209,8 +209,10 @@ export function LudoBoard({
     Animated.timing(scales.current[k], { toValue: 1, duration: 120, useNativeDriver: true }).start();
     Animated.sequence(seq).start(() => {
       const caught = last.captured ?? [];
+      const sq = ludoSquare(side, last.to);
       if (caught.length) playGameSound('cut');
       else if (last.to >= LUDO_HOME) playGameSound('home');
+      else if (sq !== null && ludoSafe(sq, s.stars !== false)) playGameSound('safe'); // a safe square: the shield chime
       const back = caught.map((c) => {
         const ck = key(c.userId, c.token);
         const cv = anims.current[ck];
@@ -233,7 +235,7 @@ export function LudoBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finishing]);
 
-  const canRoll = isMyTurn && g.phase === 'roll' && !rolling && !moving && landed && g.status === 'playing';
+  const canRoll = isMyTurn && g.phase === 'roll' && !rolling && !moving && !(!!s.last && s.last.at !== seenMove.current) && landed && g.status === 'playing';
   const roll = () => {
     if (!canRoll) return;
     setRolling(true);
@@ -272,7 +274,10 @@ export function LudoBoard({
   };
 
   const nameOf = (uid?: string) => (uid === me ? t('party.you') : state.players.find((p) => p.userId === uid)?.name ?? '');
-  const shownTurn = moving && s.last ? s.last.userId : !landed && s.rolled ? s.rolled.userId : s.turn;
+  // The turn passes only after the die has landed AND the coin has finished walking (owner, 2026-12-23):
+  // a move that has arrived but not started walking yet still belongs to its player.
+  const pendingMove = !!s.last && s.last.at !== seenMove.current;
+  const shownTurn = (moving || pendingMove) && s.last ? s.last.userId : !landed && s.rolled ? s.rolled.userId : s.turn;
   const status = useMemo(() => {
     const r = s.rolled;
     if (!r) return t('party.ludo.start');
