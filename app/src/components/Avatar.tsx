@@ -20,11 +20,12 @@ import { ULTRA_ART } from '@/theme/ultraAssets';
 /** Ultra pack rings are pictures. Each knows its box and photo hole: most are a 180-unit box with the
  *  hole at (90, 98) r 35; Hearts / Kisses (u 0 / 1) are the approved rings re-drawn 2026-12-23 —
  *  300 × 336 units, hole at (150, 168) r 89. */
-type RingPic = { src: number; W: number; H: number; cx: number; cy: number; hole: number };
+type RingPic = { src: number; W: number; H: number; cx: number; cy: number; hole: number; reach: number };
 const ULTRA_RING = new Map<string, RingPic>();
 THEME_PACKS.forEach((p, i) => {
   if (p.ultra == null) return;
-  const geo = p.ultra <= 1 ? { W: 300, H: 336, cx: 150, cy: 168, hole: 89 } : { W: 180, H: 180, cx: 90, cy: 98, hole: 35 };
+  // reach = how far the drawn ring goes from its centre (units): the ring is sized to stay inside the box.
+  const geo = p.ultra <= 1 ? { W: 300, H: 336, cx: 150, cy: 168, hole: 89, reach: 152 } : { W: 180, H: 180, cx: 90, cy: 98, hole: 35, reach: 63 };
   ULTRA_RING.set(packFrameCode(i), { src: ULTRA_ART[p.ultra].ring, ...geo });
 });
 
@@ -126,13 +127,14 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
   if (!framed) return disc;
   const k = photo / 2 / PHOTO_R;
   if (ultraRing) {
-    // the ring's hole fits the photo exactly
-    const q = photo / 2 / ultraRing.hole;
+    // Never larger than the box (it was cut by cards / lists): the photo shrinks to the ring's hole.
+    const q = Math.min(photo / 2 / ultraRing.hole, size / 2 / ultraRing.reach);
+    const ph = ultraRing.hole * q * 2;
     return (
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         <Image pointerEvents="none" resizeMethod="scale" fadeDuration={0} source={ultraRing.src} style={{ position: 'absolute', left: size / 2 - ultraRing.cx * q, top: size / 2 - ultraRing.cy * q, width: ultraRing.W * q, height: ultraRing.H * q }} />
         {/* the photo on top, inside the ring's hole */}
-        {disc}
+        <View style={{ transform: [{ scale: ph / photo }] }}>{disc}</View>
       </View>
     );
   }

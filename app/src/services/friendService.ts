@@ -51,6 +51,8 @@ export interface FriendProfile {
   housieGames: number;
   partyGames: number;
   partyWins: number;
+  /** Play coins won: Housie coin prizes + coin party games. */
+  coinsWon?: number;
   mutual: number;
 }
 export interface InviteJoin {

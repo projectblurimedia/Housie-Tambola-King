@@ -244,3 +244,6 @@ Ultra packs (2026-12-20, migration 20270224000001): create_party look caps raise
 
 ### Ad settings live updates (20270228000002)
 Trigger `ad_settings_changed` (after insert / update / delete on `ad_settings`) calls `_store_changed()`, so phones get the public `store` "changed" broadcast and reload `get_ad_config` at once.
+
+### get_friend_profile → coinsWon (20270228000003)
+Adds `coinsWon`: play coins the friend won (Housie coin prizes + coin party games).

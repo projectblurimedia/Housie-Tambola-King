@@ -355,20 +355,21 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
   const k = w / g.W;
   // Numbers spread evenly over the whole paper (owner, 2026-12-23: they sat bunched in the middle with
   // wide empty edges): 9 columns from 8.5 % to 91.5 % of the width, 3 rows at 24 / 51 / 78 % of the height.
-  const H = (w * g.H) / g.W;
+  // A little taller than the picture (owner, 2026-12-23), rows spread over it.
+  const H = ((w * g.H) / g.W) * 1.12;
   const colX = (c: number) => w * (0.085 + (0.83 * c) / 8);
-  const rowY = (r: number) => H * (0.24 + 0.27 * r);
-  const size = Math.min(w * 0.83 / 8, H * 0.27) * 0.98;
+  const rowY = (r: number) => H * (0.22 + 0.28 * r);
+  const size = Math.min(w * 0.83 / 8, H * 0.26) * 0.98;
   const fontSize = Math.max(11, Math.min(25, g.fs * k * 1.12));
   return (
     <View style={styles.ultraWrap} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
       {/* No "#1" tag or brand line above the approved ticket (owner, 2026-12-23). */}
-      <View style={{ width: w || 1, height: w ? (w * g.H) / g.W : 1, alignSelf: 'center' }}>
+      <View style={{ width: w || 1, height: w ? H : 1, alignSelf: 'center' }}>
         {/* Drawn only once the size is known (a 1 px first layout made Android decode a tiny, blurry copy);
             the rounded clip hides the picture's black corners. */}
         {w ? (
-          <View style={{ position: 'absolute', left: 0, top: 0, width: w, height: (w * g.H) / g.W, borderRadius: w * 0.032, overflow: 'hidden' }}>
-            <Image source={art.ticket} style={{ width: w, height: (w * g.H) / g.W }} resizeMode="stretch" resizeMethod="scale" fadeDuration={0} />
+          <View style={{ position: 'absolute', left: 0, top: 0, width: w, height: H, borderRadius: w * 0.032, overflow: 'hidden' }}>
+            <Image source={art.ticket} style={{ width: w, height: H }} resizeMode="stretch" resizeMethod="scale" fadeDuration={0} />
           </View>
         ) : null}
         {/* Empty squares: a small dot, like the approved ticket. */}
@@ -667,7 +668,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 1.5,
+    paddingHorizontal: 1.5,
+    paddingVertical: 4,
   },
   circleWrap: { width: '100%', maxWidth: 54, aspectRatio: 1 },
   circle: {

@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Avatar } from '@/components/Avatar';
+import { CoinIcon } from '@/components/CoinIcon';
 import { NameBadge } from '@/components/NameBadge';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
@@ -158,6 +159,7 @@ export function FriendProfileModal({ friend, onClose }: { friend: Pick<Friend, '
         [t('friends.statPrizes'), p.prizesWon, tints[1]],
         [t('friends.statParty'), p.partyGames, tints[2]],
         [t('friends.statMutual'), p.mutual, tints[3]],
+        [t('friends.statCoins'), p.coinsWon ?? 0, tints[4] ?? tints[0]],
       ]
     : [];
   return (
@@ -201,9 +203,18 @@ export function FriendProfileModal({ friend, onClose }: { friend: Pick<Friend, '
                   {stats.map(([label, value, grad]) => (
                     <View key={label} style={[styles.stat, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
                       <LinearGradient colors={grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.statBar} />
-                      <T variant="h2" style={{ fontFamily: fonts.bold }}>
-                        {value}
-                      </T>
+                      {label === t('friends.statCoins') ? (
+                        <Row gap={6}>
+                          <CoinIcon size={20} />
+                          <T variant="h2" style={{ fontFamily: fonts.bold }}>
+                            {value.toLocaleString('en-IN')}
+                          </T>
+                        </Row>
+                      ) : (
+                        <T variant="h2" style={{ fontFamily: fonts.bold }}>
+                          {value}
+                        </T>
+                      )}
                       <T variant="tiny" muted numberOfLines={1}>
                         {label}
                       </T>
