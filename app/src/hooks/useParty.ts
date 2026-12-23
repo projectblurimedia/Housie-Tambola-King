@@ -64,7 +64,7 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
       timer = setTimeout(() => {
         timer = null;
         if (!cancelled) qc.invalidateQueries({ queryKey: partyKey(id) });
-      }, 60 + Math.random() * 180);
+      }, 20 + Math.random() * 60); // small spread so every phone shows a move at nearly the same moment
     };
     const channel = supabase.channel(`party:${id}`, { config: { private: true } });
     const on = (event: string, map?: (p: Record<string, unknown>) => PartyEvent | null) =>

@@ -357,9 +357,11 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
   // wide empty edges): 9 columns from 8.5 % to 91.5 % of the width, 3 rows at 24 / 51 / 78 % of the height.
   // A little taller than the picture (owner, 2026-12-23), rows spread over it.
   const H = ((w * g.H) / g.W) * 1.12;
-  const colX = (c: number) => w * (0.085 + (0.83 * c) / 8);
-  const rowY = (r: number) => H * (0.22 + 0.28 * r);
-  const size = Math.min(w * 0.83 / 8, H * 0.26) * 0.98;
+  // Tickets with cells drawn in the picture (Brushed Steel, Black Rose) keep the numbers in those cells.
+  const cellsDrawn = u === 6 || u === 7;
+  const colX = (c: number) => (cellsDrawn ? (w * (g.x0 + g.d * c)) / g.W : w * (0.085 + (0.83 * c) / 8));
+  const rowY = (r: number) => (cellsDrawn ? (H * (g.y0 + g.d * r)) / g.H : H * (0.22 + 0.28 * r));
+  const size = cellsDrawn ? Math.min((w * g.d) / g.W, (H * g.d) / g.H) * 0.86 : Math.min(w * 0.83 / 8, H * 0.26) * 0.98;
   const fontSize = Math.max(11, Math.min(25, g.fs * k * 1.12));
   return (
     <View style={styles.ultraWrap} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>

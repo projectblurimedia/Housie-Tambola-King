@@ -247,3 +247,6 @@ Trigger `ad_settings_changed` (after insert / update / delete on `ad_settings`) 
 
 ### get_friend_profile → coinsWon (20270228000003)
 Adds `coinsWon`: play coins the friend won (Housie coin prizes + coin party games).
+
+### Business action time (20270228000004)
+After the roll (`act` phase) the deadline is 15 s (was 120 s) in `_biz_move`, `biz_buy` and `_biz_auction_end`.

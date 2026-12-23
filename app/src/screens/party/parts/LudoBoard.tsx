@@ -79,9 +79,11 @@ export function LudoBoard({
     let cx: number;
     let cy: number;
     if (prog === -1) {
+      // Waiting coins sit exactly on the board's own yard spots (ultra boards draw them in other places).
       const [r, c] = LUDO_YARD[side];
-      cx = m + (c + (i % 2 === 0 ? 2 : 4)) * cell;
-      cy = m + (r + (i < 2 ? 2 : 4)) * cell;
+      const [dx, dy] = yardSpot(look.ultra, side, i);
+      cx = m + (c + 3 + dx) * cell;
+      cy = m + (r + 3 + dy) * cell;
     } else if (prog >= LUDO_HOME) {
       // Home: a little cluster in this side's wedge of the centre.
       const dir = [
@@ -477,6 +479,24 @@ export function LudoBoard({
 }
 
 const DIE = 50;
+
+/** Where waiting coin i sits in a yard, in cells from the yard's centre (measured on each ultra board). */
+function yardSpot(u: number | undefined, side: number, i: number): [number, number] {
+  const cardinal = (r: number): [number, number] => ([[0, -r], [-r, 0], [r, 0], [0, r]] as [number, number][])[i];
+  const diag = (d: number): [number, number] => [i % 2 === 0 ? -d : d, i < 2 ? -d : d];
+  if (u === 2) return cardinal(1.05); // Royal Gold: round yard, four spots in a cross
+  if (u === 4) return cardinal(1.94); // Galaxy: four portals in a diamond
+  if (u === 3) return diag(0.81); // Frozen: four hexagons close together
+  if (u === 5) {
+    // Black Diamond: the dark box sits a little toward the board's outer corner
+    const out = 0.16;
+    const sx = side === 0 || side === 3 ? -out : out;
+    const sy = side === 0 || side === 1 ? -out : out;
+    const [x, y] = diag(1);
+    return [x + sx, y + sy];
+  }
+  return diag(1);
+}
 
 /**
  * On a turned ultra board: the centre medallion and every safe square drawn again from the upright

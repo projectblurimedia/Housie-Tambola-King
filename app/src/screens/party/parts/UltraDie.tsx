@@ -82,16 +82,20 @@ export function UltraDie({ value, rollKey, rolling, size, sym, rim, onStart, onL
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
-  const rot = spin.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '360deg', '720deg'] });
+  // It comes to rest a little tilted, like a real die (and the approved design).
+  const rot = spin.interpolate({ inputRange: [0, 1, 2], outputRange: ['-8deg', '352deg', '712deg'] });
   const pip = size * 0.2;
   return (
     <Animated.View style={{ width: size, height: size, transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.45] }) }, { rotate: rot }] }}>
       <View style={{ position: 'absolute', left: 2, top: 4, width: size, height: size, borderRadius: size * 0.24, backgroundColor: 'rgba(0,0,0,0.45)' }} />
-      <LinearGradient colors={['#3A1D2C', '#1B0C15', '#0F060B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.24, borderWidth: 2, borderColor: rim, overflow: 'hidden' }}>
-        <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: size * 0.45 }} />
-        {(PIPS[shown] ?? PIPS[1]).map(([x, y], i) => (
-          <Image key={i} source={sym} resizeMode="contain" resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: x * size - pip / 2 - 2, top: y * size - pip / 2 - 2, width: pip, height: pip }} />
-        ))}
+      {/* Polished metal rim (the pack colour, lit top-left), then the dark face — like the approved dice. */}
+      <LinearGradient colors={['#FFF6D6', rim, '#6B4A10', rim]} locations={[0, 0.35, 0.75, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.24, padding: 2.5 }}>
+        <LinearGradient colors={['#3A1424', '#1E0A14', '#0E0509']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: size * 0.21, overflow: 'hidden' }}>
+          <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.2)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: size * 0.42 }} />
+          {(PIPS[shown] ?? PIPS[1]).map(([x, y], i) => (
+            <Image key={i} source={sym} resizeMode="contain" resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: x * (size - 5) - pip / 2, top: y * (size - 5) - pip / 2, width: pip, height: pip }} />
+          ))}
+        </LinearGradient>
       </LinearGradient>
     </Animated.View>
   );

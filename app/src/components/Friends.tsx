@@ -223,9 +223,12 @@ export function FriendProfileModal({ friend, onClose }: { friend: Pick<Friend, '
                 </View>
               ) : null}
               {p ? (
-                <Pressable onPress={withTap(() => setConfirmRemove(true))} style={styles.removeLink} hitSlop={8}>
-                  <Ionicons name="person-remove-outline" size={15} color={colors.error} />
-                  <T variant="smallBold" color={colors.error}>
+                <Pressable onPress={withTap(() => setConfirmRemove(true))} style={({ pressed }) => [styles.removeBtn, pressed && { transform: [{ scale: 0.97 }], opacity: 0.85 }]}>
+                  <LinearGradient colors={['rgba(248,113,113,0.22)', 'rgba(185,28,28,0.12)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                  <LinearGradient colors={['#F87171', '#B91C1C']} style={styles.removeIcon}>
+                    <Ionicons name="person-remove" size={14} color="#fff" />
+                  </LinearGradient>
+                  <T variant="smallBold" color="#FCA5A5">
                     {t('friends.remove')}
                   </T>
                 </Pressable>
@@ -437,8 +440,9 @@ export function FriendChip({ friend, onPress }: { friend: Friend; onPress: () =>
   return (
     <Pressable onPress={withTap(onPress)} style={({ pressed }) => [styles.friendChip, { borderColor: colors.border }, pressed && { transform: [{ scale: 0.97 }] }]}>
       <GlassSheen radius={radius.lg} />
-      <View>
-        <Avatar avatarKey={friend.avatarKey} size={52} />
+      {/* A fixed box with room round the photo, so a premium ring (it reaches past the photo) is never cut. */}
+      <View style={styles.chipPhoto}>
+        <Avatar avatarKey={friend.avatarKey} size={44} />
         {friend.playing ? <View style={[styles.liveDot, { borderColor: colors.surface, backgroundColor: colors.success }]} /> : null}
       </View>
       <T variant="smallBold" numberOfLines={1} style={{ maxWidth: 78 }} center>
@@ -486,6 +490,9 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignSelf: 'stretch', marginTop: spacing.xs },
   stat: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 10, paddingHorizontal: 12, overflow: 'hidden' },
   statBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
+  chipPhoto: { width: 72, height: 70, alignItems: 'center', justifyContent: 'center' },
+  removeBtn: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 46, marginTop: spacing.sm, borderRadius: 14, borderWidth: 1.5, borderColor: 'rgba(248,113,113,0.6)', overflow: 'hidden' },
+  removeIcon: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   removeLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: spacing.sm },
   sheetBackdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, overflow: 'hidden', maxHeight: '75%' },
@@ -499,5 +506,5 @@ const styles = StyleSheet.create({
   requestRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: spacing.sm },
   roundBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   friendChip: { width: 92, alignItems: 'center', gap: 6, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, paddingVertical: spacing.sm, paddingHorizontal: 6 },
-  liveDot: { position: 'absolute', right: 1, bottom: 1, width: 14, height: 14, borderRadius: 7, borderWidth: 2.5 },
+  liveDot: { position: 'absolute', right: 12, bottom: 10, width: 14, height: 14, borderRadius: 7, borderWidth: 2.5 },
 });

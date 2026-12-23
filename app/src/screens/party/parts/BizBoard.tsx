@@ -496,52 +496,55 @@ export function BizBoard({
     const lv = level[i] ?? 0;
     const across = vertical ? r.h : r.w;
     const deep = vertical ? r.w : r.h;
-    const pillT = Math.max(4, deep * 0.12);
-    const pillPad = across * 0.12;
-    // The edge pill shows only the buyer's colour (owner, 2026-12-23: not the country colour); the
-    // country shows as its flag on the inner edge, like the other boards.
-    const pillCol = ownCol;
-    const pill =
-      r.side === 'top' ? { left: pillPad, right: pillPad, top: 3, height: pillT } : r.side === 'bottom' ? { left: pillPad, right: pillPad, bottom: 3, height: pillT } : r.side === 'left' ? { top: pillPad, bottom: pillPad, left: 3, width: pillT } : { top: pillPad, bottom: pillPad, right: 3, width: pillT };
+    // The outer strip (owner, 2026-12-23: like before): the buyer's colour across the whole edge with
+    // the houses on it once bought, else the price; the flag and the name sit centred in the square.
+    const bt = G.c * 0.22;
+    const bandStyle =
+      r.side === 'top' ? { left: 0, right: 0, top: 0, height: bt } : r.side === 'bottom' ? { left: 0, right: 0, bottom: 0, height: bt } : r.side === 'left' ? { left: 0, top: 0, bottom: 0, width: bt } : { right: 0, top: 0, bottom: 0, width: bt };
     const priceText = 'price' in tl ? `₹${tl.price}` : tl.k === 'tax' ? (tl.pct ? `${tl.pct}%` : `₹${tl.tax}`) : '';
     const sym = !grp; // specials carry the pack symbol
-    const inner = deep - pillT - 6;
+    const hasBand = !!ownCol || !!priceText;
+    const inner = deep - (hasBand ? bt : 0) - 4;
     const ink = L!.ink;
+    const inBand = (node: React.ReactNode) =>
+      vertical ? (
+        <View style={{ position: 'absolute', width: across, height: bt, left: (bt - across) / 2, top: (across - bt) / 2, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: r.side === 'left' ? '90deg' : '-90deg' }] }}>{node}</View>
+      ) : (
+        <View style={{ width: across, height: bt, alignItems: 'center', justifyContent: 'center' }}>{node}</View>
+      );
     return (
       <Pressable key={i} onPress={() => (tl.k === 'city' || tl.k === 'air' || tl.k === 'util' ? setTile(i) : undefined)} style={[styles.tile, { left: r.x, top: r.y, width: r.w, height: r.h }, mort[i] && { opacity: 0.45 }]}>
-        <LinearGradient colors={[L!.tile, UB!.tile2]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: tileRad, borderWidth: 1, borderColor: L!.line + '99' }]} />
-        {ownCol ? <View style={[StyleSheet.absoluteFill, { borderRadius: tileRad, backgroundColor: ownCol + '22' }]} /> : null}
-        {pillCol ? (
-          <LinearGradient colors={[lighten(pillCol), pillCol]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ position: 'absolute', borderRadius: pillT }, pill, ownCol ? { borderWidth: 1, borderColor: '#FFFFFF' } : null]} />
-        ) : null}
-        <View style={{ position: 'absolute', left: r.side === 'left' ? pillT + 4 : 2, right: r.side === 'right' ? pillT + 4 : 2, top: r.side === 'top' ? pillT + 4 : 2, bottom: r.side === 'bottom' ? pillT + 4 : 2, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: inner, height: across - 4, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: vertical ? '0deg' : '-90deg' }] }}>
-            {sym ? <Image source={ULTRA_ART[UB!.u].strike} style={{ width: Math.min(inner, across) * 0.7, height: Math.min(inner, across) * 0.5 }} resizeMode="contain" resizeMethod="scale" /> : null}
-            <T style={{ color: ink, fontFamily: fonts.bold, fontSize: G.u * 0.24, lineHeight: G.u * 0.3, maxWidth: inner - 2 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
-              {tileName(i)}
-            </T>
-            {lv > 0 ? (
-              <BizHouses level={lv} length={inner * 0.9} thick={G.u * 0.3} />
-            ) : priceText ? (
-              <T style={{ color: L!.line, fontFamily: fonts.bold, fontSize: G.u * 0.22, lineHeight: G.u * 0.28 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
-                {priceText}
+        <View style={[StyleSheet.absoluteFill, { borderRadius: tileRad, overflow: 'hidden', borderWidth: 1, borderColor: L!.line + '99' }]}>
+          <LinearGradient colors={[L!.tile, UB!.tile2]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+          {ownCol ? <View style={[StyleSheet.absoluteFill, { backgroundColor: ownCol + '22' }]} /> : null}
+          {ownCol ? (
+            <LinearGradient colors={[lighten(ownCol), ownCol, shade(ownCol)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ position: 'absolute' }, bandStyle]}>
+              {lv > 0 ? inBand(<BizHouses level={lv} length={across * 0.92} thick={bt} />) : null}
+            </LinearGradient>
+          ) : priceText ? (
+            <View style={[{ position: 'absolute', backgroundColor: L!.line + '22' }, bandStyle]}>
+              {inBand(
+                <T style={{ color: ink, fontFamily: fonts.bold, fontSize: bt * 0.5, lineHeight: bt * 0.64, maxWidth: across - 4 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
+                  {priceText}
+                </T>,
+              )}
+            </View>
+          ) : null}
+        </View>
+        <View style={{ position: 'absolute', left: r.side === 'left' && hasBand ? bt + 2 : 2, right: r.side === 'right' && hasBand ? bt + 2 : 2, top: r.side === 'top' && hasBand ? bt + 2 : 2, bottom: r.side === 'bottom' && hasBand ? bt + 2 : 2, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: inner, height: across - 4, alignItems: 'center', justifyContent: 'center', gap: 1, transform: [{ rotate: vertical ? '0deg' : '-90deg' }] }}>
+            {sym ? (
+              <Image source={ULTRA_ART[UB!.u].strike} style={{ width: Math.min(inner, across) * 0.62, height: Math.min(inner, across) * 0.44 }} resizeMode="contain" resizeMethod="scale" />
+            ) : grp ? (
+              <T style={{ fontSize: G.u * 0.3, lineHeight: G.u * 0.38 }} maxFontSizeMultiplier={F}>
+                {grp.flag}
               </T>
             ) : null}
-          </View>
-        </View>
-        {grp ? (
-          <View
-            style={[
-              styles.flag,
-              { width: G.u * 0.52, height: G.u * 0.52, borderRadius: G.u, borderColor: L!.line },
-              r.side === 'top' ? { bottom: -G.u * 0.18, left: r.w / 2 - G.u * 0.26 } : r.side === 'bottom' ? { top: -G.u * 0.18, left: r.w / 2 - G.u * 0.26 } : r.side === 'left' ? { right: -G.u * 0.18, top: r.h / 2 - G.u * 0.26 } : { left: -G.u * 0.18, top: r.h / 2 - G.u * 0.26 },
-            ]}
-          >
-            <T style={{ fontSize: G.u * 0.32, lineHeight: G.u * 0.4 }} maxFontSizeMultiplier={F}>
-              {grp.flag}
+            <T style={{ color: ink, fontFamily: fonts.bold, fontSize: G.u * 0.24, lineHeight: G.u * 0.3, maxWidth: inner - 2, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
+              {tileName(i)}
             </T>
           </View>
-        ) : null}
+        </View>
         {mort[i] ? <Ionicons name="lock-closed" size={G.u * 0.3} color="#F87171" style={{ position: 'absolute', right: 2, bottom: 2 }} /> : null}
       </Pressable>
     );
@@ -676,7 +679,7 @@ export function BizBoard({
             style={[
               styles.flag,
               { width: G.u * 0.52, height: G.u * 0.52, borderRadius: G.u },
-              r.side === 'top' ? { bottom: -G.u * 0.18, left: r.w / 2 - G.u * 0.26 } : r.side === 'bottom' ? { top: -G.u * 0.18, left: r.w / 2 - G.u * 0.26 } : r.side === 'left' ? { right: -G.u * 0.18, top: r.h / 2 - G.u * 0.26 } : { left: -G.u * 0.18, top: r.h / 2 - G.u * 0.26 },
+              r.side === 'top' ? { bottom: G.u * 0.02, left: r.w / 2 - G.u * 0.26 } : r.side === 'bottom' ? { top: G.u * 0.02, left: r.w / 2 - G.u * 0.26 } : r.side === 'left' ? { right: G.u * 0.02, top: r.h / 2 - G.u * 0.26 } : { left: G.u * 0.02, top: r.h / 2 - G.u * 0.26 },
             ]}
           >
             <T style={{ fontSize: G.u * 0.32, lineHeight: G.u * 0.4 }} maxFontSizeMultiplier={F}>
@@ -1083,13 +1086,13 @@ export function BizBoard({
       />
 
       {/* Treasure / surprise card */}
-      {card ? <ChanceCard key={card.u + card.c + (card.to ?? '') + (card.n ?? '')} kind={card.d === 't' ? 't' : 's'} title={card.d === 't' ? t('party.biz.treasure') : t('party.biz.surprise')} who={card.u === me ? t('party.biz.youDrew') : t('party.biz.drewBy', { name: nameOf(card.u) })} color={colorOf(card.u)} text={cardText(card.d, card.c, card.to, card.n)} /> : null}
+      {card ? <ChanceCard key={card.u + card.c + (card.to ?? '') + (card.n ?? '')} kind={card.d === 't' ? 't' : 's'} title={card.d === 't' ? t('party.biz.treasure') : t('party.biz.surprise')} who={card.u === me ? t('party.biz.youDrew') : t('party.biz.drewBy', { name: nameOf(card.u) })} color={colorOf(card.u)} text={cardText(card.d, card.c, card.to, card.n)} onClose={() => setCard(null)} /> : null}
     </View>
   );
 }
 
 /** Treasure / surprise card: dims the board, flips in, says clearly who drew it and what happens. */
-function ChanceCard({ kind, title, who, color, text }: { kind: 't' | 's'; title: string; who: string; color: string; text: string }) {
+function ChanceCard({ kind, title, who, color, text, onClose }: { kind: 't' | 's'; title: string; who: string; color: string; text: string; onClose: () => void }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.sequence([
@@ -1101,8 +1104,8 @@ function ChanceCard({ kind, title, who, color, text }: { kind: 't' | 's'; title:
   const gold = kind === 't';
   const frame: [string, string, string] = gold ? ['#FFF1A8', '#F5B700', '#92400E'] : ['#F5D0FE', '#C026D3', '#4A044E'];
   return (
-    <Animated.View pointerEvents="none" style={[styles.cardWrap, { opacity: v.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }) }]}>
-      <View style={styles.cardDim} />
+    <Animated.View pointerEvents="box-none" style={[styles.cardWrap, { opacity: v.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }) }]}>
+      <Pressable style={styles.cardDim} onPress={onClose} />
       <Animated.View style={{ transform: [{ perspective: 800 }, { rotateY: v.interpolate({ inputRange: [0, 1, 2], outputRange: ['90deg', '0deg', '0deg'] }) }, { scale: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0.7, 1, 0.92] }) }] }}>
         <LinearGradient colors={frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cardFrame}>
           <LinearGradient colors={gold ? ['#3B2106', '#1C1003'] : ['#2E0636', '#14021A']} style={styles.cardPop}>
@@ -1126,6 +1129,10 @@ function ChanceCard({ kind, title, who, color, text }: { kind: 't' | 's'; title:
               {text}
             </T>
           </LinearGradient>
+          {/* Close (glass button like the Draw & Guess undo), top-right on the card */}
+          <Pressable onPress={onClose} hitSlop={10} style={({ pressed }) => [styles.cardClose, pressed && { opacity: 0.7 }]}>
+            <Ionicons name="close" size={18} color="#fff" />
+          </Pressable>
         </LinearGradient>
       </Animated.View>
     </Animated.View>
@@ -1750,6 +1757,7 @@ const styles = StyleSheet.create({
   cardWrap: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', zIndex: 50 },
   cardDim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(5,2,15,0.55)' },
   cardFrame: { width: 270, borderRadius: 22, padding: 3 },
+  cardClose: { position: 'absolute', top: 8, right: 8, width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
   cardPop: { borderRadius: 19, alignItems: 'center', gap: 10, paddingBottom: 18, overflow: 'hidden' },
   cardBand: { alignSelf: 'stretch', paddingVertical: 7, alignItems: 'center' },
   cardKind: { fontFamily: fonts.display, fontSize: 15, lineHeight: 20, color: '#1A0B05', letterSpacing: 2 },
