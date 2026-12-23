@@ -2,10 +2,8 @@ import React from 'react';
 import { Dimensions, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { PrizeWin } from '@/state/winnerStore';
-import type { PrizeType } from '@/game/engine/ticket';
 import { fonts } from '@/theme';
 import { ULTRA_WIN_CARDS, type WinText } from '@/theme/ultraWinCards';
-import { ULTRA_ART } from '@/theme/ultraAssets';
 import { THEME_PACKS } from '@/theme/themePacks';
 import { Avatar } from './Avatar';
 import { formatRupees } from './Money';
@@ -15,37 +13,6 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 /** The ultra pack of an app theme key ("pk_uhearts" → 0), else null. */
 export const ultraOfTheme = (appTheme: string | undefined): number | null =>
   THEME_PACKS.find((p) => `pk_${p.id}` === appTheme)?.ultra ?? null;
-
-/** Spread-out order of the sample spots for Fast 3 / 5 / 7. */
-const FAST_SPOTS = [0, 7, 14, 3, 11, 9, 12];
-
-/** Which of the 15 sample spots a prize lights up (spots: row = index / 5, column from the number). */
-function lit(prize: PrizeType, nums: number[][]): Set<number> {
-  const col = (n: number) => (n >= 90 ? 8 : Math.floor(n / 10));
-  const pick = (f: (i: number) => boolean) => new Set(nums.map((_, i) => i).filter(f));
-  switch (prize) {
-    case 'fast_3':
-      return new Set(FAST_SPOTS.slice(0, 3));
-    case 'fast_5':
-      return new Set(FAST_SPOTS.slice(0, 5));
-    case 'fast_7':
-      return new Set(FAST_SPOTS.slice(0, 7));
-    case 'line_1':
-      return pick((i) => Math.floor(i / 5) === 0);
-    case 'line_2':
-      return pick((i) => Math.floor(i / 5) === 1);
-    case 'line_3':
-      return pick((i) => Math.floor(i / 5) === 2);
-    case 'col_left':
-      return pick((i) => col(nums[i][2]) <= 2);
-    case 'col_center':
-      return pick((i) => col(nums[i][2]) >= 3 && col(nums[i][2]) <= 5);
-    case 'col_right':
-      return pick((i) => col(nums[i][2]) >= 6);
-    default:
-      return pick(() => true);
-  }
-}
 
 /** Text placed on the picture: centred on (cx, cy) unless `left` is given. */
 function PicText({ spec, s, text, left, width }: { spec: WinText; s: number; text: string; left?: number; width?: number }) {
@@ -91,13 +58,12 @@ function Band({ img, W, H, y0, y1, s }: { img: number; W: number; H: number; y0:
 
 /**
  * The winner card of an ultra pack, exactly the approved picture: top part (ribbon, emblem,
- * title), one name plate per winner (the plate band repeats) and the bottom with the sample
- * ticket — the prize's spots carry the pack's strike symbol.
+ * title), one name plate per winner (the plate band repeats) and the bottom with the approved
+ * small ticket.
  */
 export function UltraWinCard({ u, items, meId, iWon, onClose }: { u: number; items: PrizeWin[]; meId?: string; iWon: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const c = ULTRA_WIN_CARDS[u];
-  const art = ULTRA_ART[u];
   const win = Dimensions.get('window');
 
   const people = new Map<string, { winner: PrizeWin['winners'][number]; prizes: string[]; total: number }>();
@@ -121,9 +87,6 @@ export function UltraWinCard({ u, items, meId, iWon, onClose }: { u: number; ite
   const shownRows = Math.min(rows.length, 3);
   const totalH = top - 4 + plateH * shownRows + (c.H - bottomY0);
   const s = Math.min((win.width * 0.92) / c.W, (win.height * 0.9) / totalH);
-  const prize = items[0]?.prize ?? 'full_house';
-  const on = lit(prize, c.nums);
-  const ticketTop = (y: number) => (y - bottomY0) * s;
   const prizeNames = items.map((i) => t(`prizes.${i.prize}`)).join(' · ');
 
   return (
@@ -167,34 +130,9 @@ export function UltraWinCard({ u, items, meId, iWon, onClose }: { u: number; ite
           );
         })}
       </ScrollView>
-      {/* bottom: the sample ticket with the prize's spots struck */}
+      {/* bottom: the approved small ticket, exactly as drawn (every number struck) */}
       <View>
         <Band img={c.img} W={c.W} H={c.H} y0={bottomY0} y1={c.H} s={s} />
-        {c.nums.map(([cx, cy, n], i) => {
-          const hit = on.has(i);
-          const d = 26 * s;
-          return (
-            <View key={i} pointerEvents="none" style={{ position: 'absolute', left: cx * s - d / 2, top: ticketTop(cy) - d / 2, width: d, height: d, alignItems: 'center', justifyContent: 'center' }}>
-              {hit ? <Image source={art.strike} resizeMethod="scale" style={{ position: 'absolute', width: d * 1.45, height: d * 1.45 }} /> : null}
-              <Text
-                maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
-                style={{
-                  fontFamily: 'serif',
-                  fontStyle: 'italic',
-                  fontWeight: '700',
-                  fontSize: 13 * s,
-                  color: hit ? art.num : art.ink,
-                  opacity: hit ? 1 : 0.55,
-                  includeFontPadding: false,
-                  textShadowColor: hit ? art.numStroke ?? 'rgba(0,0,0,0.5)' : 'transparent',
-                  textShadowRadius: hit ? 2 : 0,
-                }}
-              >
-                {n}
-              </Text>
-            </View>
-          );
-        })}
         {c.caption ? <PicText spec={{ ...c.caption, cy: c.caption.cy - bottomY0 }} s={s} text={prizeNames} width={300} /> : null}
       </View>
     </View>

@@ -11,6 +11,7 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { TICKET_SETS, isTicketSet, type MarkKind } from '@/theme/premiumTickets';
 import { StrikeMark } from './StrikeMark';
 import { ULTRA_ART } from '@/theme/ultraAssets';
+import { ULTRA_TICKET_CELLS } from '@/theme/ultraTicketCells';
 import { Ionicons } from '@expo/vector-icons';
 
 interface Props {
@@ -280,11 +281,25 @@ function LineTick({ colors, style }: { colors: [string, string]; style: object }
 }
 
 /** One number on an ultra ticket: floats on the approved paper; struck = the pack's own symbol under it. */
-function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, size, fontSize, u, onPress, canStrike, style }: {
+/** One cell of an approved sheet (10 × 9 cells, number n at (n−1) % 10, ⌊(n−1) / 10⌋). */
+function SheetCell({ src, n, side }: { src: number; n: number; side: number }) {
+  return (
+    <View style={{ width: side, height: side, overflow: 'hidden' }}>
+      <Image
+        source={src}
+        resizeMethod="scale"
+        fadeDuration={0}
+        style={{ position: 'absolute', width: side * 10, height: side * 9, left: -((n - 1) % 10) * side, top: -Math.floor((n - 1) / 10) * side }}
+      />
+    </View>
+  );
+}
+
+function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, u, k, cx, cy, onPress, canStrike }: {
   n: number; struck: boolean; isLast: boolean; isHinted: boolean; hintPulse: Animated.Value; hint: string;
-  size: number; fontSize: number; u: number; onPress?: (n: number) => void; canStrike?: (n: number) => boolean; style: object;
+  u: number; k: number; cx: number; cy: number; onPress?: (n: number) => void; canStrike?: (n: number) => boolean;
 }) {
-  const art = ULTRA_ART[u];
+  const cells = ULTRA_TICKET_CELLS[u];
   const pop = useRef(new Animated.Value(struck ? 1 : 0)).current;
   const shake = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -300,9 +315,12 @@ function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, size, fontSiz
     }
     onPress(n);
   };
+  const sS = cells.sC * k;
+  const nS = cells.nC * k;
+  const tap = 52 * k; // the touch area: one approved square
   const rippling = !struck && (isHinted || isLast);
   return (
-    <Animated.View style={[{ position: 'absolute', width: size, height: size }, style, { transform: [{ translateX: shake }] }]}>
+    <Animated.View style={{ position: 'absolute', left: cx - tap / 2, top: cy - tap / 2, width: tap, height: tap, transform: [{ translateX: shake }] }}>
       {rippling ? (
         <Animated.View
           pointerEvents="none"
@@ -310,7 +328,7 @@ function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, size, fontSiz
             StyleSheet.absoluteFill,
             styles.ripple,
             {
-              borderRadius: size,
+              borderRadius: tap,
               borderColor: hint,
               opacity: hintPulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 0] }),
               transform: [{ scale: hintPulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.05] }) }],
@@ -318,29 +336,21 @@ function UltraCell({ n, struck, isLast, isHinted, hintPulse, hint, size, fontSiz
           ]}
         />
       ) : null}
-      <Pressable onPress={press} disabled={!onPress} accessibilityLabel={`${n}${struck ? ' struck' : ''}`} style={styles.ultraPress}>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: pop, transform: [{ scale: pop }] }]}>
-          <Image resizeMethod="scale" fadeDuration={0} source={art.strike} style={{ width: size, height: size }} resizeMode="contain" />
+      <Pressable onPress={press} disabled={!onPress} accessibilityLabel={`${n}${struck ? ' struck' : ''}`} style={StyleSheet.absoluteFill}>
+        {/* the approved plain number, then the approved struck look (symbol + number) popping in over it */}
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: (tap - nS) / 2, top: (tap - nS) / 2, opacity: pop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }) }}>
+          <SheetCell src={cells.plain} n={n} side={nS} />
         </Animated.View>
-        <Text
-          maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
-          style={[
-            styles.ultraNum,
-            { fontSize, color: struck ? art.num : art.ink },
-            struck
-              ? { textShadowColor: art.numStroke ?? 'transparent', textShadowRadius: art.numStroke ? 3 : 0, transform: [{ translateY: (art.numDy ?? 0) * size }] }
-              : { fontStyle: 'italic', textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } },
-          ]}
-        >
-          {n}
-        </Text>
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: (tap - sS) / 2, top: (tap - sS) / 2, opacity: pop, transform: [{ scale: pop }] }}>
+          <SheetCell src={cells.struck} n={n} side={sS} />
+        </Animated.View>
       </Pressable>
     </Animated.View>
   );
 }
 
 /** Ultra pack ticket: the approved ticket picture with the live numbers placed on its grid. */
-function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, onPressNumber, canStrike, tickColors, claimedLines, claimedCols, wonLines, wonCols }: {
+function UltraTicket({ u, cells: tCells, marked, lastCalled, hinted, hintPulse, hint, onPressNumber, canStrike, tickColors, claimedLines, claimedCols, wonLines, wonCols }: {
   u: number; cells: Cells; marked: ReadonlySet<number>; lastCalled?: number | null; hinted?: ReadonlySet<number>;
   hintPulse: Animated.Value; hint: string; onPressNumber?: (n: number) => void; canStrike?: (n: number) => boolean;
   tickColors: [string, string];
@@ -353,16 +363,14 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
   // Exact size: the measured width, never wider than the screen (it must never spill over the side).
   const w = boxW ? Math.min(boxW - 14, win.width - 26) : 0;
   const k = w / g.W;
-  // Numbers spread evenly over the whole paper (owner, 2026-12-23: they sat bunched in the middle with
-  // wide empty edges): 9 columns from 8.5 % to 91.5 % of the width, 3 rows at 24 / 51 / 78 % of the height.
-  // A little taller than the picture (owner, 2026-12-23), rows spread over it.
-  const H = ((w * g.H) / g.W) * 1.12;
-  // Tickets with cells drawn in the picture (Brushed Steel, Black Rose) keep the numbers in those cells.
-  const cellsDrawn = u === 6 || u === 7;
-  const colX = (c: number) => (cellsDrawn ? (w * (g.x0 + g.d * c)) / g.W : w * (0.085 + (0.83 * c) / 8));
-  const rowY = (r: number) => (cellsDrawn ? (H * (g.y0 + g.d * r)) / g.H : H * (0.22 + 0.28 * r));
-  const size = cellsDrawn ? Math.min((w * g.d) / g.W, (H * g.d) / g.H) * 0.86 : Math.min(w * 0.83 / 8, H * 0.26) * 0.98;
-  const fontSize = Math.max(11, Math.min(25, g.fs * k * 1.12));
+  // Exactly the approved ticket (owner, 2026-12-23): the picture at its own shape, every cell on the
+  // approved spot, numbers / symbols / empty marks cut from the approved drawing.
+  const H = (w * g.H) / g.W;
+  const cells = ULTRA_TICKET_CELLS[u];
+  const colX = (c: number) => cells.cols[c] * k;
+  const rowY = (r: number) => cells.rows[r] * k;
+  const size = 44 * k;
+  const eS = cells.eC * k;
   return (
     <View style={styles.ultraWrap} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
       {/* No "#1" tag or brand line above the approved ticket (owner, 2026-12-23). */}
@@ -374,21 +382,19 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
             <Image source={art.ticket} style={{ width: w, height: H }} resizeMode="stretch" resizeMethod="scale" fadeDuration={0} />
           </View>
         ) : null}
-        {/* Empty squares: a small dot, like the approved ticket. */}
+        {/* Empty squares: the approved empty mark. */}
         {w
-          ? cells.map((n, i) =>
+          ? tCells.map((n, i) =>
               n ? null : (
-                <View key={'e' + i} pointerEvents="none" style={{ position: 'absolute', width: 4, height: 4, borderRadius: 2, backgroundColor: art.ink, opacity: 0.45, left: colX(i % COLS) - 2, top: rowY(Math.floor(i / COLS)) - 2 }} />
+                <Image key={'e' + i} source={cells.empty} resizeMethod="scale" fadeDuration={0} pointerEvents="none" style={{ position: 'absolute', width: eS, height: eS, left: colX(i % COLS) - eS / 2, top: rowY(Math.floor(i / COLS)) - eS / 2 }} />
               ),
             )
           : null}
         {w
-          ? cells.map((n, i) => {
+          ? tCells.map((n, i) => {
               if (!n) return null;
               const r = Math.floor(i / COLS);
               const c = i % COLS;
-              const cx = colX(c);
-              const cy = rowY(r);
               return (
                 <UltraCell
                   key={i}
@@ -398,12 +404,12 @@ function UltraTicket({ u, cells, marked, lastCalled, hinted, hintPulse, hint, on
                   isHinted={!!hinted?.has(n)}
                   hintPulse={hintPulse}
                   hint={hint}
-                  size={size}
-                  fontSize={fontSize}
                   u={u}
+                  k={k}
+                  cx={colX(c)}
+                  cy={rowY(r)}
                   onPress={onPressNumber}
                   canStrike={canStrike}
-                  style={{ left: cx - size / 2, top: cy - size / 2 }}
                 />
               );
             })
