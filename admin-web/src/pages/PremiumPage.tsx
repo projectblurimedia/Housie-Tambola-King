@@ -215,9 +215,9 @@ function Preview({ item }: { item: StoreItem }) {
   if (item.kind === 'pass')
     return (
       <div className={`pv pv-center pv-pass ${item.key ?? ''}`}>
-        <span className="pv-pass-ico">{item.key === 'noads' ? '🚫' : '🔑'}</span>
-        <b>{item.key === 'noads' ? 'NO ADS' : 'ALL LOOKS'}</b>
-        <small>timed pass</small>
+        <span className="pv-pass-ico">{item.key === 'noads' ? '🚫' : item.key === 'auto' ? '⚡' : '🔑'}</span>
+        <b>{item.key === 'noads' ? 'NO ADS' : item.key === 'auto' ? 'AUTO STRIKE' : 'ALL LOOKS'}</b>
+        <small>{item.key === 'auto' ? '24 hours · Housie' : 'timed pass'}</small>
       </div>
     );
   return (
@@ -586,7 +586,7 @@ function TimesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData
   );
 }
 
-/** The two passes (All-in-one, Remove ads): switch each time on / off (1 day … 1 year) and set its Aurex price, right here. */
+/** The passes (All-in-one, Remove ads, Auto strike — 24 hours): switch each time on / off (1 day … 1 year) and set its Aurex price, right here. */
 function PassesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData) => void }) {
   const passes = data.items.filter((i) => i.kind === 'pass');
   return (

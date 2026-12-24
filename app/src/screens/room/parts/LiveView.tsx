@@ -1,5 +1,6 @@
 import { GlassSheen } from '@/components/GlassSheen';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { useAutoStrike } from '@/services/autoStrike';
 import { PageBackground } from '@/components/PageBackground';
 import { LeaveRoomButton } from '@/components/LeaveRoomButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -113,7 +114,9 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
   const autoRule = room.claimMode === 'fair';
   /** Each player's own (game settings, 2026-12-09): manual taps or auto strike; auto hint (default on). */
   const strikeMode = useSettingsStore((s) => s.strikeMode);
-  const autoStrike = strikeMode === 'auto' && !autoRule;
+  // Auto strike is premium (2026-12-24): only while allowed (a 24 h pass can run out mid-game).
+  const autoAllowed = useAutoStrike().ok;
+  const autoStrike = strikeMode === 'auto' && !autoRule && autoAllowed;
   const hintMode = useSettingsStore((s) => s.hintMode);
   const autoHint = useSettingsStore((s) => s.autoHint) && !autoRule && !autoStrike;
   const isHost = room.hostId === me.id;

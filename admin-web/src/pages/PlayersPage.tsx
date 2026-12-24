@@ -128,6 +128,8 @@ interface PlayerDetail {
     coins?: number;
     /** May use every premium look in the app (no admin site rights). */
     premium_preview?: boolean;
+    /** Auto strike free without buying the pass (owner's friends). */
+    auto_strike_free?: boolean;
     /** Premium subscription (no ads, free ticket picks, one theme pack) until this time. */
     premium_until?: string | null;
     created_at: string;
@@ -242,6 +244,13 @@ export function PlayerDetailPage() {
             onClick={() => act(() => rpc('admin_set_premium_preview', { p_user: p.id, p_on: !p.premium_preview }), p.premium_preview ? 'Premium preview off' : 'Premium preview on')}
           >
             {p.premium_preview ? '💎 Premium preview: ON' : '💎 Give premium preview'}
+          </button>
+          <button
+            className={p.auto_strike_free ? 'btn' : 'btn ghost'}
+            title="Auto strike in Housie without buying the 24-hour pass"
+            onClick={() => act(() => rpc('admin_set_auto_strike_free', { p_user: p.id, p_on: !p.auto_strike_free }), p.auto_strike_free ? 'Free Auto strike off' : 'Free Auto strike on')}
+          >
+            {p.auto_strike_free ? '⚡ Free Auto strike: ON' : '⚡ Give free Auto strike'}
           </button>
           <button
             className={p.premium_until && new Date(p.premium_until) > new Date() ? 'btn' : 'btn ghost'}

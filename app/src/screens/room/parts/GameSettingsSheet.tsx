@@ -1,7 +1,11 @@
 import { GlassSheen } from '@/components/GlassSheen';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { accentGradient, themeTints } from '@/theme';
-import React from 'react';
+import React, { useState } from 'react';
+import { ConfirmModal } from '@/components/ConfirmModal';
+import { AUTO_STRIKE_KEY, useAutoStrike } from '@/services/autoStrike';
+import { walletService } from '@/services/walletService';
+import { refreshWallet } from '@/services/billing';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -111,7 +115,28 @@ function GameSettingsSheetInner({
   const callLanguage = useSettingsStore((s) => s.callLanguage);
   const setCallLanguage = useSettingsStore((s) => s.setCallLanguage);
   const set = useSettingsStore((s) => s.set);
-  const strikeMode = useSettingsStore((s) => s.strikeMode);
+  const chosenStrike = useSettingsStore((s) => s.strikeMode);
+  // Auto strike is premium (owner, 2026-12-24): locked until bought / Premium / free account.
+  const auto = useAutoStrike();
+  const strikeMode = chosenStrike === 'auto' && auto.ok ? 'auto' : 'manual';
+  const [buyAsk, setBuyAsk] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const price = auto.price ?? 25;
+  const buyAuto = async () => {
+    setBuying(true);
+    try {
+      await walletService.buyLook('AUTO', '1d');
+      await refreshWallet().catch(() => undefined);
+      await qc.invalidateQueries({ queryKey: AUTO_STRIKE_KEY });
+      set({ strikeMode: 'auto' });
+      setBuyAsk(false);
+      showToast({ variant: 'success', title: t('game.autoBought') });
+    } catch (err) {
+      showToast({ variant: 'error', title: errorMessage(err) });
+    } finally {
+      setBuying(false);
+    }
+  };
   const autoHint = useSettingsStore((s) => s.autoHint);
   const hintMode = useSettingsStore((s) => s.hintMode);
   // In a game the caller speaks one language (English + Telugu together is Caller Mode only).
@@ -151,14 +176,19 @@ function GameSettingsSheetInner({
                   return (
                     <Pressable
                       key={m}
-                      onPress={withTap(() => set({ strikeMode: m }))!}
+                      onPress={withTap(() => (m === 'auto' && !auto.ok ? setBuyAsk(true) : set({ strikeMode: m })))!}
                       style={[styles.mode, { backgroundColor: on ? colors.primary : colors.surface, borderColor: on ? '#FDE68A' : colors.border }]}
                     >
                       <Ionicons name={m === 'manual' ? 'hand-left' : 'flash'} size={20} color={on ? '#fff' : colors.primary} />
                       <T variant="smallBold" color={on ? '#fff' : colors.text} style={{ fontFamily: fonts.semibold }}>
                         {t(m === 'manual' ? 'game.strikeManual' : 'game.strikeAuto')}
                       </T>
-                      {on ? <Ionicons name="checkmark-circle" size={16} color="#FDE68A" style={styles.modeTick} /> : null}
+                      {m === 'auto' && !auto.ok ? (
+                        <T variant="tiny" color={colors.goldDark} style={{ fontFamily: fonts.semibold }}>
+                          {t('game.autoLocked', { price })}
+                        </T>
+                      ) : null}
+                      {on ? <Ionicons name="checkmark-circle" size={16} color="#FDE68A" style={styles.modeTick} /> : m === 'auto' && !auto.ok ? <Ionicons name="lock-closed" size={14} color={colors.goldDark} style={styles.modeTick} /> : null}
                     </Pressable>
                   );
                 })}
@@ -166,6 +196,11 @@ function GameSettingsSheetInner({
               <T variant="tiny" muted style={{ marginTop: spacing.sm }}>
                 {t(strikeMode === 'manual' ? 'game.strikeManualDesc' : 'game.strikeAutoDesc')}
               </T>
+              {strikeMode === 'auto' && auto.reason === 'pass' && auto.until ? (
+                <T variant="tiny" color={colors.goldDark} style={{ marginTop: 2 }}>
+                  {t('game.autoUntil', { time: new Date(auto.until).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) })}
+                </T>
+              ) : null}
               {/* Auto hint: always here (owner, 2026-12-09) — off = no glow, on = glow until the next number / until marked. */}
               {(
                 <>
@@ -271,6 +306,16 @@ function GameSettingsSheetInner({
           </ScrollView>
         </View>
       </View>
+      <ConfirmModal
+        visible={buyAsk}
+        icon="flash"
+        title={t('game.autoBuyTitle')}
+        message={t('game.autoBuyMsg', { price })}
+        confirmLabel={t('game.autoBuyGo', { price })}
+        loading={buying}
+        onConfirm={buyAuto}
+        onCancel={() => setBuyAsk(false)}
+      />
     </Modal>
   );
 }

@@ -13,6 +13,8 @@ export const STORE_ITEMS: StoreDefault[] = [
   // Passes (2026-12-14): never permanent. ALL = every look while it lasts; NOADS = no ads while it lasts.
   { code: 'ALL', kind: 'pass', key: 'all', price: 249 },
   { code: 'NOADS', kind: 'pass', key: 'noads', price: 79 },
+  // Auto strike (2026-12-24): 24 hours only.
+  { code: 'AUTO', kind: 'pass', key: 'auto', price: 25 },
   // Theme packs (2026-12-11): key = pack id (theme/themePacks.ts); every look of the pack at once.
   { code: 'PK01', kind: 'bundle', key: 'hearts', price: 199 },
   { code: 'PK02', kind: 'bundle', key: 'kisses', price: 199 },

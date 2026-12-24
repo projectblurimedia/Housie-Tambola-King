@@ -40,6 +40,7 @@ function itemLabel(r: PayRow): string {
   if (r.status === 'spend' && /^PK\d+/.test(r.item)) return `Theme pack ${r.item}`;
   if (r.item === 'ALL') return 'All-in-one pass';
   if (r.item === 'NOADS') return 'Remove-ads pass';
+  if (r.item === 'AUTO') return 'Auto strike (24 h)';
   return r.item;
 }
 

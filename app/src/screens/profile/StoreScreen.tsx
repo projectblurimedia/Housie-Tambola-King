@@ -983,6 +983,7 @@ const styles = StyleSheet.create({
 const PASS_LOOK: Record<string, { colors: [string, string, string]; icon: React.ComponentProps<typeof Ionicons>['name'] }> = {
   all: { colors: ['#4C1D95', '#7C3AED', '#F59E0B'], icon: 'sparkles' },
   noads: { colors: ['#064E3B', '#059669', '#34D399'], icon: 'ban' },
+  auto: { colors: ['#7C2D12', '#EA580C', '#FBBF24'], icon: 'flash' },
 };
 
 function PassArt({ k, w, h }: { k: string; w: number; h: number }) {

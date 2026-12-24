@@ -1,5 +1,6 @@
 import { GlassSheen } from '@/components/GlassSheen';
 import React, { useEffect, useState } from 'react';
+import { useAutoStrike } from '@/services/autoStrike';
 import { usePlayLimits } from '@/services/limits';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -327,7 +328,8 @@ export function RoomSettingsCard({ state, isHost }: { state: RoomState; isHost: 
   const [mineOpen, setMineOpen] = useState(false);
   const rule = claimRule(room);
   const canEdit = isHost && state.game?.status === 'lobby' && room.status === 'open';
-  const strikeMode = useSettingsStore((s) => s.strikeMode);
+  const autoOk = useAutoStrike().ok;
+  const strikeMode = useSettingsStore((s) => s.strikeMode) === 'auto' && autoOk ? 'auto' : 'manual';
   const autoHint = useSettingsStore((s) => s.autoHint);
   const hintMode = useSettingsStore((s) => s.hintMode);
   const time = t('common.seconds', { count: room.checkSeconds || 5 });

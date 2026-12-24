@@ -468,7 +468,13 @@
     "autoStrikeOn": "Auto strike is on — numbers are struck for you.",
     "hintOffDesc": "Off: no numbers glow on your tickets.",
     "exitScreen": "Exit game screen",
-    "leaveSub": "The game keeps running — come back any time"
+    "leaveSub": "The game keeps running — come back any time",
+    "autoLocked": "Premium · {{price}} Aurex / 24 h",
+    "autoBuyTitle": "Auto strike for 24 hours",
+    "autoBuyMsg": "For the next 24 hours the app strikes every called number on your tickets and claims finished prizes for you. It costs {{price}} Aurex. Free with Premium.",
+    "autoBuyGo": "Buy · {{price}} Aurex",
+    "autoUntil": "Auto strike until {{time}}",
+    "autoBought": "Auto strike is on for 24 hours"
   },
   "winner": {
     "title": "WINNER!",
@@ -2222,11 +2228,13 @@
     },
     "pass": {
       "all": "All-in-one pass",
-      "noads": "Remove ads"
+      "noads": "Remove ads",
+      "auto": "Auto strike"
     },
     "passShort": {
       "all": "Every theme, ring, ticket and board",
-      "noads": "No ads anywhere in the app"
+      "noads": "No ads anywhere in the app",
+      "auto": "The app strikes your Housie numbers for you"
     },
     "passPerks": {
       "all": [
@@ -2240,6 +2248,11 @@
         "No banners, sponsored cards or ads between games",
         "Daily bonus ads stay — watch them only if you want coins",
         "Timed: 1 day to 1 year"
+      ],
+      "auto": [
+        "Every called number on your tickets is struck for you",
+        "Finished prizes are claimed at once — shared wins still count",
+        "24 hours from when you buy it · free with Premium"
       ]
     },
     "useTitle": "Use {{name}}?",
