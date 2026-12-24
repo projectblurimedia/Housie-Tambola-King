@@ -3,9 +3,7 @@ import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { accentGradient, themeTints } from '@/theme';
 import React, { useState } from 'react';
 import { ConfirmModal } from '@/components/ConfirmModal';
-import { AUTO_STRIKE_KEY, useAutoStrike } from '@/services/autoStrike';
-import { walletService } from '@/services/walletService';
-import { refreshWallet } from '@/services/billing';
+import { useAutoStrike, useBuyAutoStrike } from '@/services/autoStrike';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -120,22 +118,10 @@ function GameSettingsSheetInner({
   const auto = useAutoStrike();
   const strikeMode = chosenStrike === 'auto' && auto.ok ? 'auto' : 'manual';
   const [buyAsk, setBuyAsk] = useState(false);
-  const [buying, setBuying] = useState(false);
+  const { buy, buying } = useBuyAutoStrike();
   const price = auto.price ?? 25;
   const buyAuto = async () => {
-    setBuying(true);
-    try {
-      await walletService.buyLook('AUTO', '1d');
-      await refreshWallet().catch(() => undefined);
-      await qc.invalidateQueries({ queryKey: AUTO_STRIKE_KEY });
-      set({ strikeMode: 'auto' });
-      setBuyAsk(false);
-      showToast({ variant: 'success', title: t('game.autoBought') });
-    } catch (err) {
-      showToast({ variant: 'error', title: errorMessage(err) });
-    } finally {
-      setBuying(false);
-    }
+    if (await buy()) setBuyAsk(false);
   };
   const autoHint = useSettingsStore((s) => s.autoHint);
   const hintMode = useSettingsStore((s) => s.hintMode);

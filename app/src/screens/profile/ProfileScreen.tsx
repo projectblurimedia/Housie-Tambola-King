@@ -29,11 +29,11 @@ import { GlassSheen } from '@/components/GlassSheen';
 import { useMe } from '@/hooks/useMe';
 import { CoinsModal } from '@/components/CoinsModal';
 import { OffersSection } from '@/components/Offers';
+import { AutoStrikeCard } from '@/components/AutoStrikeCard';
 import { AurexIcon } from '@/components/AurexIcon';
 import { authService } from '@/services/authService';
 import { profileService } from '@/services/profileService';
 import { errorMessage } from '@/localization/errorMessages';
-import { SupportedLanguage } from '@/localization/i18n';
 import { showToast } from '@/state/toastStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/constants/config';
@@ -59,11 +59,6 @@ const TINT = {
   privacy: '#10B981',
   blocked: '#DC2626',
 };
-
-const LANGS: [SupportedLanguage, string, string][] = [
-  ['en', 'Aa', 'English'],
-  ['te', 'అ', 'తెలుగు'],
-];
 
 /** A choice tile: the chosen one glows in the brand gradient with a gold edge and a tick. */
 function ChoiceTile({ active, onPress, children }: { active: boolean; onPress: () => void; children: React.ReactNode }) {
@@ -273,12 +268,6 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   const [busy, setBusy] = useState(false);
   const [voicesOpen, setVoicesOpen] = useState(false);
 
-  const changeLanguage = useMutation({
-    mutationFn: (language: SupportedLanguage) => profileService.updateProfile({ language }),
-    onMutate: (language) => settings.setLanguage(language),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['me'] }),
-  });
-
   const runConfirm = async () => {
     setBusy(true);
     try {
@@ -458,30 +447,11 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
         ))}
       </Row>
 
+      {/* Auto strike pass: included / time left / buy (owner, 2026-12-24). */}
+      <AutoStrikeCard />
+
       {/* Offers on now (admin site → Offers). */}
       <OffersSection />
-
-      <Section icon="color-palette" title={t('profile.lookTitle')} />
-      <Card>
-        <T variant="smallBold" muted style={{ marginBottom: spacing.sm }}>
-          {t('profile.language')}
-        </T>
-        <Row gap={spacing.sm}>
-          {LANGS.map(([value, glyph, label]) => {
-            const on = settings.language === value;
-            return (
-              <ChoiceTile key={value} active={on} onPress={() => changeLanguage.mutate(value)}>
-                <T style={[styles.glyph, { color: on ? '#fff' : colors.primary }]} maxFontSizeMultiplier={1}>
-                  {glyph}
-                </T>
-                <T variant="smallBold" color={on ? '#fff' : colors.text}>
-                  {label}
-                </T>
-              </ChoiceTile>
-            );
-          })}
-        </Row>
-      </Card>
 
       {/* Looks: each picker opens on its own page (drawing them all here made Profile hang). */}
       <Section icon="sparkles" title={t('profile.looks')} />

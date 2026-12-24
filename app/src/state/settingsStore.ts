@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Me } from '@/types/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import i18n, { deviceLanguage, SupportedLanguage } from '@/localization/i18n';
+import i18n, { SupportedLanguage } from '@/localization/i18n';
 import { toHint, toPalette, type HintColorKey, type StrikeColorKey, type TicketShape, type TicketThemeKey } from '@/theme/ticketThemes';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -108,8 +108,8 @@ function pickLooks(s: Looks): Looks {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
-      language: deviceLanguage,
-      hasSelectedLanguage: false,
+      language: 'en',
+      hasSelectedLanguage: true,
       themeMode: 'system',
       voice: true,
       // Vibration is off unless the player turns it on.
@@ -154,9 +154,10 @@ export const useSettingsStore = create<SettingsState>()(
       callLanguage: 'app',
       setCallLanguage: (callLanguage) => set({ callLanguage }),
       isHydrated: false,
-      setLanguage: (language) => {
-        i18n.changeLanguage(language);
-        set({ language });
+      // English only: kept for older callers, always sets English.
+      setLanguage: () => {
+        i18n.changeLanguage('en');
+        set({ language: 'en' });
       },
       confirmLanguage: () => set({ hasSelectedLanguage: true }),
       set: (patch) => set(patch),
@@ -169,7 +170,8 @@ export const useSettingsStore = create<SettingsState>()(
       // v3: Box is the default number shape (switched once for everyone).
       // v4: hint colour defaults to purple like ticket and strike (the old pink default moves once).
       // v5: hint colour follows the app theme / ticket set unless the player picked one after this.
-      version: 5,
+      // v6: the app is English only (owner, 2026-12-24): Telugu app language and the language screen are gone.
+      version: 6,
       migrate: (persisted, version) => {
         const s = (persisted ?? {}) as Record<string, unknown>;
         return {
@@ -179,12 +181,15 @@ export const useSettingsStore = create<SettingsState>()(
           ticketTheme: toPalette(s.ticketTheme as string | undefined, 'purple'),
           strikeColor: toPalette(s.strikeColor as string | undefined, 'purple'),
           hintColor: version < 5 ? 'theme' : toHint(s.hintColor as string | undefined),
+          language: 'en',
+          hasSelectedLanguage: true,
         } as never;
       },
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ isHydrated: _h, setLanguage: _a, confirmLanguage: _b, set: _c, setVoiceFor: _d, setLastMe: _e, setCallLanguage: _f, ...rest }) => rest,
       onRehydrateStorage: () => (state) => {
-        if (state) i18n.changeLanguage(state.language);
+        if (state && state.language !== 'en') useSettingsStore.setState({ language: 'en', hasSelectedLanguage: true });
+        i18n.changeLanguage('en');
         // The saved app theme applies before anything draws (the opening scene uses it too).
         applyAppTheme(state?.appTheme);
         useSettingsStore.setState({ isHydrated: true });

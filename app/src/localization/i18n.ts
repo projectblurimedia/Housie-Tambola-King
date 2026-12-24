@@ -22,7 +22,7 @@ export const deviceLanguage: SupportedLanguage = (SUPPORTED_LANGUAGES as readonl
 
 i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, te: { translation: te } },
-  lng: deviceLanguage,
+  lng: 'en',
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
   returnNull: false,

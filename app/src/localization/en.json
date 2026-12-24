@@ -648,7 +648,20 @@
     "nameOncePerDay": "You can change your name once a day.",
     "nameLocked_one": "Name changed today — you can change it again in {{count}} hour.",
     "nameLocked_other": "Name changed today — you can change it again in {{count}} hours.",
-    "looks": "Looks"
+    "looks": "Looks",
+    "autoTitle": "Auto strike",
+    "autoDesc": "The app strikes your Housie numbers and claims finished prizes for you.",
+    "autoIncluded": "Included",
+    "autoWhyPremium": "Included with your Premium.",
+    "autoWhyAdmin": "Included on the admin account.",
+    "autoWhyFree": "Free on your account.",
+    "autoLeft": "{{h}} h {{m}} m left",
+    "autoLeftMin": "{{m}} min left",
+    "autoEnds": "Ends {{time}}",
+    "autoOff": "Not active · {{price}} Aurex for 24 hours",
+    "autoBuy": "Buy 24 hours · {{price}} Aurex",
+    "autoAdd": "Add 24 hours · {{price}} Aurex",
+    "autoAddMsg": "Adds 24 more hours to your Auto strike for {{price}} Aurex."
   },
   "howToPlay": {
     "title": "How to play",

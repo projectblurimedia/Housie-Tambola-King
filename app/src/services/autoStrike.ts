@@ -1,4 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import i18n from '@/localization/i18n';
+import { errorMessage } from '@/localization/errorMessages';
+import { showToast } from '@/state/toastStore';
+import { walletService } from './walletService';
+import { refreshWallet } from './billing';
 import { supabase } from '@/lib/supabase';
 import { unwrap } from './errors';
 import { useSettingsStore } from '@/state/settingsStore';
@@ -30,4 +36,27 @@ export function useAutoStrike(): AutoStrike {
   }
   const ok = role === 'admin' || isPremium || !!pass;
   return { ok, reason: role === 'admin' ? 'admin' : isPremium ? 'premium' : pass ? 'pass' : null, until: pass?.expiresAt ?? null, price: 25 };
+}
+
+/** Buys (or adds) 24 hours of Auto strike with Aurex and switches Auto on. Shared by game settings and Profile. */
+export function useBuyAutoStrike() {
+  const qc = useQueryClient();
+  const [buying, setBuying] = useState(false);
+  const buy = async (): Promise<boolean> => {
+    setBuying(true);
+    try {
+      await walletService.buyLook('AUTO', '1d');
+      await refreshWallet().catch(() => undefined);
+      await qc.invalidateQueries({ queryKey: AUTO_STRIKE_KEY });
+      useSettingsStore.getState().set({ strikeMode: 'auto' });
+      showToast({ variant: 'success', title: i18n.t('game.autoBought') });
+      return true;
+    } catch (err) {
+      showToast({ variant: 'error', title: errorMessage(err) });
+      return false;
+    } finally {
+      setBuying(false);
+    }
+  };
+  return { buy, buying };
 }
