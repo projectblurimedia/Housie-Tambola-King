@@ -16,6 +16,7 @@ import { Avatar } from '@/components/Avatar';
 import { NameBadge } from '@/components/NameBadge';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { HostStepSheet, type HostStep } from './parts/HostStepSheet';
+import { HostLeaveSheet } from './parts/HostLeaveSheet';
 import { withTap } from '@/services/sounds';
 import { formatRupees } from '@/components/Money';
 import { PrizeList } from '@/components/PrizeList';
@@ -327,12 +328,14 @@ function LobbyPanel({
   onOpenPicker,
   onEndSeries,
   onOpenReady,
+  onLeave,
 }: {
   state: RoomState;
   me: Me;
   onOpenPicker: () => void;
   onEndSeries: () => void;
   onOpenReady: () => void;
+  onLeave: () => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
@@ -647,6 +650,10 @@ function LobbyPanel({
           else setPrizeMode('set');
         }}
         onLater={() => setHostPop(null)}
+        onLeave={() => {
+          setHostPop(null);
+          onLeave();
+        }}
       />
       <PrizeSetupModal
         visible={prizeMode !== null}
@@ -682,6 +689,7 @@ function EndedPanel({
   busy,
   onChat,
   onRemove,
+  onLeave,
 }: {
   state: RoomState;
   me: Me;
@@ -689,6 +697,7 @@ function EndedPanel({
   busy: boolean;
   onChat: () => void;
   onRemove: () => void;
+  onLeave: () => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
@@ -728,6 +737,10 @@ function EndedPanel({
           onPlayAgain();
         }}
         onLater={() => setAgainPop(false)}
+        onLeave={() => {
+          setAgainPop(false);
+          onLeave();
+        }}
       />
       {/* Minimal, premium "completed" card in the app theme's header colours: gold trophy, title, one line. */}
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.doneCard}>
@@ -812,7 +825,7 @@ function ActionTile({
  * Step 3's "get ready" card — lives above the tabs (owner, 2026-12-16), so it pops up on the Play,
  * Players and Standings tab alike. Once per game by itself; the I'm ready button opens it again.
  */
-function ReadyPrompt({ state, meId, open, setOpen }: { state: RoomState; meId: string; open: boolean; setOpen: (v: boolean) => void }) {
+function ReadyPrompt({ state, meId, open, setOpen, onLeave }: { state: RoomState; meId: string; open: boolean; setOpen: (v: boolean) => void; onLeave: () => void }) {
   const qc = useQueryClient();
   const game = state.game!;
   const myTickets = state.myTickets.length;
@@ -841,6 +854,10 @@ function ReadyPrompt({ state, meId, open, setOpen }: { state: RoomState; meId: s
       busy={ready.isPending}
       onReady={() => ready.mutate()}
       onClose={() => setOpen(false)}
+      onLeave={() => {
+        setOpen(false);
+        onLeave();
+      }}
     />
   );
 }
@@ -914,6 +931,9 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
   const [readyOpen, setReadyOpen] = useState(false);
   const promptedGame = useRef<string | null>(null);
   const [confirm, setConfirm] = useState<'leave' | 'end' | null>(null);
+  // The host leaving a room that is still going: hand it to another player first (owner, 2026-12-24).
+  const [hostLeave, setHostLeave] = useState(false);
+  const [hostLeaveBusy, setHostLeaveBusy] = useState(false);
   const [confirmBusy, setConfirmBusy] = useState(false);
 
   /** Read inside the realtime handler (which is created before the first fetch). */
@@ -1082,6 +1102,24 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
     onError: (err) => showToast({ variant: 'error', title: errorMessage(err) }),
   });
 
+  const leaveAsHost = async (newHostId: string) => {
+    setHostLeaveBusy(true);
+    try {
+      const name = state?.members.find((m) => m.userId === newHostId)?.name ?? '';
+      await roomService.transferHost(roomId, newHostId);
+      await roomService.leave(roomId);
+      qc.invalidateQueries({ queryKey: ['myRooms'] });
+      setHostLeave(false);
+      showToast({ variant: 'success', title: t('room.hostLeft', { name }) });
+      navigation.goBack();
+    } catch (err) {
+      showToast({ variant: 'error', title: errorMessage(err) });
+      qc.invalidateQueries({ queryKey: roomKey(roomId) });
+    } finally {
+      setHostLeaveBusy(false);
+    }
+  };
+
   const runConfirm = async () => {
     setConfirmBusy(true);
     try {
@@ -1190,6 +1228,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
               busy={playAgain.isPending}
               onChat={() => setEndedChat(true)}
               onRemove={() => removeRoom.mutate()}
+              onLeave={() => navigation.goBack()}
             />
           ) : (
             <>
@@ -1199,6 +1238,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
                 onOpenPicker={() => setPickerOpen(true)}
                 onEndSeries={() => setConfirm('end')}
                 onOpenReady={() => setReadyOpen(true)}
+                onLeave={() => setHostLeave(true)}
               />
             </>
           )
@@ -1210,13 +1250,18 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
         {/* Leave (players) / dismiss or end (host) — on every tab (owner, 2026-12-16). */}
         {!ended && state.game ? (
           isHost ? (
-            <LeaveRoomButton label={endLabel} sub={t('room.endSub')} icon={notStarted ? 'close-circle' : 'stop-circle'} onPress={() => setConfirm('end')} />
+            <>
+              {state.members.some((m) => m.userId !== me.data?.id) ? (
+                <LeaveRoomButton label={t('room.leave')} sub={t('room.hostLeaveGo')} onPress={() => setHostLeave(true)} />
+              ) : null}
+              <LeaveRoomButton label={endLabel} sub={t('room.endSub')} icon={notStarted ? 'close-circle' : 'stop-circle'} onPress={() => setConfirm('end')} />
+            </>
           ) : (
             <LeaveRoomButton label={t('room.leave')} sub={t('room.leaveSub')} onPress={() => setConfirm('leave')} />
           )
         ) : null}
       </ScrollView>
-      {state.game && !ended ? <ReadyPrompt state={state} meId={me.data.id} open={readyOpen} setOpen={setReadyOpen} /> : null}
+      {state.game && !ended ? <ReadyPrompt state={state} meId={me.data.id} open={readyOpen} setOpen={setReadyOpen} onLeave={() => (isHost ? setHostLeave(true) : setConfirm('leave'))} /> : null}
 
       {state.room.chatEnabled && !ended ? <RoomChat state={state} meId={me.data.id} raised={false} /> : null}
       {/* Ended rooms: the chat history, read only. */}
@@ -1233,6 +1278,11 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
           busy={setTickets.isPending}
           onPick={(n) => setTickets.mutate(n)}
           onClose={() => setPickerOpen(false)}
+          onLeave={() => {
+            setPickerOpen(false);
+            if (isHost) setHostLeave(true);
+            else setConfirm('leave');
+          }}
           // Only once the server has ticket picks (its get_me then tells about Premium).
           onChooseOwn={me.data && 'isPremium' in me.data ? () => {
             setPickerOpen(false);
@@ -1249,6 +1299,21 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
             setChooserOpen(false);
             qc.invalidateQueries({ queryKey: roomKey(roomId) });
           }}
+        />
+      ) : null}
+      {state && me.data ? (
+        <HostLeaveSheet
+          visible={hostLeave && !ended}
+          state={state}
+          meId={me.data.id}
+          busy={hostLeaveBusy}
+          endLabel={endLabel}
+          onLeave={leaveAsHost}
+          onEnd={() => {
+            setHostLeave(false);
+            setConfirm('end');
+          }}
+          onClose={() => setHostLeave(false)}
         />
       ) : null}
       <ConfirmModal

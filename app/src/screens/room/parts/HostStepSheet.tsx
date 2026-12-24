@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { Button, T } from '@/components/ui';
+import { SheetLeaveLink } from '@/components/SheetLeaveLink';
 import { playGameSound } from '@/services/sounds';
 import { heroGradient, radius, spacing, useThemeColors } from '@/theme';
 
@@ -26,12 +27,15 @@ export function HostStepSheet({
   busy,
   onGo,
   onLater,
+  onLeave,
 }: {
   step: HostStep | null;
   gameLabel: string;
   busy: boolean;
   onGo: () => void;
   onLater: () => void;
+  /** Leave the room from the pop-up (it cannot be closed otherwise). */
+  onLeave?: () => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
@@ -92,6 +96,7 @@ export function HostStepSheet({
             </T>
             <Button title={t(GO[s])} variant="gold" icon={ICON[s]} loading={busy} onPress={onGo} />
             <Button title={t('common.later')} variant="ghost" onPress={onLater} />
+            {onLeave ? <SheetLeaveLink onPress={onLeave} /> : null}
           </View>
         </Animated.View>
       </View>

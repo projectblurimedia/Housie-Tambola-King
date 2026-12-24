@@ -10,6 +10,7 @@ import { CoinAmount } from '@/components/CoinIcon';
 import { PrizeList } from '@/components/PrizeList';
 import { formatRupees } from '@/components/Money';
 import { Button, Chip, IconButton, Row, T } from '@/components/ui';
+import { SheetLeaveLink } from '@/components/SheetLeaveLink';
 import { roomService } from '@/services/roomService';
 import { errorMessage } from '@/localization/errorMessages';
 import { useStakeStore } from '@/state/stakeStore';
@@ -31,6 +32,7 @@ export function ReadySheet({
   busy,
   onReady,
   onClose,
+  onLeave,
 }: {
   visible: boolean;
   state: RoomState;
@@ -38,6 +40,8 @@ export function ReadySheet({
   busy: boolean;
   onReady: () => void;
   onClose: () => void;
+  /** Leave the room from the pop-up (it cannot be closed otherwise). */
+  onLeave?: () => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
@@ -175,6 +179,7 @@ export function ReadySheet({
             )}
 
             <Button title={t('lobby.readyButton')} variant="gold" icon="checkmark-done" loading={busy} onPress={onReady} />
+            {onLeave ? <SheetLeaveLink onPress={onLeave} /> : null}
           </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>

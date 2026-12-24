@@ -278,7 +278,12 @@
     "youAreHost": "You are the host now 👑",
     "newHost": "{{name}} is the host now 👑",
     "endSub": "Only the host can end the room",
-    "leaveSub": "You can come back while the room is open"
+    "leaveSub": "You can come back while the room is open",
+    "hostLeaveTitle": "Choose the new host",
+    "hostLeaveMsg": "Pick a player to take over this room. They become the host and you leave.",
+    "hostLeaveNobody": "Nobody else is in this room yet, so it cannot be handed over. You can end the room instead.",
+    "hostLeaveGo": "Make host & leave",
+    "hostLeft": "{{name}} is the host now. You left the room."
   },
   "lobby": {
     "howManyTickets": "How many tickets this game?",

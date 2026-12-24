@@ -10,6 +10,7 @@ import { AurexIcon } from '@/components/AurexIcon';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { formatCoins, formatRupees } from '@/components/Money';
 import { Button, Row, T } from '@/components/ui';
+import { SheetLeaveLink } from '@/components/SheetLeaveLink';
 import { useStakeStore } from '@/state/stakeStore';
 import { fonts, goldGradient, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
@@ -29,6 +30,7 @@ export function TicketPicker({
   onPick,
   onClose,
   onChooseOwn,
+  onLeave,
 }: {
   visible: boolean;
   price: number;
@@ -42,6 +44,8 @@ export function TicketPicker({
   onClose: () => void;
   /** Opens "Choose your own tickets" (Aurex). */
   onChooseOwn?: () => void;
+  /** Leave the room from the pop-up (it cannot be closed otherwise). */
+  onLeave?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -152,6 +156,7 @@ export function TicketPicker({
                     <Ionicons name="chevron-forward" size={18} color={colors.goldDark} />
                   </Pressable>
                 ) : null}
+                {onLeave ? <SheetLeaveLink onPress={onLeave} /> : null}
               </View>
             </Pressable>
           </Animated.View>
