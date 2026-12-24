@@ -133,30 +133,67 @@ function pack(t, pi) {
 
   // 6 Home Run board + its coins and die
   items.ludo = () => {
-    const W = 440, H = 540, B = 12, S0 = W - 2 * B - 16, c = S0 / 15, x0 = B + 8, y0 = B + 8;
+    const W = 440, H = 540, B = 12, S0 = W - 2 * B - 16, c = S0 / 15, x0 = B + 8, y0 = B + 8, N = 15 * c;
+    const ST = {
+      'Masquerade':     { cell: 'gem', yard: 'arch', mid: 'star', bg: 'quilt' },
+      'Sakura Night':   { cell: 'round', yard: 'circle', mid: 'flower', bg: 'dots' },
+      'Rose Gold Luxe': { cell: 'diamond', yard: 'frame', mid: 'diamond', bg: 'quilt' },
+      'Diwali Rangoli': { cell: 'plain', yard: 'petal', mid: 'flower', bg: 'rays' },
+      'Molten Lava':    { cell: 'gem', yard: 'circle', mid: 'star', bg: 'cracks' },
+      'Deep Glow':      { cell: 'round', yard: 'circle', mid: 'rings', bg: 'waves' },
+      'Neon Cyber':     { cell: 'plain', yard: 'frame', mid: 'diamond', bg: 'grid' },
+      'Peacock Royale': { cell: 'round', yard: 'petal', mid: 'flower', bg: 'scales' },
+      'Thunder Storm':  { cell: 'diamond', yard: 'arch', mid: 'rings', bg: 'rays' },
+    }[t.n] || { cell: 'plain', yard: 'frame', mid: 'star', bg: 'quilt' };
+    const around = (n2, fn) => { let o = ''; for (let q = 0; q < n2; q++) o += fn(q); return o; };
     let b = frame(B - 6, B - 6, W - 2 * B + 12, W - 2 * B + 12, 18, 8);
-    const cell = (i, j, fill, op = 1) => `<rect x="${x0 + i * c}" y="${y0 + j * c}" width="${c}" height="${c}" fill="${fill}" opacity="${op}" stroke="#000" stroke-opacity=".35" stroke-width=".6"/>`;
+    b += `<defs><clipPath id="${id}lb"><rect x="${x0}" y="${y0}" width="${N}" height="${N}"/></clipPath></defs><rect x="${x0}" y="${y0}" width="${N}" height="${N}" fill="${t.page[1]}"/>`;
+    // the board's own background pattern
+    let bg = '';
+    const ink = m[0];
+    if (ST.bg === 'quilt') for (let k = -15; k <= 30; k++) bg += `<path d="M${x0 + k * c} ${y0} l${N} ${N} M${x0 + k * c} ${y0} l${-N} ${N}" stroke="${ink}" stroke-opacity=".1" stroke-width=".8"/>`;
+    if (ST.bg === 'dots') for (let i = 0; i <= 30; i++) for (let j = 0; j <= 30; j++) if ((i + j) % 2 === 0) bg += `<circle cx="${x0 + i * c / 2}" cy="${y0 + j * c / 2}" r="1.1" fill="${ink}" opacity=".16"/>`;
+    if (ST.bg === 'rays') for (let k = 0; k < 36; k++) { const a = k * Math.PI / 18; bg += `<path d="M${x0 + N / 2} ${y0 + N / 2} L${x0 + N / 2 + Math.cos(a) * N} ${y0 + N / 2 + Math.sin(a) * N}" stroke="${ink}" stroke-opacity=".09" stroke-width="${k % 2 ? 1 : 3}"/>`; }
+    if (ST.bg === 'waves') for (let j = 0; j < 30; j++) { let d = `M${x0} ${y0 + j * c / 2}`; for (let i = 0; i < 15; i++) d += ` q${c / 4} ${-c / 5} ${c / 2} 0 t${c / 2} 0`; bg += `<path d="${d}" stroke="${ink}" stroke-opacity=".1" fill="none" stroke-width=".9"/>`; }
+    if (ST.bg === 'grid') { for (let k = 0; k <= 30; k++) bg += `<path d="M${x0 + k * c / 2} ${y0} V${y0 + N} M${x0} ${y0 + k * c / 2} H${x0 + N}" stroke="${t.acc}" stroke-opacity=".12" stroke-width=".6"/>`; for (let k = 0; k < 40; k++) bg += `<circle cx="${x0 + Math.floor(r() * 30) * c / 2}" cy="${y0 + Math.floor(r() * 30) * c / 2}" r="1.6" fill="${t.acc}" opacity=".5"/>`; }
+    if (ST.bg === 'scales') for (let j = 0; j < 32; j++) for (let i = 0; i < 16; i++) bg += `<path d="M${x0 + i * c + (j % 2) * c / 2 - c / 2} ${y0 + j * c / 2} a${c / 2} ${c / 2} 0 0 0 ${c} 0" stroke="${ink}" stroke-opacity=".1" fill="none" stroke-width=".8"/>`;
+    if (ST.bg === 'cracks') for (let k = 0; k < 16; k++) { let x = x0 + r() * N, y = y0 + r() * N, d = `M${x} ${y}`; for (let s = 0; s < 6; s++) { x += (r() - .5) * c * 2; y += (r() - .5) * c * 2; d += ` L${x} ${y}`; } bg += `<path d="${d}" stroke="${t.sa[1]}" stroke-opacity=".45" fill="none" stroke-width="1.2"/>`; }
+    b += `<g clip-path="url(#${id}lb)">${bg}</g>`;
+    // a path square in the pack's own shape
+    const cell = (i, j, fill, op = 1) => {
+      const X = x0 + i * c, Y0 = y0 + j * c, cx = X + c / 2, cy = Y0 + c / 2;
+      if (ST.cell === 'round') return `<circle cx="${cx}" cy="${cy}" r="${c * .43}" fill="${fill}" fill-opacity="${op}" stroke="${m[1]}" stroke-opacity=".55" stroke-width=".9"/>`;
+      if (ST.cell === 'gem') return `<rect x="${X + c * .07}" y="${Y0 + c * .07}" width="${c * .86}" height="${c * .86}" rx="${c * .22}" fill="${fill}" fill-opacity="${op}" stroke="${m[1]}" stroke-opacity=".5" stroke-width=".8"/><rect x="${X + c * .18}" y="${Y0 + c * .14}" width="${c * .64}" height="${c * .16}" rx="${c * .08}" fill="#fff" opacity=".18"/>`;
+      if (ST.cell === 'diamond') return `<rect x="${X}" y="${Y0}" width="${c}" height="${c}" fill="${fill}" fill-opacity="${op * .55}" stroke="${m[1]}" stroke-opacity=".4" stroke-width=".6"/><path d="M${cx} ${Y0 + c * .16} L${X + c * .84} ${cy} L${cx} ${Y0 + c * .84} L${X + c * .16} ${cy}Z" fill="${fill}" fill-opacity="${Math.min(1, op * 1.6)}" stroke="${m[0]}" stroke-opacity=".35" stroke-width=".6"/>`;
+      return `<rect x="${X}" y="${Y0}" width="${c}" height="${c}" fill="${fill}" fill-opacity="${op}" stroke="${ST.bg === 'grid' ? t.acc : '#000'}" stroke-opacity="${ST.bg === 'grid' ? .6 : .35}" stroke-width=".7"/>`;
+    };
     const Y = t.yards;
-    // path squares
-    for (let i = 0; i < 15; i++) for (let j = 0; j < 15; j++) { const inYard = (i < 6 || i > 8) && (j < 6 || j > 8); const centre = i >= 6 && i <= 8 && j >= 6 && j <= 8; if (!inYard && !centre) b += cell(i, j, '#FFFFFF', (i + j) % 2 ? .1 : .18); }
-    // home columns + start squares
+    for (let i = 0; i < 15; i++) for (let j = 0; j < 15; j++) { const inYard = (i < 6 || i > 8) && (j < 6 || j > 8); const centre = i >= 6 && i <= 8 && j >= 6 && j <= 8; if (!inYard && !centre) b += cell(i, j, '#FFFFFF', (i + j) % 2 ? .12 : .2); }
     for (let k = 1; k < 6; k++) { b += cell(k, 7, Y[0], .85) + cell(7, k, Y[1], .85) + cell(14 - k, 7, Y[2], .85) + cell(7, 14 - k, Y[3], .85); }
-    b += cell(1, 6, Y[0], .9) + cell(8, 1, Y[1], .9) + cell(13, 8, Y[2], .9) + cell(6, 13, Y[3], .9);
-    // safe squares
-    for (const [i, j] of [[2, 8], [6, 2], [12, 6], [8, 12]]) b += cell(i, j, m[2], .55) + sym(x0 + (i + .5) * c, y0 + (j + .5) * c, c / 38);
-    // yards
+    b += cell(1, 6, Y[0], .95) + cell(8, 1, Y[1], .95) + cell(13, 8, Y[2], .95) + cell(6, 13, Y[3], .95);
+    for (const [i, j] of [[2, 8], [6, 2], [12, 6], [8, 12]]) b += `<circle cx="${x0 + (i + .5) * c}" cy="${y0 + (j + .5) * c}" r="${c * .48}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="1.4"/>` + sym(x0 + (i + .5) * c, y0 + (j + .5) * c, c / 46);
+    // yards in the pack's own shape
+    const spots = [[1.9, 1.9], [4.1, 1.9], [1.9, 4.1], [4.1, 4.1]];
     [[0, 0], [9, 0], [9, 9], [0, 9]].forEach(([i, j], k) => {
-      const X = x0 + i * c, Yy = y0 + j * c, s = 6 * c;
-      b += `<rect x="${X}" y="${Yy}" width="${s}" height="${s}" fill="${Y[k]}"/><rect x="${X}" y="${Yy}" width="${s}" height="${s}" fill="${u('gloss')}" opacity=".5"/><rect x="${X + c * .8}" y="${Yy + c * .8}" width="${s - c * 1.6}" height="${s - c * 1.6}" rx="${c * .6}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="2"/>`;
-      for (const [a, d] of [[1.9, 1.9], [4.1, 1.9], [1.9, 4.1], [4.1, 4.1]]) b += `<circle cx="${X + a * c}" cy="${Yy + d * c}" r="${c * .62}" fill="none" stroke="${Y[k]}" stroke-width="1.6" opacity=".8"/>`;
+      const X = x0 + i * c, Yy = y0 + j * c, s = 6 * c, mx = X + s / 2, my = Yy + s / 2;
+      b += `<rect x="${X}" y="${Yy}" width="${s}" height="${s}" fill="${Y[k]}"/><rect x="${X}" y="${Yy}" width="${s}" height="${s}" fill="${u('gloss')}" opacity=".5"/>`;
+      if (ST.yard === 'circle') b += `<circle cx="${mx}" cy="${my}" r="${s * .43}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="2.4"/><circle cx="${mx}" cy="${my}" r="${s * .37}" fill="none" stroke="${Y[k]}" stroke-opacity=".6" stroke-width="1"/>` + `<g opacity=".22">${sym(mx, my, 1.3)}</g>`;
+      else if (ST.yard === 'arch') b += `<path d="M${X + c * .8} ${Yy + s - c * .8} V${Yy + c * 2.6} A${s / 2 - c * .8} ${s / 2 - c * .8} 0 0 1 ${X + s - c * .8} ${Yy + c * 2.6} V${Yy + s - c * .8}Z" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="2.2"/><path d="M${X + c * 1.15} ${Yy + s - c * 1.1} V${Yy + c * 2.7} A${s / 2 - c * 1.15} ${s / 2 - c * 1.15} 0 0 1 ${X + s - c * 1.15} ${Yy + c * 2.7} V${Yy + s - c * 1.1}Z" fill="none" stroke="${Y[k]}" stroke-opacity=".6" stroke-width="1"/>` + sym(mx, Yy + c * 1.25, .5);
+      else if (ST.yard === 'petal') { b += around(8, (q) => `<ellipse cx="${mx}" cy="${my - s * .3}" rx="${s * .13}" ry="${s * .19}" fill="${Y[k]}" stroke="${u('m')}" stroke-width="1.2" transform="rotate(${q * 45} ${mx} ${my})"/>`) + `<circle cx="${mx}" cy="${my}" r="${s * .34}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="2.2"/>`; }
+      else b += `<rect x="${X + c * .7}" y="${Yy + c * .7}" width="${s - c * 1.4}" height="${s - c * 1.4}" rx="${c * .3}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="2.4"/><rect x="${X + c * 1.05}" y="${Yy + c * 1.05}" width="${s - c * 2.1}" height="${s - c * 2.1}" rx="${c * .2}" fill="none" stroke="${Y[k]}" stroke-opacity=".7" stroke-width="1"/>` + [[1.05, 1.05], [4.95, 1.05], [1.05, 4.95], [4.95, 4.95]].map(([a, d]) => `<circle cx="${X + a * c}" cy="${Yy + d * c}" r="2.4" fill="${u('m')}"/>`).join('');
+      for (const [a, d] of spots) b += `<circle cx="${X + a * c}" cy="${Yy + d * c}" r="${c * .62}" fill="none" stroke="${Y[k]}" stroke-width="1.6" opacity=".8"/>`;
     });
-    // centre
+    // the home in the middle
     const cx = x0 + 7.5 * c, cy = y0 + 7.5 * c, L = x0 + 6 * c, Rr = x0 + 9 * c, Tt = y0 + 6 * c, Bb = y0 + 9 * c;
-    b += `<path d="M${L} ${Tt} L${cx} ${cy} L${L} ${Bb}Z" fill="${Y[0]}"/><path d="M${L} ${Tt} L${cx} ${cy} L${Rr} ${Tt}Z" fill="${Y[1]}"/><path d="M${Rr} ${Tt} L${cx} ${cy} L${Rr} ${Bb}Z" fill="${Y[2]}"/><path d="M${L} ${Bb} L${cx} ${cy} L${Rr} ${Bb}Z" fill="${Y[3]}"/>` + medal(cx, cy, c * .95);
-    // coins in yards
+    const tri = `<path d="M${L} ${Tt} L${cx} ${cy} L${L} ${Bb}Z" fill="${Y[0]}"/><path d="M${L} ${Tt} L${cx} ${cy} L${Rr} ${Tt}Z" fill="${Y[1]}"/><path d="M${Rr} ${Tt} L${cx} ${cy} L${Rr} ${Bb}Z" fill="${Y[2]}"/><path d="M${L} ${Bb} L${cx} ${cy} L${Rr} ${Bb}Z" fill="${Y[3]}"/>`;
+    if (ST.mid === 'flower') b += `<rect x="${L}" y="${Tt}" width="${3 * c}" height="${3 * c}" fill="${t.page[0]}"/>` + [[-1, 0, 0], [0, -1, 1], [1, 0, 2], [0, 1, 3]].map(([dx, dy, k]) => `<ellipse cx="${cx + dx * c * .85}" cy="${cy + dy * c * .85}" rx="${dx ? c * .85 : c * .55}" ry="${dy ? c * .85 : c * .55}" fill="${Y[k]}" stroke="${u('m')}" stroke-width="1.2"/>`).join('') + medal(cx, cy, c * .7);
+    else if (ST.mid === 'star') b += tri + `<path d="${(() => { let d = ''; for (let q = 0; q < 16; q++) { const rr = q % 2 ? c * .55 : c * 1.35, a = q * Math.PI / 8 - Math.PI / 2; d += (q ? 'L' : 'M') + (cx + Math.cos(a) * rr) + ' ' + (cy + Math.sin(a) * rr); } return d + 'Z'; })()}" fill="${u('m')}" filter="url(#${id}sh)"/>` + `<circle cx="${cx}" cy="${cy}" r="${c * .62}" fill="${t.page[0]}"/>` + sym(cx, cy, c / 34);
+    else if (ST.mid === 'diamond') b += tri + `<path d="M${cx} ${cy - c * 1.25} L${cx + c * 1.25} ${cy} L${cx} ${cy + c * 1.25} L${cx - c * 1.25} ${cy}Z" fill="${u('m')}" filter="url(#${id}sh)"/><path d="M${cx} ${cy - c * .95} L${cx + c * .95} ${cy} L${cx} ${cy + c * .95} L${cx - c * .95} ${cy}Z" fill="${t.page[0]}"/>` + sym(cx, cy, c / 36);
+    else if (ST.mid === 'rings') b += tri + `<circle cx="${cx}" cy="${cy}" r="${c * 1.3}" fill="none" stroke="${u('m')}" stroke-width="2.4"/><circle cx="${cx}" cy="${cy}" r="${c * 1.05}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="1.2"/>` + sym(cx, cy, c / 30);
+    else b += tri + medal(cx, cy, c * .95);
+    // coins in the yards
     const coin = (x, y, col, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g filter="url(#${id}sh)"><circle r="${c * .55}" fill="${u('m')}"/></g><circle r="${c * .44}" fill="${col}"/><circle r="${c * .44}" fill="${u('gloss')}"/><circle r="${c * .34}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-dasharray="1.2 1.6"/></g>` + sym(x, y, c / 60 * s);
-    [[0, 0], [9, 0], [9, 9], [0, 9]].forEach(([i, j], k) => { for (const [a, d] of [[1.9, 1.9], [4.1, 1.9], [1.9, 4.1], [4.1, 4.1]]) b += coin(x0 + (i + a) * c, y0 + (j + d) * c, Y[k]); });
-    // pieces row: the four coins big + the die
+    [[0, 0], [9, 0], [9, 9], [0, 9]].forEach(([i, j], k) => { for (const [a, d] of spots) b += coin(x0 + (i + a) * c, y0 + (j + d) * c, Y[k]); });
     const py = W + 48;
     Y.forEach((col, k) => { b += coin(60 + k * 62, py, col, 1.7); });
     const dx = 360, ds = 64;
