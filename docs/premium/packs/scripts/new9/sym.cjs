@@ -99,3 +99,7 @@ S.pearlshell = (g) => {
 <defs><radialGradient id="${g}pl" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#F5E1FF"/><stop offset="1" stop-color="#C4B5FD"/></radialGradient></defs>
 ${[[-14, -16, 1], [16, -14, .8], [12, 18, .7]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#E0F2FE" stroke-width=".5"/>`).join('')}</g>`;
 };
+
+// owner's picks from the 200-symbol gallery (2026-12-24)
+const S50 = require('./sym50.cjs');
+for (const code of ['P41', 'D02', 'F03', 'O51']) S[code.toLowerCase()] = (g) => S50.symbol(code, g + 'q');

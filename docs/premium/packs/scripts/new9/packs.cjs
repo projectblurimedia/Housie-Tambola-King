@@ -16,7 +16,7 @@ const X = {
   'Peacock Royale': { yards: ['#14B8A6', '#2563EB', '#F5C542', '#22C55E'], paper: '#F2FBFA', pink: '#0C4A6E', badge: 'Peacock Pride', orn: 'feathers' },
   'Thunder Storm':  { yards: ['#38BDF8', '#A78BFA', '#FACC15', '#F1F5F9'], paper: '#111827', pink: '#7DD3FC', badge: 'Storm Bringer', orn: 'bolts' },
 };
-const SYM = { 'Rose Gold Luxe': 'solitaire', 'Diwali Rangoli': 'diya2', 'Molten Lava': 'flame3', 'Deep Glow': 'pearlshell', 'Peacock Royale': 'feather2' };
+const SYM = { 'Rose Gold Luxe': 'solitaire', 'Diwali Rangoli': 'd02', 'Molten Lava': 'f03', 'Deep Glow': 'o51', 'Peacock Royale': 'p41' };
 const WORD = { 'Masquerade': ['MASQUE', 'the masked court'], 'Sakura Night': ['SAKURA', 'the blossom court'], 'Rose Gold Luxe': ['LUXE', 'the house of rose gold'], 'Diwali Rangoli': ['DIWALI', 'the festival of lights'], 'Molten Lava': ['INFERNO', 'the volcano'], 'Deep Glow': ['ABYSS', 'the deep'], 'Neon Cyber': ['CYBER', 'the grid'], 'Peacock Royale': ['PEACOCK', 'the peacock throne'], 'Thunder Storm': ['STORM', 'the storm'] };
 const PICKS = [18, 14, 15, 12, 8, 9, 6, 2, 16].map((n) => { const b = T[n - 1]; return { ...b, ...X[b.n], bare: b.n === 'Rose Gold Luxe', sym: SYM[b.n] || b.sym, word: WORD[b.n][0], order: WORD[b.n][1], no: n }; });
 
