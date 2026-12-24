@@ -15,6 +15,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CoinPill } from '@/components/CoinPill';
 import { CoinIcon } from '@/components/CoinIcon';
 import { Avatar } from '@/components/Avatar';
+import { splitAvatarKey } from '@/theme/premiumFrames';
 import { PullToRefresh } from '@/components/PullToRefresh';
 import { AppIcon } from '@/components/Wordmark';
 import { HeaderFx, Logo105 } from '@/components/HeaderLogo';
@@ -525,11 +526,16 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
               <StarBox style={{ alignItems: 'center' }}>
               <Pressable onPress={() => navigation.navigate('Profile')}>
                 {/* the same gold edge as the app icon on the left (owner, 2026-12-24) */}
+{splitAvatarKey(me.data?.avatarKey).frame ? (
+                  // a photo ring is the edge itself, no gold circle that hides it
+                  <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={52} />
+                ) : (
                 <LinearGradient colors={['#FFF1B8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.photoEdge}>
                   <View style={[styles.photoInner, { backgroundColor: heroGradient[1] }]}>
                     <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={44} />
                   </View>
                 </LinearGradient>
+                )}
               </Pressable>
               {me.data ? (
                 <CoinPill coins={me.data.coins ?? 0} label={formatCoins(me.data.coins ?? 0)} onPress={() => navigation.navigate('Profile')} />
