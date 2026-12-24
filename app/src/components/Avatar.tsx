@@ -127,35 +127,44 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
   const framed = !!xml || !!ultraRing;
   const photo = framed ? size * FRAMED_PHOTO : size;
   const look = LOOK.get(avatar) ?? LOOK.get('a1')!;
-  const disc = (
+  // Unframed: a jewel ball inside a thin ring of its own colour (light → deep) with a white gap.
+  const rimW = framed || ring ? 0 : Math.max(1.5, photo * 0.06);
+  const ball = photo - rimW * 2;
+  const face = (
     <LinearGradient
       colors={look}
-      locations={[0, 0.45, 1]}
-      start={{ x: 0.2, y: 0 }}
-      end={{ x: 0.8, y: 1 }}
+      locations={[0, 0.5, 1]}
+      start={{ x: 0.15, y: 0 }}
+      end={{ x: 0.85, y: 1 }}
       style={{
-        width: photo,
-        height: photo,
-        borderRadius: photo / 2,
+        width: ball,
+        height: ball,
+        borderRadius: ball / 2,
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
-        borderWidth: ring && !framed ? 3 : Math.max(1, photo * 0.035),
-        borderColor: ring && !framed ? ring : 'rgba(255,255,255,0.7)',
+        borderWidth: ring && !framed ? 3 : Math.max(1, ball * 0.03),
+        borderColor: ring && !framed ? ring : 'rgba(255,255,255,0.85)',
       }}
     >
-      {/* the shine on the top of the glass ball */}
-      <View
-        pointerEvents="none"
-        style={{ position: 'absolute', top: photo * 0.05, left: photo * 0.2, width: photo * 0.6, height: photo * 0.34, borderRadius: photo * 0.3, backgroundColor: 'rgba(255,255,255,0.32)' }}
-      />
+      {/* light bouncing up from the bottom, then the crisp shine on top of the glass */}
+      <View pointerEvents="none" style={{ position: 'absolute', bottom: -ball * 0.18, left: ball * 0.12, width: ball * 0.76, height: ball * 0.42, borderRadius: ball * 0.38, backgroundColor: 'rgba(255,255,255,0.2)' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: ball * 0.04, left: ball * 0.2, width: ball * 0.6, height: ball * 0.26, borderRadius: ball * 0.3, backgroundColor: 'rgba(255,255,255,0.26)' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: ball * 0.13, left: ball * 0.24, width: ball * 0.12, height: ball * 0.08, borderRadius: ball * 0.06, backgroundColor: 'rgba(255,255,255,0.85)' }} />
       <Text
         maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
-        style={{ fontSize: photo * 0.54, textShadowColor: 'rgba(0,0,0,0.28)', textShadowOffset: { width: 0, height: photo * 0.03 }, textShadowRadius: photo * 0.05 }}
+        style={{ fontSize: ball * 0.56, textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: { width: 0, height: ball * 0.035 }, textShadowRadius: ball * 0.06 }}
       >
         {a.emoji}
       </Text>
     </LinearGradient>
+  );
+  const disc = rimW ? (
+    <LinearGradient colors={[look[0], look[2], look[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: photo, height: photo, borderRadius: photo / 2, alignItems: 'center', justifyContent: 'center' }}>
+      {face}
+    </LinearGradient>
+  ) : (
+    face
   );
   if (!framed) return disc;
   const k = photo / 2 / PHOTO_R;

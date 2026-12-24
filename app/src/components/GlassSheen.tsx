@@ -1,4 +1,4 @@
-import React, { memo, useState } from 'react';
+import React, { createContext, memo, useContext, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, LinearGradient as SvgGrad, Rect, Stop } from 'react-native-svg';
@@ -8,6 +8,9 @@ import { useSettingsStore } from '@/state/settingsStore';
 
 let gid = 0;
 
+/** Inside a DropSection the items are soft glass panels, not a second gradient card. */
+export const InnerGlass = createContext(false);
+
 /**
  * Card background (owner, 2026-12-19): the Home Daily bonus card's look on every card — the app theme's
  * header colours as a strong left-to-right gradient (hero 2 tinted light on the left → hero 1 → dark hero 0 on the right) with a soft gold glow over the top 60 %, framed by the
@@ -16,6 +19,7 @@ let gid = 0;
  */
 export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: number }) {
   useSettingsStore((s) => s.appTheme);
+  const inner = useContext(InnerGlass);
   const { colors } = useThemeColors();
   const party = useHasThemeOverride();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -32,6 +36,15 @@ export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: n
     ? [mixHex(colors.background.slice(0, 7), '#000000', 0.15), colors.surface.slice(0, 7), mixHex(mixHex(colors.surfaceAlt.slice(0, 7), pl, 0.22), '#000000', 0.08)]
     : [mixHex(hero[0], '#000000', 0.25), mixHex(hero[1], '#000000', 0.12), mixHex(mixHex(hero[2], pl, 0.12), '#000000', 0.3)];
   const r = radius;
+  if (inner)
+    return (
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { borderRadius: r, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)' }]}
+      >
+        <LinearGradient colors={['rgba(255,255,255,0.08)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.7 }} style={StyleSheet.absoluteFill} />
+      </View>
+    );
   return (
     <View pointerEvents="none" onLayout={onLayout} style={[StyleSheet.absoluteFill, { borderRadius: r, overflow: 'hidden' }]}>
       <LinearGradient colors={grad} start={{ x: 1, y: 0.5 }} end={{ x: 0, y: 0.5 }} style={StyleSheet.absoluteFill} />
