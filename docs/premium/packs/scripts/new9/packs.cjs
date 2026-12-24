@@ -14,11 +14,12 @@ const X = {
   'Deep Glow':      { yards: ['#22D3EE', '#818CF8', '#34D399', '#F0ABFC'], paper: '#0B1B3A', pink: '#7DF9FF', badge: 'Deep Glow', orn: 'tentacles' },
   'Neon Cyber':     { yards: ['#22D3EE', '#E879F9', '#A3E635', '#FACC15'], paper: '#0A1020', pink: '#67E8F9', badge: 'Cyber Ace', orn: 'circuit' },
   'Peacock Royale': { yards: ['#14B8A6', '#2563EB', '#F5C542', '#22C55E'], paper: '#F2FBFA', pink: '#0C4A6E', badge: 'Peacock Pride', orn: 'feathers' },
+  'Pure Black':     { yards: ['#D1D5DB', '#D4AF37', '#B91C1C', '#2563EB'], paper: '#0A0A0A', pink: '#E5E7EB', badge: 'Noir Elite', orn: 'wings' },
   'Thunder Storm':  { yards: ['#38BDF8', '#A78BFA', '#FACC15', '#F1F5F9'], paper: '#111827', pink: '#7DD3FC', badge: 'Storm Bringer', orn: 'bolts' },
 };
 const SYM = { 'Rose Gold Luxe': 'solitaire', 'Diwali Rangoli': 'd147', 'Molten Lava': 'f04', 'Deep Glow': 'o51', 'Peacock Royale': 'p41' };
-const WORD = { 'Masquerade': ['MASQUE', 'the masked court'], 'Sakura Night': ['SAKURA', 'the blossom court'], 'Rose Gold Luxe': ['LUXE', 'the house of rose gold'], 'Diwali Rangoli': ['DIWALI', 'the festival of lights'], 'Molten Lava': ['INFERNO', 'the volcano'], 'Deep Glow': ['ABYSS', 'the deep'], 'Neon Cyber': ['CYBER', 'the grid'], 'Peacock Royale': ['PEACOCK', 'the peacock throne'], 'Thunder Storm': ['STORM', 'the storm'] };
-const PICKS = [18, 14, 15, 12, 8, 9, 6, 2, 16].map((n) => { const b = T[n - 1]; return { ...b, ...X[b.n], bare: b.n === 'Rose Gold Luxe', sym: SYM[b.n] || b.sym, word: WORD[b.n][0], order: WORD[b.n][1], no: n }; });
+const WORD = { 'Pure Black': ['NOIR', 'the house of black'], 'Masquerade': ['MASQUE', 'the masked court'], 'Sakura Night': ['SAKURA', 'the blossom court'], 'Rose Gold Luxe': ['LUXE', 'the house of rose gold'], 'Diwali Rangoli': ['DIWALI', 'the festival of lights'], 'Molten Lava': ['INFERNO', 'the volcano'], 'Deep Glow': ['ABYSS', 'the deep'], 'Neon Cyber': ['CYBER', 'the grid'], 'Peacock Royale': ['PEACOCK', 'the peacock throne'], 'Thunder Storm': ['STORM', 'the storm'] };
+const PICKS = [18, 14, 15, 21, 8, 9, 6, 16].map((n) => { const b = T[n - 1]; return { ...b, ...X[b.n], bare: b.n === 'Rose Gold Luxe', sym: SYM[b.n] || b.sym, word: WORD[b.n][0], order: WORD[b.n][1], no: n }; });
 
 function pack(t, pi) {
   const id = 'p' + pi, m = t.metal, r = rnd(pi * 131 + 7);
@@ -138,6 +139,7 @@ function pack(t, pi) {
     const W = 440, H = 540, c = 26.5, N = 15 * c, x0 = (W - N) / 2, y0 = 22;
     const ST = {
       'Masquerade': { home: 'octagon', mid: 'star', track: 'dark' },
+      'Pure Black': { home: 'ring', mid: 'star', track: 'dark' },
       'Sakura Night': { home: 'flower', mid: 'tri', track: 'light' },
       'Rose Gold Luxe': { home: 'cushion', mid: 'tri', track: 'light' },
       'Diwali Rangoli': { home: 'scallop', mid: 'star', track: 'dark' },
@@ -172,7 +174,7 @@ function pack(t, pi) {
     for (const [x, y, rr] of [[x0 + 14, y0 + 14, 0], [x0 + N - 14, y0 + 14, 0], [x0 + 14, y0 + N - 14, 0], [x0 + N - 14, y0 + N - 14, 0]]) b += sym(x, y, .5);
     // homes
     const homes = [[0, 0], [9, 0], [9, 9], [0, 9]];
-    const SPOTS = ST.home === 'diamond' ? [[0, -1.2], [1.2, 0], [-1.2, 0], [0, 1.2]] : [[-1, -1], [1, -1], [-1, 1], [1, 1]], SP = ST.home === 'diamond' ? .72 : ST.home === 'arch' ? .68 : .62;
+    const SPOTS = ST.home === 'diamond' ? [[0, -1.2], [1.2, 0], [-1.2, 0], [0, 1.2]] : [[-1, -1], [1, -1], [-1, 1], [1, 1]], SP = ST.home === 'diamond' ? .84 : ST.home === 'arch' ? .76 : .72;
     homes.forEach(([i, j], k) => {
       const cx = x0 + (i + 3) * c, cy = y0 + (j + 3) * c, rr = 2.75 * c, d = shape(cx, cy, rr), col = Y[k];
       b += `<defs><linearGradient id="${id}h${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`;
@@ -180,7 +182,7 @@ function pack(t, pi) {
       b += scaleD(`<path d="${d}" fill="none" stroke="${m[0]}" stroke-opacity=".6" stroke-width="1"/>`, cx, cy, .9);
       b += scaleD(`<path d="${d}" fill="${u('m')}"/>`, cx, cy, .7) + scaleD(`<path d="${d}" fill="${t.page[0]}"/>`, cx, cy, .67);
       if (ST.home === 'ring' || ST.home === 'porthole') for (let q = 0; q < 12; q++) { const [x, y] = P(q * Math.PI / 6, rr * .83, cx, cy); b += `<circle cx="${x}" cy="${y}" r="${ST.home === 'porthole' ? 2.6 : 1.8}" fill="${u('m')}"/>`; }
-      for (const [a, dd] of SPOTS) b += `<circle cx="${cx + a * c * SP}" cy="${cy + dd * c * SP}" r="${c * .5}" fill="${col}" fill-opacity=".28" stroke="${u('m')}" stroke-width="1.2"/>`;
+      for (const [a, dd] of SPOTS) b += `<circle cx="${cx + a * c * SP}" cy="${cy + dd * c * SP}" r="${c * .46}" fill="${col}" fill-opacity=".28" stroke="${u('m')}" stroke-width="1.2"/>`;
       b += `<circle cx="${cx}" cy="${cy}" r="2.2" fill="${u('m')}"/>`;
     });
     // path squares (only the cross)
@@ -265,22 +267,40 @@ function pack(t, pi) {
 
   // 9 Draw & Guess
   items.draw = () => {
+    // themed Draw & Guess board (owner, 2026-12-24: the plain paper was too simple)
     const W = 360, H = 500;
     let b = frame(6, 6, W - 12, H - 12, 24, 9);
-    // top bar: round badge, word pill, timer
-    b += `<g transform="translate(46 50)"><circle r="24" fill="${u('m')}"/><circle r="20.5" fill="${t.page[0]}"/><text y="-5" text-anchor="middle" font-family="${SANS}" font-weight="700" font-size="7" fill="${t.ink}">ROUND</text><text y="8" text-anchor="middle" font-family="${F}" font-weight="800" font-size="14" fill="${t.acc}">2/3</text></g>`;
-    b += `<g filter="url(#${id}sh)"><rect x="80" y="30" width="200" height="40" rx="20" fill="${u('m')}"/></g><rect x="83" y="33" width="194" height="34" rx="17" fill="${t.page[0]}"/>` + sym(98, 50, .32) + sym(262, 50, .32) + mtext(180, 51, '_ A _ _ E', 20, 3);
-    b += `<g transform="translate(316 50)"><circle r="22" fill="${t.page[0]}" stroke="${m[2]}" stroke-width="4"/><circle r="22" fill="none" stroke="${t.acc}" stroke-width="4" stroke-dasharray="${2 * Math.PI * 22 * .66} 999" transform="rotate(-90)" filter="url(#${id}glw)"/><text y="6" text-anchor="middle" font-family="${F}" font-weight="800" font-size="17" fill="${t.ink}">42</text></g>`;
-    // canvas
-    b += `<g filter="url(#${id}sh)"><rect x="24" y="88" width="312" height="300" rx="12" fill="${u('m')}"/></g><rect x="29" y="93" width="302" height="290" rx="9" fill="${t.paper}"/>`;
+    b += `<defs><radialGradient id="${id}dpg" cx=".5" cy=".3" r=".9"><stop offset="0" stop-color="${t.hero[2]}"/><stop offset=".6" stop-color="${t.hero[1]}"/><stop offset="1" stop-color="${t.page[0]}"/></radialGradient><linearGradient id="${id}dpp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient><clipPath id="${id}dpc"><rect x="34" y="98" width="292" height="280" rx="8"/></clipPath><clipPath id="${id}dpb"><rect x="15" y="15" width="330" height="470" rx="18"/></clipPath></defs>`;
+    b += `<rect x="15" y="15" width="330" height="470" rx="18" fill="url(#${id}dpg)"/>`;
+    let pat = '';
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 10; j++) pat += sym(30 + i * 52 + (j % 2) * 26, 28 + j * 50, .45);
+    b += `<g clip-path="url(#${id}dpb)" opacity=".07">${pat}</g>`;
+    // top bar: round badge, word pill with the symbol at both ends, ring timer
+    b += `<g transform="translate(46 50)"><g filter="url(#${id}sh)"><circle r="24" fill="${u('m')}"/></g><circle r="20.5" fill="${t.page[0]}"/><text y="-5" text-anchor="middle" font-family="${SANS}" font-weight="700" font-size="7" fill="${t.ink}" letter-spacing="1">ROUND</text><text y="9" text-anchor="middle" font-family="${F}" font-weight="700" font-size="15" fill="${m[0]}">2/3</text></g>`;
+    b += `<g filter="url(#${id}sh)"><rect x="80" y="30" width="200" height="40" rx="20" fill="${u('m')}"/></g><rect x="83" y="33" width="194" height="34" rx="17" fill="${t.page[0]}"/>` + sym(101, 50, .42) + sym(259, 50, .42) + mtext(180, 51, '_ A _ _ E', 20, 3);
+    b += `<g transform="translate(314 50)"><g filter="url(#${id}sh)"><circle r="23" fill="${u('m')}"/></g><circle r="20" fill="${t.page[0]}"/><circle r="16" fill="none" stroke="${m[2]}" stroke-width="3.4"/><circle r="16" fill="none" stroke="${t.acc}" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="${2 * Math.PI * 16 * .66} 999" transform="rotate(-90)"/><text y="5" text-anchor="middle" font-family="${SANS}" font-weight="800" font-size="13" fill="${t.ink}">42</text></g>`;
+    // canvas: polished frame, paper in the pack colour, watermark symbol, corner ornaments
+    b += `<g filter="url(#${id}sh)"><rect x="22" y="86" width="316" height="304" rx="14" fill="${u('m')}"/></g><rect x="27" y="91" width="306" height="294" rx="11" fill="${t.page[0]}"/>`;
+    b += `<rect x="34" y="98" width="292" height="280" rx="8" fill="${t.paper}"/><rect x="34" y="98" width="292" height="280" rx="8" fill="url(#${id}dpp)"/>`;
+    b += `<g clip-path="url(#${id}dpc)"><g opacity=".06">${sym(180, 238, 4.2)}</g></g>`;
+    b += `<rect x="42" y="106" width="276" height="264" rx="5" fill="none" stroke="${u('m')}" stroke-width="1.2" opacity=".75"/>`;
+    for (const [x, y, rr] of [[42, 106, 0], [318, 106, 90], [318, 370, 180], [42, 370, 270]]) b += `<g transform="translate(${x} ${y}) rotate(${rr})"><path d="M0 22 V0 H22" stroke="${u('m')}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M5 16 V5 H16" stroke="${m[0]}" stroke-width="1" fill="none" opacity=".7"/></g>` + sym(x + (rr === 0 || rr === 270 ? 14 : -14), y + (rr < 180 ? 14 : -14), .38);
+    // the doodle in the pack's ink
     const ink = t.pink;
-    b += `<g stroke="${ink}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M110 300 V220 L180 170 L250 220 V300Z"/><path d="M160 300 V255 H200 V300"/><path d="M128 235 H150 V255 H128Z"/><path d="M60 330 C120 316 240 316 300 330"/></g><circle cx="276" cy="138" r="18" fill="${t.yards[1]}" opacity=".9"/><g stroke="${t.yards[1]}" stroke-width="3" stroke-linecap="round">${Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return `<path d="M${276 + Math.cos(a) * 24} ${138 + Math.sin(a) * 24} L${276 + Math.cos(a) * 32} ${138 + Math.sin(a) * 32}"/>`; }).join('')}</g>`;
-    // tray: colour gems in the symbol's shape + tool coins
-    b += `<g filter="url(#${id}sh)"><rect x="20" y="400" width="320" height="82" rx="41" fill="${u('m')}"/></g><rect x="24" y="404" width="312" height="74" rx="37" fill="${t.page[0]}"/>`;
+    b += `<g stroke="${ink}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M120 300 V226 L180 180 L240 226 V300Z"/><path d="M164 300 V258 H196 V300"/><path d="M134 238 H154 V256 H134Z"/><path d="M70 326 C130 312 230 312 290 326"/></g><circle cx="262" cy="150" r="15" fill="none" stroke="${ink}" stroke-width="4"/>`;
+    // tray: jewel colours and metal tool coins with drawn icons
+    b += `<g filter="url(#${id}sh)"><rect x="20" y="402" width="320" height="82" rx="41" fill="${u('m')}"/></g><rect x="24" y="406" width="312" height="74" rx="37" fill="${t.page[0]}"/><rect x="24" y="406" width="312" height="74" rx="37" fill="url(#${id}dpg)" opacity=".5"/>`;
     const gems = [...t.yards, '#FFFFFF', '#111111', t.acc, t.sa[1]];
-    gems.forEach((g, i) => { b += `<circle cx="${52 + i * 36}" cy="424" r="12" fill="${g}" stroke="${u('m')}" stroke-width="2"/><circle cx="${48 + i * 36}" cy="420" r="3.5" fill="#fff" opacity=".55"/>`; });
-    const tools = ['✎', '◧', '⌫', '↶', '↷', '🗑'];
-    tools.forEach((tl, i) => { const x = 70 + i * 44; b += `<circle cx="${x}" cy="460" r="13" fill="${u('m')}"/>${i === 0 ? `<circle cx="${x}" cy="460" r="16" fill="none" stroke="${t.acc}" stroke-width="1.6"/>` : ''}<text x="${x}" y="465" text-anchor="middle" font-family="${SANS}" font-size="13" fill="${t.page[0]}">${tl}</text>`; });
+    gems.forEach((g, i) => { const x = 52 + i * 36, y = 426; b += `<circle cx="${x}" cy="${y}" r="12.5" fill="${u('m')}"/><circle cx="${x}" cy="${y}" r="10" fill="${g}"/><path d="M${x - 10} ${y} L${x} ${y - 10} L${x + 10} ${y} L${x} ${y + 10}Z" fill="#fff" opacity=".12"/><path d="M${x - 6} ${y - 6} L${x} ${y - 10} L${x + 1} ${y - 3}Z" fill="#fff" opacity=".6"/>${i === 0 ? `<circle cx="${x}" cy="${y}" r="15.5" fill="none" stroke="${t.acc}" stroke-width="1.6"/>` : ''}`; });
+    const icons = [
+      `<path d="M-6 6 L-5 2 L3 -6 L6 -3 L-2 5Z" fill="${t.page[0]}"/><path d="M1 -4 L4 -1" stroke="${m[0]}" stroke-width="1"/>`,
+      `<path d="M-6 -1 L0 -7 L6 -1 L0 5Z" fill="${t.page[0]}"/><path d="M6 2 q2.4 3 0 4.4 q-2.4 -1.4 0 -4.4Z" fill="${t.page[0]}"/>`,
+      `<path d="M-6 2 L0 -5 L6 1 L1 6 H-3Z" fill="${t.page[0]}"/><path d="M-3 -1 L3 5" stroke="${m[0]}" stroke-width="1"/>`,
+      `<path d="M-4 -2 A5.4 5.4 0 1 1 -1 5" stroke="${t.page[0]}" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M-7 -5 L-4 -1 L-1 -4" stroke="${t.page[0]}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+      `<path d="M4 -2 A5.4 5.4 0 1 0 1 5" stroke="${t.page[0]}" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M7 -5 L4 -1 L1 -4" stroke="${t.page[0]}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+      `<path d="M-5 -4 H5 M-2 -4 V-6 H2 V-4" stroke="#7F1D1D" stroke-width="1.6" fill="none"/><path d="M-4 -2.6 L-3 6 H3 L4 -2.6Z" fill="#7F1D1D"/>`,
+    ];
+    icons.forEach((ic, i) => { const x = 70 + i * 44; b += `<g filter="url(#${id}sh)"><circle cx="${x}" cy="460" r="13.5" fill="${u('m')}"/></g><circle cx="${x}" cy="460" r="11" fill="${u('m')}" opacity=".6"/>${i === 0 ? `<circle cx="${x}" cy="460" r="17" fill="none" stroke="${t.acc}" stroke-width="1.8"/>` : ''}<g transform="translate(${x} 460)">${ic}</g>`; });
     return [svg(W, H, b), W, H];
   };
 

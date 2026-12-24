@@ -69,6 +69,19 @@ const V = {
     bolt(3.6, 1, .1);
     bolt(4.7, .6, .45);
   },
+  21(T) {
+    // Pure Black: a dark grand-piano reveal — deep octave bass, rich minor-major chords, a cello swell and one diamond shimmer
+    const piano = (t, m, v, p = 0) => { const f = mtof(m); T.tone(t, f, 2.6, v, { a: .004, d: 1.6, r: .4, pan: p }); T.tone(t, f * 2, 1.4, v * .28, { a: .003, d: 2.6, pan: p }); T.tone(t, f * 3, .8, v * .1, { a: .003, d: 4, pan: p }); };
+    piano(0, 33, .5); piano(0, 45, .35);
+    [[.05, [57, 60, 64]], [.9, [55, 59, 62]], [1.75, [53, 57, 60, 64]], [2.6, [52, 56, 59, 62]]].forEach(([t, ch]) => ch.forEach((m, i) => piano(t + i * .03, m, .16, i % 2 ? .25 : -.25)));
+    piano(.9, 31, .4); piano(1.75, 29, .4); piano(2.6, 28, .45);
+    T.tone(1.7, mtof(45), 3.2, .09, { wave: 'saw', a: 1.2, d: .2, cut: 900, vib: .004, pan: -.3 });
+    T.tone(1.7, mtof(52), 3.2, .07, { wave: 'saw', a: 1.4, d: .2, cut: 1100, vib: .004, pan: .3 });
+    [[3.5, [57, 61, 64, 69]]].forEach(([t, ch]) => ch.forEach((m, i) => piano(t + i * .06, m, .2, i / 2 - .75)));
+    piano(3.5, 33, .55); piano(3.5, 45, .4);
+    [81, 85, 88, 93, 97].forEach((m, i) => T.bell(3.7 + i * .09, m, .07, i / 2 - 1, 2.6));
+    T.noise(3.6, 2.4, .02, { hp: 7000, a: .3, d: 1.2 });
+  },
 };
 const OUT = path.join(__dirname, 'packs');
 for (const [no, fn] of Object.entries(V)) { if (process.argv[2] && process.argv[2] !== no) continue; const T = track(6.2); fn(T); finish(T, path.join(OUT, `n${no}_win.wav`), no === '16' ? .5 : .5); }
