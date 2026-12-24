@@ -20,6 +20,10 @@ const X = {
 const SYM = { 'Rose Gold Luxe': 'solitaire', 'Diwali Rangoli': 'd147', 'Molten Lava': 'f04', 'Deep Glow': 'o51', 'Peacock Royale': 'p41' };
 const WORD = { 'Pure Black': ['NOIR', 'the house of black'], 'Masquerade': ['MASQUE', 'the masked court'], 'Sakura Night': ['SAKURA', 'the blossom court'], 'Rose Gold Luxe': ['LUXE', 'the house of rose gold'], 'Diwali Rangoli': ['DIWALI', 'the festival of lights'], 'Molten Lava': ['INFERNO', 'the volcano'], 'Deep Glow': ['ABYSS', 'the deep'], 'Neon Cyber': ['CYBER', 'the grid'], 'Peacock Royale': ['PEACOCK', 'the peacock throne'], 'Thunder Storm': ['STORM', 'the storm'] };
 const PICKS = [18, 14, 15, 21, 8, 9, 6, 16].map((n) => { const b = T[n - 1]; return { ...b, ...X[b.n], bare: b.n === 'Rose Gold Luxe', sym: SYM[b.n] || b.sym, word: WORD[b.n][0], order: WORD[b.n][1], no: n }; });
+// Pure Black in two versions for the owner to choose (2026-12-24): B38 onyx black rose, B66 platinum crescent moon; no coin behind the symbol
+{ const i = PICKS.findIndex((t) => t.n === 'Pure Black'); const b = PICKS[i];
+  PICKS.splice(i, 1,
+    { ...b, no: '21a', wav: 21, bare: true, sym: 'b38', d: 'Pitch black with the onyx black rose (B38), platinum and a ruby glint', acc: '#F1F5F9' }); }
 
 function pack(t, pi) {
   const id = 'p' + pi, m = t.metal, r = rnd(pi * 131 + 7);
@@ -103,7 +107,7 @@ function pack(t, pi) {
     NUMS.forEach((n, i) => {
       const cx = x + (i % 9 + .5) * cw, cy = y + (Math.floor(i / 9) + .5) * ch;
       if (!n) { b += `<circle cx="${cx}" cy="${cy}" r="1.6" fill="${m[1]}" opacity=".45"/>`; return; }
-      if (struck.has(n)) b += sym(cx, cy, Math.min(cw, ch) / 38) + `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-weight="700" font-size="${ch * .42}" fill="#fff" stroke="#000" stroke-width="${ch * .06}" paint-order="stroke">${n}</text>`;
+      if (struck.has(n)) b += sym(cx, cy, Math.min(cw, ch) / 33) + `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-weight="700" font-size="${ch * .3}" fill="${m[1]}" fill-opacity=".9" stroke="#000" stroke-opacity=".85" stroke-width="${ch * .05}" paint-order="stroke">${n}</text>`;
       else b += `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-style="italic" font-weight="700" font-size="${ch * .46}" fill="${u('mv')}" stroke="#000" stroke-opacity=".5" stroke-width="${ch * .03}" paint-order="stroke">${n}</text>`;
     });
     return b;

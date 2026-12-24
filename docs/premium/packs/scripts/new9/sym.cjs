@@ -102,6 +102,6 @@ ${[[-14, -16, 1], [16, -14, .8], [12, 18, .7]].map(([x, y, r]) => `<circle cx="$
 
 // owner's picks from the 200-symbol gallery (2026-12-24)
 const S50 = require('./sym50.cjs');
-for (const code of ['P41', 'D02', 'D147', 'F03', 'F04', 'O51']) S[code.toLowerCase()] = (g) => S50.symbol(code, g + 'q');
+for (const code of ['P41', 'D02', 'D147', 'F03', 'F04', 'O51', 'B38', 'B66', 'B71']) S[code.toLowerCase()] = (g) => S50.symbol(code, g + 'q');
 // Pure Black: a platinum chess king with a black diamond (2026-12-24)
 S.king = (g) => `<g><ellipse cy="14" rx="16" ry="9" fill="#fff" opacity=".07"/><path d="M-11 18 H11 L9 12 H-9Z" fill="url(#${g}a)" stroke="#000" stroke-width=".6"/><rect x="-12" y="17" width="24" height="3.4" rx="1.4" fill="url(#${g}a)" stroke="#000" stroke-width=".5"/><path d="M-7.5 12 C-7.5 4 -5.5 -3 -4.2 -8 H4.2 C5.5 -3 7.5 4 7.5 12Z" fill="url(#${g}a)" stroke="#000" stroke-width=".6"/><path d="M-4.6 10 C-4.6 4 -3.4 -2 -2.6 -6" stroke="#fff" stroke-opacity=".6" stroke-width="1.1" fill="none" stroke-linecap="round"/><rect x="-7" y="-11" width="14" height="3.4" rx="1.2" fill="url(#${g}a)" stroke="#000" stroke-width=".5"/><path d="M-5.5 -11 C-6.5 -16 6.5 -16 5.5 -11Z" fill="url(#${g}a)" stroke="#000" stroke-width=".5"/><path d="M-1.3 -22 H1.3 V-19 H4.2 V-16.6 H1.3 V-14.4 H-1.3 V-16.6 H-4.2 V-19 H-1.3Z" fill="url(#${g}a)" stroke="#000" stroke-width=".5"/><path d="M0 0 L3.2 3.4 L0 7 L-3.2 3.4Z" fill="#0A0A0A" stroke="#E5E7EB" stroke-width=".8"/><path d="M0 0 L1.4 3.4 L0 7" fill="#4B5563" opacity=".8"/></g>`;
