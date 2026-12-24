@@ -10,7 +10,7 @@ import { fonts, radius, spacing, useThemeColors } from '@/theme';
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /**
- * A Profile section as a dropdown (owner, 2026-12-24): ONE card with the theme gradient. Its header
+ * A Profile section as a dropdown (owner, 2026-12-24): ONE card; its theme gradient fades in only while open. Its header
  * (glossy icon, title, a line of what is inside, a turning chevron) stays on top; tapping it opens the
  * items INSIDE the same card — the card grows to the measured content height while the items fade and
  * drop into place. Open, the header lights up gold with a gold line under it. Items inside draw as soft
@@ -51,8 +51,11 @@ export function DropSection({
   const glow = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
 
   return (
-    <View style={styles.box}>
-      <GlassSheen radius={radius.lg} />
+    <View style={[styles.box, { borderColor: colors.border }]}>
+      {/* the card background shows only while open (owner, 2026-12-24); closed = a plain row */}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: glow }]}>
+        <GlassSheen radius={radius.lg} />
+      </Animated.View>
       {/* gold light over the header while open */}
       <Animated.View pointerEvents="none" style={[styles.headGlow, { opacity: glow }]}>
         <LinearGradient colors={['rgba(253,230,138,0.22)', 'rgba(253,230,138,0)']} style={StyleSheet.absoluteFill} />
@@ -97,7 +100,7 @@ export function DropSection({
 }
 
 const styles = StyleSheet.create({
-  box: { marginTop: spacing.md, borderRadius: radius.lg, overflow: 'hidden' },
+  box: { marginTop: spacing.md, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1 },
   headGlow: { position: 'absolute', left: 0, right: 0, top: 0, height: 80 },
   head: { minHeight: 70, paddingHorizontal: 12, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
