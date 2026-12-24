@@ -119,4 +119,4 @@ They write next to themselves; run them from a scratch folder.
 ## New 9 packs (draft, 2026-12-24 — not in the app yet)
 Candidates to replace Black Rose: 18 Masquerade, 14 Sakura, 15 Rose Gold Luxe, 12 Diwali, 8 Molten Lava, 9 Deep Glow, 6 Neon, 2 Peacock, 16 Thunder Storm.
 Drawings (SVG) and winner sounds (WAV) in `new9/` as `n{no}_{item}`; scripts in `scripts/new9/` (packs.cjs draws, sounds*.cjs make the sounds, page.cjs builds the gallery).
-Gallery: https://claude.ai/artifact/5zVij5VVTBLDeBC3hQmEGc (round 7). Symbols picked from the 200-symbol gallery (https://claude.ai/artifact/B7ysjmMYgR6FR5q7SrJDns, scripts/new9/sym50.cjs): Diwali D02, Molten Lava F04 (crimson ember theme), Peacock P41, Deep Glow O51. Owner still to pick which packs go into the app.
+Gallery: https://claude.ai/artifact/5zVij5VVTBLDeBC3hQmEGc (round 8). Symbols picked from the 200-symbol gallery (https://claude.ai/artifact/B7ysjmMYgR6FR5q7SrJDns, scripts/new9/sym50.cjs): Diwali D02, Molten Lava F04 (crimson ember theme), Peacock P41, Deep Glow O51. Owner still to pick which packs go into the app.

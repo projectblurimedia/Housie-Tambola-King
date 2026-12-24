@@ -133,72 +133,80 @@ function pack(t, pi) {
 
   // 6 Home Run board + its coins and die
   items.ludo = () => {
-    const W = 440, H = 540, B = 12, S0 = W - 2 * B - 16, c = S0 / 15, x0 = B + 8, y0 = B + 8, N = 15 * c;
+    // in the approved ultra style (owner, 2026-12-24): dark board, a big shaped home in each corner, clean path squares,
+    // gold safe squares, arrow start squares, a jewelled middle, dice tray under the board. Each pack has its own home shape.
+    const W = 440, H = 540, c = 26.5, N = 15 * c, x0 = (W - N) / 2, y0 = 22;
     const ST = {
-      'Masquerade':     { cell: 'gem', yard: 'arch', mid: 'star', bg: 'quilt' },
-      'Sakura Night':   { cell: 'round', yard: 'circle', mid: 'flower', bg: 'dots' },
-      'Rose Gold Luxe': { cell: 'diamond', yard: 'frame', mid: 'diamond', bg: 'quilt' },
-      'Diwali Rangoli': { cell: 'plain', yard: 'petal', mid: 'flower', bg: 'rays' },
-      'Molten Lava':    { cell: 'gem', yard: 'circle', mid: 'star', bg: 'cracks' },
-      'Deep Glow':      { cell: 'round', yard: 'circle', mid: 'rings', bg: 'waves' },
-      'Neon Cyber':     { cell: 'plain', yard: 'frame', mid: 'diamond', bg: 'grid' },
-      'Peacock Royale': { cell: 'round', yard: 'petal', mid: 'flower', bg: 'scales' },
-      'Thunder Storm':  { cell: 'diamond', yard: 'arch', mid: 'rings', bg: 'rays' },
-    }[t.n] || { cell: 'plain', yard: 'frame', mid: 'star', bg: 'quilt' };
-    const around = (n2, fn) => { let o = ''; for (let q = 0; q < n2; q++) o += fn(q); return o; };
-    let b = frame(B - 6, B - 6, W - 2 * B + 12, W - 2 * B + 12, 18, 8);
-    b += `<defs><clipPath id="${id}lb"><rect x="${x0}" y="${y0}" width="${N}" height="${N}"/></clipPath></defs><rect x="${x0}" y="${y0}" width="${N}" height="${N}" fill="${t.page[1]}"/>`;
-    // the board's own background pattern
-    let bg = '';
-    const ink = m[0];
-    if (ST.bg === 'quilt') for (let k = -15; k <= 30; k++) bg += `<path d="M${x0 + k * c} ${y0} l${N} ${N} M${x0 + k * c} ${y0} l${-N} ${N}" stroke="${ink}" stroke-opacity=".1" stroke-width=".8"/>`;
-    if (ST.bg === 'dots') for (let i = 0; i <= 30; i++) for (let j = 0; j <= 30; j++) if ((i + j) % 2 === 0) bg += `<circle cx="${x0 + i * c / 2}" cy="${y0 + j * c / 2}" r="1.1" fill="${ink}" opacity=".16"/>`;
-    if (ST.bg === 'rays') for (let k = 0; k < 36; k++) { const a = k * Math.PI / 18; bg += `<path d="M${x0 + N / 2} ${y0 + N / 2} L${x0 + N / 2 + Math.cos(a) * N} ${y0 + N / 2 + Math.sin(a) * N}" stroke="${ink}" stroke-opacity=".09" stroke-width="${k % 2 ? 1 : 3}"/>`; }
-    if (ST.bg === 'waves') for (let j = 0; j < 30; j++) { let d = `M${x0} ${y0 + j * c / 2}`; for (let i = 0; i < 15; i++) d += ` q${c / 4} ${-c / 5} ${c / 2} 0 t${c / 2} 0`; bg += `<path d="${d}" stroke="${ink}" stroke-opacity=".1" fill="none" stroke-width=".9"/>`; }
-    if (ST.bg === 'grid') { for (let k = 0; k <= 30; k++) bg += `<path d="M${x0 + k * c / 2} ${y0} V${y0 + N} M${x0} ${y0 + k * c / 2} H${x0 + N}" stroke="${t.acc}" stroke-opacity=".12" stroke-width=".6"/>`; for (let k = 0; k < 40; k++) bg += `<circle cx="${x0 + Math.floor(r() * 30) * c / 2}" cy="${y0 + Math.floor(r() * 30) * c / 2}" r="1.6" fill="${t.acc}" opacity=".5"/>`; }
-    if (ST.bg === 'scales') for (let j = 0; j < 32; j++) for (let i = 0; i < 16; i++) bg += `<path d="M${x0 + i * c + (j % 2) * c / 2 - c / 2} ${y0 + j * c / 2} a${c / 2} ${c / 2} 0 0 0 ${c} 0" stroke="${ink}" stroke-opacity=".1" fill="none" stroke-width=".8"/>`;
-    if (ST.bg === 'cracks') for (let k = 0; k < 16; k++) { let x = x0 + r() * N, y = y0 + r() * N, d = `M${x} ${y}`; for (let s = 0; s < 6; s++) { x += (r() - .5) * c * 2; y += (r() - .5) * c * 2; d += ` L${x} ${y}`; } bg += `<path d="${d}" stroke="${t.sa[1]}" stroke-opacity=".45" fill="none" stroke-width="1.2"/>`; }
-    b += `<g clip-path="url(#${id}lb)">${bg}</g>`;
-    // a path square in the pack's own shape
-    const cell = (i, j, fill, op = 1) => {
-      const X = x0 + i * c, Y0 = y0 + j * c, cx = X + c / 2, cy = Y0 + c / 2;
-      if (ST.cell === 'round') return `<circle cx="${cx}" cy="${cy}" r="${c * .43}" fill="${fill}" fill-opacity="${op}" stroke="${m[1]}" stroke-opacity=".55" stroke-width=".9"/>`;
-      if (ST.cell === 'gem') return `<rect x="${X + c * .07}" y="${Y0 + c * .07}" width="${c * .86}" height="${c * .86}" rx="${c * .22}" fill="${fill}" fill-opacity="${op}" stroke="${m[1]}" stroke-opacity=".5" stroke-width=".8"/><rect x="${X + c * .18}" y="${Y0 + c * .14}" width="${c * .64}" height="${c * .16}" rx="${c * .08}" fill="#fff" opacity=".18"/>`;
-      if (ST.cell === 'diamond') return `<rect x="${X}" y="${Y0}" width="${c}" height="${c}" fill="${fill}" fill-opacity="${op * .55}" stroke="${m[1]}" stroke-opacity=".4" stroke-width=".6"/><path d="M${cx} ${Y0 + c * .16} L${X + c * .84} ${cy} L${cx} ${Y0 + c * .84} L${X + c * .16} ${cy}Z" fill="${fill}" fill-opacity="${Math.min(1, op * 1.6)}" stroke="${m[0]}" stroke-opacity=".35" stroke-width=".6"/>`;
-      return `<rect x="${X}" y="${Y0}" width="${c}" height="${c}" fill="${fill}" fill-opacity="${op}" stroke="${ST.bg === 'grid' ? t.acc : '#000'}" stroke-opacity="${ST.bg === 'grid' ? .6 : .35}" stroke-width=".7"/>`;
+      'Masquerade': { home: 'octagon', mid: 'star', track: 'dark' },
+      'Sakura Night': { home: 'flower', mid: 'tri', track: 'light' },
+      'Rose Gold Luxe': { home: 'cushion', mid: 'tri', track: 'light' },
+      'Diwali Rangoli': { home: 'scallop', mid: 'star', track: 'dark' },
+      'Molten Lava': { home: 'ring', mid: 'star', track: 'dark' },
+      'Deep Glow': { home: 'porthole', mid: 'tri', track: 'dark' },
+      'Neon Cyber': { home: 'chamfer', mid: 'tri', track: 'dark' },
+      'Peacock Royale': { home: 'arch', mid: 'star', track: 'dark' },
+      'Thunder Storm': { home: 'diamond', mid: 'tri', track: 'light' },
+    }[t.n] || { home: 'ring', mid: 'tri', track: 'dark' };
+    const Y = t.yards, P = (a, rr, cx, cy) => [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr];
+    const poly = (cx, cy, rr, n, rot0 = 0) => { let d = ''; for (let k = 0; k < n; k++) { const [x, y] = P(rot0 + k * 2 * Math.PI / n, rr, cx, cy); d += (k ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); } return d + 'Z'; };
+    const shape = (cx, cy, rr) => {
+      switch (ST.home) {
+        case 'octagon': return poly(cx, cy, rr * 1.04, 8, Math.PI / 8);
+        case 'chamfer': { const a = rr * .86, k = rr * .32; return `M${cx - a + k} ${cy - a} H${cx + a - k} L${cx + a} ${cy - a + k} V${cy + a - k} L${cx + a - k} ${cy + a} H${cx - a + k} L${cx - a} ${cy + a - k} V${cy - a + k}Z`; }
+        case 'cushion': { const a = rr * .86, q = rr * .34; return `M${cx - a + q} ${cy - a} H${cx + a - q} Q${cx + a} ${cy - a} ${cx + a} ${cy - a + q} V${cy + a - q} Q${cx + a} ${cy + a} ${cx + a - q} ${cy + a} H${cx - a + q} Q${cx - a} ${cy + a} ${cx - a} ${cy + a - q} V${cy - a + q} Q${cx - a} ${cy - a} ${cx - a + q} ${cy - a}Z`; }
+        case 'diamond': return poly(cx, cy, rr * 1.12, 4, -Math.PI / 2);
+        case 'arch': { const a = rr * .84; return `M${cx - a} ${cy + a} V${cy - a * .1} A${a} ${a} 0 0 1 ${cx + a} ${cy - a * .1} V${cy + a}Z`; }
+        case 'flower': case 'scallop': { const n = ST.home === 'flower' ? 8 : 12, rb = rr * (ST.home === 'flower' ? .82 : .9), rl = rr * (ST.home === 'flower' ? .3 : .17); let d = ''; for (let k = 0; k < n; k++) { const a0 = k * 2 * Math.PI / n, a1 = (k + 1) * 2 * Math.PI / n, [x0p, y0p] = P(a0, rb, cx, cy), [x1p, y1p] = P(a1, rb, cx, cy); d += (k ? '' : `M${x0p.toFixed(1)} ${y0p.toFixed(1)}`) + ` A${rl} ${rl} 0 0 1 ${x1p.toFixed(1)} ${y1p.toFixed(1)}`; } return d + 'Z'; }
+        default: return `M${cx - rr} ${cy} A${rr} ${rr} 0 1 1 ${cx + rr} ${cy} A${rr} ${rr} 0 1 1 ${cx - rr} ${cy}Z`;
+      }
     };
-    const Y = t.yards;
-    for (let i = 0; i < 15; i++) for (let j = 0; j < 15; j++) { const inYard = (i < 6 || i > 8) && (j < 6 || j > 8); const centre = i >= 6 && i <= 8 && j >= 6 && j <= 8; if (!inYard && !centre) b += cell(i, j, '#FFFFFF', (i + j) % 2 ? .12 : .2); }
-    for (let k = 1; k < 6; k++) { b += cell(k, 7, Y[0], .85) + cell(7, k, Y[1], .85) + cell(14 - k, 7, Y[2], .85) + cell(7, 14 - k, Y[3], .85); }
-    b += cell(1, 6, Y[0], .95) + cell(8, 1, Y[1], .95) + cell(13, 8, Y[2], .95) + cell(6, 13, Y[3], .95);
-    for (const [i, j] of [[2, 8], [6, 2], [12, 6], [8, 12]]) b += `<circle cx="${x0 + (i + .5) * c}" cy="${y0 + (j + .5) * c}" r="${c * .48}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="1.4"/>` + sym(x0 + (i + .5) * c, y0 + (j + .5) * c, c / 46);
-    // yards in the pack's own shape
-    const spots = [[1.9, 1.9], [4.1, 1.9], [1.9, 4.1], [4.1, 4.1]];
-    [[0, 0], [9, 0], [9, 9], [0, 9]].forEach(([i, j], k) => {
-      const X = x0 + i * c, Yy = y0 + j * c, s = 6 * c, mx = X + s / 2, my = Yy + s / 2;
-      b += `<rect x="${X}" y="${Yy}" width="${s}" height="${s}" fill="${Y[k]}"/><rect x="${X}" y="${Yy}" width="${s}" height="${s}" fill="${u('gloss')}" opacity=".5"/>`;
-      if (ST.yard === 'circle') b += `<circle cx="${mx}" cy="${my}" r="${s * .43}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="2.4"/><circle cx="${mx}" cy="${my}" r="${s * .37}" fill="none" stroke="${Y[k]}" stroke-opacity=".6" stroke-width="1"/>` + `<g opacity=".22">${sym(mx, my, 1.3)}</g>`;
-      else if (ST.yard === 'arch') b += `<path d="M${X + c * .8} ${Yy + s - c * .8} V${Yy + c * 2.6} A${s / 2 - c * .8} ${s / 2 - c * .8} 0 0 1 ${X + s - c * .8} ${Yy + c * 2.6} V${Yy + s - c * .8}Z" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="2.2"/><path d="M${X + c * 1.15} ${Yy + s - c * 1.1} V${Yy + c * 2.7} A${s / 2 - c * 1.15} ${s / 2 - c * 1.15} 0 0 1 ${X + s - c * 1.15} ${Yy + c * 2.7} V${Yy + s - c * 1.1}Z" fill="none" stroke="${Y[k]}" stroke-opacity=".6" stroke-width="1"/>` + sym(mx, Yy + c * 1.25, .5);
-      else if (ST.yard === 'petal') { b += around(8, (q) => `<ellipse cx="${mx}" cy="${my - s * .3}" rx="${s * .13}" ry="${s * .19}" fill="${Y[k]}" stroke="${u('m')}" stroke-width="1.2" transform="rotate(${q * 45} ${mx} ${my})"/>`) + `<circle cx="${mx}" cy="${my}" r="${s * .34}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="2.2"/>`; }
-      else b += `<rect x="${X + c * .7}" y="${Yy + c * .7}" width="${s - c * 1.4}" height="${s - c * 1.4}" rx="${c * .3}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="2.4"/><rect x="${X + c * 1.05}" y="${Yy + c * 1.05}" width="${s - c * 2.1}" height="${s - c * 2.1}" rx="${c * .2}" fill="none" stroke="${Y[k]}" stroke-opacity=".7" stroke-width="1"/>` + [[1.05, 1.05], [4.95, 1.05], [1.05, 4.95], [4.95, 4.95]].map(([a, d]) => `<circle cx="${X + a * c}" cy="${Yy + d * c}" r="2.4" fill="${u('m')}"/>`).join('');
-      for (const [a, d] of spots) b += `<circle cx="${X + a * c}" cy="${Yy + d * c}" r="${c * .62}" fill="none" stroke="${Y[k]}" stroke-width="1.6" opacity=".8"/>`;
-    });
-    // the home in the middle
-    const cx = x0 + 7.5 * c, cy = y0 + 7.5 * c, L = x0 + 6 * c, Rr = x0 + 9 * c, Tt = y0 + 6 * c, Bb = y0 + 9 * c;
-    const tri = `<path d="M${L} ${Tt} L${cx} ${cy} L${L} ${Bb}Z" fill="${Y[0]}"/><path d="M${L} ${Tt} L${cx} ${cy} L${Rr} ${Tt}Z" fill="${Y[1]}"/><path d="M${Rr} ${Tt} L${cx} ${cy} L${Rr} ${Bb}Z" fill="${Y[2]}"/><path d="M${L} ${Bb} L${cx} ${cy} L${Rr} ${Bb}Z" fill="${Y[3]}"/>`;
-    if (ST.mid === 'flower') b += `<rect x="${L}" y="${Tt}" width="${3 * c}" height="${3 * c}" fill="${t.page[0]}"/>` + [[-1, 0, 0], [0, -1, 1], [1, 0, 2], [0, 1, 3]].map(([dx, dy, k]) => `<ellipse cx="${cx + dx * c * .85}" cy="${cy + dy * c * .85}" rx="${dx ? c * .85 : c * .55}" ry="${dy ? c * .85 : c * .55}" fill="${Y[k]}" stroke="${u('m')}" stroke-width="1.2"/>`).join('') + medal(cx, cy, c * .7);
-    else if (ST.mid === 'star') b += tri + `<path d="${(() => { let d = ''; for (let q = 0; q < 16; q++) { const rr = q % 2 ? c * .55 : c * 1.35, a = q * Math.PI / 8 - Math.PI / 2; d += (q ? 'L' : 'M') + (cx + Math.cos(a) * rr) + ' ' + (cy + Math.sin(a) * rr); } return d + 'Z'; })()}" fill="${u('m')}" filter="url(#${id}sh)"/>` + `<circle cx="${cx}" cy="${cy}" r="${c * .62}" fill="${t.page[0]}"/>` + sym(cx, cy, c / 34);
-    else if (ST.mid === 'diamond') b += tri + `<path d="M${cx} ${cy - c * 1.25} L${cx + c * 1.25} ${cy} L${cx} ${cy + c * 1.25} L${cx - c * 1.25} ${cy}Z" fill="${u('m')}" filter="url(#${id}sh)"/><path d="M${cx} ${cy - c * .95} L${cx + c * .95} ${cy} L${cx} ${cy + c * .95} L${cx - c * .95} ${cy}Z" fill="${t.page[0]}"/>` + sym(cx, cy, c / 36);
-    else if (ST.mid === 'rings') b += tri + `<circle cx="${cx}" cy="${cy}" r="${c * 1.3}" fill="none" stroke="${u('m')}" stroke-width="2.4"/><circle cx="${cx}" cy="${cy}" r="${c * 1.05}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="1.2"/>` + sym(cx, cy, c / 30);
-    else b += tri + medal(cx, cy, c * .95);
-    // coins in the yards
+    const scaleD = (d, cx, cy, k) => `<g transform="translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})">${d}</g>`;
     const coin = (x, y, col, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g filter="url(#${id}sh)"><circle r="${c * .55}" fill="${u('m')}"/></g><circle r="${c * .44}" fill="${col}"/><circle r="${c * .44}" fill="${u('gloss')}"/><circle r="${c * .34}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-dasharray="1.2 1.6"/></g>` + sym(x, y, c / 60 * s);
-    [[0, 0], [9, 0], [9, 9], [0, 9]].forEach(([i, j], k) => { for (const [a, d] of spots) b += coin(x0 + (i + a) * c, y0 + (j + d) * c, Y[k]); });
-    const py = W + 48;
-    Y.forEach((col, k) => { b += coin(60 + k * 62, py, col, 1.7); });
-    const dx = 360, ds = 64;
-    b += `<g filter="url(#${id}sh)"><rect x="${dx - ds / 2}" y="${py - ds / 2}" width="${ds}" height="${ds}" rx="14" fill="${u('m')}"/></g><rect x="${dx - ds / 2 + 3}" y="${py - ds / 2 + 3}" width="${ds - 6}" height="${ds - 6}" rx="11" fill="${t.page[0]}"/>`;
-    for (const [a, d] of [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]]) b += sym(dx + a * 17, py + d * 17, .36);
+    let b = frame(6, 6, W - 12, H - 12, 22, 9);
+    b += `<defs><linearGradient id="${id}lt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="${m[0]}" stop-opacity=".75"/></linearGradient><linearGradient id="${id}lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>`;
+    b += `<rect x="${x0 - 8}" y="${y0 - 8}" width="${N + 16}" height="${N + 16}" rx="16" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="1.4"/>`;
+    // faint symbol pattern on the board, like the approved boards
+    let pat = '';
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) pat += sym(x0 + 12 + i * N / 8.6, y0 + 12 + j * N / 8.6, .3);
+    b += `<g opacity=".08">${pat}</g>`;
+    for (const [x, y, rr] of [[x0 + 14, y0 + 14, 0], [x0 + N - 14, y0 + 14, 0], [x0 + 14, y0 + N - 14, 0], [x0 + N - 14, y0 + N - 14, 0]]) b += sym(x, y, .5);
+    // homes
+    const homes = [[0, 0], [9, 0], [9, 9], [0, 9]];
+    homes.forEach(([i, j], k) => {
+      const cx = x0 + (i + 3) * c, cy = y0 + (j + 3) * c, rr = 2.75 * c, d = shape(cx, cy, rr), col = Y[k];
+      b += `<defs><linearGradient id="${id}h${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`;
+      b += `<g filter="url(#${id}sh)"><path d="${d}" fill="${u('m')}"/></g>` + scaleD(`<path d="${d}" fill="${col}"/><path d="${d}" fill="url(#${id}h${k})"/>`, cx, cy, .955);
+      b += scaleD(`<path d="${d}" fill="none" stroke="${m[0]}" stroke-opacity=".6" stroke-width="1"/>`, cx, cy, .9);
+      b += scaleD(`<path d="${d}" fill="${u('m')}"/>`, cx, cy, .7) + scaleD(`<path d="${d}" fill="${t.page[0]}"/>`, cx, cy, .67);
+      if (ST.home === 'ring' || ST.home === 'porthole') for (let q = 0; q < 12; q++) { const [x, y] = P(q * Math.PI / 6, rr * .83, cx, cy); b += `<circle cx="${x}" cy="${y}" r="${ST.home === 'porthole' ? 2.6 : 1.8}" fill="${u('m')}"/>`; }
+      for (const [a, dd] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b += `<circle cx="${cx + a * c * .95}" cy="${cy + dd * c * .95}" r="${c * .62}" fill="${col}" fill-opacity=".28" stroke="${u('m')}" stroke-width="1.2"/>`;
+      b += `<circle cx="${cx}" cy="${cy}" r="2.2" fill="${u('m')}"/>`;
+    });
+    // path squares (only the cross)
+    const light = ST.track === 'light';
+    const sq = (i, j, fill, extra = '') => `<rect x="${x0 + i * c}" y="${y0 + j * c}" width="${c}" height="${c}" fill="${fill}" stroke="${m[1]}" stroke-opacity=".55" stroke-width=".8"/>${extra}`;
+    for (let i = 0; i < 15; i++) for (let j = 0; j < 15; j++) { const inHome = (i < 6 || i > 8) && (j < 6 || j > 8), mid = i >= 6 && i <= 8 && j >= 6 && j <= 8; if (!inHome && !mid) b += sq(i, j, light ? `url(#${id}lt)` : ((i + j) % 2 ? t.page[1] : t.hero[1])); }
+    const col4 = [[(k) => [k, 7], 0], [(k) => [7, k], 1], [(k) => [14 - k, 7], 2], [(k) => [7, 14 - k], 3]];
+    for (const [f, q] of col4) for (let k = 1; k < 6; k++) { const [i, j] = f(k); b += sq(i, j, Y[q]) + `<rect x="${x0 + i * c}" y="${y0 + j * c}" width="${c}" height="${c}" fill="url(#${id}lg)"/>`; }
+    const starts = [[1, 6, 0, '→'], [8, 1, 1, '↓'], [13, 8, 2, '←'], [6, 13, 3, '↑']];
+    for (const [i, j, q, ar] of starts) b += sq(i, j, Y[q]) + `<text x="${x0 + (i + .5) * c}" y="${y0 + (j + .5) * c}" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI, sans-serif" font-weight="700" font-size="${c * .62}" fill="#fff">${ar}</text>`;
+    for (const [i, j] of [[2, 8], [6, 2], [12, 6], [8, 12]]) b += `<rect x="${x0 + i * c + 1}" y="${y0 + j * c + 1}" width="${c - 2}" height="${c - 2}" rx="3" fill="${u('m')}"/>` + sym(x0 + (i + .5) * c, y0 + (j + .5) * c, c / 50);
+    // the middle
+    const cx = x0 + 7.5 * c, cy = y0 + 7.5 * c, L = x0 + 6 * c, Rr = x0 + 9 * c, Tt = y0 + 6 * c, Bb = y0 + 9 * c;
+    b += `<rect x="${L}" y="${Tt}" width="${3 * c}" height="${3 * c}" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="1.4"/>`;
+    if (ST.mid === 'star') {
+      const pts = [[cx, Tt + 4], [Rr - 4, cy], [cx, Bb - 4], [L + 4, cy]];
+      b += `<path d="${poly(cx, cy, c * 1.35, 4, -Math.PI / 4)}" fill="${u('m')}" opacity=".9"/>`;
+      [[3, 1], [1, 2], [2, 3], [0, 0]].forEach(([pi2, q], n) => { const [px, py] = pts[n]; b += `<path d="M${px} ${py} L${cx + (px - cx) * .18 + (py - cy) * .18} ${cy + (py - cy) * .18 - (px - cx) * .18} L${cx} ${cy} L${cx + (px - cx) * .18 - (py - cy) * .18} ${cy + (py - cy) * .18 + (px - cx) * .18}Z" fill="${Y[[1, 2, 3, 0][n]]}"/>`; });
+    } else b += `<path d="M${L} ${Tt} L${cx} ${cy} L${L} ${Bb}Z" fill="${Y[0]}"/><path d="M${L} ${Tt} L${cx} ${cy} L${Rr} ${Tt}Z" fill="${Y[1]}"/><path d="M${Rr} ${Tt} L${cx} ${cy} L${Rr} ${Bb}Z" fill="${Y[2]}"/><path d="M${L} ${Bb} L${cx} ${cy} L${Rr} ${Bb}Z" fill="${Y[3]}"/><path d="M${L} ${Tt} L${Rr} ${Bb} M${Rr} ${Tt} L${L} ${Bb}" stroke="${u('m')}" stroke-width="1"/>`;
+    b += `<g filter="url(#${id}sh)"><circle cx="${cx}" cy="${cy}" r="${c * .78}" fill="${u('m')}"/></g><circle cx="${cx}" cy="${cy}" r="${c * .66}" fill="${t.page[0]}"/>` + sym(cx, cy, c / 34);
+    // pieces: two coins at home, one out on the path, for each colour
+    homes.forEach(([i, j], k) => { const cx2 = x0 + (i + 3) * c, cy2 = y0 + (j + 3) * c; for (const [a, dd] of [[1, -1], [-1, 1]]) b += coin(cx2 + a * c * .95, cy2 + dd * c * .95, Y[k], .9); });
+    [[3, 6, 0], [8, 3, 1], [11, 8, 2], [6, 11, 3]].forEach(([i, j, k]) => { b += coin(x0 + (i + .5) * c, y0 + (j + .5) * c, Y[k], .85); });
+    // dice tray
+    const ty = y0 + N + 50;
+    b += `<rect x="${W / 2 - 90}" y="${ty - 30}" width="180" height="60" rx="30" fill="${t.page[0]}" stroke="${u('m')}" stroke-width="1.6"/>`;
+    for (const [dx, pips] of [[W / 2 - 36, [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]]], [W / 2 + 36, [[-1, -1], [0, 0], [1, 1]]]]) { b += `<g filter="url(#${id}sh)"><rect x="${dx - 21}" y="${ty - 21}" width="42" height="42" rx="10" fill="${u('m')}"/></g><rect x="${dx - 18}" y="${ty - 18}" width="36" height="36" rx="8" fill="${t.page[0]}"/>`; for (const [a, dd] of pips) b += sym(dx + a * 10, ty + dd * 10, .24); }
     return [svg(W, H, b), W, H];
   };
 
