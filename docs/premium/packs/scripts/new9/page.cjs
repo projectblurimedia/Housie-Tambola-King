@@ -1,11 +1,11 @@
 const fs = require('fs');
 const { data, NAMES } = require('./packs.cjs');
-const SOUND = { 21: 'New: black-tie reveal — a timpani roll, a harp glissando, strings and horns swelling under a celesta melody, then a grand chord with low brass, a cymbal bloom and a diamond sparkle', 18: 'Grand ballroom waltz: strings, harpsichord and a glockenspiel run', 14: 'Koto in a Japanese scale, soft taiko and wind chimes', 15: 'New: champagne celebration with a cork pop, fizz, harp glissando, strings and celesta', 12: 'New: temple bells, a santoor melody over dhol and bursting fireworks', 8: 'Volcano rumble, war drums and a huge brass hit with sparks', 9: 'New: a kalimba melody echoing through deep water, sonar pings and bubbles', 6: 'New: synth riser, then a dance drop with a supersaw hook and pumping bass', 2: 'New: santoor and tabla raga over a tanpura drone, with bells', 16: 'New: storm anthem — galloping war drums, a rising string tremolo with lightning zaps, then a huge thunder crack on a power chord with brass and a choir, rolling thunder and rain' };
+const SOUND = { 21: 'New: black-tie reveal — a timpani roll, a harp glissando, strings and horns swelling under a celesta melody, then a grand chord with low brass, a cymbal bloom and a diamond sparkle', 18: 'Grand ballroom waltz: strings, harpsichord and a glockenspiel run', 14: 'Koto in a Japanese scale, soft taiko and wind chimes', 15: 'New: champagne celebration with a cork pop, fizz, harp glissando, strings and celesta', 12: 'New: temple bells, a santoor melody over dhol and bursting fireworks', 8: 'Volcano rumble, war drums and a huge brass hit with sparks', 9: 'New: a kalimba melody echoing through deep water, sonar pings and bubbles', 6: 'New: synth riser, then a dance drop with a supersaw hook and pumping bass', 2: 'New: santoor and tabla raga over a tanpura drone, with bells', 16: 'Calm after the storm (your pick): soft rain and distant thunder, a warm piano and harp melody, bright bells at the end' };
 const order = ['theme', 'ring', 'badge', 'win', 'ticket', 'ludo', 'rush', 'biz', 'draw', 'show', 'spy'];
 const wide = new Set(['ticket', 'rush']);
 const sec = data.map(({ t, out }, i) => `<section id="t${t.no}" style="--a:${t.acc};--m:${t.metal[1]}">
 <div class="hd"><span class="no">${String(t.no).padStart(2, '0')}</span><div><h2>${t.n}</h2><p>${t.d}</p></div>
-<button class="play" data-s="n${t.wav || t.no}_win.wav" aria-label="Play the ${t.n} winner sound">▶ Winner sound</button></div>
+<button class="play" data-l="▶ Winner sound" data-s="n${t.wav || t.no}_win.wav" aria-label="Play the ${t.n} winner sound">▶ Winner sound</button></div>
 <p class="snd">${SOUND[t.wav || t.no]}</p>
 <div class="grid">${order.map((k) => `<figure class="${wide.has(k) ? 'w' : ''}">${out[k].s.replace(/ width="\d+" height="\d+"/, '')}<figcaption>${NAMES[k]}</figcaption></figure>`).join('')}</div></section>`).join('');
 const nav = data.map(({ t }) => `<a href="#t${t.no}">${String(t.no).padStart(2, '0')} ${t.n}</a>`).join('');
@@ -25,9 +25,9 @@ figure.w{grid-column:span 2}@media(max-width:480px){figure.w{grid-column:span 1}
 figure svg{width:100%;height:auto;max-height:420px}figcaption{margin-top:8px;font-size:14px;color:#d9d3c6;font-weight:600}
 footer{max-width:1240px;margin:auto;padding:24px 18px 40px;color:#9c968b;font-size:14px}
 </style></head><body>
-<header><h1>8 new ultra packs</h1><p>Round 12: Pure Black = your pick 21A (onyx black rose, B38) with a new black-tie winner sound. On every Housie ticket a struck number is now small and quiet so the symbol stands out. Rose Gold Luxe has a new champagne rose-gold on deep plum gradient. Thunder Storm has a totally new winner sound (storm anthem).</p></header>
+<header><h1>8 new ultra packs</h1><p>Round 14: Thunder Storm uses your pick, Option C (Calm after the storm). Struck numbers on every Housie ticket are now a soft faded white over the symbol, easy to read without hiding it.</p></header>
 <nav>${nav}</nav>${sec}
 <footer>Sounds are about 6 seconds long and play from this page.</footer>
-<script>{let cur=null,btn=null;document.querySelectorAll('.play').forEach(b=>b.addEventListener('click',()=>{if(cur){cur.pause();btn.classList.remove('on');btn.textContent='▶ Winner sound';}if(btn===b){cur=null;btn=null;return;}const a=new Audio(b.dataset.s);cur=a;btn=b;b.classList.add('on');b.textContent='■ Stop';a.play().catch(()=>{b.classList.remove('on');b.textContent='▶ Winner sound';cur=null;btn=null;});a.onended=()=>{b.classList.remove('on');b.textContent='▶ Winner sound';cur=null;btn=null;};}));}</script>
+<script>{let cur=null,btn=null;document.querySelectorAll('.play').forEach(b=>b.addEventListener('click',()=>{if(cur){cur.pause();btn.classList.remove('on');btn.textContent=btn.dataset.l;}if(btn===b){cur=null;btn=null;return;}const a=new Audio(b.dataset.s);cur=a;btn=b;b.classList.add('on');b.textContent='■ Stop';a.play().catch(()=>{b.classList.remove('on');b.textContent=b.dataset.l;cur=null;btn=null;});a.onended=()=>{b.classList.remove('on');b.textContent=b.dataset.l;cur=null;btn=null;};}));}</script>
 </body></html>`);
 console.log(fs.statSync('packs/index.html').size);

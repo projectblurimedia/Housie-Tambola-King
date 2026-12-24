@@ -107,7 +107,7 @@ function pack(t, pi) {
     NUMS.forEach((n, i) => {
       const cx = x + (i % 9 + .5) * cw, cy = y + (Math.floor(i / 9) + .5) * ch;
       if (!n) { b += `<circle cx="${cx}" cy="${cy}" r="1.6" fill="${m[1]}" opacity=".45"/>`; return; }
-      if (struck.has(n)) b += sym(cx, cy, Math.min(cw, ch) / 33) + `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-weight="700" font-size="${ch * .3}" fill="${m[1]}" fill-opacity=".9" stroke="#000" stroke-opacity=".85" stroke-width="${ch * .05}" paint-order="stroke">${n}</text>`;
+      if (struck.has(n)) b += sym(cx, cy, Math.min(cw, ch) / 33) + `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-weight="700" font-size="${ch * .36}" fill="#fff" fill-opacity=".78" stroke="#000" stroke-opacity=".6" stroke-width="${ch * .05}" paint-order="stroke">${n}</text>`;
       else b += `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-style="italic" font-weight="700" font-size="${ch * .46}" fill="${u('mv')}" stroke="#000" stroke-opacity=".5" stroke-width="${ch * .03}" paint-order="stroke">${n}</text>`;
     });
     return b;
