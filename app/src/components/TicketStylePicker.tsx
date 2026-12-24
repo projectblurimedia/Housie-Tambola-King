@@ -52,9 +52,9 @@ function Swatches<K extends string>({
       </T>
       <View style={styles.swatches}>
         {keys.map((k) => (
-          <Pressable key={k} onPress={() => onPick(k)} accessibilityLabel={k} hitSlop={4} style={{ alignItems: 'center', gap: 3 }}>
+          <Pressable key={k} onPress={() => onPick(k)} accessibilityLabel={k} hitSlop={4} style={styles.swatch}>
             {render(k, k === value)}
-            <T variant="tiny" muted>
+            <T variant="tiny" muted numberOfLines={1} adjustsFontSizeToFit>
               {colorName(k)}
             </T>
           </Pressable>
@@ -255,7 +255,8 @@ const styles = StyleSheet.create({
   shapeCell: { width: 18, height: 18, borderWidth: 1.5 },
   label: { textTransform: 'uppercase', letterSpacing: 0.6 },
   previewBox: { borderRadius: radius.lg, padding: spacing.md },
-  swatches: { flexDirection: 'row', justifyContent: 'space-between' },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, rowGap: 10 },
+  swatch: { width: 46, alignItems: 'center', gap: 3 },
   themeSwatch: { width: 40, height: 40, borderRadius: 12, padding: 4, borderWidth: 2.5 },
   themeInner: { flex: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   dot: {

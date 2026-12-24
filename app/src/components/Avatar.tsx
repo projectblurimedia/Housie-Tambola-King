@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { parse, SvgAst } from 'react-native-svg';
 
 /** Ring drawings parsed once for the whole app (a list of 20 photos used to parse 20 times per render). */
@@ -85,6 +86,25 @@ export const AVATARS: Record<string, { emoji: string; bg: string }> = {
 
 export const AVATAR_KEYS = Object.keys(AVATARS);
 
+/** Glossy look per avatar (owner, 2026-12-24): a light top and a deeper, richer bottom from its colour. */
+function hsl(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, s, l];
+}
+const css = (h: number, s: number, l: number) => `hsl(${Math.round(h)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
+const LOOK = new Map<string, [string, string, string]>();
+for (const [k, v] of Object.entries(AVATARS)) {
+  const [h, s, l] = hsl(v.bg);
+  // greys become polished silver; colours get a jewel-deep bottom
+  const deep = s < 0.12 ? css(h, 0.12, 0.52) : css(h, Math.min(0.92, s + 0.28), Math.max(0.36, l - 0.3));
+  LOOK.set(k, [css(h, Math.min(1, s), Math.min(0.96, l + 0.08)), v.bg, deep]);
+}
+
 /**
  * Thinner rings (owner, 2026-12-11): the photo is drawn ON TOP of the ring with a radius of 36 ring
  * units (the ring's photo hole is 31.5), so it covers the inner part of the band — the band looks
@@ -106,23 +126,36 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
   const xml = ultraRing ? null : frame ? frameXml(frame, size < 34) : null;
   const framed = !!xml || !!ultraRing;
   const photo = framed ? size * FRAMED_PHOTO : size;
+  const look = LOOK.get(avatar) ?? LOOK.get('a1')!;
   const disc = (
-    <View
+    <LinearGradient
+      colors={look}
+      locations={[0, 0.45, 1]}
+      start={{ x: 0.2, y: 0 }}
+      end={{ x: 0.8, y: 1 }}
       style={{
         width: photo,
         height: photo,
         borderRadius: photo / 2,
-        backgroundColor: a.bg,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: framed ? Math.max(1, photo * 0.025) : ring ? 3 : 0,
-        borderColor: framed ? 'rgba(255,255,255,0.55)' : ring,
+        overflow: 'hidden',
+        borderWidth: ring && !framed ? 3 : Math.max(1, photo * 0.035),
+        borderColor: ring && !framed ? ring : 'rgba(255,255,255,0.7)',
       }}
     >
-      <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={{ fontSize: photo * 0.55 }}>
+      {/* the shine on the top of the glass ball */}
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', top: photo * 0.05, left: photo * 0.2, width: photo * 0.6, height: photo * 0.34, borderRadius: photo * 0.3, backgroundColor: 'rgba(255,255,255,0.32)' }}
+      />
+      <Text
+        maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
+        style={{ fontSize: photo * 0.54, textShadowColor: 'rgba(0,0,0,0.28)', textShadowOffset: { width: 0, height: photo * 0.03 }, textShadowRadius: photo * 0.05 }}
+      >
         {a.emoji}
       </Text>
-    </View>
+    </LinearGradient>
   );
   if (!framed) return disc;
   const k = photo / 2 / PHOTO_R;

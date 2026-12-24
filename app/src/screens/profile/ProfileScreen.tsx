@@ -29,7 +29,7 @@ import { GlassSheen } from '@/components/GlassSheen';
 import { useMe } from '@/hooks/useMe';
 import { CoinsModal } from '@/components/CoinsModal';
 import { OffersSection } from '@/components/Offers';
-import { AutoStrikeCard } from '@/components/AutoStrikeCard';
+import { DropSection } from '@/components/DropSection';
 import { AurexIcon } from '@/components/AurexIcon';
 import { authService } from '@/services/authService';
 import { profileService } from '@/services/profileService';
@@ -447,21 +447,19 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
         ))}
       </Row>
 
-      {/* Auto strike pass: included / time left / buy (owner, 2026-12-24). */}
-      <AutoStrikeCard />
-
       {/* Offers on now (admin site → Offers). */}
       <OffersSection />
 
       {/* Looks: each picker opens on its own page (drawing them all here made Profile hang). */}
-      <Section icon="sparkles" title={t('profile.looks')} />
+      <DropSection icon="sparkles" tint={tints[0]} title={t('profile.looks')} subtitle={t('profile.looksSub')}>
       <View style={{ gap: spacing.sm }}>
         {looks.map((l) => (
           <LookRow key={l.which} icon={l.icon} tint={l.tint} title={t(LOOKS_TITLE[l.which])} value={l.value} onPress={() => navigation.navigate('Looks', { which: l.which })} />
         ))}
       </View>
+      </DropSection>
 
-      <Section icon="volume-high" title={t('profile.soundVoice')} />
+      <DropSection icon="volume-high" tint={tints[2]} title={t('profile.soundVoice')} subtitle={t('profile.soundSub')}>
       {/* One big card per row: music, button sounds, prize & game sounds, strike sound, calling numbers aloud, vibration. */}
       <SoundSwitches />
       {/* The caller's voice: a matching card that opens the voice list. */}
@@ -482,17 +480,19 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           <VoicePicker language={settings.language} />
         </Card>
       ) : null}
+      </DropSection>
 
 
-      <Section icon="help-buoy" title={t('profile.help')} />
+      <DropSection icon="help-buoy" tint={tints[1]} title={t('profile.help')} subtitle={t('profile.helpSub')}>
       <Card style={{ paddingVertical: spacing.xs }}>
         <LinkRow icon="book" label={t('profile.howToPlay')} tint={tints[0][1]} onPress={() => navigation.navigate('HowToPlay')} />
         <LinkRow icon="mail" label={t('profile.support')} tint={tints[1][1]} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
         <LinkRow icon="document-text" label={t('profile.terms')} tint={tints[5][1]} onPress={() => Linking.openURL(TERMS_URL)} />
         <LinkRow icon="lock-closed" label={t('profile.privacy')} tint={tints[3][1]} onPress={() => Linking.openURL(PRIVACY_URL)} />
       </Card>
+      </DropSection>
 
-      <Section icon="person-circle" title={t('profile.account')} />
+      <DropSection icon="person-circle" tint={tints[4]} title={t('profile.account')} subtitle={t('profile.accountSub')}>
       <Card style={{ paddingVertical: spacing.xs }}>
         <LinkRow icon="create" label={t('profile.edit')} tint={tints[2][1]} onPress={() => navigation.navigate('EditProfile')} />
         <GoogleRow />
@@ -501,6 +501,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
         <LinkRow icon="log-out" label={t('profile.logout')} onPress={() => setConfirm('logout')} danger />
         <LinkRow icon="trash" label={t('profile.deleteAccount')} onPress={() => setConfirm('delete')} danger />
       </Card>
+      </DropSection>
       <T variant="tiny" muted center style={{ marginTop: spacing.lg }}>
         {t('profile.version', { version: Constants.expoConfig?.version ?? '1.0.0' })}
       </T>
