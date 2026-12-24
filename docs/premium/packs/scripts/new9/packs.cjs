@@ -16,7 +16,7 @@ const X = {
   'Peacock Royale': { yards: ['#14B8A6', '#2563EB', '#F5C542', '#22C55E'], paper: '#F2FBFA', pink: '#0C4A6E', badge: 'Peacock Pride', orn: 'feathers' },
   'Thunder Storm':  { yards: ['#38BDF8', '#A78BFA', '#FACC15', '#F1F5F9'], paper: '#111827', pink: '#7DD3FC', badge: 'Storm Bringer', orn: 'bolts' },
 };
-const SYM = { 'Rose Gold Luxe': 'solitaire', 'Diwali Rangoli': 'd02', 'Molten Lava': 'f04', 'Deep Glow': 'o51', 'Peacock Royale': 'p41' };
+const SYM = { 'Rose Gold Luxe': 'solitaire', 'Diwali Rangoli': 'd147', 'Molten Lava': 'f04', 'Deep Glow': 'o51', 'Peacock Royale': 'p41' };
 const WORD = { 'Masquerade': ['MASQUE', 'the masked court'], 'Sakura Night': ['SAKURA', 'the blossom court'], 'Rose Gold Luxe': ['LUXE', 'the house of rose gold'], 'Diwali Rangoli': ['DIWALI', 'the festival of lights'], 'Molten Lava': ['INFERNO', 'the volcano'], 'Deep Glow': ['ABYSS', 'the deep'], 'Neon Cyber': ['CYBER', 'the grid'], 'Peacock Royale': ['PEACOCK', 'the peacock throne'], 'Thunder Storm': ['STORM', 'the storm'] };
 const PICKS = [18, 14, 15, 12, 8, 9, 6, 2, 16].map((n) => { const b = T[n - 1]; return { ...b, ...X[b.n], bare: b.n === 'Rose Gold Luxe', sym: SYM[b.n] || b.sym, word: WORD[b.n][0], order: WORD[b.n][1], no: n }; });
 
@@ -172,6 +172,7 @@ function pack(t, pi) {
     for (const [x, y, rr] of [[x0 + 14, y0 + 14, 0], [x0 + N - 14, y0 + 14, 0], [x0 + 14, y0 + N - 14, 0], [x0 + N - 14, y0 + N - 14, 0]]) b += sym(x, y, .5);
     // homes
     const homes = [[0, 0], [9, 0], [9, 9], [0, 9]];
+    const SPOTS = ST.home === 'diamond' ? [[0, -1.2], [1.2, 0], [-1.2, 0], [0, 1.2]] : [[-1, -1], [1, -1], [-1, 1], [1, 1]], SP = ST.home === 'diamond' ? .72 : ST.home === 'arch' ? .68 : .62;
     homes.forEach(([i, j], k) => {
       const cx = x0 + (i + 3) * c, cy = y0 + (j + 3) * c, rr = 2.75 * c, d = shape(cx, cy, rr), col = Y[k];
       b += `<defs><linearGradient id="${id}h${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`;
@@ -179,7 +180,7 @@ function pack(t, pi) {
       b += scaleD(`<path d="${d}" fill="none" stroke="${m[0]}" stroke-opacity=".6" stroke-width="1"/>`, cx, cy, .9);
       b += scaleD(`<path d="${d}" fill="${u('m')}"/>`, cx, cy, .7) + scaleD(`<path d="${d}" fill="${t.page[0]}"/>`, cx, cy, .67);
       if (ST.home === 'ring' || ST.home === 'porthole') for (let q = 0; q < 12; q++) { const [x, y] = P(q * Math.PI / 6, rr * .83, cx, cy); b += `<circle cx="${x}" cy="${y}" r="${ST.home === 'porthole' ? 2.6 : 1.8}" fill="${u('m')}"/>`; }
-      for (const [a, dd] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b += `<circle cx="${cx + a * c * .95}" cy="${cy + dd * c * .95}" r="${c * .62}" fill="${col}" fill-opacity=".28" stroke="${u('m')}" stroke-width="1.2"/>`;
+      for (const [a, dd] of SPOTS) b += `<circle cx="${cx + a * c * SP}" cy="${cy + dd * c * SP}" r="${c * .5}" fill="${col}" fill-opacity=".28" stroke="${u('m')}" stroke-width="1.2"/>`;
       b += `<circle cx="${cx}" cy="${cy}" r="2.2" fill="${u('m')}"/>`;
     });
     // path squares (only the cross)
@@ -201,7 +202,7 @@ function pack(t, pi) {
     } else b += `<path d="M${L} ${Tt} L${cx} ${cy} L${L} ${Bb}Z" fill="${Y[0]}"/><path d="M${L} ${Tt} L${cx} ${cy} L${Rr} ${Tt}Z" fill="${Y[1]}"/><path d="M${Rr} ${Tt} L${cx} ${cy} L${Rr} ${Bb}Z" fill="${Y[2]}"/><path d="M${L} ${Bb} L${cx} ${cy} L${Rr} ${Bb}Z" fill="${Y[3]}"/><path d="M${L} ${Tt} L${Rr} ${Bb} M${Rr} ${Tt} L${L} ${Bb}" stroke="${u('m')}" stroke-width="1"/>`;
     b += `<g filter="url(#${id}sh)"><circle cx="${cx}" cy="${cy}" r="${c * .78}" fill="${u('m')}"/></g><circle cx="${cx}" cy="${cy}" r="${c * .66}" fill="${t.page[0]}"/>` + sym(cx, cy, c / 34);
     // pieces: two coins at home, one out on the path, for each colour
-    homes.forEach(([i, j], k) => { const cx2 = x0 + (i + 3) * c, cy2 = y0 + (j + 3) * c; for (const [a, dd] of [[1, -1], [-1, 1]]) b += coin(cx2 + a * c * .95, cy2 + dd * c * .95, Y[k], .9); });
+    homes.forEach(([i, j], k) => { const cx2 = x0 + (i + 3) * c, cy2 = y0 + (j + 3) * c; for (const [a, dd] of [SPOTS[1], SPOTS[2]]) b += coin(cx2 + a * c * SP, cy2 + dd * c * SP, Y[k], .82); });
     [[3, 6, 0], [8, 3, 1], [11, 8, 2], [6, 11, 3]].forEach(([i, j, k]) => { b += coin(x0 + (i + .5) * c, y0 + (j + .5) * c, Y[k], .85); });
     // dice tray
     const ty = y0 + N + 50;

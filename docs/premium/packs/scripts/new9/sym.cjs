@@ -102,4 +102,4 @@ ${[[-14, -16, 1], [16, -14, .8], [12, 18, .7]].map(([x, y, r]) => `<circle cx="$
 
 // owner's picks from the 200-symbol gallery (2026-12-24)
 const S50 = require('./sym50.cjs');
-for (const code of ['P41', 'D02', 'F03', 'F04', 'O51']) S[code.toLowerCase()] = (g) => S50.symbol(code, g + 'q');
+for (const code of ['P41', 'D02', 'D147', 'F03', 'F04', 'O51']) S[code.toLowerCase()] = (g) => S50.symbol(code, g + 'q');
