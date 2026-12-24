@@ -9,7 +9,7 @@ const sec = data.map(({ t, out }, i) => `<section id="t${t.no}" style="--a:${t.a
 <p class="snd">${SOUND[t.wav || t.no]}</p>
 <div class="grid">${order.map((k) => `<figure class="${wide.has(k) ? 'w' : ''}">${out[k].s.replace(/ width="\d+" height="\d+"/, '')}<figcaption>${NAMES[k]}</figcaption></figure>`).join('')}</div></section>`).join('');
 const nav = data.map(({ t }) => `<a href="#t${t.no}">${String(t.no).padStart(2, '0')} ${t.n}</a>`).join('');
-fs.writeFileSync('packs/index.html', `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>9 new ultra packs</title>
+fs.writeFileSync('packs/index.html', `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>8 new ultra packs — final list</title>
 <meta name="claude:search" content="Nine full premium theme packs for a Housie and party games app: for each theme the app screen, photo ring, name badge, winner card, Housie ticket, Home Run board, Colour Rush cards, Business board, Draw and Guess screen, card back and spy card, plus a playable winner sound. Like a skin or cosmetic pack catalogue.">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0}body{margin:0;background:#0a0910;color:#f3efe6;font:16px/1.5 'Segoe UI',system-ui,sans-serif;overflow-x:clip}
@@ -25,7 +25,7 @@ figure.w{grid-column:span 2}@media(max-width:480px){figure.w{grid-column:span 1}
 figure svg{width:100%;height:auto;max-height:420px}figcaption{margin-top:8px;font-size:14px;color:#d9d3c6;font-weight:600}
 footer{max-width:1240px;margin:auto;padding:24px 18px 40px;color:#9c968b;font-size:14px}
 </style></head><body>
-<header><h1>8 new ultra packs</h1><p>Round 14: Thunder Storm uses your pick, Option C (Calm after the storm). Struck numbers on every Housie ticket are now a soft faded white over the symbol, easy to read without hiding it.</p></header>
+<header><h1>8 new ultra packs — final list</h1><p>Final round: Rose Gold Luxe now uses your pick R34 (copper &amp; ruby butterfly). All your picks are in: Pure Black B38 black rose, Thunder Storm sound C, soft white struck numbers, champagne rose gold on plum. Every pack shows its app screen, ring, name badge, winner card, Housie ticket, Home Run, Colour Rush, Business, Draw &amp; Guess, Show card and Spy card, with its winner sound.</p></header>
 <nav>${nav}</nav>${sec}
 <footer>Sounds are about 6 seconds long and play from this page.</footer>
 <script>{let cur=null,btn=null;document.querySelectorAll('.play').forEach(b=>b.addEventListener('click',()=>{if(cur){cur.pause();btn.classList.remove('on');btn.textContent=btn.dataset.l;}if(btn===b){cur=null;btn=null;return;}const a=new Audio(b.dataset.s);cur=a;btn=b;b.classList.add('on');b.textContent='■ Stop';a.play().catch(()=>{b.classList.remove('on');b.textContent=b.dataset.l;cur=null;btn=null;});a.onended=()=>{b.classList.remove('on');b.textContent=b.dataset.l;cur=null;btn=null;};}));}</script>

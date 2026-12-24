@@ -17,7 +17,7 @@ const X = {
   'Pure Black':     { yards: ['#D1D5DB', '#D4AF37', '#B91C1C', '#2563EB'], paper: '#0A0A0A', pink: '#E5E7EB', badge: 'Noir Elite', orn: 'wings' },
   'Thunder Storm':  { yards: ['#38BDF8', '#A78BFA', '#FACC15', '#F1F5F9'], paper: '#111827', pink: '#7DD3FC', badge: 'Storm Bringer', orn: 'bolts' },
 };
-const SYM = { 'Rose Gold Luxe': 'solitaire', 'Diwali Rangoli': 'd147', 'Molten Lava': 'f04', 'Deep Glow': 'o51', 'Peacock Royale': 'p41' };
+const SYM = { 'Rose Gold Luxe': 'r34', 'Diwali Rangoli': 'd147', 'Molten Lava': 'f04', 'Deep Glow': 'o51', 'Peacock Royale': 'p41' };
 const WORD = { 'Pure Black': ['NOIR', 'the house of black'], 'Masquerade': ['MASQUE', 'the masked court'], 'Sakura Night': ['SAKURA', 'the blossom court'], 'Rose Gold Luxe': ['LUXE', 'the house of rose gold'], 'Diwali Rangoli': ['DIWALI', 'the festival of lights'], 'Molten Lava': ['INFERNO', 'the volcano'], 'Deep Glow': ['ABYSS', 'the deep'], 'Neon Cyber': ['CYBER', 'the grid'], 'Peacock Royale': ['PEACOCK', 'the peacock throne'], 'Thunder Storm': ['STORM', 'the storm'] };
 const PICKS = [18, 14, 15, 21, 8, 9, 6, 16].map((n) => { const b = T[n - 1]; return { ...b, ...X[b.n], bare: b.n === 'Rose Gold Luxe', sym: SYM[b.n] || b.sym, word: WORD[b.n][0], order: WORD[b.n][1], no: n }; });
 // Pure Black in two versions for the owner to choose (2026-12-24): B38 onyx black rose, B66 platinum crescent moon; no coin behind the symbol
