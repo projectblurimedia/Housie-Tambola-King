@@ -26,7 +26,7 @@ export const NAME_BADGES: NameBadgeSpec[] = [
 /** One badge per theme pack (G40–G53, same order as THEME_PACKS), in the pack's own colours. */
 const PACK_BADGE_EMOJI: Record<string, string> = {
   hearts: '💖', kisses: '💋', royal: '👑', ice: '❄️', galaxy: '🌌', wood: '🍂', obsidian: '💎',
-  uhearts: '💖', ukisses: '💋', uroyal: '🦁', uice: '⛄', ugalaxy: '🌘', udiamond: '💎', usteel: '⚙️', urose: '🌹',
+  uhearts: '💖', ukisses: '💋', uroyal: '🦁', uice: '⛄', ugalaxy: '🌘', udiamond: '💎', usteel: '⚙️', umasq: '🎭', usakura: '🌸', urosegold: '🦋', unoir: '🥀', ulava: '🌋', udeep: '🐢', uneon: '💠', ustorm: '⚡',
   steel: '⚙️', blackrose: '🥀', diwali: '🪔', moon: '🌙', butterfly: '🦋', phoenix: '🔥', neon: '⚡',
 };
 /** G40–G53 for the 14 packs, G81–G88 for the ultra packs (G54–G80 are other badges). */

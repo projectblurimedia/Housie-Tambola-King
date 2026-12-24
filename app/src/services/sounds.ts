@@ -318,7 +318,14 @@ CELEBRATION_SOURCES['PK-uice'] = require('../../assets/ultra/u3_win.wav');
 CELEBRATION_SOURCES['PK-ugalaxy'] = require('../../assets/ultra/u4_win.wav');
 CELEBRATION_SOURCES['PK-udiamond'] = require('../../assets/ultra/u5_win.wav');
 CELEBRATION_SOURCES['PK-usteel'] = require('../../assets/ultra/u6_win.wav');
-CELEBRATION_SOURCES['PK-urose'] = require('../../assets/ultra/u7_win.wav');
+CELEBRATION_SOURCES['PK-umasq'] = require('../../assets/ultra/u7_win.wav');
+CELEBRATION_SOURCES['PK-usakura'] = require('../../assets/ultra/u8_win.wav');
+CELEBRATION_SOURCES['PK-urosegold'] = require('../../assets/ultra/u9_win.wav');
+CELEBRATION_SOURCES['PK-unoir'] = require('../../assets/ultra/u10_win.wav');
+CELEBRATION_SOURCES['PK-ulava'] = require('../../assets/ultra/u11_win.wav');
+CELEBRATION_SOURCES['PK-udeep'] = require('../../assets/ultra/u12_win.wav');
+CELEBRATION_SOURCES['PK-uneon'] = require('../../assets/ultra/u13_win.wav');
+CELEBRATION_SOURCES['PK-ustorm'] = require('../../assets/ultra/u14_win.wav');
 /* eslint-enable @typescript-eslint/no-require-imports */
 const celebrationPlayers: Record<string, Player> = {};
 let celebrationPlaying: Player | null = null;

@@ -31,14 +31,15 @@ export const CardBack = React.memo(function CardBack({ kind, width }: { kind: st
 
 /** A premium Find the Spy card (112 : 140) with the word (or a line for the spy) drawn on it. */
 export const SpyCard = React.memo(function SpyCard({ kind, width, word, sub }: { kind: string; width: number; word: string; sub?: string }) {
-  const h = (width * 140) / 112;
   const u = ultraOf(kind);
-  const w = u ? { top: 0.835, color: u.spyInk, glow: undefined as string | undefined } : spyWordStyle(kind);
-  const fs = Math.max(11, width * 0.13);
+  const h = width * (u?.spyAspect ?? 140 / 112);
+  const w = u ? { top: u.spyTop ?? 0.835, color: u.spyInk, glow: undefined as string | undefined } : spyWordStyle(kind);
+  const fs = Math.max(u?.spyFs ? 9 : 11, width * (u?.spyFs ?? 0.13));
+  const pad = width * (u?.spyPad ?? 0.12);
   return (
     <View style={{ width, height: h }}>
       {u ? <Image source={u.spy} style={{ width, height: h }} resizeMode="stretch" /> : <SvgXml xml={spyCardXml(kind)} width={width} height={h} />}
-      <View style={[StyleSheet.absoluteFill, { top: h * w.top - fs * 1.05, alignItems: 'center', paddingHorizontal: width * 0.12 }]} pointerEvents="none">
+      <View style={[StyleSheet.absoluteFill, { top: h * w.top - fs * (u?.spyFs ? 0.65 : 1.05), alignItems: 'center', paddingHorizontal: pad }]} pointerEvents="none">
         <T
           style={{ fontFamily: fonts.display, fontSize: fs, lineHeight: fs * 1.3, color: w.color, letterSpacing: 1, textAlign: 'center', textShadowColor: w.glow ?? 'transparent', textShadowRadius: w.glow ? 6 : 0 }}
           numberOfLines={2}

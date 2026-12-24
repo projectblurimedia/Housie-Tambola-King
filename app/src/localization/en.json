@@ -1261,7 +1261,14 @@
         "pk_ugalaxy": "Ultra Galaxy",
         "pk_udiamond": "Ultra Black Diamond",
         "pk_usteel": "Ultra Brushed Steel",
-        "pk_urose": "Ultra Black Rose"
+        "pk_umasq": "Ultra Masquerade",
+        "pk_usakura": "Ultra Sakura Night",
+        "pk_urosegold": "Ultra Rose Gold Luxe",
+        "pk_unoir": "Ultra Pure Black",
+        "pk_ulava": "Ultra Molten Lava",
+        "pk_udeep": "Ultra Deep Glow",
+        "pk_uneon": "Ultra Neon Cyber",
+        "pk_ustorm": "Ultra Thunder Storm"
       },
       "nextSoon": "Next turn is starting…",
       "guessWhat": "Guess what {{name}} is drawing",
@@ -1489,7 +1496,14 @@
         "pk_ugalaxy": "Ultra Galaxy",
         "pk_udiamond": "Ultra Black Diamond",
         "pk_usteel": "Ultra Brushed Steel",
-        "pk_urose": "Ultra Black Rose"
+        "pk_umasq": "Ultra Masquerade",
+        "pk_usakura": "Ultra Sakura Night",
+        "pk_urosegold": "Ultra Rose Gold Luxe",
+        "pk_unoir": "Ultra Pure Black",
+        "pk_ulava": "Ultra Molten Lava",
+        "pk_udeep": "Ultra Deep Glow",
+        "pk_uneon": "Ultra Neon Cyber",
+        "pk_ustorm": "Ultra Thunder Storm"
       },
       "act_addHouse": "Add a house",
       "act_addHotel": "Upgrade to hotel",
@@ -1568,7 +1582,14 @@
         "pk_ugalaxy": "Ultra Galaxy",
         "pk_udiamond": "Ultra Black Diamond",
         "pk_usteel": "Ultra Brushed Steel",
-        "pk_urose": "Ultra Black Rose"
+        "pk_umasq": "Ultra Masquerade",
+        "pk_usakura": "Ultra Sakura Night",
+        "pk_urosegold": "Ultra Rose Gold Luxe",
+        "pk_unoir": "Ultra Pure Black",
+        "pk_ulava": "Ultra Molten Lava",
+        "pk_udeep": "Ultra Deep Glow",
+        "pk_uneon": "Ultra Neon Cyber",
+        "pk_ustorm": "Ultra Thunder Storm"
       }
     },
     "rush": {
@@ -1655,7 +1676,14 @@
         "pk_ugalaxy": "Ultra Galaxy",
         "pk_udiamond": "Ultra Black Diamond",
         "pk_usteel": "Ultra Brushed Steel",
-        "pk_urose": "Ultra Black Rose"
+        "pk_umasq": "Ultra Masquerade",
+        "pk_usakura": "Ultra Sakura Night",
+        "pk_urosegold": "Ultra Rose Gold Luxe",
+        "pk_unoir": "Ultra Pure Black",
+        "pk_ulava": "Ultra Molten Lava",
+        "pk_udeep": "Ultra Deep Glow",
+        "pk_uneon": "Ultra Neon Cyber",
+        "pk_ustorm": "Ultra Thunder Storm"
       },
       "oneLeft": "{{name}} has one card left!",
       "youDrew": "You drew",
@@ -1723,7 +1751,14 @@
     "pk_ugalaxy": "Ultra Galaxy",
     "pk_udiamond": "Ultra Black Diamond",
     "pk_usteel": "Ultra Brushed Steel",
-    "pk_urose": "Ultra Black Rose"
+    "pk_umasq": "Ultra Masquerade",
+    "pk_usakura": "Ultra Sakura Night",
+    "pk_urosegold": "Ultra Rose Gold Luxe",
+    "pk_unoir": "Ultra Pure Black",
+    "pk_ulava": "Ultra Molten Lava",
+    "pk_udeep": "Ultra Deep Glow",
+    "pk_uneon": "Ultra Neon Cyber",
+    "pk_ustorm": "Ultra Thunder Storm"
   },
   "history": {
     "gamesTitle": "Games played",
@@ -1812,7 +1847,14 @@
       "pk_ugalaxy": "Ultra Galaxy",
       "pk_udiamond": "Ultra Black Diamond",
       "pk_usteel": "Ultra Brushed Steel",
-      "pk_urose": "Ultra Black Rose"
+      "pk_umasq": "Ultra Masquerade",
+      "pk_usakura": "Ultra Sakura Night",
+      "pk_urosegold": "Ultra Rose Gold Luxe",
+      "pk_unoir": "Ultra Pure Black",
+      "pk_ulava": "Ultra Molten Lava",
+      "pk_udeep": "Ultra Deep Glow",
+      "pk_uneon": "Ultra Neon Cyber",
+      "pk_ustorm": "Ultra Thunder Storm"
     },
     "celebrations": {
       "W01-A": "Grand Finale",
@@ -1863,7 +1905,14 @@
       "PK-ugalaxy": "Ultra Galaxy",
       "PK-udiamond": "Ultra Black Diamond",
       "PK-usteel": "Ultra Brushed Steel",
-      "PK-urose": "Ultra Black Rose"
+      "PK-umasq": "Ultra Masquerade",
+      "PK-usakura": "Ultra Sakura Night",
+      "PK-urosegold": "Ultra Rose Gold Luxe",
+      "PK-unoir": "Ultra Pure Black",
+      "PK-ulava": "Ultra Molten Lava",
+      "PK-udeep": "Ultra Deep Glow",
+      "PK-uneon": "Ultra Neon Cyber",
+      "PK-ustorm": "Ultra Thunder Storm"
     },
     "showBackTitle": "Show card backs",
     "showBackHint": "The back of the cards passed round the table in Show — on your phone.",
@@ -1911,7 +1960,14 @@
       "pk_ugalaxy": "Ultra Galaxy",
       "pk_udiamond": "Ultra Black Diamond",
       "pk_usteel": "Ultra Brushed Steel",
-      "pk_urose": "Ultra Black Rose"
+      "pk_umasq": "Ultra Masquerade",
+      "pk_usakura": "Ultra Sakura Night",
+      "pk_urosegold": "Ultra Rose Gold Luxe",
+      "pk_unoir": "Ultra Pure Black",
+      "pk_ulava": "Ultra Molten Lava",
+      "pk_udeep": "Ultra Deep Glow",
+      "pk_uneon": "Ultra Neon Cyber",
+      "pk_ustorm": "Ultra Thunder Storm"
     },
     "spyCards": {
       "masquerade": "Masquerade",
@@ -1945,7 +2001,14 @@
       "pk_ugalaxy": "Ultra Galaxy",
       "pk_udiamond": "Ultra Black Diamond",
       "pk_usteel": "Ultra Brushed Steel",
-      "pk_urose": "Ultra Black Rose"
+      "pk_umasq": "Ultra Masquerade",
+      "pk_usakura": "Ultra Sakura Night",
+      "pk_urosegold": "Ultra Rose Gold Luxe",
+      "pk_unoir": "Ultra Pure Black",
+      "pk_ulava": "Ultra Molten Lava",
+      "pk_udeep": "Ultra Deep Glow",
+      "pk_uneon": "Ultra Neon Cyber",
+      "pk_ustorm": "Ultra Thunder Storm"
     },
     "frameTitle": "Profile ring",
     "frameHint": "A ring around your photo — everyone sees it in rooms, chat, player lists and winner cards. Tap it again to take it off.",
@@ -1989,7 +2052,14 @@
       "pk_ugalaxy": "Ultra Galaxy",
       "pk_udiamond": "Ultra Black Diamond",
       "pk_usteel": "Ultra Brushed Steel",
-      "pk_urose": "Ultra Black Rose"
+      "pk_umasq": "Ultra Masquerade",
+      "pk_usakura": "Ultra Sakura Night",
+      "pk_urosegold": "Ultra Rose Gold Luxe",
+      "pk_unoir": "Ultra Pure Black",
+      "pk_ulava": "Ultra Molten Lava",
+      "pk_udeep": "Ultra Deep Glow",
+      "pk_uneon": "Ultra Neon Cyber",
+      "pk_ustorm": "Ultra Thunder Storm"
     },
     "badges": {
       "G03": "Lucky Star",
@@ -2050,7 +2120,14 @@
       "G85": "Star Born",
       "G86": "Black Diamond",
       "G87": "Steel Heart",
-      "G88": "Midnight Rose"
+      "G88": "Masked Royal",
+      "G89": "Night Blossom",
+      "G90": "Rose Gold",
+      "G91": "Pure Black",
+      "G92": "Lava Heart",
+      "G93": "Deep Glow",
+      "G94": "Neon Rider",
+      "G95": "Storm King"
     },
     "badgeTitle": "Name badge",
     "badgeHint": "A badge beside your name in rooms, chats and the players list — everyone sees it. Tap to wear it, tap again to take it off."
@@ -2182,7 +2259,14 @@
         "ugalaxy": "Ultra Galaxy",
         "udiamond": "Ultra Black Diamond",
         "usteel": "Ultra Brushed Steel",
-        "urose": "Ultra Black Rose"
+        "umasq": "Ultra Masquerade",
+        "usakura": "Ultra Sakura Night",
+        "urosegold": "Ultra Rose Gold Luxe",
+        "unoir": "Ultra Pure Black",
+        "ulava": "Ultra Molten Lava",
+        "udeep": "Ultra Deep Glow",
+        "uneon": "Ultra Neon Cyber",
+        "ustorm": "Ultra Thunder Storm"
       },
       "looks": {
         "theme": "App theme",

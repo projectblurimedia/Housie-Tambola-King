@@ -25,7 +25,7 @@ const ULTRA_RING = new Map<string, RingPic>();
 THEME_PACKS.forEach((p, i) => {
   if (p.ultra == null) return;
   // reach = how far the drawn ring goes from its centre (units): the ring is sized to stay inside the box.
-  const geo = p.ultra <= 1 ? { W: 300, H: 336, cx: 150, cy: 168, hole: 89, reach: 152 } : { W: 180, H: 180, cx: 90, cy: 98, hole: 35, reach: 63 };
+  const geo = p.ultra <= 1 ? { W: 300, H: 336, cx: 150, cy: 168, hole: 89, reach: 152 } : p.ultra >= 7 ? { W: 300, H: 340, cx: 150, cy: 184, hole: 69, reach: 140 } : { W: 180, H: 180, cx: 90, cy: 98, hole: 35, reach: 63 };
   ULTRA_RING.set(packFrameCode(i), { src: ULTRA_ART[p.ultra].ring, ...geo });
 });
 

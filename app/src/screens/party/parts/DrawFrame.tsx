@@ -6,7 +6,7 @@ import { ULTRA_ART } from '@/theme/ultraAssets';
  * Units of each pack's frame picture kept at each edge: the frame AND its inner corner ornaments
  * (gold curls, snowflakes, the fine inner line) — a fixed 34 cut those off on some packs (owner, 2026-12-23).
  */
-export const DRAW_FRAME_S = [62, 40, 38, 64, 36, 36, 38, 54];
+export const DRAW_FRAME_S = [62, 40, 38, 64, 36, 36, 38, 30, 30, 30, 30, 30, 30, 30, 30];
 const PXU = 2;
 
 /**

@@ -71,7 +71,7 @@ function WinTicket({ u, s, y0, prizes }: { u: number; s: number; y0: number; pri
   const x4 = mx + b * (4 - mc);
   const r1 = spots.filter((p) => Math.floor(p.i / 9) === 1);
   const y1 = r1.reduce((a, p) => a + p.y, 0) / Math.max(1, r1.length);
-  const k = b / 56; // the approved cell is 56 units
+  const k = b / (c.cell ?? 56); // the approved cell is 56 units (60.9 on the 2026-12-24 packs)
   const left = x4 - cells.cols[4] * k;
   const top = y1 - cells.rows[1] * k;
   const X = (v: number) => (left + v * k) * s;

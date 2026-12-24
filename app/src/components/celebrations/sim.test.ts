@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { REC_STRIDE, SCENE_CODES, record } from './sim';
 
 describe('celebration scenes', () => {
-  it('has the 26 picked scenes + 14 theme pack scenes + 8 ultra pack scenes', () => {
-    expect(SCENE_CODES.length).toBe(48);
+  it('has the 26 picked scenes + 14 theme pack scenes + 15 ultra pack scenes', () => {
+    expect(SCENE_CODES.length).toBe(55);
   });
   for (const code of SCENE_CODES) {
     it(`${code} records a playable, bounded scene (phone + store card)`, () => {

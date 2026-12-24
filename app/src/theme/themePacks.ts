@@ -13,7 +13,8 @@
 export type PackId =
   | 'hearts' | 'kisses' | 'royal' | 'ice' | 'galaxy' | 'wood' | 'obsidian'
   | 'steel' | 'blackrose' | 'diwali' | 'moon' | 'butterfly' | 'phoenix' | 'neon'
-  | 'uhearts' | 'ukisses' | 'uroyal' | 'uice' | 'ugalaxy' | 'udiamond' | 'usteel' | 'urose';
+  | 'uhearts' | 'ukisses' | 'uroyal' | 'uice' | 'ugalaxy' | 'udiamond' | 'usteel' | 'umasq'
+  | 'usakura' | 'urosegold' | 'unoir' | 'ulava' | 'udeep' | 'uneon' | 'ustorm';
 
 export type PackMotif = 'heart' | 'lips' | 'crown' | 'snow' | 'star' | 'leaf' | 'cut' | 'gear' | 'rose' | 'diya' | 'moon' | 'butterfly' | 'flame' | 'bolt';
 
@@ -315,10 +316,77 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
     bizOver: { tile: '#D9DCE1', special: '#C9CDD3', ink: '#111827', line: '#6B7280', centre: '#1A1B1F', bg: '#0B0C0E' },
     app: { primary: '#4B5563', primaryDark: '#0B0C0E', primaryLight: '#F59E0B', page: '#F3F4F6', pageAlt: '#E5E7EB', pageBorder: '#D1D5DB', dark: { bg: '#0B0C0E', surface: '#16181C', surfaceAlt: '#1F2228', border: '#3A3F47' } },
   }],
-  ['blackrose', 'urose', {
-    paper: ['#120509', '#1d0810'],
-    ticket: { frame: ["#FFE27A","#D4A017","#8A5A00","#F5D06F"], paper: '#1A0608', cell: '#1A0608', cellBorder: '#1A0608', ink: '#FFE9C4', blankCell: '#1A0608', line: '#FFE9C4', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
-    draw: { paper: ['#F8EEDD'], ink: '#7F1D1D', grad: ['#E11D48', '#7F1D1D'] },
+  // Masquerade (gallery 18, approved 2026-12-24)
+  ['galaxy', 'umasq', {
+    dark: true, hero: ["#120518","#2E1065","#581C87"], acc: '#E9D5FF', acc2: '#F5D0FE', ink: '#FAF5FF',
+    metal: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8', '#432D00'], paper: ['#0A0310', '#140620'],
+    app: { primary: '#A855F7', primaryDark: '#2E1065', primaryLight: '#E9D5FF', page: '#FCF9FF', pageAlt: '#F8F2FF', pageBorder: '#F4EAFF', dark: { bg: '#0A0310', surface: '#1A0B2A', surfaceAlt: '#281A37', border: '#58390F' } },
+    ticket: { frame: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8'], paper: '#1A0B2A', cell: '#1A0B2A', cellBorder: '#1A0B2A', ink: '#FAF5FF', blankCell: '#1A0B2A', line: '#FAF5FF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#F6EEFF'], ink: '#3B0764' },
+    cards: { create: ['#6B21A8', '#A855F7'], join: ['#2E1065', '#581C87'] },
+  }],
+  // Sakura Night (gallery 14, approved 2026-12-24)
+  ['butterfly', 'usakura', {
+    dark: true, hero: ["#0F172A","#1E1B4B","#3B0764"], acc: '#F9A8D4', acc2: '#FFF1F2', ink: '#FFF1F2',
+    metal: ['#FFE4E6', '#F9A8D4', '#9D174D', '#FFE4E6', '#560D2A'], paper: ['#070B18', '#0D1024'],
+    app: { primary: '#EC4899', primaryDark: '#1E1B4B', primaryLight: '#F9A8D4', page: '#FEF2F9', pageAlt: '#FDE5F2', pageBorder: '#FCD4EA', dark: { bg: '#070B18', surface: '#141530', surfaceAlt: '#22233C', border: '#6D1643' } },
+    ticket: { frame: ['#FFE4E6', '#F9A8D4', '#9D174D', '#FFE4E6'], paper: '#141530', cell: '#141530', cellBorder: '#141530', ink: '#FFF1F2', blankCell: '#141530', line: '#FFF1F2', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#FFF5F8'], ink: '#831843' },
+    cards: { create: ['#9D174D', '#EC4899'], join: ['#1E1B4B', '#3B0764'] },
+  }],
+  // Rose Gold Luxe (gallery 15, approved 2026-12-24)
+  ['kisses', 'urosegold', {
+    dark: true, hero: ["#1E0A16","#4A1832","#9C4A5E"], acc: '#FFD7C2', acc2: '#FFF6EE', ink: '#FFF6F0',
+    metal: ['#FFF8F0', '#F3C29E', '#B06A4E', '#FFF8F0', '#613A2B'], paper: ['#12060E', '#24101C'],
+    app: { primary: '#F7C9A8', primaryDark: '#4A1832', primaryLight: '#FFD7C2', page: '#FFF9F6', pageAlt: '#FFF3ED', pageBorder: '#FFEBE1', dark: { bg: '#12060E', surface: '#2A1222', surfaceAlt: '#37202F', border: '#814B3F' } },
+    ticket: { frame: ['#FFF8F0', '#F3C29E', '#B06A4E', '#FFF8F0'], paper: '#2A1222', cell: '#2A1222', cellBorder: '#2A1222', ink: '#FFF6F0', blankCell: '#2A1222', line: '#FFF6F0', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#FFF4EF'], ink: '#5A3029' },
+    cards: { create: ['#C2607A', '#F7C9A8'], join: ['#4A1832', '#9C4A5E'] },
+  }],
+  // Pure Black (gallery 21a, approved 2026-12-24)
+  ['obsidian', 'unoir', {
+    dark: true, hero: ["#000000","#050505","#121212"], acc: '#F1F5F9', acc2: '#FFFFFF', ink: '#F5F5F5',
+    metal: ['#FFFFFF', '#B8BEC6', '#34383E', '#FFFFFF', '#1D1F22'], paper: ['#000000', '#040404'],
+    app: { primary: '#3A3A3A', primaryDark: '#050505', primaryLight: '#F1F5F9', page: '#FDFEFE', pageAlt: '#FBFCFD', pageBorder: '#F8FAFC', dark: { bg: '#000000', surface: '#080808', surfaceAlt: '#171717', border: '#25272B' } },
+    ticket: { frame: ['#FFFFFF', '#B8BEC6', '#34383E', '#FFFFFF'], paper: '#080808', cell: '#080808', cellBorder: '#080808', ink: '#F5F5F5', blankCell: '#080808', line: '#F5F5F5', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#0A0A0A'], ink: '#E5E7EB' },
+    cards: { create: ['#141414', '#3A3A3A'], join: ['#050505', '#121212'] },
+  }],
+  // Molten Lava (gallery 8, approved 2026-12-24)
+  ['phoenix', 'ulava', {
+    dark: true, hero: ["#0A0203","#1C0406","#3A0608"], acc: '#FF5A3A', acc2: '#FF8A3A', ink: '#FFF1F0',
+    metal: ['#FFE0B0', '#E0502A', '#6A0A0A', '#FFE0B0', '#3A0606'], paper: ['#0A0102', '#1C0406'],
+    app: { primary: '#E0303A', primaryDark: '#1C0406', primaryLight: '#FF5A3A', page: '#FFE6E1', pageAlt: '#FFCEC4', pageBorder: '#FFAD9D', dark: { bg: '#0A0102', surface: '#1A0608', surfaceAlt: '#281517', border: '#4E0909' } },
+    ticket: { frame: ['#FFE0B0', '#E0502A', '#6A0A0A', '#FFE0B0'], paper: '#1A0608', cell: '#1A0608', cellBorder: '#1A0608', ink: '#FFF1F0', blankCell: '#1A0608', line: '#FFF1F0', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#240A0C'], ink: '#FCA5A5' },
+    cards: { create: ['#8A0A14', '#E0303A'], join: ['#1C0406', '#3A0608'] },
+  }],
+  // Deep Glow (gallery 9, approved 2026-12-24)
+  ['ice', 'udeep', {
+    dark: true, hero: ["#020617","#082F49","#1E3A8A"], acc: '#7DF9FF', acc2: '#E0F2FE', ink: '#F0F9FF',
+    metal: ['#E0F2FE', '#38BDF8', '#1E40AF', '#E0F2FE', '#112360'], paper: ['#01040F', '#03112A'],
+    app: { primary: '#06B6D4', primaryDark: '#082F49', primaryLight: '#7DF9FF', page: '#ECFEFF', pageAlt: '#D8FDFF', pageBorder: '#BEFCFF', dark: { bg: '#01040F', surface: '#071530', surfaceAlt: '#16233C', border: '#163183' } },
+    ticket: { frame: ['#E0F2FE', '#38BDF8', '#1E40AF', '#E0F2FE'], paper: '#071530', cell: '#071530', cellBorder: '#071530', ink: '#F0F9FF', blankCell: '#071530', line: '#F0F9FF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#0B1B3A'], ink: '#7DF9FF' },
+    cards: { create: ['#1D4ED8', '#06B6D4'], join: ['#082F49', '#1E3A8A'] },
+  }],
+  // Neon Cyber (gallery 6, approved 2026-12-24)
+  ['neon', 'uneon', {
+    dark: true, hero: ["#030712","#0B1120","#1E1B4B"], acc: '#E879F9', acc2: '#67E8F9', ink: '#ECFEFF',
+    metal: ['#A5F3FC', '#22D3EE', '#C026D3', '#A5F3FC', '#6A1574'], paper: ['#02040A', '#060B18'],
+    app: { primary: '#C026D3', primaryDark: '#0B1120', primaryLight: '#E879F9', page: '#FCEBFE', pageAlt: '#F8D7FD', pageBorder: '#F4BCFC', dark: { bg: '#02040A', surface: '#0A1020', surfaceAlt: '#191E2D', border: '#801E94' } },
+    ticket: { frame: ['#A5F3FC', '#22D3EE', '#C026D3', '#A5F3FC'], paper: '#0A1020', cell: '#0A1020', cellBorder: '#0A1020', ink: '#ECFEFF', blankCell: '#0A1020', line: '#ECFEFF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#0A1020'], ink: '#67E8F9' },
+    cards: { create: ['#0891B2', '#C026D3'], join: ['#0B1120', '#1E1B4B'] },
+  }],
+  // Thunder Storm (gallery 16, approved 2026-12-24)
+  ['neon', 'ustorm', {
+    dark: true, hero: ["#0B1120","#111827","#1E293B"], acc: '#7DD3FC', acc2: '#F0F9FF', ink: '#F0F9FF',
+    metal: ['#E0F2FE', '#60A5FA', '#1E3A8A', '#E0F2FE', '#11204C'], paper: ['#060912', '#0B1020'],
+    app: { primary: '#38BDF8', primaryDark: '#111827', primaryLight: '#7DD3FC', page: '#ECF8FF', pageAlt: '#D8F2FE', pageBorder: '#BEE9FE', dark: { bg: '#060912', surface: '#0F172A', surfaceAlt: '#1D2537', border: '#192E68' } },
+    ticket: { frame: ['#E0F2FE', '#60A5FA', '#1E3A8A', '#E0F2FE'], paper: '#0F172A', cell: '#0F172A', cellBorder: '#0F172A', ink: '#F0F9FF', blankCell: '#0F172A', line: '#F0F9FF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#111827'], ink: '#7DD3FC' },
+    cards: { create: ['#1D4ED8', '#38BDF8'], join: ['#111827', '#1E293B'] },
   }],
 ];
 ULTRA_BASE.forEach(([base, id, over], u) => {

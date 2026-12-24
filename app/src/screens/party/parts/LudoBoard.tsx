@@ -488,6 +488,8 @@ function yardSpot(u: number | undefined, side: number, i: number): [number, numb
   if (u === 2) return cardinal(1.05); // Royal Gold: round yard, four spots in a cross
   if (u === 4) return cardinal(1.94); // Galaxy: four portals in a diamond
   if (u === 3) return diag(0.81); // Frozen: four hexagons close together
+  if (u === 14) return cardinal(1.008); // Thunder Storm: diamond yard, four spots in a cross
+  if (u != null && u >= 7) return diag(0.72); // the 2026-12-24 packs: four spots round the yard centre
   if (u === 5) {
     // Black Diamond: the dark box sits a little toward the board's outer corner
     const out = 0.16;
@@ -504,7 +506,8 @@ function yardSpot(u: number | undefined, side: number, i: number): [number, numb
  * picture and turned back, so their symbols stand straight whichever corner is mine.
  */
 // Each approved board's centre medallion, in cells (measured from the pictures), so the whole piece stands upright.
-const CENTRE_D = [2.35, 2.2, 1.6, 2.15, 2.15, 2.15, 1.55, 2.1];
+// the 2026-12-24 packs: only the round middle medallion (their coloured pointers must not turn)
+const CENTRE_D = [2.35, 2.2, 1.6, 2.15, 2.15, 2.15, 1.55, 1.62, 1.62, 1.62, 1.62, 1.62, 1.62, 1.62, 1.62];
 const UprightPatches = React.memo(function UprightPatches({ u, size, m, cell, turn, stars }: { u: number; size: number; m: number; cell: number; turn: number; stars: boolean }) {
   const src = ULTRA_ART[u].ludo;
   // Start squares keep their arrows turned with the board (they show the way to go); only the symbol squares are redrawn.

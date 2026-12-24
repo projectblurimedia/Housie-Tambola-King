@@ -45,7 +45,14 @@ const ULTRA_BIZ: Partial<BizLook>[] = [
   { bg: '#351852', tile: '#334C9A', line: '#C99BF2', ultra: { u: 4, tile2: '#1E1245', corners: ['#F06CAD', '#4085F6', '#1DAC7D', '#F5A011'] } },
   { bg: '#171624', tile: '#232334', line: '#EEF0F2', ultra: { u: 5, tile2: '#11111A', corners: ['#CD5568', '#359776', '#B87C16', '#4060BE'] } },
   { bg: '#383B41', tile: '#E1E3E7', line: '#8A9099', ink: '#1F2937', light: true, ultra: { u: 6, tile2: '#B5BAC0', corners: ['#9AA0A8', '#82878E', '#474B51', '#585C60'] } },
-  { bg: '#17060B', tile: '#22191C', line: '#EFD184', ultra: { u: 7, tile2: '#110A0C', corners: ['#5A0A1E', '#4A0818', '#3A0612', '#44071A'] } },
+  { bg: '#0A0310', tile: '#2E1065', line: '#FFF1A8', ultra: { u: 7, tile2: '#0A0310', corners: ["#A855F7","#F5C542","#EC4899","#22D3EE"] } },
+  { bg: '#070B18', tile: '#1E1B4B', line: '#FFE4E6', ultra: { u: 8, tile2: '#070B18', corners: ["#F472B6","#FBCFE8","#A78BFA","#38BDF8"] } },
+  { bg: '#12060E', tile: '#4A1832', line: '#FFF8F0', ultra: { u: 9, tile2: '#12060E', corners: ["#E8A598","#F5D0C5","#B76E79","#FDE68A"] } },
+  { bg: '#000000', tile: '#050505', line: '#FFFFFF', ultra: { u: 10, tile2: '#000000', corners: ["#D1D5DB","#D4AF37","#B91C1C","#2563EB"] } },
+  { bg: '#0A0102', tile: '#1C0406', line: '#FFE0B0', ultra: { u: 11, tile2: '#0A0102', corners: ["#DC2626","#F97316","#9F1239","#FB7185"] } },
+  { bg: '#01040F', tile: '#082F49', line: '#E0F2FE', ultra: { u: 12, tile2: '#01040F', corners: ["#22D3EE","#818CF8","#34D399","#F0ABFC"] } },
+  { bg: '#02040A', tile: '#0B1120', line: '#A5F3FC', ultra: { u: 13, tile2: '#02040A', corners: ["#22D3EE","#E879F9","#A3E635","#FACC15"] } },
+  { bg: '#060912', tile: '#111827', line: '#E0F2FE', ultra: { u: 14, tile2: '#060912', corners: ["#38BDF8","#A78BFA","#FACC15","#F1F5F9"] } },
 ];
 
 export const BIZ_LOOKS: (BizLook | null)[] = [
