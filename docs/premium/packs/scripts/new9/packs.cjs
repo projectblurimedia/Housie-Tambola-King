@@ -10,13 +10,13 @@ const X = {
   'Sakura Night':   { yards: ['#F472B6', '#FBCFE8', '#A78BFA', '#38BDF8'], paper: '#FFF5F8', pink: '#831843', badge: 'Sakura Soul', orn: 'petals' },
   'Rose Gold Luxe': { yards: ['#E8A598', '#F5D0C5', '#B76E79', '#FDE68A'], paper: '#FFF4EF', pink: '#5A3029', badge: 'Rose Gold', orn: 'wings' },
   'Diwali Rangoli': { yards: ['#F59E0B', '#EF4444', '#22C55E', '#EC4899'], paper: '#FFF8E7', pink: '#7C2D12', badge: 'Festival Star', orn: 'rays' },
-  'Molten Lava':    { yards: ['#F97316', '#EF4444', '#FACC15', '#FB7185'], paper: '#2A1A14', pink: '#FDBA74', badge: 'Fire Heart', orn: 'flames' },
+  'Molten Lava':    { yards: ['#DC2626', '#F97316', '#9F1239', '#FB7185'], paper: '#240A0C', pink: '#FCA5A5', badge: 'Fire Heart', orn: 'flames' },
   'Deep Glow':      { yards: ['#22D3EE', '#818CF8', '#34D399', '#F0ABFC'], paper: '#0B1B3A', pink: '#7DF9FF', badge: 'Deep Glow', orn: 'tentacles' },
   'Neon Cyber':     { yards: ['#22D3EE', '#E879F9', '#A3E635', '#FACC15'], paper: '#0A1020', pink: '#67E8F9', badge: 'Cyber Ace', orn: 'circuit' },
   'Peacock Royale': { yards: ['#14B8A6', '#2563EB', '#F5C542', '#22C55E'], paper: '#F2FBFA', pink: '#0C4A6E', badge: 'Peacock Pride', orn: 'feathers' },
   'Thunder Storm':  { yards: ['#38BDF8', '#A78BFA', '#FACC15', '#F1F5F9'], paper: '#111827', pink: '#7DD3FC', badge: 'Storm Bringer', orn: 'bolts' },
 };
-const SYM = { 'Rose Gold Luxe': 'solitaire', 'Diwali Rangoli': 'd02', 'Molten Lava': 'f03', 'Deep Glow': 'o51', 'Peacock Royale': 'p41' };
+const SYM = { 'Rose Gold Luxe': 'solitaire', 'Diwali Rangoli': 'd02', 'Molten Lava': 'f04', 'Deep Glow': 'o51', 'Peacock Royale': 'p41' };
 const WORD = { 'Masquerade': ['MASQUE', 'the masked court'], 'Sakura Night': ['SAKURA', 'the blossom court'], 'Rose Gold Luxe': ['LUXE', 'the house of rose gold'], 'Diwali Rangoli': ['DIWALI', 'the festival of lights'], 'Molten Lava': ['INFERNO', 'the volcano'], 'Deep Glow': ['ABYSS', 'the deep'], 'Neon Cyber': ['CYBER', 'the grid'], 'Peacock Royale': ['PEACOCK', 'the peacock throne'], 'Thunder Storm': ['STORM', 'the storm'] };
 const PICKS = [18, 14, 15, 12, 8, 9, 6, 2, 16].map((n) => { const b = T[n - 1]; return { ...b, ...X[b.n], bare: b.n === 'Rose Gold Luxe', sym: SYM[b.n] || b.sym, word: WORD[b.n][0], order: WORD[b.n][1], no: n }; });
 
@@ -102,7 +102,7 @@ function pack(t, pi) {
     NUMS.forEach((n, i) => {
       const cx = x + (i % 9 + .5) * cw, cy = y + (Math.floor(i / 9) + .5) * ch;
       if (!n) { b += `<circle cx="${cx}" cy="${cy}" r="1.6" fill="${m[1]}" opacity=".45"/>`; return; }
-      if (struck.has(n)) b += sym(cx, cy, Math.min(cw, ch) / 30) + `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-weight="700" font-size="${ch * .42}" fill="#fff" stroke="#000" stroke-width="${ch * .06}" paint-order="stroke">${n}</text>`;
+      if (struck.has(n)) b += sym(cx, cy, Math.min(cw, ch) / 38) + `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-weight="700" font-size="${ch * .42}" fill="#fff" stroke="#000" stroke-width="${ch * .06}" paint-order="stroke">${n}</text>`;
       else b += `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${F}" font-style="italic" font-weight="700" font-size="${ch * .46}" fill="${u('mv')}" stroke="#000" stroke-opacity=".5" stroke-width="${ch * .03}" paint-order="stroke">${n}</text>`;
     });
     return b;
@@ -309,11 +309,17 @@ function pack(t, pi) {
   items.show = () => {
     const W = 200, H = 290;
     let b = frame(6, 6, 188, 278, 16, 10);
-    b += `<rect x="22" y="22" width="156" height="246" rx="9" fill="none" stroke="${u('m')}" stroke-width="1.4"/><rect x="27" y="27" width="146" height="236" rx="7" fill="none" stroke="${m[0]}" stroke-opacity=".35" stroke-width=".7"/>`;
-    for (const [x, y, sx, sy] of [[30, 30, 1, 1], [170, 30, -1, 1], [30, 260, 1, -1], [170, 260, -1, -1]]) b += `<path d="M${x} ${y + sy * 18} V${y} H${x + sx * 18}" stroke="${u('m')}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M${x + sx * 4} ${y + sy * 4} L${x + sx * 12} ${y + sy * 12}" stroke="${m[0]}" stroke-width="1.4" stroke-linecap="round"/>`;
-    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; b += `<path d="M${100 + Math.cos(a) * 52} ${132 + Math.sin(a) * 52} L${100 + Math.cos(a + .07) * 74} ${132 + Math.sin(a + .07) * 74} L${100 + Math.cos(a - .07) * 74} ${132 + Math.sin(a - .07) * 74}Z" fill="${u('m')}" opacity="${i % 2 ? .35 : .7}"/>`; }
-    b += coin(100, 132, 44, 1.2);
-    b += `<g filter="url(#${id}sh)"><path d="M44 222 H156 L166 236 L156 250 H44 L34 236Z" fill="${u('m')}"/></g><path d="M47 225 H153 L161 236 L153 247 H47 L39 236Z" fill="${t.page[0]}"/>` + mtext(100, 236.5, t.word, t.word.length > 6 ? 12 : 14, 3.5);
+    b += `<defs><radialGradient id="${id}shp" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="${t.hero[2]}"/><stop offset=".6" stop-color="${t.hero[1]}"/><stop offset="1" stop-color="${t.page[0]}"/></radialGradient><clipPath id="${id}shc"><rect x="18" y="18" width="164" height="254" rx="9"/></clipPath></defs><rect x="18" y="18" width="164" height="254" rx="9" fill="url(#${id}shp)"/>`;
+    // faint symbol pattern over the whole panel
+    let pat = '';
+    for (let row = 0; row < 7; row++) for (let col = 0; col < 5; col++) { const x = 22 + col * 39 + (row % 2) * 19.5, y = 30 + row * 38; pat += sym(x, y, .5); }
+    b += `<g clip-path="url(#${id}shc)" opacity=".13">${pat}</g>`;
+    b += `<rect x="26" y="26" width="148" height="238" rx="7" fill="none" stroke="${u('m')}" stroke-width="1.3"/>`;
+    b += sym(40, 40, .62) + sym(160, 40, .62) + sym(40, 250, .62, 180) + sym(160, 250, .62, 180);
+    // the big emblem in a polished double ring
+    b += `<circle cx="100" cy="132" r="62" fill="${u('gl')}"/><g filter="url(#${id}sh)"><circle cx="100" cy="132" r="50" fill="${u('m')}"/></g><circle cx="100" cy="132" r="44" fill="${t.page[0]}"/><circle cx="100" cy="132" r="44" fill="url(#${id}shp)" opacity=".7"/><circle cx="100" cy="132" r="40" fill="none" stroke="${u('m')}" stroke-width="1.2"/>`;
+    b += sym(100, 132, 1.72);
+    b += `<g filter="url(#${id}sh)"><path d="M48 216 H152 L162 230 L152 244 H48 L38 230Z" fill="${u('m')}"/></g><path d="M51 219 H149 L157 230 L149 241 H51 L43 230Z" fill="${t.page[0]}"/>` + mtext(100, 230.5, t.word, t.word.length > 6 ? 12 : 14, 3.5);
     return [svg2(W, H, b), W, H];
   };
 
