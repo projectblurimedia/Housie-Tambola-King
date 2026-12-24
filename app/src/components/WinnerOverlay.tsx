@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -9,6 +9,7 @@ import { useSettingsStore } from '@/state/settingsStore';
 import { useMe } from '@/hooks/useMe';
 import { pickSound, playPrizeSound, PrizeSound } from '@/services/sounds';
 import { currentAppTheme, fonts, goldGradient, mixHex, radius, spacing } from '@/theme';
+import { APP_THEMES, type AppTheme } from '@/theme/colors';
 import { rgba } from '@/theme/themePacks';
 import { Avatar } from './Avatar';
 import { Confetti } from './Confetti';
@@ -118,6 +119,7 @@ export function WinnerOverlay() {
   const celebration = useSettingsStore((s) => s.celebration);
   const appTheme = useSettingsStore((s) => s.appTheme);
   const picks = useCelebrationStore((s) => s.byUser);
+  const themes = useCelebrationStore((s) => s.themeByUser);
   /** A winner's celebration: their own pick, else their theme-pack ring's. */
   const celOf = (w: { userId: string; avatarKey?: string | null }): CelebrationKey | null => {
     const k = picks[w.userId];
@@ -133,6 +135,13 @@ export function WinnerOverlay() {
   const glint = useRef(new Animated.Value(0)).current;
   /** Sound already played for the card on screen (a later, bigger prize may upgrade it). */
   const played = useRef<{ id: string; rank: number } | null>(null);
+  /** The celebration mounts a moment after the card (its many pieces made the card itself stutter in). */
+  const [celReady, setCelReady] = useState<string | null>(null);
+  useEffect(() => {
+    if (!current) return;
+    const id = setTimeout(() => setCelReady(current.id), 140);
+    return () => clearTimeout(id);
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const itemsKey = current ? current.items.map((i) => `${i.prize}:${i.winners.length}`).join('|') : '';
 
@@ -200,7 +209,12 @@ export function WinnerOverlay() {
   // Everything in the chosen app theme (owner, 2026-12-11). Lines / columns / fast: the theme's own
   // metal frame and glow. Full Housie stands apart: a gold frame inside a ring of the theme's colours,
   // a gold glow over the theme, the FULL HOUSIE ribbon and a bigger crown.
-  const th = currentAppTheme();
+  // The card in the WINNER's app theme on every phone (owner, 2026-12-24): mine when I won; one theme
+  // shared by all winners = that theme; otherwise this phone's theme.
+  const themeOf = (w: { userId: string }) => (w.userId === me.data?.id ? appTheme : themes[w.userId]);
+  const winnerThemes = [...new Set(current.items.flatMap((i) => i.winners).map((w) => themeOf(w) ?? '-'))];
+  const wt = winnerThemes.length === 1 ? (APP_THEMES as Record<string, AppTheme | undefined>)[winnerThemes[0]] : undefined;
+  const th = wt ?? currentAppTheme();
   const look = hasFullHouse
     ? {
         // The opening scene's colours (owner, 2026-12-18: Black Rose's card was nearly black): the
@@ -232,7 +246,7 @@ export function WinnerOverlay() {
   // Ultra packs: the approved winner card of the WINNER's pack (owner, 2026-12-23: everyone sees whose win it
   // is — not their own card). Me: my theme's pack, else my ring's; others: their ultra ring. Winners from
   // different packs (or none) get the ordinary card.
-  const winnerPacks = [...new Set(current.items.flatMap((i) => i.winners).map((w) => (w.userId === me.data?.id ? ultraOfTheme(appTheme) ?? ultraOfAvatar(w.avatarKey) : ultraOfAvatar(w.avatarKey)) ?? -1))];
+  const winnerPacks = [...new Set(current.items.flatMap((i) => i.winners).map((w) => ultraOfTheme(themeOf(w)) ?? ultraOfAvatar(w.avatarKey) ?? -1))];
   const ultra = winnerPacks.length === 1 && winnerPacks[0] >= 0 ? winnerPacks[0] : null;
   if (ultra != null) {
     return (
@@ -247,7 +261,7 @@ export function WinnerOverlay() {
           >
             <UltraWinCard u={ultra} items={current.items} meId={me.data?.id} iWon={iWon} onClose={dismiss} />
           </Animated.View>
-          {shownCel ? <Celebration kind={shownCel} playKey={current.id} /> : null}
+          {shownCel && celReady === current.id ? <Celebration kind={shownCel} playKey={current.id} /> : null}
         </View>
       </Modal>
     );
@@ -413,7 +427,7 @@ export function WinnerOverlay() {
           ) : null}
         </Animated.View>
         {/* My premium celebration plays over the card when I won (admin preview for now). */}
-        {shownCel ? <Celebration kind={shownCel} playKey={current.id} /> : null}
+        {shownCel && celReady === current.id ? <Celebration kind={shownCel} playKey={current.id} /> : null}
       </View>
     </Modal>
   );

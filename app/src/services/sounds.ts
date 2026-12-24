@@ -359,3 +359,28 @@ export function stopCelebrationSound() {
   }
   celebrationPlaying = null;
 }
+
+/**
+ * Loads the prize sounds and the given celebrations' sounds ahead (owner, 2026-12-24: a win lagged —
+ * each sound file was only opened the moment it had to play). Spread out so the screen stays smooth.
+ */
+export function warmGameSounds(celebrations: (string | null | undefined)[]) {
+  const mod = loadAudio();
+  if (!mod) return;
+  const jobs: (() => void)[] = [];
+  (Object.keys(SOURCES) as PrizeSound[]).forEach((k) => {
+    if (!players[k]) jobs.push(() => (players[k] = mod.createAudioPlayer(SOURCES[k])));
+  });
+  [...new Set(celebrations.filter((k): k is string => !!k && !!CELEBRATION_SOURCES[k]))].forEach((k) => {
+    if (!celebrationPlayers[k]) jobs.push(() => (celebrationPlayers[k] = mod.createAudioPlayer(CELEBRATION_SOURCES[k])));
+  });
+  jobs.forEach((job, i) =>
+    setTimeout(() => {
+      try {
+        job();
+      } catch {
+        // No audio in this build.
+      }
+    }, 600 + i * 250),
+  );
+}

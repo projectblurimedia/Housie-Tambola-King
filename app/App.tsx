@@ -157,6 +157,14 @@ function LooksSync() {
     celSent.current = `${meId}:${celWant}`;
     profileService.setCelebration(celWant).catch(() => (celSent.current = undefined));
   }, [meId, celWant]);
+  // My app theme, so every phone draws my winner card in my theme (owner, 2026-12-24).
+  const myTheme = useSettingsStore((s) => s.appTheme);
+  const themeSent = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!meId || themeSent.current === `${meId}:${myTheme}`) return;
+    themeSent.current = `${meId}:${myTheme}`;
+    profileService.setAppTheme(myTheme ?? null).catch(() => (themeSent.current = undefined));
+  }, [meId, myTheme]);
   // An ultra pack theme brings its own photo ring + name badge (owner, 2026-12-23: the theme was on
   // but the ring did not show anywhere). Set when the theme is picked, or when no ring / another
   // pack's ring is worn.

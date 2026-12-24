@@ -48,18 +48,13 @@ export function DropSection({
   const rotate = anim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
   const drop = anim.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] });
   const fade = anim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.35, 1] });
-  const glow = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
 
   return (
     <View style={[styles.box, { borderColor: colors.border }]}>
-      {/* the card background shows only while open (owner, 2026-12-24); closed = a plain row */}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: glow }]}>
+      {/* the same gradient card closed and open (owner, 2026-12-24: the background must not change) */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <GlassSheen radius={radius.lg} />
-      </Animated.View>
-      {/* gold light over the header while open */}
-      <Animated.View pointerEvents="none" style={[styles.headGlow, { opacity: glow }]}>
-        <LinearGradient colors={['rgba(253,230,138,0.22)', 'rgba(253,230,138,0)']} style={StyleSheet.absoluteFill} />
-      </Animated.View>
+      </View>
       <Pressable
         onPress={withTap(() => {
           setMounted(true);
@@ -101,7 +96,6 @@ export function DropSection({
 
 const styles = StyleSheet.create({
   box: { marginTop: spacing.md, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1 },
-  headGlow: { position: 'absolute', left: 0, right: 0, top: 0, height: 80 },
   head: { minHeight: 70, paddingHorizontal: 12, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   iconGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: '48%', backgroundColor: 'rgba(255,255,255,0.18)' },

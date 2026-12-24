@@ -42,8 +42,8 @@ const NUDGE_GRACE_MS = 2500;
  * tapping Ready, a claim + its check ack…) becomes ONE get_room_state per phone, and the
  * random spread keeps every phone in a big room from hitting the server in the same instant.
  */
-const REFETCH_MIN_MS = 150;
-const REFETCH_SPREAD_MS = 450;
+const REFETCH_MIN_MS = 60;
+const REFETCH_SPREAD_MS = 260;
 
 export const roomKey = (roomId: string) => ['room', roomId] as const;
 export const standingsKey = (roomId: string) => ['standings', roomId] as const;

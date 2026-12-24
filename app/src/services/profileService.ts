@@ -50,6 +50,11 @@ export const profileService = {
     unwrap(await supabase.rpc('set_my_celebration', { p_code: code }));
   },
 
+  /** My app theme, so every phone draws my winner card in it. */
+  async setAppTheme(key: string | null): Promise<void> {
+    unwrap(await supabase.rpc('set_my_app_theme', { p_key: key }));
+  },
+
   /** Profile → Games / Prizes: every Housie room and party game I played, and every prize. */
   async gameHistory(): Promise<GameHistory> {
     return unwrap(await supabase.rpc('get_my_game_history')) as GameHistory;

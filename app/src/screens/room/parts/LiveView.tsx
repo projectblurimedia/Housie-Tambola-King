@@ -33,6 +33,7 @@ import { useMissedHint } from '@/state/missedHintStore';
 import { useMarksStore } from '@/state/marksStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { celebrationOfAvatar, warmCelebrations } from '@/components/Celebration';
+import { warmGameSounds } from '@/services/sounds';
 import { useCelebrationStore } from '@/state/celebrationStore';
 import { playStrikeSound } from '@/services/sounds';
 import { ClaimCheck, useClaimCheckStore } from '@/state/claimCheckStore';
@@ -87,7 +88,9 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
     loadPicks(memberIds ? memberIds.split(',') : []);
   }, [memberIds, loadPicks]);
   useEffect(() => {
-    warmCelebrations([myCel, ...state.members.map((m) => picks[m.userId] ?? celebrationOfAvatar(m.avatarKey))]);
+    const cels = [myCel, ...state.members.map((m) => picks[m.userId] ?? celebrationOfAvatar(m.avatarKey))];
+    warmCelebrations(cels);
+    warmGameSounds(cels);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myCel, ringKeys, picks]);
   const { colors } = useThemeColors();
