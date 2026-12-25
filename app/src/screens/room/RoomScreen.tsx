@@ -52,7 +52,7 @@ import type { ScreenProps } from '@/navigation/types';
 import { LiveView } from './parts/LiveView';
 import { PlayersPanel } from './parts/PlayersPanel';
 import { PrizeSetupModal } from './parts/PrizeSetupModal';
-import { GameResultsList, ResultsCard } from './parts/ResultsCard';
+import { GameResultsList, LastGameResults } from './parts/ResultsCard';
 import { StandingsList } from './parts/StandingsList';
 import { TicketPicker } from './parts/TicketPicker';
 import { TicketChooser } from './parts/TicketChooser';
@@ -435,7 +435,7 @@ function LobbyPanel({
     <View style={{ gap: spacing.md }}>
       {state.previousGameId ? (
         <>
-          <ResultsCard gameId={state.previousGameId} meId={me.id} highlight={t('results.nextGame')} />
+          <LastGameResults gameId={state.previousGameId} meId={me.id} highlight={t('results.nextGame')} />
         </>
       ) : null}
 
@@ -1252,12 +1252,15 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
         {/* Leave (players) / dismiss or end (host) — on every tab (owner, 2026-12-16). */}
         {!ended && state.game ? (
           isHost ? (
-            <>
-              {state.members.some((m) => m.userId !== me.data?.id) ? (
-                <LeaveRoomButton label={t('room.leave')} sub={t('room.hostLeaveGo')} onPress={() => setHostLeave(true)} />
-              ) : null}
+            state.members.some((m) => m.userId !== me.data?.id) ? (
+              // host: Leave room and Dismiss / End side by side, the same width (owner, 2026-12-25)
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 18, marginBottom: 6 }}>
+                <LeaveRoomButton compact label={t('room.leave')} onPress={() => setHostLeave(true)} />
+                <LeaveRoomButton compact label={endLabel} icon={notStarted ? 'close-circle' : 'stop-circle'} onPress={() => setConfirm('end')} />
+              </View>
+            ) : (
               <LeaveRoomButton label={endLabel} sub={t('room.endSub')} icon={notStarted ? 'close-circle' : 'stop-circle'} onPress={() => setConfirm('end')} />
-            </>
+            )
           ) : (
             <LeaveRoomButton label={t('room.leave')} sub={t('room.leaveSub')} onPress={() => setConfirm('leave')} />
           )

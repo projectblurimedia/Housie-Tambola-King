@@ -30,6 +30,8 @@ export function PlansPage() {
         Premium (monthly / yearly) turns on with Google Play subscriptions: no ads, choose your own tickets free and one theme pack while it lasts.
         Everything sold for Aurex (looks, theme packs, All-in-one and Remove-ads passes, the times on sale) is set on the Store page.
       </PlannedNote>
+      <AutoStrikeCard />
+      <div className="spacer" />
       <LimitsCard />
       <div className="spacer" />
       <div className="plan-grid">
@@ -532,6 +534,45 @@ interface Limits {
   housieTickets: { free: number; premium: number };
   partyPlayers: { free: number; premium: number };
 }
+/**
+ * Plans → Auto strike (owner, 2026-12-25): "Auto strike for money" off = free for every player and the
+ * Auto strike pass is not sold; on = admins, Premium members, marked players or a bought pass only.
+ * Saves at once; phones update straight away.
+ */
+function AutoStrikeCard() {
+  const toast = useToast();
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    rpc('admin_get_auto_strike_paid')
+      .then((v) => setOn(!!v))
+      .catch((err) => toast(errorText(err), true));
+  }, [toast]);
+  if (on == null) return null;
+  return (
+    <FormCard icon="⚡" title="Auto strike" sub="Housie: numbers struck by themselves">
+      <SetRow
+        title="Auto strike for money"
+        desc={on ? 'On — players buy the Auto strike pass (price on the Store page → Passes). Free for admins, Premium and marked players.' : 'Off — Auto strike is free for every player and the pass is not sold.'}
+      >
+        <Switch
+          on={on}
+          label="Auto strike for money"
+          onChange={async (v) => {
+            setOn(v);
+            try {
+              await rpc('admin_set_auto_strike_paid', { p_on: v });
+              toast(v ? 'Auto strike is paid again' : 'Auto strike is free for everyone');
+            } catch (err) {
+              setOn(!v);
+              toast(errorText(err), true);
+            }
+          }}
+        />
+      </SetRow>
+    </FormCard>
+  );
+}
+
 /** Plans → Play limits (owner, 2026-12-16): how big a room / game a free or Premium host may run. */
 function LimitsCard() {
   const toast = useToast();

@@ -49,7 +49,7 @@ function Swatches<K extends string>({
 }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
-  const sw = Math.floor((width - spacing.lg * 2 - PANEL_PAD * 2 - 6 * 5) / 6);
+  const sw = Math.floor((width - spacing.lg * 2 - 22 - PANEL_PAD * 2 - 6 * 5) / 6);
   return (
     <Panel title={label}>
       <View style={styles.swatches}>

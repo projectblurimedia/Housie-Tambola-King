@@ -8,6 +8,12 @@ import { useSettingsStore } from '@/state/settingsStore';
 
 let gid = 0;
 
+/** The card gradient (app theme, right → left as GlassSheen draws it) for pieces of one long card (Looks dropdowns). */
+export function cardGradient(): [string, string, string] {
+  const th = currentAppTheme();
+  return [mixHex(th.hero[0], '#000000', 0.25), mixHex(th.hero[1], '#000000', 0.12), mixHex(mixHex(th.hero[2], th.primaryLight, 0.12), '#000000', 0.3)];
+}
+
 /** Inside a DropSection the items are soft glass panels, not a second gradient card. */
 export const InnerGlass = createContext(false);
 

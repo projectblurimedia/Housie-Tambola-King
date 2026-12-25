@@ -382,7 +382,8 @@
     "popAllTickets": "Everyone has tickets!",
     "popAllTicketsMsg": "All players took their tickets. Set the prizes now.",
     "popAllReady": "Everyone is ready!",
-    "popAllReadyMsg": "All players are ready. Start the game now."
+    "popAllReadyMsg": "All players are ready. Start the game now.",
+    "confirmGo": "Everyone gets this right away. Go ahead?"
   },
   "game": {
     "getReady": "Get ready…",
@@ -2435,7 +2436,8 @@
     "cancelRequest": "Cancel",
     "cancelRequestTitle": "Cancel your request to {{name}}?",
     "cancelRequestMessage": "Your friend request will be taken back. You can send it again later.",
-    "requestCancelled": "Request to {{name}} cancelled"
+    "requestCancelled": "Request to {{name}} cancelled",
+    "cancelRequestConfirm": "Yes, cancel"
   },
   "watch": {
     "live": "LIVE",
@@ -2592,6 +2594,7 @@
     "stopMsg": "You go back to the normal look. You can choose it again any time.",
     "use": "Use this",
     "stop": "Stop using",
-    "preview": "Preview"
+    "preview": "Preview",
+    "count": "{{count}} looks"
   }
 }

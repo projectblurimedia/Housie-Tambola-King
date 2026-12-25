@@ -86,7 +86,10 @@ export function PlayersPanel({ state, me }: { state: RoomState; me: Me }) {
               </LinearGradient>
             ) : null}
             <Row>
-              <Avatar avatarKey={m.avatarKey} size={44} ring={m.userId === room.hostId ? colors.gold : undefined} />
+              {/* a box with room round the photo, so a premium ring stays inside the card (owner, 2026-12-25) */}
+              <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
+                <Avatar avatarKey={m.avatarKey} size={44} ring={m.userId === room.hostId ? colors.gold : undefined} />
+              </View>
               <View style={{ flex: 1, gap: 4 }}>
                 <T variant="h3" numberOfLines={1}>
                   {m.name}

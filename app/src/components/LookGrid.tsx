@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { T } from './ui';
 import { Deferred } from './Deferred';
 import { currentAppTheme, mixHex } from '@/theme/colors';
+import { cardGradient } from './GlassSheen';
 import { StoreLink } from './StoreLink';
 import { THEME_PACKS } from '@/theme/themePacks';
 import { fonts, spacing } from '@/theme';
@@ -30,6 +31,8 @@ const TIER: Record<Tier, { icon: keyof typeof Ionicons.glyphMap; disc: [string, 
 };
 
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
+/** inner padding of an open section card */
+const SEG_PAD = 10;
 
 /** The tile body: the theme's header colours, deep (one array per theme, reused). */
 const gradCache = new Map<string, [string, string, string]>();
@@ -159,37 +162,57 @@ export interface LookSection<K> {
 
 type Row<K> =
   | { kind: 'head'; key: string; si: number; tier: Tier; title?: string; count?: number; open: boolean }
-  | { kind: 'row'; key: string; tier: Tier; items: K[] }
-  | { kind: 'content'; key: string; node: React.ReactNode };
+  | { kind: 'row'; key: string; tier: Tier; items: K[]; last: boolean }
+  | { kind: 'content'; key: string; node: React.ReactNode; last: boolean };
 
-/** A section heading that opens / closes its looks (owner, 2026-12-25: Free / Premium / Ultra as dropdowns). */
+/**
+ * A section as a Profile-style dropdown (owner, 2026-12-25): one card in the theme gradient — glossy tier
+ * icon, name and a line with the count, a round chevron that turns gold — and the looks open INSIDE the
+ * same card (the rows below are drawn as the card's middle / bottom pieces).
+ */
 function TierDrop({ tier, count, title, open, onPress }: { tier: Tier; count?: number; title?: string; open: boolean; onPress: () => void }) {
   const { t } = useTranslation();
   const s = TIER[tier];
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.drop, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
-      <LinearGradient colors={open ? [s.edge[0], s.edge[1]] : ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.05)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.dropRing}>
-        <LinearGradient colors={tileGrad()} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.dropIn}>
-          <LinearGradient colors={s.disc} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.disc}>
-            <View style={styles.discShine} />
-            <Ionicons name={s.icon} size={15} color="#FFFFFF" />
-          </LinearGradient>
-          <T style={[styles.headTitle, { color: s.ink, flex: 1 }]} numberOfLines={1}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      style={({ pressed }) => [styles.drop, open ? styles.dropOpen : null, pressed && { opacity: 0.88 }]}
+    >
+      <LinearGradient colors={cardGradient()} start={{ x: 1, y: 0.5 }} end={{ x: 0, y: 0.5 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(253,230,138,0.18)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={styles.dropHead}>
+        <LinearGradient colors={[s.disc[0], s.disc[2]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.dropIcon}>
+          <View style={styles.dropGloss} pointerEvents="none" />
+          <Ionicons name={s.icon} size={22} color="#fff" />
+        </LinearGradient>
+        <View style={{ flex: 1 }}>
+          <T style={[styles.dropTitle, { color: open ? '#FDE68A' : '#FFFFFF' }]} numberOfLines={1}>
             {title ?? t(s.label)}
           </T>
           {count != null ? (
-            <View style={[styles.count, { borderColor: s.edge[0] }]}>
-              <T style={[styles.countText, { color: s.ink }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {count}
-              </T>
-            </View>
+            <T variant="tiny" muted numberOfLines={1}>
+              {t('looks.count', { count })}
+            </T>
           ) : null}
-          <View style={[styles.chev, { borderColor: s.edge[0] }, open && { backgroundColor: s.disc[1] }]}>
-            <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={open ? '#FFFFFF' : s.ink} />
-          </View>
-        </LinearGradient>
-      </LinearGradient>
+        </View>
+        <View style={[styles.chev, open && styles.chevOpen]}>
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={open ? '#3B1D00' : 'rgba(255,255,255,0.7)'} />
+        </View>
+      </View>
+      {open ? <LinearGradient colors={['rgba(253,230,138,0)', 'rgba(253,230,138,0.7)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.dropLine} /> : null}
     </Pressable>
+  );
+}
+
+/** A middle / bottom piece of an open section's card (same gradient and edge as its head). */
+function Seg({ last, children }: { last: boolean; children: React.ReactNode }) {
+  return (
+    <View style={[styles.seg, last && styles.segLast]}>
+      <LinearGradient colors={cardGradient()} start={{ x: 1, y: 0.5 }} end={{ x: 0, y: 0.5 }} style={StyleSheet.absoluteFill} />
+      {children}
+    </View>
   );
 }
 
@@ -224,7 +247,7 @@ export function LookGrid<K extends string | number>({
 }) {
   const { width } = useWindowDimensions();
   const gap = 10;
-  const tw = Math.floor((width - spacing.lg * 2 - gap * (cols - 1)) / cols);
+  const tw = Math.floor((width - spacing.lg * 2 - SEG_PAD * 2 - 2 - gap * (cols - 1)) / cols);
   const picH = Math.round(tw * picRatio);
   // which sections are open: at first the one holding the look in use (else the first one)
   const [open, setOpen] = useState<Set<number>>(() => {
@@ -247,8 +270,8 @@ export function LookGrid<K extends string | number>({
       const isOpen = open.has(si);
       out.push({ kind: 'head', key: `h${si}`, si, tier: s.tier, title: s.title, count: s.content ? undefined : s.items.length, open: isOpen });
       if (!isOpen) return;
-      if (s.content) out.push({ kind: 'content', key: `c${si}`, node: s.content });
-      for (let i = 0; i < s.items.length; i += cols) out.push({ kind: 'row', key: `r${si}-${i}`, tier: s.tier, items: s.items.slice(i, i + cols) });
+      if (s.content) out.push({ kind: 'content', key: `c${si}`, node: s.content, last: !s.items.length });
+      for (let i = 0; i < s.items.length; i += cols) out.push({ kind: 'row', key: `r${si}-${i}`, tier: s.tier, items: s.items.slice(i, i + cols), last: i + cols >= s.items.length });
     });
     return out;
   }, [sections, cols, open]);
@@ -261,9 +284,13 @@ export function LookGrid<K extends string | number>({
         item.kind === 'head' ? (
           <TierDrop tier={item.tier} count={item.count} title={item.title} open={item.open} onPress={() => toggle(item.si)} />
         ) : item.kind === 'content' ? (
-          <View style={{ marginBottom: 10 }}>{item.node}</View>
+          <Seg last={item.last}>
+            <View style={{ paddingBottom: 10 }}>{item.node}</View>
+          </Seg>
         ) : (
-          <View style={[styles.row, { gap }]}>{item.items.map((k) => <React.Fragment key={String(k)}>{renderTile(k, item.tier, tw, picH)}</React.Fragment>)}</View>
+          <Seg last={item.last}>
+            <View style={[styles.row, { gap }]}>{item.items.map((k) => <React.Fragment key={String(k)}>{renderTile(k, item.tier, tw, picH)}</React.Fragment>)}</View>
+          </Seg>
         )
       }
       ListHeaderComponent={header ?? undefined}
@@ -286,10 +313,17 @@ export function LookGrid<K extends string | number>({
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: spacing.md, marginBottom: 10 },
-  drop: { marginTop: spacing.sm, marginBottom: 10 },
-  dropRing: { borderRadius: 16, padding: 1.2 },
-  dropIn: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 15, paddingHorizontal: 12, paddingVertical: 10, overflow: 'hidden' },
-  chev: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  drop: { marginTop: spacing.md, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
+  dropOpen: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderBottomWidth: 0 },
+  dropHead: { minHeight: 70, paddingHorizontal: 12, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dropIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  dropGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: '48%', backgroundColor: 'rgba(255,255,255,0.18)' },
+  dropTitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21 },
+  dropLine: { height: 1, marginHorizontal: 16 },
+  chev: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  chevOpen: { backgroundColor: '#F5B700', borderColor: '#FFF1A8' },
+  seg: { overflow: 'hidden', paddingHorizontal: SEG_PAD, paddingTop: 10, borderLeftWidth: 1, borderRightWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
+  segLast: { paddingBottom: 2, borderBottomWidth: 1, borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
   disc: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
   discShine: { position: 'absolute', top: 1, left: 5, right: 5, height: 11, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.35)' },
   headTitle: { fontFamily: fonts.bold, fontSize: 15.5, letterSpacing: 0.6, textTransform: 'uppercase' },

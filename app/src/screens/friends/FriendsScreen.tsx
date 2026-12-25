@@ -166,7 +166,8 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
         icon="person-remove"
         title={t('friends.cancelRequestTitle', { name: cancel?.name ?? '' })}
         message={t('friends.cancelRequestMessage')}
-        confirmLabel={t('friends.cancelRequest')}
+        confirmLabel={t('friends.cancelRequestConfirm')}
+        cancelLabel={t('common.back')}
         gradient={['#F87171', '#B91C1C']}
         onCancel={() => setCancel(null)}
         onConfirm={() => {

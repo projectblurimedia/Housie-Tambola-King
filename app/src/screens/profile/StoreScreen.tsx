@@ -1,4 +1,5 @@
 import { GlassSheen } from '@/components/GlassSheen';
+import { useAutoStrike } from '@/services/autoStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { refreshWallet } from '@/services/billing';
 import { useReveal } from '@/hooks/useReveal';
@@ -135,6 +136,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const sSpyCard = useSettingsStore((x) => x.spyCard);
   const sSet = useSettingsStore((x) => x.set);
   const settings = { appTheme: sAppTheme, ticketSet: sTicketSet, celebration: sCelebration, showBack: sShowBack, spyCard: sSpyCard, set: sSet };
+  // the Auto strike pass is sold only while the admin's "Auto strike for money" is on
+  const autoPaid = !!useAutoStrike().paid;
   const qc = useQueryClient();
   const { frame: myFrame, badge: myBadge } = splitAvatarKey(me.data?.avatarKey);
   const badgeSave = useMutation({
@@ -331,7 +334,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
 
       <View style={[styles.grid, { marginTop: spacing.md }]}>
         {kind === 'pass'
-          ? list.map((it) => <PassCard key={it.code} it={it} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={setPreview} />)
+          ? list.filter((it) => it.code !== 'AUTO' || autoPaid).map((it) => <PassCard key={it.code} it={it} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={setPreview} />)
           : null}
         {kind === 'ultra' ? (
           <UltraPacks

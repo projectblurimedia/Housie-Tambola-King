@@ -252,3 +252,11 @@ Adds `coinsWon`: play coins the friend won (Housie coin prizes + coin party game
 
 ### Business action time (20270228000004)
 After the roll (`act` phase) the deadline is 15 s (was 120 s) in `_biz_move`, `biz_buy` and `_biz_auction_end`.
+
+## Auto strike (2026-12-24 / 2026-12-25)
+| RPC | Who | What |
+|---|---|---|
+| `my_auto_strike()` | player | `{ ok, paid, reason, until, price }` — `paid` false = free for everyone (`reason` `freeForAll`) |
+| `admin_get_auto_strike_paid()` | admin | is Auto strike sold for Aurex (`app_settings.auto_strike_paid`) |
+| `admin_set_auto_strike_paid(p_on)` | admin | switch it; sends the store `changed` broadcast so phones refresh |
+| `admin_set_auto_strike_free(p_user, p_on)` | admin | mark one player free while it is paid |

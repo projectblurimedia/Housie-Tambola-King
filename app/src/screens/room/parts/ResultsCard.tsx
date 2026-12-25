@@ -99,6 +99,20 @@ export function GameResultsList({ roomId, meId, onlyMine }: { roomId: string; me
   );
 }
 
+/**
+ * The last game's results in the next game's lobby (owner, 2026-12-25): a dropdown like the ended-room
+ * list — Game N, "next game" line and my net on the header, closed at first, the results open inside it.
+ */
+export function LastGameResults({ gameId, meId, highlight }: { gameId: string; meId?: string; highlight?: string }) {
+  const results = useQuery({ queryKey: ['results', gameId], queryFn: () => roomService.getResults(gameId) });
+  const [open, setOpen] = useState(false);
+  if (results.isLoading) return <Loading />;
+  const r = results.data;
+  if (!r) return null;
+  const net = meId ? r.players?.find((p) => p.userId === meId)?.net : undefined;
+  return <GameFold gameId={gameId} gameNo={r.gameNo} date={highlight ?? ''} net={net} open={open} onToggle={() => setOpen((o) => !o)} meId={meId} />;
+}
+
 function GameFold({ gameId, gameNo, date, net, open, onToggle, meId }: { gameId: string; gameNo: number; date: string; net?: number; open: boolean; onToggle: () => void; meId?: string }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
