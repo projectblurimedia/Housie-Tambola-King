@@ -20,6 +20,7 @@ import { Rays } from './Wordmark';
 import { Celebration, isCelebration, isCelebrationScene, celebrationOfAvatar, celebrationMs, type CelebrationKey } from './Celebration';
 import { useCelebrationStore } from '@/state/celebrationStore';
 import { UltraWinCard, ultraOfTheme, ultraOfAvatar } from './UltraWinCard';
+import { THEME_PACKS } from '@/theme/themePacks';
 
 const SHOW_MS = 6500;
 const EXTRA_PRIZE_MS = 2500;
@@ -194,6 +195,7 @@ export function WinnerOverlay() {
     // The card stays until the longest celebration it may play has finished.
     const cels = current.items.flatMap((i) => i.winners).map(celOf).filter(Boolean) as CelebrationKey[];
     if (isCelebration(celebration)) cels.push(celebration);
+    if (current.preview && isCelebration(current.preview)) cels.push(current.preview);
     const celMs = cels.reduce((m, k) => Math.max(m, celebrationMs(k) + 400), 0);
     const timer = setTimeout(dismiss, Math.max(SHOW_MS, celMs) + (current.items.length - 1) * EXTRA_PRIZE_MS);
     return () => {
@@ -211,7 +213,9 @@ export function WinnerOverlay() {
   // pick. Several winners with different picks: the plain card and its default sound.
   const winnerCels = [...new Set(current.items.flatMap((i) => i.winners).filter((w) => w.userId !== me.data?.id).map((w) => celOf(w) ?? '-'))];
   const shownCel: CelebrationKey | null =
-    iWon && isCelebration(celebration)
+    current.preview && isCelebration(current.preview)
+      ? current.preview
+      : iWon && isCelebration(celebration)
       ? celebration
       : iWon
         ? null
@@ -262,7 +266,9 @@ export function WinnerOverlay() {
   // is — not their own card). Me: my theme's pack, else my ring's; others: their ultra ring. Winners from
   // different packs (or none) get the ordinary card.
   const winnerPacks = [...new Set(current.items.flatMap((i) => i.winners).map((w) => ultraOfTheme(themeOf(w)) ?? ultraOfAvatar(w.avatarKey) ?? -1))];
-  const ultra = winnerPacks.length === 1 && winnerPacks[0] >= 0 ? winnerPacks[0] : null;
+  // a look preview shows the card of the celebration's own ultra pack (else the plain card)
+  const previewPack = current.preview ? THEME_PACKS.find((p) => `PK-${p.id}` === current.preview)?.ultra ?? null : undefined;
+  const ultra = previewPack !== undefined ? previewPack : winnerPacks.length === 1 && winnerPacks[0] >= 0 ? winnerPacks[0] : null;
   if (ultra != null) {
     return (
       <Modal transparent visible animationType="fade" onRequestClose={dismiss} statusBarTranslucent>

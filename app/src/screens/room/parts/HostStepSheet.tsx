@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { Button, T } from '@/components/ui';
 import { SheetLeaveLink } from '@/components/SheetLeaveLink';
+import { StandingsLink, type StandingsLinkProps } from './StandingsLink';
 import { playGameSound } from '@/services/sounds';
 import { heroGradient, radius, spacing, useThemeColors } from '@/theme';
 
@@ -28,6 +29,7 @@ export function HostStepSheet({
   onGo,
   onLater,
   onLeave,
+  standings,
 }: {
   step: HostStep | null;
   gameLabel: string;
@@ -36,6 +38,8 @@ export function HostStepSheet({
   onLater: () => void;
   /** Leave the room from the pop-up (it cannot be closed otherwise). */
   onLeave?: () => void;
+  /** after a game: look at the standings before playing on (owner, 2026-12-25) */
+  standings?: StandingsLinkProps;
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
@@ -96,6 +100,7 @@ export function HostStepSheet({
             </T>
             <Button title={t(GO[s])} variant="gold" icon={ICON[s]} loading={busy} onPress={onGo} />
             <Button title={t('common.later')} variant="ghost" onPress={onLater} />
+            {standings ? <StandingsLink {...standings} /> : null}
             {onLeave ? <SheetLeaveLink onPress={onLeave} /> : null}
           </View>
         </Animated.View>

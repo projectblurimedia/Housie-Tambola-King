@@ -283,7 +283,8 @@
     "hostLeaveMsg": "Pick a player to take over this room. They become the host and you leave.",
     "hostLeaveNobody": "Nobody else is in this room yet, so it cannot be handed over. You can end the room instead.",
     "hostLeaveGo": "Make host & leave",
-    "hostLeft": "{{name}} is the host now. You left the room."
+    "hostLeft": "{{name}} is the host now. You left the room.",
+    "standingsHint": "See who is ahead before the next game"
   },
   "lobby": {
     "howManyTickets": "How many tickets this game?",
@@ -2304,7 +2305,8 @@
         "show": "Show card back",
         "spy": "Find the Spy card"
       }
-    }
+    },
+    "playCelebration": "Play celebration"
   },
   "aurex": {
     "title": "Aurex",

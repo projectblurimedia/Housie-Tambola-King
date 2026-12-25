@@ -80,6 +80,7 @@ export const LookTile = React.memo(function LookTile({
   disabled,
   light,
   noName,
+  noTierMark,
   children,
 }: {
   width: number;
@@ -94,6 +95,8 @@ export const LookTile = React.memo(function LookTile({
   light?: boolean;
   /** the picture is the name (name badges) */
   noName?: boolean;
+  /** the picture carries its own mark top-right (app themes show their symbol there) */
+  noTierMark?: boolean;
   children: React.ReactNode;
 }) {
   const s = TIER[tier];
@@ -125,7 +128,7 @@ export const LookTile = React.memo(function LookTile({
             </T>
           </View>
           )}
-          {tier !== 'free' ? (
+          {tier !== 'free' && !noTierMark ? (
             <LinearGradient colors={s.disc} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tierMark}>
               <Ionicons name={s.icon} size={9} color="#FFFFFF" />
             </LinearGradient>

@@ -542,6 +542,8 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
                 {autoRule ? '🤖 ' + t('game.autoRuleHint') : autoStrike ? '⚡ ' + t('game.autoStrikeOn') : '👆 ' + t('game.tapToStrike')}
                 {autoHint ? ' ' + t('game.autoHintOn') : ''}
               </T>
+              {/* tickets sit closer together than the rest of the page (owner, 2026-12-25) */}
+              <View style={{ gap: 6 }}>
               {state.myTickets.map((tk, i) => (
                 <TicketView
                   key={tk.id}
@@ -559,6 +561,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
                   wonCols={(['col_left', 'col_center', 'col_right'] as const).map((k) => !!wonByTicket.get(tk.serial)?.has(k))}
                 />
               ))}
+              </View>
             </>
           )
         ) : null}

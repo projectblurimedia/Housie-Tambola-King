@@ -15,6 +15,8 @@ export interface WinnerAnnouncement {
   /** When the card was created: wins arriving moments later join it instead of a new card. */
   at: number;
   items: PrizeWin[];
+  /** A look preview (Profile / Store): play exactly this celebration on the real winner card. */
+  preview?: string;
 }
 
 const MERGE_WINDOW_MS = 4000;
@@ -29,6 +31,8 @@ interface WinnerState {
   announce: (a: PrizeWin & { gameId: string; callIndex: number }) => void;
   dismiss: () => void;
   clear: () => void;
+  /** Show the real winner card with this celebration (me as the Full Housie winner). */
+  previewWin: (kind: string, me: Winner) => void;
 }
 
 export const useWinnerStore = create<WinnerState>((set) => ({
@@ -49,4 +53,6 @@ export const useWinnerStore = create<WinnerState>((set) => ({
     }),
   dismiss: () => set((s) => ({ queue: s.queue.slice(1) })),
   clear: () => set({ queue: [] }),
+  previewWin: (kind, me) =>
+    set(() => ({ queue: [{ id: `preview:${Date.now()}`, gameId: 'preview', at: Date.now(), items: [{ prize: 'full_house', amount: 500, winners: [me] }], preview: kind }] })),
 }));

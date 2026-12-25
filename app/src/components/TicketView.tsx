@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
   disc: { borderRadius: 999, overflow: 'hidden' },
   mark: { position: 'absolute', top: '4%', left: '4%', right: '4%', bottom: '4%' },
   ultraImg: { width: '100%', height: '100%' },
-  ultraWrap: { alignSelf: 'stretch', width: '100%', overflow: 'hidden', paddingHorizontal: 2, paddingBottom: 8 },
+  ultraWrap: { alignSelf: 'stretch', width: '100%', overflow: 'hidden', paddingHorizontal: 2, paddingBottom: 4 },
   ultraHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4, paddingHorizontal: 2 },
   ultraPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   ultraNum: { fontFamily: 'serif', fontWeight: '700', textAlign: 'center', includeFontPadding: false },

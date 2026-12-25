@@ -642,6 +642,7 @@ function LobbyPanel({
         step={prizeMode === null ? hostPop : null}
         gameLabel={gameLabel(room, game.gameNo)}
         busy={start.isPending || openTickets.isPending}
+        standings={game.gameNo > 1 ? { roomId: room.id, meId: me.id, roomName: room.title } : undefined}
         onGo={() => {
           const p = hostPop;
           setHostPop(null);
@@ -731,6 +732,7 @@ function EndedPanel({
       <HostStepSheet
         step={againPop ? 'again' : null}
         gameLabel={room.title}
+        standings={{ roomId: room.id, meId: me.id, roomName: room.title }}
         busy={busy}
         onGo={() => {
           setAgainPop(false);
@@ -1276,6 +1278,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
           coins={me.data?.coins}
           gameLabel={gameLabel(state.room, state.game.gameNo)}
           busy={setTickets.isPending}
+          standings={state.game.gameNo > 1 ? { roomId: state.room.id, meId: me.data?.id, roomName: state.room.title } : undefined}
           onPick={(n) => setTickets.mutate(n)}
           onClose={() => setPickerOpen(false)}
           onLeave={() => {

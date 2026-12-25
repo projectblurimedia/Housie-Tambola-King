@@ -177,7 +177,7 @@ function Band({ img, W, H, y0, y1, s }: { img: number; W: number; H: number; y0:
  * title), one name plate per winner (the plate band repeats) and the bottom with the approved
  * small ticket.
  */
-export function UltraWinCard({ u, items, meId, iWon, onClose }: { u: number; items: PrizeWin[]; meId?: string; iWon: boolean; onClose: () => void }) {
+export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: number; items: PrizeWin[]; meId?: string; iWon: boolean; onClose: () => void; width?: number }) {
   const { t } = useTranslation();
   const c = ULTRA_WIN_CARDS[u];
   const win = Dimensions.get('window');
@@ -202,7 +202,7 @@ export function UltraWinCard({ u, items, meId, iWon, onClose }: { u: number; ite
   const bottomY0 = plateY0 + plateH;
   const shownRows = Math.min(rows.length, 3);
   const totalH = top - 4 + plateH * shownRows + (c.H - bottomY0);
-  const s = Math.min((win.width * 0.92) / c.W, (win.height * 0.9) / totalH);
+  const s = width ? width / c.W : Math.min((win.width * 0.92) / c.W, (win.height * 0.9) / totalH);
   const prizeNames = items.map((i) => t(`prizes.${i.prize}`)).join(' · ');
 
   return (

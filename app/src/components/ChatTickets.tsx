@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TicketView, type TicketLook } from '@/components/TicketView';
 import { T } from '@/components/ui';
 import { fonts, heroGradient, radius, spacing } from '@/theme';
+import { mixHex } from '@/theme/colors';
 import type { ChatMessage } from '@/types/api';
 
 type Shot = NonNullable<ChatMessage['data']>;
@@ -36,7 +37,8 @@ export function ChatTickets({ data, name, onLongPress }: { data: Shot; name: str
         </View>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)} statusBarTranslucent>
-        <View style={styles.viewer}>
+        {/* the viewer in the app theme: the header sky and the theme's deep page colour */}
+        <LinearGradient colors={[mixHex(heroGradient[1], '#000000', 0.3), mixHex(heroGradient[0], '#000000', 0.45)]} style={styles.viewer}>
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.viewerHead, { paddingTop: insets.top + 10 }]}>
             <Ionicons name="camera" size={20} color="#FDE68A" />
             <T style={styles.viewerTitle} numberOfLines={1}>
@@ -45,13 +47,14 @@ export function ChatTickets({ data, name, onLongPress }: { data: Shot; name: str
             <Pressable onPress={() => setOpen(false)} hitSlop={10} style={styles.viewerClose} accessibilityLabel={t('common.close')}>
               <Ionicons name="close" size={20} color="#fff" />
             </Pressable>
+            <LinearGradient colors={['rgba(253,230,138,0)', '#F5B700', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.goldLine} />
           </LinearGradient>
           <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.md, paddingBottom: insets.bottom + spacing.xl }}>
             {tickets.map((tk) => (
               <TicketView key={tk.serial} cells={tk.cells} marked={tk.marked} label={`#${tk.serial}`} look={look} />
             ))}
           </ScrollView>
-        </View>
+        </LinearGradient>
       </Modal>
     </>
   );
@@ -60,8 +63,9 @@ export function ChatTickets({ data, name, onLongPress }: { data: Shot; name: str
 const styles = StyleSheet.create({
   shot: { width: 250, borderRadius: radius.md, overflow: 'hidden' },
   zoom: { position: 'absolute', right: 4, top: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
-  viewer: { flex: 1, backgroundColor: '#0B1026' },
+  viewer: { flex: 1 },
   viewerHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   viewerTitle: { flex: 1, color: '#fff', fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22 },
+  goldLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1.5 },
   viewerClose: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
 });

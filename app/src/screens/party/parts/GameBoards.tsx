@@ -1,5 +1,5 @@
 import { GlassSheen } from '@/components/GlassSheen';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -72,6 +72,9 @@ export const BoardPreview = React.memo(function BoardPreview({ kind, index, size
  */
 export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
   const { t } = useTranslation();
+  // one game at a time (owner, 2026-12-25): a tab per game on top, its boards below
+  const [tab, setTab] = useState<GameBoardKind>('ludo');
+  const game: GameBoardKind = only ?? tab;
   const { colors } = useThemeColors();
   const { can } = useLookAccess();
   const realAdmin = useIsRealAdmin();
@@ -81,18 +84,19 @@ export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
   const sections = useMemo(() => {
     const out: LookSection<string>[] = [];
     for (const sec of SECTIONS) {
-      if (only && sec.kind !== only) continue;
+      if (sec.kind !== game) continue;
       const all = sec.kind === 'rush' ? RUSH_DECK_IDS : Array.from({ length: COUNT[sec.kind] }, (_, i) => i);
       const ok = all.filter((i) => exists(sec.kind, i) && can(sec.kind, String(i)));
       const ultra = (i: number) => i >= PACK_FROM[sec.kind] && isUltraPackIndex(i - PACK_FROM[sec.kind]);
       const key = (i: number) => `${sec.kind}:${i}`;
       const name = t(sec.title);
-      out.push({ tier: 'free', title: `${sec.emoji}  ${name}`, items: ok.filter((i) => i < sec.premiumFrom).map(key) });
-      out.push({ tier: 'premium', title: `${name} · ${t('looks.premium')}`, items: ok.filter((i) => i >= sec.premiumFrom && !ultra(i)).map(key) });
-      if (realAdmin) out.push({ tier: 'ultra', title: `${name} · ${t('looks.ultra')}`, items: ok.filter(ultra).map(key) });
+      void name;
+      out.push({ tier: 'free', items: ok.filter((i) => i < sec.premiumFrom).map(key) });
+      out.push({ tier: 'premium', items: ok.filter((i) => i >= sec.premiumFrom && !ultra(i)).map(key) });
+      if (realAdmin) out.push({ tier: 'ultra', items: ok.filter(ultra).map(key) });
     }
     return out;
-  }, [only, can, realAdmin, t]);
+  }, [game, can, realAdmin, t]);
   const renderTile = useCallback(
     (id: string, tier: Tier, w: number, h: number) => {
       const [kind, n] = id.split(':') as [GameBoardKind, string];
@@ -115,13 +119,35 @@ export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
     },
     [mine, saved, set, t],
   );
-  const header = only ? (
+  const header = (
     <View style={{ gap: spacing.md }}>
+      {only ? null : (
+        <>
+          <T variant="tiny" muted>
+            {t('boards.hint')}
+          </T>
+          <View style={styles.tabs}>
+            {SECTIONS.map((sec) => {
+              const on = sec.kind === game;
+              return (
+                <Pressable key={sec.kind} onPress={() => { playUiSound('tap'); setTab(sec.kind); }} style={({ pressed }) => [styles.tab, pressed && { transform: [{ scale: 0.96 }] }]}>
+                  <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#D97706'] : ['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tabIn, !on && { borderColor: colors.border }]}>
+                    <T style={{ fontSize: 18 }} maxFontSizeMultiplier={1}>{sec.emoji}</T>
+                    <T variant="tiny" numberOfLines={1} color={on ? '#3B1D00' : colors.text} style={{ fontFamily: fonts.semibold }} maxFontSizeMultiplier={1}>
+                      {t(sec.title)}
+                    </T>
+                  </LinearGradient>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
       <View style={[styles.selCard, { borderColor: colors.border }]}>
         <GlassSheen radius={radius.lg} />
         <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.selRing}>
           <View style={styles.selInner}>
-            <BoardPreview kind={only} index={mine[only]} size={150} />
+            <BoardPreview kind={game} index={mine[game]} size={150} />
           </View>
         </LinearGradient>
         <View style={styles.selTag}>
@@ -131,16 +157,12 @@ export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
           </T>
         </View>
         <T variant="h3" numberOfLines={1} style={{ textAlign: 'center' }}>
-          {boardName(t, only, mine[only])}
+          {boardName(t, game, mine[game])}
         </T>
       </View>
     </View>
-  ) : (
-    <T variant="tiny" muted>
-      {t('boards.hint')}
-    </T>
   );
-  return <LookGrid sections={sections} cols={3} picRatio={1} renderTile={renderTile} extraData={`${mine.ludo}:${mine.rush}:${mine.biz}:${mine.draw}`} header={header} />;
+  return <LookGrid sections={sections} cols={3} picRatio={1} renderTile={renderTile} extraData={`${game}:${mine.ludo}:${mine.rush}:${mine.biz}:${mine.draw}`} header={header} />;
 }
 
 /** On a game's Create screen: which board it will use, with a Change button (Profile → Looks). */
@@ -175,6 +197,9 @@ export function MyBoardRow({ kind, accent, onChange }: { kind: GameBoardKind; ac
 }
 
 const styles = StyleSheet.create({
+  tabs: { flexDirection: 'row', gap: 6 },
+  tab: { flex: 1 },
+  tabIn: { alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 14, borderWidth: 1, borderColor: '#FFF1A8' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.lg, borderWidth: 1 },
   rowThumbRing: { padding: 2, borderRadius: 12 },
   rowThumb: { width: 54, height: 54, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },

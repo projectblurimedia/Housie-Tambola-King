@@ -1,16 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import React, { useCallback, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { T } from './ui';
 import { SnapSvg } from './SnapSvg';
-import { CELEBRATION_KEYS, Celebration, celebrationMs, CelebrationPoster, isCelebration, type CelebrationKey } from './Celebration';
+import { CELEBRATION_KEYS, CelebrationPoster, isCelebration, type CelebrationKey } from './Celebration';
+import { useWinnerStore } from '@/state/winnerStore';
+import { useMe } from '@/hooks/useMe';
 import { useSettingsStore } from '@/state/settingsStore';
 import { playUiSound } from '@/services/sounds';
 import { useLookAccess } from '@/services/lookAccess';
 import { useIsRealAdmin } from '@/hooks/useIsAdmin';
-import { fonts } from '@/theme';
 import { LookGrid, LookTile, isUltraKey, type LookSection, type Tier } from './LookGrid';
 
 const NONE = 'none';
@@ -26,13 +27,12 @@ export function CelebrationPicker() {
   const current = useSettingsStore((s) => s.celebration);
   const set = useSettingsStore((s) => s.set);
   const chosen = isCelebration(current) ? current : NONE;
-  const [preview, setPreview] = useState<{ kind: CelebrationKey; n: number } | null>(null);
-
-  useEffect(() => {
-    if (!preview) return;
-    const id = setTimeout(() => setPreview(null), celebrationMs(preview.kind) + 300);
-    return () => clearTimeout(id);
-  }, [preview]);
+  const me = useMe();
+  // The preview is the real winner card (me as the Full Housie winner) with this celebration and its sound.
+  const showPreview = useCallback(
+    (k: CelebrationKey) => useWinnerStore.getState().previewWin(k, { userId: me.data?.id ?? 'me', name: me.data?.displayName ?? '', avatarKey: me.data?.avatarKey ?? '', ticketSerial: 1, numbers: [] }),
+    [me.data?.id, me.data?.displayName, me.data?.avatarKey],
+  );
 
   const sections = useMemo<LookSection<string>[]>(() => {
     const owned = CELEBRATION_KEYS.filter((k) => can('celebration', k));
@@ -58,7 +58,7 @@ export function CelebrationPicker() {
             return;
           }
           set({ celebration: k as CelebrationKey });
-          setPreview((p) => ({ kind: k as CelebrationKey, n: (p?.n ?? 0) + 1 }));
+          showPreview(k as CelebrationKey);
         }}
       >
         {k === NONE ? (
@@ -75,7 +75,7 @@ export function CelebrationPicker() {
         )}
       </LookTile>
     ),
-    [chosen, set, t],
+    [chosen, set, t, showPreview],
   );
 
   return (
@@ -93,17 +93,6 @@ export function CelebrationPicker() {
           </T>
         }
       />
-      <Modal transparent visible={!!preview} animationType="fade" onRequestClose={() => setPreview(null)} statusBarTranslucent>
-        <Pressable style={styles.previewBack} onPress={() => setPreview(null)}>
-          {preview ? (
-            <>
-              <T style={styles.previewTitle}>{t('winner.congrats')}</T>
-              <T style={styles.previewName}>{t('premium.celebrations.' + preview.kind)}</T>
-              <Celebration kind={preview.kind} playKey={preview.n} />
-            </>
-          ) : null}
-        </Pressable>
-      </Modal>
     </>
   );
 }
@@ -111,7 +100,4 @@ export function CelebrationPicker() {
 const styles = StyleSheet.create({
   classic: { alignItems: 'center', justifyContent: 'center' },
   play: { position: 'absolute', right: 6, bottom: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.5)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
-  previewBack: { flex: 1, backgroundColor: 'rgba(10,4,24,0.82)', alignItems: 'center', justifyContent: 'center' },
-  previewTitle: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 34, color: '#FFD43B', letterSpacing: 2, textShadowColor: 'rgba(255,196,0,0.75)', textShadowRadius: 14 },
-  previewName: { fontFamily: fonts.semibold, fontSize: 15, color: '#FDE68A', marginTop: 6 },
 });

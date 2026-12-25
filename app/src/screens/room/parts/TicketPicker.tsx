@@ -11,6 +11,7 @@ import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { formatCoins, formatRupees } from '@/components/Money';
 import { Button, Row, T } from '@/components/ui';
 import { SheetLeaveLink } from '@/components/SheetLeaveLink';
+import { StandingsLink, type StandingsLinkProps } from './StandingsLink';
 import { useStakeStore } from '@/state/stakeStore';
 import { fonts, goldGradient, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
@@ -31,6 +32,7 @@ export function TicketPicker({
   onClose,
   onChooseOwn,
   onLeave,
+  standings,
 }: {
   visible: boolean;
   price: number;
@@ -46,6 +48,8 @@ export function TicketPicker({
   onChooseOwn?: () => void;
   /** Leave the room from the pop-up (it cannot be closed otherwise). */
   onLeave?: () => void;
+  /** after a game: look at the standings before playing on (owner, 2026-12-25) */
+  standings?: StandingsLinkProps;
 }) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -156,6 +160,7 @@ export function TicketPicker({
                     <Ionicons name="chevron-forward" size={18} color={colors.goldDark} />
                   </Pressable>
                 ) : null}
+                {standings ? <StandingsLink {...standings} /> : null}
                 {onLeave ? <SheetLeaveLink onPress={onLeave} /> : null}
               </View>
             </Pressable>

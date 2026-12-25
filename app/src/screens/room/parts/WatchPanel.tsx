@@ -8,14 +8,16 @@ import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '@/components/Avatar';
 import { NameBadge } from '@/components/NameBadge';
 import { MiniBall } from '@/components/NumberBall';
-import { TicketView } from '@/components/TicketView';
+import { TicketView, type TicketLook } from '@/components/TicketView';
+import { useCelebrationStore } from '@/state/celebrationStore';
+import { isTicketSet } from '@/theme/premiumTickets';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { T } from '@/components/ui';
 import { roomService } from '@/services/roomService';
 import { withTap } from '@/services/sounds';
 import { errorMessage } from '@/localization/errorMessages';
 import { remainingFor } from '@/game/engine/ticket';
-import { fonts, heroGradient, radius, spacing, themeTints, useThemeColors } from '@/theme';
+import { APP_THEMES, fonts, heroGradient, radius, spacing, themeTints, useThemeColors } from '@/theme';
 import type { RoomMember, RoomState } from '@/types/api';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
@@ -202,10 +204,18 @@ function WatchedPlayer({ state, member, called, last, onClose }: { state: RoomSt
       .map((p) => t(`prizes.${p.prize}`))
       .join(' · ');
   // How close they are: the fewest numbers any of their tickets still needs for Full Housie.
+  // Shown in the WATCHED player's own look (owner, 2026-12-25): their app theme for the card, and their
+  // theme pack's tickets when they use one.
+  const theirTheme = useCelebrationStore((st) => st.themeByUser[member.userId]);
+  useEffect(() => {
+    if (!theirTheme) void useCelebrationStore.getState().load([member.userId]);
+  }, [member.userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const th = theirTheme ? (APP_THEMES as Record<string, { hero: [string, string, string] } | undefined>)[theirTheme] : undefined;
+  const theirLook: TicketLook | undefined = theirTheme && theirTheme.startsWith('pk_') && isTicketSet(theirTheme) ? { set: theirTheme, theme: null, strike: null, shape: null } : undefined;
   const toGo = tickets.data?.length ? Math.min(...tickets.data.map((tk, i) => remainingFor(tk.cells, marked[i], 'full_house'))) : null;
   return (
     <View style={{ gap: spacing.md }}>
-      <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.watchHead}>
+      <LinearGradient colors={th?.hero ?? heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.watchHead}>
         <HeaderStars few avoid={(w, h) => [{ x1: 0, y1: 0, x2: w - 50, y2: h }]} />
         <GoldLine />
         <Avatar avatarKey={member.avatarKey} size={42} ring="#FDE68A" />
@@ -234,7 +244,7 @@ function WatchedPlayer({ state, member, called, last, onClose }: { state: RoomSt
         </T>
       ) : null}
       {(tickets.data ?? []).map((tk, i) => (
-        <TicketView key={tk.id} cells={tk.cells} marked={marked[i]} lastCalled={last} label={`#${tk.serial}`} badge={won(tk.serial) || undefined} />
+        <TicketView key={tk.id} cells={tk.cells} marked={marked[i]} lastCalled={last} label={`#${tk.serial}`} badge={won(tk.serial) || undefined} look={theirLook} />
       ))}
       <T variant="tiny" muted center>
         {t('watch.autoMarked')}
