@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useWinnerStore, PrizeWin } from '@/state/winnerStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useMe } from '@/hooks/useMe';
-import { pickSound, playPrizeSound, PrizeSound } from '@/services/sounds';
+import { pickSound, playCelebrationSound, playPrizeSound, PrizeSound } from '@/services/sounds';
 import { currentAppTheme, fonts, goldGradient, mixHex, radius, spacing } from '@/theme';
 import { APP_THEMES, type AppTheme } from '@/theme/colors';
 import { rgba } from '@/theme/themePacks';
@@ -17,7 +17,7 @@ import { PatternTicket } from './PatternTicket';
 import { formatRupees } from './Money';
 import { isFreeRoom } from '@/state/stakeStore';
 import { Rays } from './Wordmark';
-import { Celebration, isCelebration, celebrationOfAvatar, celebrationMs, type CelebrationKey } from './Celebration';
+import { Celebration, isCelebration, isCelebrationScene, celebrationOfAvatar, celebrationMs, type CelebrationKey } from './Celebration';
 import { useCelebrationStore } from '@/state/celebrationStore';
 import { UltraWinCard, ultraOfTheme, ultraOfAvatar } from './UltraWinCard';
 
@@ -143,6 +143,19 @@ export function WinnerOverlay() {
     return () => clearTimeout(id);
   }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The celebration's sound starts the moment the card opens (owner, 2026-12-25: it came about a second
+  // late, after the scene had been prepared); the scene itself then plays silent.
+  const celRef = useRef<CelebrationKey | null>(null);
+  const celPlayed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!current) return;
+    const k = celRef.current;
+    if (k && isCelebrationScene(k) && celPlayed.current !== current.id) {
+      celPlayed.current = current.id;
+      playCelebrationSound(k);
+    }
+  }, [current?.id, picks, celebration]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const itemsKey = current ? current.items.map((i) => `${i.prize}:${i.winners.length}`).join('|') : '';
 
   useEffect(() => {
@@ -205,6 +218,8 @@ export function WinnerOverlay() {
         : winnerCels.length === 1 && isCelebration(winnerCels[0])
           ? winnerCels[0]
           : null;
+  celRef.current = shownCel;
+  const silentCel = !!shownCel && isCelebrationScene(shownCel);
   const hasFullHouse = current.items.some((i) => i.prize === 'full_house');
   // Everything in the chosen app theme (owner, 2026-12-11). Lines / columns / fast: the theme's own
   // metal frame and glow. Full Housie stands apart: a gold frame inside a ring of the theme's colours,
@@ -261,7 +276,7 @@ export function WinnerOverlay() {
           >
             <UltraWinCard u={ultra} items={current.items} meId={me.data?.id} iWon={iWon} onClose={dismiss} />
           </Animated.View>
-          {shownCel && celReady === current.id ? <Celebration kind={shownCel} playKey={current.id} /> : null}
+          {shownCel && celReady === current.id ? <Celebration kind={shownCel} playKey={current.id} silent={silentCel} /> : null}
         </View>
       </Modal>
     );
@@ -427,7 +442,7 @@ export function WinnerOverlay() {
           ) : null}
         </Animated.View>
         {/* My premium celebration plays over the card when I won (admin preview for now). */}
-        {shownCel && celReady === current.id ? <Celebration kind={shownCel} playKey={current.id} /> : null}
+        {shownCel && celReady === current.id ? <Celebration kind={shownCel} playKey={current.id} silent={silentCel} /> : null}
       </View>
     </Modal>
   );

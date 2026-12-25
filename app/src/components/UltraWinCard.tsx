@@ -12,6 +12,7 @@ import { Avatar } from './Avatar';
 import { formatRupees } from './Money';
 import { isFreeRoom } from '@/state/stakeStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import Svg, { Defs, Path, Text as SvgText, TextPath } from 'react-native-svg';
 
 /** The ultra pack of an app theme key ("pk_uhearts" → 0), else null. */
 export const ultraOfTheme = (appTheme: string | undefined): number | null =>
@@ -96,6 +97,39 @@ function WinTicket({ u, s, y0, prizes }: { u: number; s: number; y0: number; pri
   );
 }
 
+
+/**
+ * The title set on an arch under the emblem (owner, 2026-12-25: the fireworks-night top of U3-N10).
+ * Drawn live so it follows the language and "won / someone won".
+ */
+function ArcTitle({ u, spec, s, text, h }: { u: number; spec: WinText; s: number; text: string; h: number }) {
+  const c = ULTRA_WIN_CARDS[u];
+  const tall = c.H / c.W > 1.4;
+  const y = tall ? 312 : 258;
+  const ctrl = tall ? 228 : 186;
+  const fs = (tall ? 24 : 21) * (text.length > 12 ? 1 : 1.15);
+  const id = `arc${u}`;
+  const d = `M40 ${y} Q${c.W / 2} ${ctrl} ${c.W - 40} ${y}`;
+  const stroke = spec.stroke ?? '#000000';
+  const common = { fontFamily: fonts.bold, fontWeight: '700' as const, fontSize: fs, letterSpacing: 2, textAnchor: 'middle' as const };
+  return (
+    <Svg pointerEvents="none" width={c.W * s} height={h * s} viewBox={`0 0 ${c.W} ${h}`} style={StyleSheet.absoluteFill}>
+      <Defs>
+        <Path id={id} d={d} />
+      </Defs>
+      <SvgText {...common} fill="#000000" opacity={0.5} y={3}>
+        <TextPath href={`#${id}`} startOffset="50%">{text}</TextPath>
+      </SvgText>
+      <SvgText {...common} fill={stroke} stroke={stroke} strokeWidth={3} strokeLinejoin="round">
+        <TextPath href={`#${id}`} startOffset="50%">{text}</TextPath>
+      </SvgText>
+      <SvgText {...common} fill={spec.fill}>
+        <TextPath href={`#${id}`} startOffset="50%">{text}</TextPath>
+      </SvgText>
+    </Svg>
+  );
+}
+
 /** Text placed on the picture: centred on (cx, cy) unless `left` is given. */
 function PicText({ spec, s, text, left, width }: { spec: WinText; s: number; text: string; left?: number; width?: number }) {
   const fs = spec.fs * s;
@@ -177,7 +211,7 @@ export function UltraWinCard({ u, items, meId, iWon, onClose }: { u: number; ite
       <View>
         <Band img={c.img} W={c.W} H={c.H} y0={0} y1={plateY0} s={s} />
         <PicText spec={c.ribbon} s={s} text={prizeNames.toUpperCase()} width={200} />
-        <PicText spec={c.title} s={s} text={(iWon ? t('winner.congrats') : t('winner.title')).toUpperCase()} width={c.plate.w} />
+        <ArcTitle u={u} spec={c.title} s={s} h={plateY0} text={(iWon ? t('winner.congrats') : t('winner.title')).toUpperCase()} />
         <Pressable
           onPress={onClose}
           hitSlop={10}

@@ -407,7 +407,7 @@ export const sceneMs = (code: string) => Math.round(SCENE_BY_CODE[code].dur * 10
  * native-driver clock — with the scene's own sound started at the same moment. Loops (Store preview)
  * or plays once and fades (bare = over the winner card, no background).
  */
-export function ScenePlayer({ code, width, height, bare, once }: { code: string; width: number; height: number; bare?: boolean; once?: boolean }) {
+export function ScenePlayer({ code, width, height, bare, once, silent }: { code: string; width: number; height: number; bare?: boolean; once?: boolean; silent?: boolean }) {
   const t = useRef(new Animated.Value(0)).current;
   const d = SCENE_BY_CODE[code];
   const dur = d.dur;
@@ -420,7 +420,8 @@ export function ScenePlayer({ code, width, height, bare, once }: { code: string;
     const runOnce = () => {
       if (!alive) return;
       t.setValue(0);
-      playCelebrationSound(code);
+      // silent: the winner card already started the sound the moment it opened
+      if (!silent) playCelebrationSound(code);
       a = Animated.timing(t, { toValue: 1, duration: dur * 1000, easing: Easing.linear, useNativeDriver: true });
       a.start(({ finished }) => {
         if (finished && !once) runOnce();
@@ -432,7 +433,7 @@ export function ScenePlayer({ code, width, height, bare, once }: { code: string;
       a?.stop();
       stopCelebrationSound();
     };
-  }, [code, t, dur, once]);
+  }, [code, t, dur, once, silent]);
   const shake = useMemo(() => {
     if (!rec.shakes.length) return [];
     const xs: number[] = [0];
