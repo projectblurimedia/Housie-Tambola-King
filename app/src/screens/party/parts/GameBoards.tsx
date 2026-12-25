@@ -59,12 +59,12 @@ const SECTIONS: { kind: GameBoardKind; emoji: string; title: string; premiumFrom
 ];
 
 /** A board's picture at any size (pickers, the Create screen row, the selected card). */
-export function BoardPreview({ kind, index, size }: { kind: GameBoardKind; index: number; size: number }) {
+export const BoardPreview = React.memo(function BoardPreview({ kind, index, size }: { kind: GameBoardKind; index: number; size: number }) {
   if (kind === 'ludo') return <LudoLookThumb index={index} size={size} />;
   if (kind === 'rush') return <RushDeckThumb index={index} size={size} />;
   if (kind === 'biz') return <BizMapPreview id="world" size={size} lookNo={index} look="grout" />;
   return <DrawLookThumb index={index} size={size} />;
-}
+});
 
 /**
  * Profile → Looks → Game boards (or one game's boards from its Create screen): for each game its

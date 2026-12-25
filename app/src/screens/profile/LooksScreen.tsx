@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Card, Screen } from '@/components/ui';
+import { Screen } from '@/components/ui';
 import { AppThemePicker } from '@/components/AppThemePicker';
 import { TicketStylePicker } from '@/components/TicketStylePicker';
 import { FramePicker } from '@/components/FramePicker';
@@ -40,14 +40,6 @@ export function LooksScreen({ route }: ScreenProps<'Looks'>) {
       <ActivityIndicator color="#F5B700" />
     </View>
   );
-  // Name badges keep their own card; every other picker is its own virtualised list (owner, 2026-12-25: lag).
-  if (which === 'badge') {
-    return (
-      <Screen scroll title={title}>
-        <Card>{opened ? <BadgePicker /> : spinner}</Card>
-      </Screen>
-    );
-  }
   return (
     <Screen title={title} padded={false}>
       {!opened ? (
@@ -56,6 +48,8 @@ export function LooksScreen({ route }: ScreenProps<'Looks'>) {
         <AppThemePicker />
       ) : which === 'ticket' ? (
         <TicketStylePicker />
+      ) : which === 'badge' ? (
+        <BadgePicker />
       ) : which === 'frame' ? (
         <FramePicker />
       ) : which === 'celebration' ? (

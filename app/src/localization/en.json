@@ -2578,6 +2578,7 @@
     "premium": "Premium",
     "ultra": "Ultra premium",
     "noRing": "No ring",
-    "classic": "Classic"
+    "classic": "Classic",
+    "noBadge": "No badge"
   }
 }

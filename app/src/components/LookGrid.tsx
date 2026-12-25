@@ -4,7 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { T } from './ui';
-import { GlassSheen } from './GlassSheen';
+import { Deferred } from './Deferred';
+import { currentAppTheme, mixHex } from '@/theme/colors';
 import { StoreLink } from './StoreLink';
 import { THEME_PACKS } from '@/theme/themePacks';
 import { fonts, spacing } from '@/theme';
@@ -29,6 +30,18 @@ const TIER: Record<Tier, { icon: keyof typeof Ionicons.glyphMap; disc: [string, 
 };
 
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
+
+/** The tile body: the theme's header colours, deep (one array per theme, reused). */
+const gradCache = new Map<string, [string, string, string]>();
+export function tileGrad(): [string, string, string] {
+  const th = currentAppTheme();
+  let g = gradCache.get(th.code);
+  if (!g) {
+    g = [mixHex(th.hero[2], '#000000', 0.25), mixHex(th.hero[1], '#000000', 0.3), mixHex(th.hero[0], '#000000', 0.35)];
+    gradCache.set(th.code, g);
+  }
+  return g;
+}
 
 /** Section heading: glossy tier disc, name, count and a fading line. */
 export function TierHeader({ tier, count, title }: { tier: Tier; count?: number; title?: string }) {
@@ -65,6 +78,8 @@ export const LookTile = React.memo(function LookTile({
   onPress,
   busy,
   disabled,
+  light,
+  noName,
   children,
 }: {
   width: number;
@@ -75,6 +90,10 @@ export const LookTile = React.memo(function LookTile({
   onPress: () => void;
   busy?: boolean;
   disabled?: boolean;
+  /** cheap picture (plain views): no need to wait for its turn */
+  light?: boolean;
+  /** the picture is the name (name badges) */
+  noName?: boolean;
   children: React.ReactNode;
 }) {
   const s = TIER[tier];
@@ -89,15 +108,23 @@ export const LookTile = React.memo(function LookTile({
     >
       <LinearGradient colors={selected ? GOLD : s.edge} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.ring, selected && styles.ringOn]}>
         <View style={styles.inner}>
-          <GlassSheen radius={15} />
+          {/* plain native gradient (no SVG edge, no measuring): cheap even with 100 tiles */}
+          <LinearGradient colors={tileGrad()} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View style={styles.tileGlow} />
           <View style={[styles.pic, { height: picH }]} renderToHardwareTextureAndroid shouldRasterizeIOS>
-            {children}
+            {light ? children : (
+              <Deferred w={width * 0.6} h={picH * 0.6}>
+                {children}
+              </Deferred>
+            )}
           </View>
+          {noName ? null : (
           <View style={styles.nameRow}>
             <T style={[styles.name, selected && { color: '#FDE68A', fontFamily: fonts.bold }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
               {name}
             </T>
           </View>
+          )}
           {tier !== 'free' ? (
             <LinearGradient colors={s.disc} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tierMark}>
               <Ionicons name={s.icon} size={9} color="#FFFFFF" />
@@ -208,10 +235,11 @@ const styles = StyleSheet.create({
   ring: { borderRadius: 17, padding: 1.5 },
   ringOn: { padding: 2.5 },
   inner: { borderRadius: 15, overflow: 'hidden' },
+  tileGlow: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%', backgroundColor: 'rgba(253,230,138,0.07)' },
   pic: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   nameRow: { paddingHorizontal: 6, paddingTop: 2, paddingBottom: 8 },
   name: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 15, color: '#FFFFFF', textAlign: 'center' },
   tierMark: { position: 'absolute', left: 6, top: 6, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
-  tick: { position: 'absolute', right: 6, top: 6, width: 21, height: 21, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  tick: { position: 'absolute', right: 6, bottom: 6, width: 21, height: 21, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
   busy: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
 });

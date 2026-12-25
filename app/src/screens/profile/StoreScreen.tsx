@@ -2,7 +2,10 @@ import { GlassSheen } from '@/components/GlassSheen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { refreshWallet } from '@/services/billing';
 import { useReveal } from '@/hooks/useReveal';
-import { ActivityIndicator, Animated, Easing, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, FlatList, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Deferred } from '@/components/Deferred';
+import { DiamondArt } from '@/components/PremiumIcons';
+import { tileGrad } from '@/components/LookGrid';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AurexIcon } from '@/components/AurexIcon';
 import { Ionicons } from '@expo/vector-icons';
@@ -104,7 +107,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const realAdmin = useIsRealAdmin();
   const [preview, setPreview] = useState<StoreItem | null>(null);
   // "More below" arrow (owner, 2026-12-14): shows while there is more list under the screen; a tap scrolls one screen down.
-  const scrollRef = React.useRef<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null);
+  const listRef = React.useRef<FlatList<StoreItem[]>>(null);
   const scrollY = React.useRef(0);
   const [moreBelow, setMoreBelow] = useState(true);
   const onScroll = useCallback((e: { nativeEvent: { contentOffset: { y: number }; contentSize: { height: number }; layoutMeasurement: { height: number } } }) => {
@@ -124,7 +127,14 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     if (!o) return it.free ? null : canItem(it) ? t('store.unlocked') : null;
     return o.expiresAt ? untilText(o.expiresAt) : t('store.owned');
   };
-  const settings = useSettingsStore();
+  // Only the fields the Store shows (the whole store re-drew the page on every setting change).
+  const sAppTheme = useSettingsStore((x) => x.appTheme);
+  const sTicketSet = useSettingsStore((x) => x.ticketSet);
+  const sCelebration = useSettingsStore((x) => x.celebration);
+  const sShowBack = useSettingsStore((x) => x.showBack);
+  const sSpyCard = useSettingsStore((x) => x.spyCard);
+  const sSet = useSettingsStore((x) => x.set);
+  const settings = { appTheme: sAppTheme, ticketSet: sTicketSet, celebration: sCelebration, showBack: sShowBack, spyCard: sSpyCard, set: sSet };
   const qc = useQueryClient();
   const { frame: myFrame, badge: myBadge } = splitAvatarKey(me.data?.avatarKey);
   const badgeSave = useMutation({
@@ -153,7 +163,12 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const wide = kind !== 'ultra' && WIDE.includes(kind);
   const cols = wide ? 2 : 3;
   const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm * (cols - 1)) / cols);
-  const shown = useReveal(list.length, opened, wide ? 60 : 25, wide ? 2 : 6);
+  const tileRows = useMemo(() => {
+    const out: StoreItem[][] = [];
+    if (kind === 'pass' || kind === 'ultra') return out;
+    for (let i = 0; i < list.length; i += cols) out.push(list.slice(i, i + cols));
+    return out;
+  }, [list, cols, kind]);
 
   const inUse = (it: StoreItem) =>
     (it.kind === 'theme' && settings.appTheme === it.key) ||
@@ -233,14 +248,12 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
 
   return (
     <Screen
-      scroll
       title={t('store.title')}
-      scrollRef={scrollRef}
-      onScroll={onScroll}
+      padded={false}
       overlay={
         moreBelow && list.length > 6 ? (
           <Pressable
-            onPress={withTap(() => scrollRef.current?.scrollTo({ y: scrollY.current + Math.round(height * 0.7), animated: true }))}
+            onPress={withTap(() => listRef.current?.scrollToOffset({ offset: scrollY.current + Math.round(height * 0.7), animated: true }))}
             style={({ pressed }) => [styles.moreBtn, pressed && { transform: [{ scale: 0.92 }] }]}
             accessibilityLabel={t('store.moreBelow')}
             hitSlop={8}
@@ -252,10 +265,32 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         ) : null
       }
     >
+      <FlatList
+        ref={listRef}
+        data={opened ? tileRows : []}
+        keyExtractor={(r) => r[0].code}
+        extraData={`${sAppTheme}|${sTicketSet}|${sCelebration}|${sShowBack}|${sSpyCard}|${myFrame}|${myBadge}|${ownedList.length}|${durations.length}`}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
+        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl }}
+        showsVerticalScrollIndicator={false}
+        initialNumToRender={4}
+        maxToRenderPerBatch={2}
+        updateCellsBatchingPeriod={60}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
+        renderItem={({ item: row }) => (
+          <View style={[styles.tileRow, { gap: spacing.sm }]}>
+            {row.map((it) => (
+              <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} />
+            ))}
+          </View>
+        )}
+        ListHeaderComponent={
+          <View>
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        <View style={styles.heroIcon}>
-          <Ionicons name="diamond" size={22} color="#3B1D00" />
-        </View>
+        <View style={styles.heroGlow} />
+        <DiamondArt size={44} id="storeHero" />
         <View style={{ flex: 1 }}>
           <T style={styles.heroTitle}>{t('store.heroTitle')}</T>
           <T variant="tiny" color="rgba(255,255,255,0.85)">
@@ -304,10 +339,12 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
             onApply={(p) => use({ code: p.code, kind: 'bundle', key: p.id, price: 0, salePrice: null, badge: null, sort: 0 } as StoreItem)}
           />
         ) : null}
-        {kind !== 'pass' && list.map((it, i) => (
-          <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready={i < shown} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} />
-        ))}
       </View>
+      {!opened ? <ActivityIndicator color="#F5B700" style={{ marginTop: spacing.xl }} /> : null}
+          </View>
+        }
+        ListFooterComponent={
+          <View>
 
       {Object.keys(data.comingSoon).length ? (
         <View style={{ marginTop: spacing.lg }}>
@@ -326,6 +363,9 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           </View>
         </View>
       ) : null}
+          </View>
+        }
+      />
 
       <PreviewModal
         it={preview}
@@ -367,11 +407,17 @@ const Tile = React.memo(function Tile({ it, w, on, can, ready, name, price, tag,
   // One clean card (owner, 2026-12-14): picture on top, name + one status line inside the card.
   return (
     <Pressable onPress={withTap(() => onPress(it))} style={({ pressed }) => [{ width: w }, pressed && { transform: [{ scale: 0.97 }] }]}>
-      <LinearGradient colors={on ? GOLD : [colors.border, colors.border]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
+      <LinearGradient colors={on ? GOLD : ['rgba(253,230,138,0.55)', 'rgba(180,116,0,0.22)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.ring, on && { padding: 2.5 }]}>
         <View style={[styles.card, { backgroundColor: 'transparent' }]}>
-          <GlassSheen radius={14.5} />
+          {/* cheap native gradient (the SVG-edged card measured itself and redrew for every tile) */}
+          <LinearGradient colors={tileGrad()} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View style={styles.tileGlow} />
           <View style={[styles.art, { height: artHeight(it.kind, w) }]} renderToHardwareTextureAndroid>
-            {ready ? <ItemArt it={it} w={w - 4} /> : <ActivityIndicator color="#F5B700" />}
+            {ready ? (
+              <Deferred w={w * 0.6} h={artHeight(it.kind, w) * 0.6}>
+                <ItemArt it={it} w={w - 4} />
+              </Deferred>
+            ) : null}
             {it.badge ? (
               <View style={[styles.badge, { backgroundColor: it.badge === 'sale' ? '#DC2626' : it.badge === 'hot' ? '#EA580C' : '#16A34A' }]}>
                 <T style={styles.badgeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -931,7 +977,9 @@ const styles = StyleSheet.create({
   passBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#FDE68A', borderRadius: 999, paddingLeft: 12, paddingRight: 8, paddingVertical: 6 },
   passBtnText: { color: '#3B1D00', fontFamily: fonts.bold, fontSize: 13, includeFontPadding: false },
   ownedPillText: { color: '#FFFFFF', fontFamily: fonts.semibold, fontSize: 11 },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 18, borderWidth: 1.5, borderColor: '#F5C542' },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 20, borderWidth: 1.5, borderColor: '#F5C542', overflow: 'hidden' },
+  heroGlow: { position: 'absolute', left: -30, top: -50, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(253,230,138,0.14)' },
+  tileGlow: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%', backgroundColor: 'rgba(253,230,138,0.07)' },
   heroIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
   heroTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#FDE68A' },
   tab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: '#F5C542' },
@@ -939,6 +987,7 @@ const styles = StyleSheet.create({
   tabCount: { borderRadius: 999, paddingHorizontal: 6, minWidth: 20, alignItems: 'center' },
   tabCountText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, rowGap: spacing.md },
+  tileRow: { flexDirection: 'row', marginBottom: spacing.md },
   ring: { borderRadius: 16, padding: 1.5 },
   card: { borderRadius: 14.5, overflow: 'hidden' },
   art: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },

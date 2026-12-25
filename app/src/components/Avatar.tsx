@@ -143,7 +143,7 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
-        borderWidth: ring && !framed ? 3 : Math.max(1, ball * 0.03),
+        borderWidth: framed ? 0 : ring ? 3 : Math.max(1, ball * 0.03),
         borderColor: ring && !framed ? ring : 'rgba(255,255,255,0.85)',
       }}
     >
