@@ -1,3 +1,5 @@
+import { askLook } from '@/state/lookConfirmStore';
+import { View } from 'react-native';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -58,7 +60,11 @@ export function FramePicker() {
           onPress={() => {
             if (on) return;
             playUiSound('tap');
-            mutate(code === NONE ? null : code);
+            askLook({
+              name: code === NONE ? t('looks.noRing') : t(`premium.frames.${FRAME_NAMES[code]}`),
+              preview: <View style={{ width: 170, height: 170, alignItems: 'center', justifyContent: 'center' }}><Avatar avatarKey={code === NONE ? avatar : `${avatar}|${code}`} size={96} /></View>,
+              apply: () => mutate(code === NONE ? null : code),
+            });
           }}
         >
           {/* Rings reach past the photo box (crowns, wings): the photo is drawn at 52 % of the picture. */}

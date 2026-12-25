@@ -1,3 +1,4 @@
+import { askLook } from '@/state/lookConfirmStore';
 import React, { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -69,7 +70,11 @@ export function BadgePicker() {
           onPress={() => {
             if (on) return;
             playUiSound('tap');
-            mutate(code === NONE ? null : code);
+            askLook({
+              name: code === NONE ? t('looks.noBadge') : t(`premium.badges.${code}`),
+              preview: code === NONE ? <Ionicons name="remove-circle-outline" size={48} color="rgba(255,255,255,0.75)" /> : <NameBadge code={code} size="md" center />,
+              apply: () => mutate(code === NONE ? null : code),
+            });
           }}
         >
           {code === NONE ? (

@@ -96,7 +96,7 @@ export function PlayersPanel({ state, me }: { state: RoomState; me: Me }) {
               </View>
               {state.game?.status === 'lobby' ? (
                 <T variant="smallBold" color={m.tickets ? colors.success : colors.textMuted}>
-                  {m.tickets ? (state.game.phase === 'tickets' && m.userId !== me.id ? `✓ ${t('lobby.ticketsTaken')}` : `🎫 ${m.tickets}`) : t('lobby.noTicketsYet')}
+                  {m.tickets ? (state.game.phase !== 'ready' && m.userId !== me.id ? `✓ ${t('lobby.ticketsTaken')}` : `🎫 ${m.tickets}`) : t('lobby.noTicketsYet')}
                 </T>
               ) : running ? (
                 <T variant="tiny" color={m.tickets ? colors.primary : colors.textMuted}>
@@ -114,6 +114,7 @@ export function PlayersPanel({ state, me }: { state: RoomState; me: Me }) {
         member={profile}
         isRoomHost={!!profile && profile.userId === room.hostId}
         isMe={!!profile && profile.userId === me.id}
+        hideCount={state.game?.status === 'lobby' && state.game.phase !== 'ready' && !!profile && profile.userId !== me.id}
         canMakeHost={!!profile && canHandOver && profile.userId !== me.id}
         onMakeHost={() => {
           setConfirmHost(profile);
@@ -142,6 +143,7 @@ function PlayerCard({
   member,
   isRoomHost,
   isMe,
+  hideCount,
   canMakeHost,
   onMakeHost,
   onClose,
@@ -149,6 +151,8 @@ function PlayerCard({
   member: RoomMember | null;
   isRoomHost: boolean;
   isMe: boolean;
+  /** others' ticket counts stay private until the prizes are set (lobby ready step) */
+  hideCount?: boolean;
   canMakeHost: boolean;
   onMakeHost: () => void;
   onClose: () => void;
@@ -201,7 +205,7 @@ function PlayerCard({
               <Row gap={8} style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
                 <View style={[styles.chip, { backgroundColor: colors.surfaceAlt }]}>
                   <T variant="tiny" style={{ fontFamily: fonts.semibold }}>
-                    {member.tickets ? `🎫 ${member.tickets}` : t('lobby.noTicketsYet')}
+                    {member.tickets ? (hideCount ? `✓ ${t('lobby.ticketsTaken')}` : `🎫 ${member.tickets}`) : t('lobby.noTicketsYet')}
                   </T>
                 </View>
               </Row>

@@ -2431,7 +2431,11 @@
     "invites": "Game invites",
     "requests": "Friend requests",
     "sentRequests": "Requests you sent",
-    "waiting": "Waiting"
+    "waiting": "Waiting",
+    "cancelRequest": "Cancel",
+    "cancelRequestTitle": "Cancel your request to {{name}}?",
+    "cancelRequestMessage": "Your friend request will be taken back. You can send it again later.",
+    "requestCancelled": "Request to {{name}} cancelled"
   },
   "watch": {
     "live": "LIVE",
@@ -2512,9 +2516,9 @@
     "chooseFrom": "Choose a time · from"
   },
   "boards": {
-    "title": "Game boards",
-    "rowValue": "Business, Draw & Guess, Home Run, Colour Rush",
-    "hint": "The board used in every game you create — all players see it. Not chosen: your theme pack's board.",
+    "title": "Game themes",
+    "rowValue": "Business, Draw & Guess, Home Run, Colour Rush, Show, Find the Spy",
+    "hint": "Your look in each party game. Boards are used in every game you create, so all players see them. Show and Spy cards are your own. Not chosen: your theme pack's look.",
     "yourBoard": "Your board",
     "change": "Change",
     "selected": "Selected"
@@ -2581,6 +2585,13 @@
     "ultra": "Ultra premium",
     "noRing": "No ring",
     "classic": "Classic",
-    "noBadge": "No badge"
+    "noBadge": "No badge",
+    "useTitle": "Use {{name}}?",
+    "stopTitle": "Stop using {{name}}?",
+    "useMsg": "It is applied right away. You can change it here any time.",
+    "stopMsg": "You go back to the normal look. You can choose it again any time.",
+    "use": "Use this",
+    "stop": "Stop using",
+    "preview": "Preview"
   }
 }

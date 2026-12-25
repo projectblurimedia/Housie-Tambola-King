@@ -1,3 +1,4 @@
+import { askLook } from '@/state/lookConfirmStore';
 import { GlassSheen } from '@/components/GlassSheen';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -20,6 +21,10 @@ import { PREMIUM_RUSH_FROM, RUSH_DECK_IDS, RUSH_DECKS } from './rushDecks';
 import { RushDeckThumb } from './RushCards';
 import { DRAW_LOOKS, PREMIUM_DRAW_FROM } from './drawLooks';
 import { DrawLookThumb } from './DrawThumb';
+import { GameArtView } from './GameArtView';
+import { PremiumCardsPicker } from '@/components/PremiumCards';
+import { PARTY_LOOK } from './Premium';
+import type { PartyKind } from '@/services/partyService';
 
 const PACK_FROM: Record<GameBoardKind, number> = { ludo: PACK_LUDO_FROM, rush: PACK_RUSH_FROM, biz: PACK_BIZ_FROM, draw: PACK_DRAW_FROM };
 const COUNT: Record<GameBoardKind, number> = { ludo: LUDO_LOOKS.length, rush: Math.max(...RUSH_DECK_IDS) + 1, biz: BIZ_LOOK_KEYS.length, draw: DRAW_LOOKS.length };
@@ -70,11 +75,9 @@ export const BoardPreview = React.memo(function BoardPreview({ kind, index, size
  * Profile → Looks → Game boards (or one game's boards from its Create screen): for each game its
  * Free, Premium and Ultra boards in one virtualised grid (owned / pack / free only).
  */
-export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
+export function GameBoardsPicker({ only, top }: { only: GameBoardKind; top?: React.ReactNode }) {
   const { t } = useTranslation();
-  // one game at a time (owner, 2026-12-25): a tab per game on top, its boards below
-  const [tab, setTab] = useState<GameBoardKind>('ludo');
-  const game: GameBoardKind = only ?? tab;
+  const game: GameBoardKind = only;
   const { colors } = useThemeColors();
   const { can } = useLookAccess();
   const realAdmin = useIsRealAdmin();
@@ -110,7 +113,8 @@ export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
           name={boardName(t, kind, i)}
           onPress={() => {
             playUiSound('tap');
-            set({ gameBoards: { ...saved, [kind]: i } });
+            if (mine[kind] === i) return;
+            askLook({ name: boardName(t, kind, i), preview: <BoardPreview kind={kind} index={i} size={220} />, apply: () => set({ gameBoards: { ...useSettingsStore.getState().gameBoards, [kind]: i } }) });
           }}
         >
           <BoardPreview kind={kind} index={i} size={Math.round(h * 0.9)} />
@@ -121,28 +125,7 @@ export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
   );
   const header = (
     <View style={{ gap: spacing.md }}>
-      {only ? null : (
-        <>
-          <T variant="tiny" muted>
-            {t('boards.hint')}
-          </T>
-          <View style={styles.tabs}>
-            {SECTIONS.map((sec) => {
-              const on = sec.kind === game;
-              return (
-                <Pressable key={sec.kind} onPress={() => { playUiSound('tap'); setTab(sec.kind); }} style={({ pressed }) => [styles.tab, pressed && { transform: [{ scale: 0.96 }] }]}>
-                  <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#D97706'] : ['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tabIn, !on && { borderColor: colors.border }]}>
-                    <T style={{ fontSize: 18 }} maxFontSizeMultiplier={1}>{sec.emoji}</T>
-                    <T variant="tiny" numberOfLines={1} color={on ? '#3B1D00' : colors.text} style={{ fontFamily: fonts.semibold }} maxFontSizeMultiplier={1}>
-                      {t(sec.title)}
-                    </T>
-                  </LinearGradient>
-                </Pressable>
-              );
-            })}
-          </View>
-        </>
-      )}
+      {top}
       <View style={[styles.selCard, { borderColor: colors.border }]}>
         <GlassSheen radius={radius.lg} />
         <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.selRing}>
@@ -163,6 +146,68 @@ export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
     </View>
   );
   return <LookGrid sections={sections} cols={3} picRatio={1} renderTile={renderTile} extraData={`${game}:${mine.ludo}:${mine.rush}:${mine.biz}:${mine.draw}`} header={header} />;
+}
+
+export type GameThemeTab = GameBoardKind | 'show' | 'spy';
+const TABS: { key: GameThemeTab; art: PartyKind; title: string }[] = [
+  { key: 'biz', art: 'biz', title: 'party.biz.title' },
+  { key: 'draw', art: 'draw', title: 'party.draw.title' },
+  { key: 'ludo', art: 'ludo', title: 'party.ludo.title' },
+  { key: 'rush', art: 'rush', title: 'party.rush.title' },
+  { key: 'show', art: 'show', title: 'party.show.title' },
+  { key: 'spy', art: 'spy', title: 'party.spy.title' },
+];
+
+/**
+ * Profile → Looks → Game themes (owner, 2026-12-25): one page for every party game's look — the board
+ * of Business / Draw & Guess / Home Run / Colour Rush and the cards of Show / Find the Spy — a tab per
+ * game with the game's own picture (the Home party-card art), that game's looks below.
+ */
+export function GameThemesPicker({ start }: { start?: GameThemeTab }) {
+  const { t } = useTranslation();
+  const { colors } = useThemeColors();
+  const [tab, setTab] = useState<GameThemeTab>(start ?? 'biz');
+  const top = (
+    <View style={{ gap: spacing.md }}>
+      <T variant="tiny" muted>
+        {t('boards.hint')}
+      </T>
+      <View style={styles.tabs}>
+        {TABS.map((g) => {
+          const on = g.key === tab;
+          return (
+            <Pressable
+              key={g.key}
+              onPress={() => {
+                playUiSound('tap');
+                setTab(g.key);
+              }}
+              style={({ pressed }) => [styles.tab, pressed && { transform: [{ scale: 0.96 }] }]}
+            >
+              <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#B87400'] : ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.06)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tabRing}>
+                <LinearGradient colors={PARTY_LOOK[g.art].colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tabIn}>
+                  <View style={styles.tabArt}>
+                    <GameArtView kind={g.art} width={58} height={44} />
+                  </View>
+                  <T numberOfLines={1} adjustsFontSizeToFit style={[styles.tabName, { color: on ? '#FDE68A' : colors.text }]} maxFontSizeMultiplier={1}>
+                    {t(g.title)}
+                  </T>
+                </LinearGradient>
+              </LinearGradient>
+              {on ? (
+                <View style={styles.tabTick}>
+                  <Ionicons name="checkmark" size={11} color="#3B1D00" />
+                </View>
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+  if (tab === 'show') return <PremiumCardsPicker key="show" which="showBack" top={top} />;
+  if (tab === 'spy') return <PremiumCardsPicker key="spy" which="spyCard" top={top} />;
+  return <GameBoardsPicker key={tab} only={tab} top={top} />;
 }
 
 /** On a game's Create screen: which board it will use, with a Change button (Profile → Looks). */
@@ -197,9 +242,13 @@ export function MyBoardRow({ kind, accent, onChange }: { kind: GameBoardKind; ac
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', gap: 6 },
-  tab: { flex: 1 },
-  tabIn: { alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 14, borderWidth: 1, borderColor: '#FFF1A8' },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  tab: { width: '31.5%' },
+  tabRing: { padding: 1.5, borderRadius: 16 },
+  tabIn: { alignItems: 'center', justifyContent: 'center', gap: 2, paddingTop: 6, paddingBottom: 7, paddingHorizontal: 4, borderRadius: 14.5, overflow: 'hidden' },
+  tabArt: { width: 58, height: 44, alignItems: 'center', justifyContent: 'center' },
+  tabName: { fontFamily: fonts.semibold, fontSize: 11.5, textAlign: 'center' },
+  tabTick: { position: 'absolute', top: -5, right: -4, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FDE68A', borderWidth: 1.5, borderColor: '#B87400' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.lg, borderWidth: 1 },
   rowThumbRing: { padding: 2, borderRadius: 12 },
   rowThumb: { width: 54, height: 54, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },

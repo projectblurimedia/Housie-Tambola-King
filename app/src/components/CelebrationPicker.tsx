@@ -1,3 +1,4 @@
+import { askLook } from '@/state/lookConfirmStore';
 import React, { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -53,12 +54,25 @@ export function CelebrationPicker() {
         name={k === NONE ? t('looks.classic') : t('premium.celebrations.' + k)}
         onPress={() => {
           playUiSound('tap');
-          if (k === NONE) {
-            set({ celebration: null });
+          if (k === chosen) {
+            if (k !== NONE) showPreview(k as CelebrationKey);
             return;
           }
-          set({ celebration: k as CelebrationKey });
-          showPreview(k as CelebrationKey);
+          askLook({
+            name: k === NONE ? t('looks.classic') : t('premium.celebrations.' + k),
+            preview:
+              k === NONE ? (
+                <LinearGradient colors={['#3B2A05', '#1A1203']} style={[styles.classic, { width: 170, height: 170, borderRadius: 16 }]}>
+                  <Ionicons name="trophy" size={64} color="#F5B700" />
+                </LinearGradient>
+              ) : (
+                <View style={{ width: 190, height: 190, borderRadius: 16, overflow: 'hidden' }}>
+                  <CelebrationPoster kind={k as CelebrationKey} width={190} height={190} />
+                </View>
+              ),
+            onPreview: k === NONE ? undefined : () => showPreview(k as CelebrationKey),
+            apply: () => set({ celebration: k === NONE ? null : (k as CelebrationKey) }),
+          });
         }}
       >
         {k === NONE ? (

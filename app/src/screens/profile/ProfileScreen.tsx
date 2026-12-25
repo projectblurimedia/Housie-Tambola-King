@@ -292,8 +292,6 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
           { which: 'frame', icon: 'person-circle', tint: tints[2], value: myFrame ? t(`premium.frames.${FRAME_NAMES[myFrame]}`) : '' },
           { which: 'badge', icon: 'ribbon', tint: tints[3], value: myBadge ? t(`premium.badges.${myBadge}`) : '' },
           { which: 'celebration', icon: 'sparkles', tint: tints[4], value: settings.celebration ? t(`premium.celebrations.${settings.celebration}`) : '' },
-          { which: 'showBack', icon: 'albums', tint: tints[5], value: settings.showBack ? t(`premium.showBacks.${settings.showBack}`) : '' },
-          { which: 'spyCard', icon: 'eye', tint: tints[0], value: settings.spyCard ? t(`premium.spyCards.${settings.spyCard}`) : '' },
         ] as Look[]),
     { which: 'boards', icon: 'game-controller', tint: tints[1], value: t('boards.rowValue') },
   ];

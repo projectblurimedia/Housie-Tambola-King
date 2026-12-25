@@ -1,3 +1,4 @@
+import { askLook } from '@/state/lookConfirmStore';
 import React, { useCallback, useMemo } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { parse, SvgAst } from 'react-native-svg';
@@ -90,7 +91,7 @@ const NONE = 'none';
  * Profile → Show cards / Spy cards: the free Classic card, then the premium and ultra ones I own;
  * tap one to use it.
  */
-export function PremiumCardsPicker({ which }: { which: 'showBack' | 'spyCard' }) {
+export function PremiumCardsPicker({ which, top }: { which: 'showBack' | 'spyCard'; top?: React.ReactNode }) {
   const { t } = useTranslation();
   const current = useSettingsStore((s) => s[which]);
   const set = useSettingsStore((s) => s.set);
@@ -119,7 +120,13 @@ export function PremiumCardsPicker({ which }: { which: 'showBack' | 'spyCard' })
           name={k === NONE ? t('looks.classic') : t(`premium.${which === 'showBack' ? 'showBacks' : 'spyCards'}.${k}`)}
           onPress={() => {
             playUiSound('tap');
-            set({ [which]: k === NONE ? null : k });
+            if (chosen === k) return;
+            const pw = 120;
+            askLook({
+              name: k === NONE ? t('looks.classic') : t(`premium.${which === 'showBack' ? 'showBacks' : 'spyCards'}.${k}`),
+              preview: k === NONE ? <ClassicCard which={which} w={pw} h={pw * ratio} /> : which === 'showBack' ? <CardBack kind={k} width={pw} /> : <SpyCard kind={k} width={which === 'spyCard' && ratio < 1 ? 220 : pw} word="MANGO" />,
+              apply: () => set({ [which]: k === NONE ? null : k }),
+            });
           }}
         >
           {k === NONE ? <ClassicCard which={which} w={cw} h={cw * ratio} /> : which === 'showBack' ? <CardBack kind={k} width={cw} /> : <SpyCard kind={k} width={cw} word="MANGO" />}
@@ -137,9 +144,12 @@ export function PremiumCardsPicker({ which }: { which: 'showBack' | 'spyCard' })
       extraData={chosen}
       emptyStore={sections[1].items.length + sections[2].items.length === 0}
       header={
-        <T variant="tiny" muted>
-          {t(which === 'showBack' ? 'premium.showBackHint' : 'premium.spyCardHint')}
-        </T>
+        <View style={{ gap: 12 }}>
+          {top}
+          <T variant="tiny" muted>
+            {t(which === 'showBack' ? 'premium.showBackHint' : 'premium.spyCardHint')}
+          </T>
+        </View>
       }
     />
   );

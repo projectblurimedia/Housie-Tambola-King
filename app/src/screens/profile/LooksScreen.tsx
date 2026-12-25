@@ -8,7 +8,8 @@ import { FramePicker } from '@/components/FramePicker';
 import { BadgePicker } from '@/components/BadgePicker';
 import { CelebrationPicker } from '@/components/CelebrationPicker';
 import { PremiumCardsPicker } from '@/components/PremiumCards';
-import { GameBoardsPicker } from '@/screens/party/parts/GameBoards';
+import { GameBoardsPicker, GameThemesPicker } from '@/screens/party/parts/GameBoards';
+import { LookConfirmHost } from '@/components/LookConfirmHost';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
 import type { ScreenProps } from '@/navigation/types';
 
@@ -55,10 +56,15 @@ export function LooksScreen({ route }: ScreenProps<'Looks'>) {
       ) : which === 'celebration' ? (
         <CelebrationPicker />
       ) : which === 'boards' ? (
-        <GameBoardsPicker only={route.params.game} />
+        route.params.game ? (
+          <GameBoardsPicker only={route.params.game} />
+        ) : (
+          <GameThemesPicker />
+        )
       ) : (
         <PremiumCardsPicker which={which} />
       )}
+      <LookConfirmHost />
     </Screen>
   );
 }

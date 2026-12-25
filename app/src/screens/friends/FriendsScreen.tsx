@@ -15,7 +15,11 @@ import { BackButton, T } from '@/components/ui';
 import { FriendProfileModal, InviteCard, RequestRow, useFriendActions, useFriends, useJoinInvite } from '@/components/Friends';
 import { SectionHeading } from '@/screens/home/HomeScreen';
 import { withTap } from '@/services/sounds';
-import type { Friend } from '@/services/friendService';
+import { friendService, friendsKey, type Friend, type FriendRequest, type FriendsData } from '@/services/friendService';
+import { useQueryClient } from '@tanstack/react-query';
+import { ConfirmModal } from '@/components/ConfirmModal';
+import { showToast } from '@/state/toastStore';
+import { errorMessage } from '@/localization/errorMessages';
 import { heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
 
@@ -28,6 +32,24 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
   const { busy, respond, dismiss } = useFriendActions();
   const join = useJoinInvite();
   const [open, setOpen] = useState<Friend | null>(null);
+  const qc = useQueryClient();
+  const [cancel, setCancel] = useState<FriendRequest | null>(null);
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  // take back a request I sent (the same call as "Request sent → cancel" on a player card)
+  const cancelRequest = async (r: FriendRequest) => {
+    setCancelling(r.id);
+    try {
+      await friendService.remove(r.id);
+      qc.setQueryData(['friendStatus', r.id], 'none');
+      qc.setQueryData(friendsKey, (old: FriendsData | undefined) => (old ? { ...old, outgoing: old.outgoing.filter((x) => x.id !== r.id) } : old));
+      showToast({ variant: 'success', title: t('friends.requestCancelled', { name: r.name }) });
+    } catch (e) {
+      showToast({ variant: 'error', title: errorMessage(e) });
+    } finally {
+      setCancelling(null);
+      qc.invalidateQueries({ queryKey: friendsKey });
+    }
+  };
   const refetch = friends.refetch;
   useFocusEffect(
     React.useCallback(() => {
@@ -86,8 +108,9 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
         {d?.friends.map((f) => (
           <Pressable key={f.id} onPress={withTap(() => setOpen(f))} style={({ pressed }) => [styles.row, { backgroundColor: 'transparent', borderColor: colors.border, opacity: pressed ? 0.85 : 1 }]}>
             <GlassSheen radius={radius.lg} />
-            <View>
-              <Avatar avatarKey={f.avatarKey} size={46} />
+            {/* a fixed box with room round the photo, so a premium ring is never cut or pushed out */}
+            <View style={styles.photoBox}>
+              <Avatar avatarKey={f.avatarKey} size={42} />
               {f.playing ? <View style={[styles.dot, { borderColor: colors.surface, backgroundColor: colors.success }]} /> : null}
             </View>
             <View style={{ flex: 1, gap: 2 }}>
@@ -95,8 +118,11 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
                 {f.name}
               </T>
               <NameBadge avatarKey={f.avatarKey} size="sm" />
-              <T variant="tiny" color={f.playing ? colors.success : colors.textMuted}>
-                {f.playing ? `● ${t('friends.playingNow')}` : t('friends.notPlaying')}
+            </View>
+            <View style={[styles.state, { borderColor: f.playing ? colors.success : colors.border }]}>
+              {f.playing ? <View style={[styles.stateDot, { backgroundColor: colors.success }]} /> : null}
+              <T variant="tiny" color={f.playing ? colors.success : colors.textMuted} numberOfLines={1}>
+                {f.playing ? t('friends.playingNow') : t('friends.notPlaying')}
               </T>
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
@@ -108,19 +134,47 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
             {d.outgoing.map((r) => (
               <View key={r.id} style={[styles.row, { backgroundColor: 'transparent', borderColor: colors.border }]}>
                 <GlassSheen radius={radius.lg} />
-                <Avatar avatarKey={r.avatarKey} size={40} />
-                <T variant="bodyMedium" numberOfLines={1} style={{ flex: 1 }}>
-                  {r.name}
-                </T>
-                <T variant="tiny" muted>
-                  {t('friends.waiting')}
-                </T>
+                <View style={styles.photoBox}>
+                  <Avatar avatarKey={r.avatarKey} size={40} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T variant="bodyMedium" numberOfLines={1}>
+                    {r.name}
+                  </T>
+                  <T variant="tiny" muted>
+                    {t('friends.waiting')}
+                  </T>
+                </View>
+                {cancelling === r.id ? (
+                  <ActivityIndicator color={colors.primaryText ?? colors.primary} />
+                ) : (
+                  <Pressable onPress={withTap(() => setCancel(r))} style={styles.cancel} hitSlop={4}>
+                    <Ionicons name="close-circle" size={16} color="#FCA5A5" />
+                    <T variant="tiny" style={{ color: '#FCA5A5', fontWeight: '700' }}>
+                      {t('friends.cancelRequest')}
+                    </T>
+                  </Pressable>
+                )}
               </View>
             ))}
           </>
         ) : null}
       </ScrollView>
       <FriendProfileModal friend={open} onClose={() => setOpen(null)} />
+      <ConfirmModal
+        visible={!!cancel}
+        icon="person-remove"
+        title={t('friends.cancelRequestTitle', { name: cancel?.name ?? '' })}
+        message={t('friends.cancelRequestMessage')}
+        confirmLabel={t('friends.cancelRequest')}
+        gradient={['#F87171', '#B91C1C']}
+        onCancel={() => setCancel(null)}
+        onConfirm={() => {
+          const r = cancel;
+          setCancel(null);
+          if (r) cancelRequest(r);
+        }}
+      />
     </View>
   );
 }
@@ -128,5 +182,9 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: spacing.sm },
-  dot: { position: 'absolute', right: 0, bottom: 0, width: 13, height: 13, borderRadius: 7, borderWidth: 2.5 },
+  photoBox: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', right: 4, bottom: 4, width: 13, height: 13, borderRadius: 7, borderWidth: 2.5 },
+  state: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, maxWidth: 120 },
+  stateDot: { width: 7, height: 7, borderRadius: 4 },
+  cancel: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: 'rgba(248,113,113,0.6)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
 });

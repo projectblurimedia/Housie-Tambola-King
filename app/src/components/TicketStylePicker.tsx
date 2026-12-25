@@ -1,3 +1,4 @@
+import { askLook } from '@/state/lookConfirmStore';
 import React, { useCallback, useMemo } from 'react';
 import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -281,7 +282,7 @@ export function TicketStylePicker() {
           name={t('premium.tickets.' + k)}
           onPress={() => {
             playUiSound('tap');
-            set({ ticketSet: on ? null : k });
+            askLook({ name: t('premium.tickets.' + k), stop: on, preview: <SetArt k={k} w={280} h={174} />, apply: () => set({ ticketSet: on ? null : k }) });
           }}
         >
           <SetArt k={k} w={w} h={h} />

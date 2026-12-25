@@ -1,3 +1,4 @@
+import { askLook } from '@/state/lookConfirmStore';
 import React, { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -148,9 +149,10 @@ export function AppThemePicker() {
   const pick = useCallback(
     (k: AppThemeKey) => {
       playUiSound('tap');
-      set({ appTheme: k });
+      if (k === useSettingsStore.getState().appTheme) return;
+      askLook({ name: t(`appTheme.${k}`), preview: <ThemeMini k={k} w={210} h={273} />, apply: () => set({ appTheme: k }) });
     },
-    [set],
+    [set, t],
   );
   const renderTile = useCallback(
     (k: AppThemeKey, tier: Tier, w: number, h: number) => (
