@@ -38,35 +38,6 @@ export const ThemeSymbol = React.memo(function ThemeSymbol({ k, size }: { k: App
 
 const DOTS: [number, number, number][] = [[10, 14, 2.5], [28, 58, 2], [50, 10, 2], [68, 52, 2.5], [88, 20, 2], [40, 36, 1.5], [80, 70, 1.5]];
 
-/** A small picture of the app in this theme: header sky with the logo, then the Create / Join cards. */
-export const ThemeArt = React.memo(function ThemeArt({ k, w, h }: { k: AppThemeKey; w: number; h: number }) {
-  const th = APP_THEMES[k];
-  const head = Math.round(h * 0.6);
-  return (
-    <View style={{ width: w, height: h }}>
-      <LinearGradient colors={th.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: head, alignItems: 'center', justifyContent: 'center' }}>
-        {DOTS.map(([x, y, s], i) => (
-          <View key={i} style={[styles.star, { left: `${x}%`, top: `${y}%`, width: s, height: s }]} />
-        ))}
-        <Logo105 height={Math.round(head * 0.5)} />
-        <LinearGradient colors={['rgba(253,230,138,0)', '#F5B700', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.goldLine} />
-        <View style={styles.symbol}>
-          <ThemeSymbol k={k} size={20} />
-        </View>
-      </LinearGradient>
-      {/* the page under the header: the theme's own deep colours (the flat page colour looked dull) */}
-      <LinearGradient colors={[mixHex(th.hero[1], '#000000', 0.35), mixHex(th.hero[0], '#000000', 0.5)]} style={styles.page}>
-        <LinearGradient colors={th.createCard} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mini}>
-          <View style={styles.miniGloss} />
-        </LinearGradient>
-        <LinearGradient colors={th.joinCard} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mini}>
-          <View style={styles.miniGloss} />
-        </LinearGradient>
-      </LinearGradient>
-    </View>
-  );
-});
-
 /**
  * The app as it really looks in a theme (Store preview): status bar, header sky with stars, the app
  * icon, the logo and a photo, the gold line, then the page with the Create / Join cards and a room
@@ -130,6 +101,22 @@ export function ThemePage({ k, w }: { k: AppThemeKey; w: number }) {
   );
 }
 
+/**
+ * ThemePage shrunk to fit a tile (the very same picture as the Store preview): drawn at 300 wide and
+ * scaled into the space it is given.
+ */
+const BASE = 300;
+export const ThemeMini = React.memo(function ThemeMini({ k, w, h }: { k: AppThemeKey; w: number; h: number }) {
+  const s = Math.min(w / BASE, h / (BASE * 1.3));
+  return (
+    <View style={{ width: w, height: h, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: BASE, height: BASE * 1.3, transform: [{ scale: s }] }}>
+        <ThemePage k={k} w={BASE} />
+      </View>
+    </View>
+  );
+});
+
 const pg = StyleSheet.create({
   big: { flex: 1, borderRadius: 12, overflow: 'hidden', padding: 10, minHeight: 90, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', justifyContent: 'flex-end' },
   bigIcon: { position: 'absolute', top: 8, left: 8, width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
@@ -168,19 +155,16 @@ export function AppThemePicker() {
   const renderTile = useCallback(
     (k: AppThemeKey, tier: Tier, w: number, h: number) => (
       <LookTile width={w} picH={h} tier={tier} noTierMark selected={appTheme === k} name={t(`appTheme.${k}`)} onPress={() => pick(k)}>
-        <ThemeArt k={k} w={w} h={h} />
+        <ThemeMini k={k} w={w} h={h} />
       </LookTile>
     ),
     [appTheme, pick, t],
   );
-  return <LookGrid sections={sections} cols={2} picRatio={0.78} renderTile={renderTile} extraData={appTheme} emptyStore={sections[1].items.length === 0} />;
+  return <LookGrid sections={sections} cols={2} picRatio={1.24} renderTile={renderTile} extraData={appTheme} emptyStore={sections[1].items.length === 0} />;
 }
 
 const styles = StyleSheet.create({
   star: { position: 'absolute', borderRadius: 2, backgroundColor: '#FFFFFF', opacity: 0.85 },
   goldLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1.5 },
-  symbol: { position: 'absolute', right: 6, top: 6, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.32)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.6)' },
-  page: { flex: 1, flexDirection: 'row', gap: 6, padding: 7 },
-  mini: { flex: 1, borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   miniGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '45%', backgroundColor: 'rgba(255,255,255,0.18)' },
 });

@@ -10,7 +10,7 @@ import { fonts, spacing, heroGradient } from '@/theme';
 import { THEME_PACKS, type ThemePack } from '@/theme/themePacks';
 import { ultraPreviews } from '@/theme/ultraAssets';
 import { APP_THEMES, type AppThemeKey } from '@/theme';
-import { ThemePage } from '@/components/AppThemePicker';
+import { ThemeMini, ThemePage } from '@/components/AppThemePicker';
 import { UltraWinCard } from '@/components/UltraWinCard';
 import { useWinnerStore } from '@/state/winnerStore';
 import { useMe } from '@/hooks/useMe';
@@ -36,7 +36,9 @@ const Tile = memo(function Tile({ p, w, on, onPress }: { p: ThemePack; w: number
     <Pressable onPress={withTap(() => onPress(p))} style={({ pressed }) => [{ width: w, borderRadius: 16, overflow: 'hidden' }, pressed && { transform: [{ scale: 0.97 }] }]}>
       <GlassSheen radius={16} />
       <View style={{ padding: 6 }}>
-        <Pic uri={ultraPreviews(p.ultra!)[0]} w={w - 12} h={h} />
+        <View style={{ borderRadius: 12, overflow: 'hidden' }}>
+          <ThemeMini k={`pk_${p.id}` as AppThemeKey} w={w - 12} h={h} />
+        </View>
         <T style={styles.name} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
           {t(`store.ultra.names.${p.id}`)}
         </T>
