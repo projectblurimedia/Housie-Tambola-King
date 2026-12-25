@@ -142,6 +142,7 @@ export function PremiumCardsPicker({ which, top }: { which: 'showBack' | 'spyCar
       picRatio={1.2}
       renderTile={renderTile}
       extraData={chosen}
+      selected={chosen}
       emptyStore={sections[1].items.length + sections[2].items.length === 0}
       header={
         <View style={{ gap: 12 }}>

@@ -1,6 +1,6 @@
 import { askLook } from '@/state/lookConfirmStore';
 import React, { useCallback, useMemo } from 'react';
-import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -216,9 +216,14 @@ const SetArt = React.memo(function SetArt({ k, w, h }: { k: TicketSetKey; w: num
   const ts = TICKET_SETS[k];
   const u = ts.ultra != null ? ULTRA_ART[ts.ultra] : null;
   if (u) {
+    // the real ultra ticket: its approved picture with live numbers and the pack's strike symbols
     const r = u.grid.H / u.grid.W;
-    const iw = Math.min(w * 0.94, (h * 0.9) / r);
-    return <Image source={u.ticket} style={{ width: iw, height: iw * r }} resizeMode="contain" resizeMethod="scale" fadeDuration={0} />;
+    const iw = Math.min(w * 0.96, (h * 0.92) / (r * 1.12));
+    return (
+      <View style={{ width: iw }} pointerEvents="none">
+        <TicketView cells={SAMPLE} marked={SAMPLE_STRUCK} compact look={{ set: k }} />
+      </View>
+    );
   }
   const fw = w * 0.9;
   const cell = Math.floor((fw - 16 - 4 * 3) / 5);
@@ -266,6 +271,7 @@ export function TicketStylePicker() {
   const sections = useMemo<LookSection<TicketSetKey>[]>(() => {
     const owned = TICKET_SET_KEYS.filter((k) => can('ticket', k));
     return [
+      { tier: 'free', items: [], content: <FreeLooks /> },
       { tier: 'premium', items: owned.filter((k) => TICKET_SETS[k].ultra == null) },
       { tier: 'ultra', items: realAdmin ? owned.filter((k) => TICKET_SETS[k].ultra != null) : [] },
     ];
@@ -291,7 +297,7 @@ export function TicketStylePicker() {
     },
     [chosen, set, t],
   );
-  return <LookGrid sections={sections} cols={2} picRatio={0.62} renderTile={renderTile} extraData={chosen} header={<FreeLooks />} emptyStore={sections[0].items.length + sections[1].items.length === 0} />;
+  return <LookGrid sections={sections} cols={2} picRatio={0.62} renderTile={renderTile} extraData={chosen} selected={chosen} emptyStore={sections[1].items.length + sections[2].items.length === 0} />;
 }
 
 const styles = StyleSheet.create({

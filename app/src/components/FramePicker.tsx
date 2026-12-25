@@ -81,6 +81,7 @@ export function FramePicker() {
       picRatio={1}
       renderTile={renderTile}
       extraData={`${frame}:${busy}`}
+      selected={frame ?? NONE}
       emptyStore={sections[1].items.length + sections[2].items.length === 0}
       header={
         <T variant="tiny" muted>

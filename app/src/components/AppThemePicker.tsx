@@ -162,7 +162,7 @@ export function AppThemePicker() {
     ),
     [appTheme, pick, t],
   );
-  return <LookGrid sections={sections} cols={2} picRatio={1.24} renderTile={renderTile} extraData={appTheme} emptyStore={sections[1].items.length === 0} />;
+  return <LookGrid sections={sections} cols={2} picRatio={1.24} renderTile={renderTile} extraData={appTheme} selected={appTheme} emptyStore={sections[1].items.length === 0} />;
 }
 
 const styles = StyleSheet.create({

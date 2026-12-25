@@ -145,7 +145,7 @@ export function GameBoardsPicker({ only, top }: { only: GameBoardKind; top?: Rea
       </View>
     </View>
   );
-  return <LookGrid sections={sections} cols={3} picRatio={1} renderTile={renderTile} extraData={`${game}:${mine.ludo}:${mine.rush}:${mine.biz}:${mine.draw}`} header={header} />;
+  return <LookGrid sections={sections} cols={3} picRatio={1} renderTile={renderTile} selected={`${game}:${mine[game]}`} extraData={`${game}:${mine.ludo}:${mine.rush}:${mine.biz}:${mine.draw}`} header={header} />;
 }
 
 export type GameThemeTab = GameBoardKind | 'show' | 'spy';

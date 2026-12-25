@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -153,9 +153,45 @@ export interface LookSection<K> {
   tier: Tier;
   items: K[];
   title?: string;
+  /** a free-form block instead of tiles (Ticket style: shape + colours) */
+  content?: React.ReactNode;
 }
 
-type Row<K> = { kind: 'head'; key: string; tier: Tier; title?: string; count: number } | { kind: 'row'; key: string; tier: Tier; items: K[] };
+type Row<K> =
+  | { kind: 'head'; key: string; si: number; tier: Tier; title?: string; count?: number; open: boolean }
+  | { kind: 'row'; key: string; tier: Tier; items: K[] }
+  | { kind: 'content'; key: string; node: React.ReactNode };
+
+/** A section heading that opens / closes its looks (owner, 2026-12-25: Free / Premium / Ultra as dropdowns). */
+function TierDrop({ tier, count, title, open, onPress }: { tier: Tier; count?: number; title?: string; open: boolean; onPress: () => void }) {
+  const { t } = useTranslation();
+  const s = TIER[tier];
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.drop, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+      <LinearGradient colors={open ? [s.edge[0], s.edge[1]] : ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.05)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.dropRing}>
+        <LinearGradient colors={tileGrad()} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.dropIn}>
+          <LinearGradient colors={s.disc} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.disc}>
+            <View style={styles.discShine} />
+            <Ionicons name={s.icon} size={15} color="#FFFFFF" />
+          </LinearGradient>
+          <T style={[styles.headTitle, { color: s.ink, flex: 1 }]} numberOfLines={1}>
+            {title ?? t(s.label)}
+          </T>
+          {count != null ? (
+            <View style={[styles.count, { borderColor: s.edge[0] }]}>
+              <T style={[styles.countText, { color: s.ink }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {count}
+              </T>
+            </View>
+          ) : null}
+          <View style={[styles.chev, { borderColor: s.edge[0] }, open && { backgroundColor: s.disc[1] }]}>
+            <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={open ? '#FFFFFF' : s.ink} />
+          </View>
+        </LinearGradient>
+      </LinearGradient>
+    </Pressable>
+  );
+}
 
 /**
  * The page of a look picker (owner, 2026-12-25: pickers lagged and hung on open): one virtualised
@@ -171,6 +207,7 @@ export function LookGrid<K extends string | number>({
   footer,
   extraData,
   emptyStore,
+  selected,
 }: {
   sections: LookSection<K>[];
   cols: number;
@@ -182,20 +219,39 @@ export function LookGrid<K extends string | number>({
   extraData?: unknown;
   /** No look of this kind owned yet (Store link says so). */
   emptyStore?: boolean;
+  /** the look in use: its section starts open */
+  selected?: K | null;
 }) {
   const { width } = useWindowDimensions();
   const gap = 10;
   const tw = Math.floor((width - spacing.lg * 2 - gap * (cols - 1)) / cols);
   const picH = Math.round(tw * picRatio);
+  // which sections are open: at first the one holding the look in use (else the first one)
+  const [open, setOpen] = useState<Set<number>>(() => {
+    const has = (s: LookSection<K>) => s.items.length > 0 || !!s.content;
+    let i = selected != null ? sections.findIndex((s) => s.items.includes(selected)) : -1;
+    if (i < 0) i = sections.findIndex(has);
+    return new Set(i >= 0 ? [i] : []);
+  });
+  const toggle = (si: number) =>
+    setOpen((o) => {
+      const n = new Set(o);
+      if (n.has(si)) n.delete(si);
+      else n.add(si);
+      return n;
+    });
   const rows = useMemo(() => {
     const out: Row<K>[] = [];
     sections.forEach((s, si) => {
-      if (!s.items.length) return;
-      out.push({ kind: 'head', key: `h${si}`, tier: s.tier, title: s.title, count: s.items.length });
+      if (!s.items.length && !s.content) return;
+      const isOpen = open.has(si);
+      out.push({ kind: 'head', key: `h${si}`, si, tier: s.tier, title: s.title, count: s.content ? undefined : s.items.length, open: isOpen });
+      if (!isOpen) return;
+      if (s.content) out.push({ kind: 'content', key: `c${si}`, node: s.content });
       for (let i = 0; i < s.items.length; i += cols) out.push({ kind: 'row', key: `r${si}-${i}`, tier: s.tier, items: s.items.slice(i, i + cols) });
     });
     return out;
-  }, [sections, cols]);
+  }, [sections, cols, open]);
   return (
     <FlatList
       data={rows}
@@ -203,7 +259,9 @@ export function LookGrid<K extends string | number>({
       extraData={extraData}
       renderItem={({ item }) =>
         item.kind === 'head' ? (
-          <TierHeader tier={item.tier} count={item.count} title={item.title} />
+          <TierDrop tier={item.tier} count={item.count} title={item.title} open={item.open} onPress={() => toggle(item.si)} />
+        ) : item.kind === 'content' ? (
+          <View style={{ marginBottom: 10 }}>{item.node}</View>
         ) : (
           <View style={[styles.row, { gap }]}>{item.items.map((k) => <React.Fragment key={String(k)}>{renderTile(k, item.tier, tw, picH)}</React.Fragment>)}</View>
         )
@@ -228,6 +286,10 @@ export function LookGrid<K extends string | number>({
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: spacing.md, marginBottom: 10 },
+  drop: { marginTop: spacing.sm, marginBottom: 10 },
+  dropRing: { borderRadius: 16, padding: 1.2 },
+  dropIn: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 15, paddingHorizontal: 12, paddingVertical: 10, overflow: 'hidden' },
+  chev: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   disc: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
   discShine: { position: 'absolute', top: 1, left: 5, right: 5, height: 11, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.35)' },
   headTitle: { fontFamily: fonts.bold, fontSize: 15.5, letterSpacing: 0.6, textTransform: 'uppercase' },

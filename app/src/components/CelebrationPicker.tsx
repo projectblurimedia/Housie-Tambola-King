@@ -100,6 +100,7 @@ export function CelebrationPicker() {
         picRatio={1}
         renderTile={renderTile}
         extraData={chosen}
+        selected={chosen}
         emptyStore={sections[1].items.length + sections[2].items.length === 0}
         header={
           <T variant="tiny" muted>

@@ -97,6 +97,7 @@ export function BadgePicker() {
       picRatio={0.4}
       renderTile={renderTile}
       extraData={`${badge}:${busy}`}
+      selected={badge ?? NONE}
       emptyStore={sections[1].items.length + sections[2].items.length === 0}
       header={
         <View style={{ gap: spacing.md }}>
