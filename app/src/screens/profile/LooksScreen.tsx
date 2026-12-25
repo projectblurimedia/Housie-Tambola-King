@@ -33,30 +33,38 @@ export const LOOKS_TITLE: Record<LooksKind, string> = {
 export function LooksScreen({ route }: ScreenProps<'Looks'>) {
   const { t } = useTranslation();
   const which = route.params.which;
-  const opened = useAfterOpen(350);
+  const opened = useAfterOpen(250);
+  const title = which === 'boards' && route.params.game ? t(`party.${route.params.game}.title`) : t(LOOKS_TITLE[which]);
+  const spinner = (
+    <View style={{ height: 220, alignItems: 'center', justifyContent: 'center' }}>
+      <ActivityIndicator color="#F5B700" />
+    </View>
+  );
+  // Name badges keep their own card; every other picker is its own virtualised list (owner, 2026-12-25: lag).
+  if (which === 'badge') {
+    return (
+      <Screen scroll title={title}>
+        <Card>{opened ? <BadgePicker /> : spinner}</Card>
+      </Screen>
+    );
+  }
   return (
-    <Screen scroll title={which === 'boards' && route.params.game ? t(`party.${route.params.game}.title`) : t(LOOKS_TITLE[which])}>
-      <Card>
-        {!opened ? (
-          <View style={{ height: 220, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator color="#F5B700" />
-          </View>
-        ) : which === 'theme' ? (
-          <AppThemePicker />
-        ) : which === 'ticket' ? (
-          <TicketStylePicker />
-        ) : which === 'frame' ? (
-          <FramePicker />
-        ) : which === 'badge' ? (
-          <BadgePicker />
-        ) : which === 'celebration' ? (
-          <CelebrationPicker />
-        ) : which === 'boards' ? (
-          <GameBoardsPicker only={route.params.game} />
-        ) : (
-          <PremiumCardsPicker which={which} />
-        )}
-      </Card>
+    <Screen title={title} padded={false}>
+      {!opened ? (
+        spinner
+      ) : which === 'theme' ? (
+        <AppThemePicker />
+      ) : which === 'ticket' ? (
+        <TicketStylePicker />
+      ) : which === 'frame' ? (
+        <FramePicker />
+      ) : which === 'celebration' ? (
+        <CelebrationPicker />
+      ) : which === 'boards' ? (
+        <GameBoardsPicker only={route.params.game} />
+      ) : (
+        <PremiumCardsPicker which={which} />
+      )}
     </Screen>
   );
 }

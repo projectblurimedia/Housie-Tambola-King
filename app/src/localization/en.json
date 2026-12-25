@@ -1821,7 +1821,7 @@
     "label": "PREMIUM",
     "adminOnly": "Only the admin sees these until the store opens.",
     "ticketSets": "Ticket sets (ticket + its own strike)",
-    "celebrationTitle": "Winner celebration",
+    "celebrationTitle": "Victory celebrations",
     "celebrationHint": "Plays over the winner card when you win a prize. Tap one to watch it; tap the chosen one again to switch it off.",
     "tickets": {
       "sweetKiss": "Sweet Kiss",
@@ -1930,9 +1930,9 @@
       "PK-uneon": "Ultra Neon Cyber",
       "PK-ustorm": "Ultra Thunder Storm"
     },
-    "showBackTitle": "Show card backs",
+    "showBackTitle": "Show cards",
     "showBackHint": "The back of the cards passed round the table in Show — on your phone.",
-    "spyCardTitle": "Find the Spy cards",
+    "spyCardTitle": "Spy secret cards",
     "spyCardHint": "Your secret word card in Find the Spy — on your phone.",
     "showBacks": {
       "royalRed": "Royal Red",
@@ -2572,5 +2572,12 @@
     "haveSome_one": "You have earned {{count}} badge 🏅",
     "haveSome_other": "You have earned {{count}} badges 🏅",
     "wearHint": "Wear it in Profile → Name badge"
+  },
+  "looks": {
+    "free": "Free",
+    "premium": "Premium",
+    "ultra": "Ultra premium",
+    "noRing": "No ring",
+    "classic": "Classic"
   }
 }

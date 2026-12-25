@@ -1,12 +1,14 @@
 import { GlassSheen } from '@/components/GlassSheen';
-import React from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { T } from '@/components/ui';
 import { useLookAccess } from '@/services/lookAccess';
-import { withTap } from '@/services/sounds';
+import { playUiSound, withTap } from '@/services/sounds';
+import { useIsRealAdmin } from '@/hooks/useIsAdmin';
+import { LookGrid, LookTile, isUltraPackIndex, type LookSection, type Tier } from '@/components/LookGrid';
 import { useSettingsStore, type GameBoardKind } from '@/state/settingsStore';
 import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import { PACK_BIZ_FROM, PACK_DRAW_FROM, PACK_LUDO_FROM, PACK_RUSH_FROM, THEME_PACKS } from '@/theme/themePacks';
@@ -18,7 +20,6 @@ import { PREMIUM_RUSH_FROM, RUSH_DECK_IDS, RUSH_DECKS } from './rushDecks';
 import { RushDeckThumb } from './RushCards';
 import { DRAW_LOOKS, PREMIUM_DRAW_FROM } from './drawLooks';
 import { DrawLookThumb } from './DrawThumb';
-import { LookPicker } from './LookPicker';
 
 const PACK_FROM: Record<GameBoardKind, number> = { ludo: PACK_LUDO_FROM, rush: PACK_RUSH_FROM, biz: PACK_BIZ_FROM, draw: PACK_DRAW_FROM };
 const COUNT: Record<GameBoardKind, number> = { ludo: LUDO_LOOKS.length, rush: Math.max(...RUSH_DECK_IDS) + 1, biz: BIZ_LOOK_KEYS.length, draw: DRAW_LOOKS.length };
@@ -65,67 +66,81 @@ export function BoardPreview({ kind, index, size }: { kind: GameBoardKind; index
   return <DrawLookThumb index={index} size={size} />;
 }
 
-/** Profile → Looks → Game boards: one row of my boards per game (owned / pack / free only). */
-/** All four games' boards (Profile → Looks), or only one game's when opened from that game's Create screen. */
+/**
+ * Profile → Looks → Game boards (or one game's boards from its Create screen): for each game its
+ * Free, Premium and Ultra boards in one virtualised grid (owned / pack / free only).
+ */
 export function GameBoardsPicker({ only }: { only?: GameBoardKind }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const { can } = useLookAccess();
+  const realAdmin = useIsRealAdmin();
   const mine = useMyBoards();
   const saved = useSettingsStore((s) => s.gameBoards) ?? {};
   const set = useSettingsStore((s) => s.set);
-  return (
-    <View style={{ gap: spacing.lg }}>
-      <T variant="small" muted>
-        {t('boards.hint')}
-      </T>
-      {SECTIONS.filter((sec) => !only || sec.kind === only).map((sec) => (
-        <View key={sec.kind} style={{ gap: spacing.sm }}>
-          <View style={styles.head}>
-            <T style={{ fontSize: 18, lineHeight: 24 }} maxFontSizeMultiplier={1}>
-              {sec.emoji}
-            </T>
-            <T variant="h3" style={{ flex: 1 }} numberOfLines={1}>
-              {t(sec.title)}
-            </T>
-            <T variant="tiny" color={colors.primaryText ?? colors.primary} style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
-              {boardName(t, sec.kind, mine[sec.kind])}
-            </T>
-          </View>
-          {only ? (
-            <View style={[styles.selCard, { borderColor: colors.border }]}>
-              <GlassSheen radius={radius.lg} />
-              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.selRing}>
-                <View style={styles.selInner}>
-                  <BoardPreview kind={sec.kind} index={mine[sec.kind]} size={150} />
-                </View>
-              </LinearGradient>
-              <View style={styles.selTag}>
-                <Ionicons name="checkmark-circle" size={14} color="#3B1D00" />
-                <T variant="tiny" color="#3B1D00" style={{ fontFamily: fonts.bold }}>
-                  {t('boards.selected')}
-                </T>
-              </View>
-              <T variant="h3" numberOfLines={1} style={{ textAlign: 'center' }}>
-                {boardName(t, sec.kind, mine[sec.kind])}
-              </T>
-            </View>
-          ) : null}
-          <LookPicker
-            selectedFirst
-            allowed={(i) => can(sec.kind, String(i))}
-            count={COUNT[sec.kind]}
-            ids={sec.kind === 'rush' ? RUSH_DECK_IDS : undefined}
-            premiumFrom={sec.premiumFrom}
-            value={mine[sec.kind]}
-            onChange={(i) => set({ gameBoards: { ...saved, [sec.kind]: i } })}
-            name={(i) => boardName(t, sec.kind, i)}
-            renderPreview={(i) => <BoardPreview kind={sec.kind} index={i} size={78} />}
-          />
-        </View>
-      ))}
-    </View>
+  const sections = useMemo(() => {
+    const out: LookSection<string>[] = [];
+    for (const sec of SECTIONS) {
+      if (only && sec.kind !== only) continue;
+      const all = sec.kind === 'rush' ? RUSH_DECK_IDS : Array.from({ length: COUNT[sec.kind] }, (_, i) => i);
+      const ok = all.filter((i) => exists(sec.kind, i) && can(sec.kind, String(i)));
+      const ultra = (i: number) => i >= PACK_FROM[sec.kind] && isUltraPackIndex(i - PACK_FROM[sec.kind]);
+      const key = (i: number) => `${sec.kind}:${i}`;
+      const name = t(sec.title);
+      out.push({ tier: 'free', title: `${sec.emoji}  ${name}`, items: ok.filter((i) => i < sec.premiumFrom).map(key) });
+      out.push({ tier: 'premium', title: `${name} · ${t('looks.premium')}`, items: ok.filter((i) => i >= sec.premiumFrom && !ultra(i)).map(key) });
+      if (realAdmin) out.push({ tier: 'ultra', title: `${name} · ${t('looks.ultra')}`, items: ok.filter(ultra).map(key) });
+    }
+    return out;
+  }, [only, can, realAdmin, t]);
+  const renderTile = useCallback(
+    (id: string, tier: Tier, w: number, h: number) => {
+      const [kind, n] = id.split(':') as [GameBoardKind, string];
+      const i = Number(n);
+      return (
+        <LookTile
+          width={w}
+          picH={h}
+          tier={tier}
+          selected={mine[kind] === i}
+          name={boardName(t, kind, i)}
+          onPress={() => {
+            playUiSound('tap');
+            set({ gameBoards: { ...saved, [kind]: i } });
+          }}
+        >
+          <BoardPreview kind={kind} index={i} size={Math.round(h * 0.9)} />
+        </LookTile>
+      );
+    },
+    [mine, saved, set, t],
   );
+  const header = only ? (
+    <View style={{ gap: spacing.md }}>
+      <View style={[styles.selCard, { borderColor: colors.border }]}>
+        <GlassSheen radius={radius.lg} />
+        <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.selRing}>
+          <View style={styles.selInner}>
+            <BoardPreview kind={only} index={mine[only]} size={150} />
+          </View>
+        </LinearGradient>
+        <View style={styles.selTag}>
+          <Ionicons name="checkmark-circle" size={14} color="#3B1D00" />
+          <T variant="tiny" color="#3B1D00" style={{ fontFamily: fonts.bold }}>
+            {t('boards.selected')}
+          </T>
+        </View>
+        <T variant="h3" numberOfLines={1} style={{ textAlign: 'center' }}>
+          {boardName(t, only, mine[only])}
+        </T>
+      </View>
+    </View>
+  ) : (
+    <T variant="tiny" muted>
+      {t('boards.hint')}
+    </T>
+  );
+  return <LookGrid sections={sections} cols={3} picRatio={1} renderTile={renderTile} extraData={`${mine.ludo}:${mine.rush}:${mine.biz}:${mine.draw}`} header={header} />;
 }
 
 /** On a game's Create screen: which board it will use, with a Change button (Profile → Looks). */
@@ -160,7 +175,6 @@ export function MyBoardRow({ kind, accent, onChange }: { kind: GameBoardKind; ac
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.lg, borderWidth: 1 },
   rowThumbRing: { padding: 2, borderRadius: 12 },
   rowThumb: { width: 54, height: 54, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },

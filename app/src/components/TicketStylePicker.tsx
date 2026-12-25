@@ -1,6 +1,5 @@
-import React from 'react';
-import { useReveal } from '@/hooks/useReveal';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useMemo } from 'react';
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -20,16 +19,20 @@ import { fonts, radius, spacing, useThemeColors } from '@/theme';
 import { TicketView } from './TicketView';
 import { T } from './ui';
 import { StrikeMark } from './StrikeMark';
-import { PremiumLabel } from './PremiumLabel';
+import { GlassSheen } from './GlassSheen';
 import { useLookAccess } from '@/services/lookAccess';
-import { StoreLink } from './StoreLink';
-import { TICKET_SETS, TICKET_SET_KEYS, isTicketSet } from '@/theme/premiumTickets';
+import { useIsRealAdmin } from '@/hooks/useIsAdmin';
+import { playUiSound } from '@/services/sounds';
+import { ULTRA_ART } from '@/theme/ultraAssets';
+import { LookGrid, LookTile, TierHeader, type LookSection, type Tier } from './LookGrid';
+import { TICKET_SETS, TICKET_SET_KEYS, isTicketSet, type TicketSetKey } from '@/theme/premiumTickets';
 
 /** A valid 5-per-row / 5-per-column-group sample for the preview. */
 const SAMPLE = [4, 0, 21, 0, 45, 0, 63, 0, 85, 0, 12, 0, 33, 0, 57, 0, 71, 88, 7, 18, 0, 39, 48, 0, 66, 0, 0];
 const SAMPLE_STRUCK = new Set([4, 33, 57, 18, 66]);
 const SAMPLE_HINTED = new Set([21, 71]);
 
+/** A row of colour choices in an exact 6-a-row grid (names never run out of the card). */
 function Swatches<K extends string>({
   label,
   keys,
@@ -44,28 +47,52 @@ function Swatches<K extends string>({
   render: (k: K, selected: boolean) => React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const colorName = (k: K) => t('ticketStyle.colors.' + String(k));
+  const { width } = useWindowDimensions();
+  const sw = Math.floor((width - spacing.lg * 2 - PANEL_PAD * 2 - 6 * 5) / 6);
   return (
-    <View style={{ gap: 8 }}>
-      <T variant="smallBold" muted style={styles.label}>
-        {label}
-      </T>
+    <Panel title={label}>
       <View style={styles.swatches}>
         {keys.map((k) => (
-          <Pressable key={k} onPress={() => onPick(k)} accessibilityLabel={k} hitSlop={4} style={styles.swatch}>
+          <Pressable
+            key={k}
+            onPress={() => {
+              playUiSound('tap');
+              onPick(k);
+            }}
+            accessibilityLabel={k}
+            hitSlop={3}
+            style={[styles.swatch, { width: sw }]}
+          >
             {render(k, k === value)}
-            <T variant="tiny" muted numberOfLines={1} adjustsFontSizeToFit>
-              {colorName(k)}
+            <T variant="tiny" muted={k !== value} color={k === value ? '#FDE68A' : undefined} numberOfLines={1} adjustsFontSizeToFit style={{ textAlign: 'center' }}>
+              {t('ticketStyle.colors.' + String(k))}
             </T>
           </Pressable>
         ))}
       </View>
+    </Panel>
+  );
+}
+
+const PANEL_PAD = 14;
+
+/** A glass card with a small caps title. */
+function Panel({ title, children }: { title?: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.panel}>
+      <GlassSheen radius={18} />
+      {title ? (
+        <T variant="smallBold" color="#FDE68A" style={styles.label}>
+          {title}
+        </T>
+      ) : null}
+      {children}
     </View>
   );
 }
 
 /** A live preview, the ticket shape, and custom ticket / strike / hint colours. */
-export function TicketStylePicker() {
+function FreeLooks() {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const ticketTheme = toPalette(
@@ -81,20 +108,17 @@ export function TicketStylePicker() {
   const shape = useSettingsStore((s) => s.ticketShape);
 
   return (
-    <View style={{ gap: spacing.lg }}>
-      <View style={[styles.previewBox, { backgroundColor: colors.surfaceAlt }]}>
-        <TicketView cells={SAMPLE} marked={SAMPLE_STRUCK} hinted={SAMPLE_HINTED} lastCalled={45} label="#1" compact />
+    <View style={{ gap: spacing.md }}>
+      <Panel>
+        <TicketView cells={SAMPLE} marked={SAMPLE_STRUCK} hinted={SAMPLE_HINTED} lastCalled={45} compact />
         <T variant="tiny" muted center style={{ marginTop: spacing.sm }}>
           {t('ticketStyle.previewHint')}
         </T>
-      </View>
+      </Panel>
 
-      <TicketSets />
+      <TierHeader tier="free" />
 
-      <View style={{ gap: 8 }}>
-        <T variant="smallBold" muted style={styles.label}>
-          {t('ticketStyle.shape')}
-        </T>
+      <Panel title={t('ticketStyle.shape')}>
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           {TICKET_SHAPES.map((k) => {
             const selected = (shape ?? 'round') === k;
@@ -103,14 +127,11 @@ export function TicketStylePicker() {
             return (
               <Pressable
                 key={k}
-                onPress={() => set({ ticketShape: k })}
-                style={[
-                  styles.shapeOption,
-                  {
-                    borderColor: selected ? colors.primary : colors.border,
-                    backgroundColor: selected ? colors.surfaceAlt : colors.surface,
-                  },
-                ]}
+                onPress={() => {
+                  playUiSound('tap');
+                  set({ ticketShape: k });
+                }}
+                style={[styles.shapeOption, { borderColor: selected ? '#F5B700' : 'rgba(255,255,255,0.18)', backgroundColor: selected ? 'rgba(245,183,0,0.14)' : 'rgba(0,0,0,0.2)' }]}
               >
                 <View style={{ flexDirection: 'row', gap: 4 }}>
                   {[0, 1, 2].map((i) => (
@@ -127,14 +148,14 @@ export function TicketStylePicker() {
                     />
                   ))}
                 </View>
-                <T variant="tiny" color={selected ? colors.primary : colors.textMuted}>
+                <T variant="tiny" color={selected ? '#FDE68A' : colors.textMuted}>
                   {t(`ticketStyle.shapes.${k}`)}
                 </T>
               </Pressable>
             );
           })}
         </View>
-      </View>
+      </Panel>
 
       <Swatches<PaletteKey>
         label={t('ticketStyle.background')}
@@ -189,74 +210,101 @@ export function TicketStylePicker() {
   );
 }
 
-/** Premium ticket sets (ticket + its own strike): admin preview until the store opens. Tap again to go back to the free colours. */
-function TicketSets() {
+/** A small ticket in this set's look with two numbers struck by its own mark (ultra: the approved ticket picture). */
+const SetArt = React.memo(function SetArt({ k, w, h }: { k: TicketSetKey; w: number; h: number }) {
+  const ts = TICKET_SETS[k];
+  const u = ts.ultra != null ? ULTRA_ART[ts.ultra] : null;
+  if (u) {
+    const r = u.grid.H / u.grid.W;
+    const iw = Math.min(w * 0.94, (h * 0.9) / r);
+    return <Image source={u.ticket} style={{ width: iw, height: iw * r }} resizeMode="contain" resizeMethod="scale" fadeDuration={0} />;
+  }
+  const fw = w * 0.9;
+  const cell = Math.floor((fw - 16 - 4 * 3) / 5);
+  const rows = [
+    [12, 0, 47, 63, 0],
+    [0, 28, 0, 71, 85],
+  ];
+  return (
+    <LinearGradient colors={ts.theme.frame as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.setFrame, { width: fw }]}>
+      <View style={[styles.setPaper, { backgroundColor: ts.theme.paper }]}>
+        {rows.map((row, ri) => (
+          <View key={ri} style={styles.setRow}>
+            {row.map((n, i) => (
+              <View key={i} style={[styles.setCell, { width: cell, height: cell }, n ? { backgroundColor: ts.theme.cell, borderColor: ts.theme.cellBorder } : { backgroundColor: ts.theme.blankCell, borderColor: 'transparent' }]}>
+                {n ? (
+                  <T style={[styles.setNum, { color: ts.theme.ink, fontSize: cell * 0.45 }]} maxFontSizeMultiplier={1}>
+                    {n}
+                  </T>
+                ) : null}
+                {n === 47 || n === 71 ? (
+                  <View style={StyleSheet.absoluteFill}>
+                    <StrikeMark kind={ts.mark} colors={ts.markColors} />
+                  </View>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    </LinearGradient>
+  );
+});
+
+/**
+ * Profile → Ticket style: a live preview, the free shape and colours, then the premium and ultra
+ * ticket sets I own (ticket + its own strike).
+ */
+export function TicketStylePicker() {
   const { t } = useTranslation();
   const { can } = useLookAccess();
-  const keys = TICKET_SET_KEYS.filter((k) => can('ticket', k));
-  const revealed = useReveal(keys.length, true, 40);
+  const realAdmin = useIsRealAdmin();
   const current = useSettingsStore((s) => s.ticketSet);
   const set = useSettingsStore((s) => s.set);
-  if (!keys.length) return <StoreLink empty />;
-  return (
-    <View style={{ gap: 8 }}>
-      <PremiumLabel />
-      <T variant="smallBold" muted style={styles.label}>
-        {t('premium.ticketSets')}
-      </T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingRight: spacing.xs }}>
-        {keys.slice(0, revealed).map((k) => {
-          const ts = TICKET_SETS[k];
-          const on = isTicketSet(current) && current === k;
-          return (
-            <Pressable key={k} onPress={() => set({ ticketSet: on ? null : k })} accessibilityRole="radio" accessibilityState={{ selected: on }} style={{ alignItems: 'center', width: 92 }}>
-              <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#B87400'] : ['rgba(0,0,0,0)', 'rgba(0,0,0,0)']} style={styles.setRing}>
-                <LinearGradient colors={ts.theme.frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.setFrame}>
-                  <View style={[styles.setPaper, { backgroundColor: ts.theme.paper }]}>
-                    {[12, 47, 0, 83].map((n, i) => (
-                      <View key={i} style={[styles.setCell, n ? { backgroundColor: ts.theme.cell, borderColor: ts.theme.cellBorder } : { backgroundColor: ts.theme.blankCell, borderColor: 'transparent' }]}>
-                        {n ? <T style={[styles.setNum, { color: ts.theme.ink }]} maxFontSizeMultiplier={1}>{n}</T> : null}
-                        {n === 47 ? (
-                          <View style={StyleSheet.absoluteFill}>
-                            <StrikeMark kind={ts.mark} colors={ts.markColors} />
-                          </View>
-                        ) : null}
-                      </View>
-                    ))}
-                  </View>
-                  {on ? (
-                    <View style={styles.setTick}>
-                      <Ionicons name="checkmark" size={12} color="#3B1D00" />
-                    </View>
-                  ) : null}
-                </LinearGradient>
-              </LinearGradient>
-              <T style={[styles.setName, on && { fontFamily: fonts.bold }]} numberOfLines={1}>
-                {t('premium.tickets.' + k)}
-              </T>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      <StoreLink />
-    </View>
+  const chosen = isTicketSet(current) ? current : null;
+  const sections = useMemo<LookSection<TicketSetKey>[]>(() => {
+    const owned = TICKET_SET_KEYS.filter((k) => can('ticket', k));
+    return [
+      { tier: 'premium', items: owned.filter((k) => TICKET_SETS[k].ultra == null) },
+      { tier: 'ultra', items: realAdmin ? owned.filter((k) => TICKET_SETS[k].ultra != null) : [] },
+    ];
+  }, [can, realAdmin]);
+  const renderTile = useCallback(
+    (k: TicketSetKey, tier: Tier, w: number, h: number) => {
+      const on = chosen === k;
+      return (
+        <LookTile
+          width={w}
+          picH={h}
+          tier={tier}
+          selected={on}
+          name={t('premium.tickets.' + k)}
+          onPress={() => {
+            playUiSound('tap');
+            set({ ticketSet: on ? null : k });
+          }}
+        >
+          <SetArt k={k} w={w} h={h} />
+        </LookTile>
+      );
+    },
+    [chosen, set, t],
   );
+  return <LookGrid sections={sections} cols={2} picRatio={0.62} renderTile={renderTile} extraData={chosen} header={<FreeLooks />} emptyStore={sections[0].items.length + sections[1].items.length === 0} />;
 }
 
 const styles = StyleSheet.create({
-  setRing: { borderRadius: 14, padding: 2.5 },
-  setFrame: { width: 86, height: 54, borderRadius: 12, padding: 4 },
-  setPaper: { flex: 1, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: 3 },
-  setCell: { width: 17, height: 17, borderRadius: 4, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  setNum: { fontFamily: fonts.bold, fontSize: 8, includeFontPadding: false },
-  setTick: { position: 'absolute', right: -3, top: -3, width: 18, height: 18, borderRadius: 9, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
-  setName: { textAlign: 'center', marginTop: 5, fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 15 },
+  setFrame: { borderRadius: 10, padding: 5 },
+  setPaper: { borderRadius: 6, padding: 3, gap: 3 },
+  setRow: { flexDirection: 'row', gap: 3, justifyContent: 'center' },
+  setCell: { borderRadius: 4, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  setNum: { fontFamily: fonts.bold, includeFontPadding: false },
+  panel: { borderRadius: 18, padding: PANEL_PAD, gap: 10, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(253,230,138,0.28)' },
   shapeOption: { flex: 1, alignItems: 'center', gap: 6, borderWidth: 2, borderRadius: radius.md, paddingVertical: 10 },
   shapeCell: { width: 18, height: 18, borderWidth: 1.5 },
   label: { textTransform: 'uppercase', letterSpacing: 0.6 },
-  previewBox: { borderRadius: radius.lg, padding: spacing.md },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, rowGap: 10 },
-  swatch: { width: 46, alignItems: 'center', gap: 3 },
+  swatch: { alignItems: 'center', gap: 3 },
   themeSwatch: { width: 40, height: 40, borderRadius: 12, padding: 4, borderWidth: 2.5 },
   themeInner: { flex: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   dot: {

@@ -1,12 +1,10 @@
-import React from 'react';
-import { useReveal } from '@/hooks/useReveal';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import React, { useCallback, useMemo } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
+import { parse, SvgAst } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { T } from './ui';
-import { PremiumLabel } from './PremiumLabel';
 import { CARD_BACKS, SPY_CARDS, cardBackXml, spyCardXml, spyWordStyle } from '@/theme/premiumCards';
 import { THEME_PACKS } from '@/theme/themePacks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
@@ -19,14 +17,31 @@ const ultraOf = (key: string) => {
 import { useSettingsStore } from '@/state/settingsStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { useLookAccess } from '@/services/lookAccess';
-import { StoreLink } from './StoreLink';
+import { useIsRealAdmin } from '@/hooks/useIsAdmin';
+import { playUiSound } from '@/services/sounds';
+import { LookGrid, LookTile, isUltraKey, type LookSection, type Tier } from './LookGrid';
 import { fonts, spacing } from '@/theme';
+
+/** Parsed card drawings, kept for the whole app (parsing an SVG string on every mount made the pickers lag). */
+const astCache = new Map<string, ReturnType<typeof parse>>();
+const astOf = (xml: string) => {
+  let a = astCache.get(xml);
+  if (!a) {
+    a = parse(xml);
+    astCache.set(xml, a);
+  }
+  return a;
+};
+const Xml = ({ xml, width, height }: { xml: string; width: number; height: number }) => <SvgAst ast={astOf(xml)} override={{ width, height }} />;
+
+/** Height : width of a Find the Spy card. */
+export const spyAspect = (kind: string) => ultraOf(kind)?.spyAspect ?? 140 / 112;
 
 /** A premium Show card back (78 : 112). */
 export const CardBack = React.memo(function CardBack({ kind, width }: { kind: string; width: number }) {
   const u = ultraOf(kind);
   if (u) return <Image source={u.back} style={{ width, height: (width * 117) / 81 }} resizeMode="contain" />;
-  return <SvgXml xml={cardBackXml(kind)} width={width} height={(width * 117) / 81} />;
+  return <Xml xml={cardBackXml(kind)} width={width} height={(width * 117) / 81} />;
 });
 
 /** A premium Find the Spy card (112 : 140) with the word (or a line for the spy) drawn on it. */
@@ -38,7 +53,7 @@ export const SpyCard = React.memo(function SpyCard({ kind, width, word, sub }: {
   const pad = width * (u?.spyPad ?? 0.12);
   return (
     <View style={{ width, height: h }}>
-      {u ? <Image source={u.spy} style={{ width, height: h }} resizeMode="stretch" /> : <SvgXml xml={spyCardXml(kind)} width={width} height={h} />}
+      {u ? <Image source={u.spy} style={{ width, height: h }} resizeMode="stretch" /> : <Xml xml={spyCardXml(kind)} width={width} height={h} />}
       <View style={[StyleSheet.absoluteFill, { top: h * w.top - fs * (u?.spyFs ? 0.65 : 1.05), alignItems: 'center', paddingHorizontal: pad }]} pointerEvents="none">
         <T
           style={{ fontFamily: fonts.display, fontSize: fs, lineHeight: fs * 1.3, color: w.color, letterSpacing: 1, textAlign: 'center', textShadowColor: w.glow ?? 'transparent', textShadowRadius: w.glow ? 6 : 0 }}
@@ -58,50 +73,79 @@ export const SpyCard = React.memo(function SpyCard({ kind, width, word, sub }: {
   );
 });
 
+/** The free look of a card ("Classic"): what the game draws when no premium card is chosen. */
+function ClassicCard({ which, w, h }: { which: 'showBack' | 'spyCard'; w: number; h: number }) {
+  return (
+    <LinearGradient colors={['#4338CA', '#1E1B4B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.classic, { width: w, height: h }]}>
+      <View style={styles.classicInner}>
+        <Ionicons name={which === 'showBack' ? 'albums' : 'eye'} size={w * 0.34} color="#FDE68A" />
+      </View>
+    </LinearGradient>
+  );
+}
+
+const NONE = 'none';
+
 /**
- * Profile → Show card backs / Find the Spy cards (admin preview): tap one to use it on this phone,
- * tap the chosen one again for the free look.
+ * Profile → Show cards / Spy cards: the free Classic card, then the premium and ultra ones I own;
+ * tap one to use it.
  */
 export function PremiumCardsPicker({ which }: { which: 'showBack' | 'spyCard' }) {
   const { t } = useTranslation();
   const current = useSettingsStore((s) => s[which]);
   const set = useSettingsStore((s) => s.set);
   const { can } = useLookAccess();
-  const list = (which === 'showBack' ? CARD_BACKS : SPY_CARDS).filter((c) => can(which, c.key));
-  const revealed = useReveal(list.length, true, 50);
+  const realAdmin = useIsRealAdmin();
+  const chosen = current ?? NONE;
+  const sections = useMemo<LookSection<string>[]>(() => {
+    const owned = (which === 'showBack' ? CARD_BACKS : SPY_CARDS).map((c) => c.key).filter((k) => can(which, k));
+    return [
+      { tier: 'free', items: [NONE] },
+      { tier: 'premium', items: owned.filter((k) => !isUltraKey(k)) },
+      { tier: 'ultra', items: realAdmin ? owned.filter((k) => isUltraKey(k)) : [] },
+    ];
+  }, [can, realAdmin, which]);
+  const renderTile = useCallback(
+    (k: string, tier: Tier, w: number, h: number) => {
+      // The card fills 88 % of the picture's height (or its width, whichever runs out first).
+      const ratio = which === 'showBack' ? 117 / 81 : spyAspect(k === NONE ? '' : k);
+      const cw = Math.min(w * 0.86, (h * 0.88) / ratio);
+      return (
+        <LookTile
+          width={w}
+          picH={h}
+          tier={tier}
+          selected={chosen === k}
+          name={k === NONE ? t('looks.classic') : t(`premium.${which === 'showBack' ? 'showBacks' : 'spyCards'}.${k}`)}
+          onPress={() => {
+            playUiSound('tap');
+            set({ [which]: k === NONE ? null : k });
+          }}
+        >
+          {k === NONE ? <ClassicCard which={which} w={cw} h={cw * ratio} /> : which === 'showBack' ? <CardBack kind={k} width={cw} /> : <SpyCard kind={k} width={cw} word="MANGO" />}
+        </LookTile>
+      );
+    },
+    [chosen, set, t, which],
+  );
   return (
-    <View style={{ gap: spacing.sm }}>
-      <PremiumLabel />
-      <T variant="tiny" muted>
-        {t(which === 'showBack' ? 'premium.showBackHint' : 'premium.spyCardHint')}
-      </T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
-        {list.slice(0, revealed).map((c) => {
-          const on = current === c.key;
-          return (
-            <Pressable key={c.key} onPress={() => set({ [which]: on ? null : c.key })} style={({ pressed }) => [styles.tile, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-              <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#B87400'] : ['transparent', 'transparent']} style={styles.ring}>
-                {which === 'showBack' ? <CardBack kind={c.key} width={62} /> : <SpyCard kind={c.key} width={74} word="MANGO" />}
-                {on ? (
-                  <View style={styles.tick}>
-                    <Ionicons name="checkmark" size={12} color="#fff" />
-                  </View>
-                ) : null}
-              </LinearGradient>
-              <T variant="tiny" style={{ fontFamily: on ? fonts.bold : fonts.medium, textAlign: 'center' }} numberOfLines={1}>
-                {t(`premium.${which === 'showBack' ? 'showBacks' : 'spyCards'}.${c.key}`)}
-              </T>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      <StoreLink empty={!list.length} />
-    </View>
+    <LookGrid
+      sections={sections}
+      cols={3}
+      picRatio={1.2}
+      renderTile={renderTile}
+      extraData={chosen}
+      emptyStore={sections[1].items.length + sections[2].items.length === 0}
+      header={
+        <T variant="tiny" muted>
+          {t(which === 'showBack' ? 'premium.showBackHint' : 'premium.spyCardHint')}
+        </T>
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  tile: { width: 86, alignItems: 'center', gap: 4 },
-  ring: { padding: 3, borderRadius: 12, alignItems: 'center' },
-  tick: { position: 'absolute', right: 0, top: 0, width: 20, height: 20, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  classic: { borderRadius: 8, padding: 4, borderWidth: 1.5, borderColor: '#F5B700' },
+  classicInner: { flex: 1, borderRadius: 5, borderWidth: 1, borderColor: 'rgba(253,230,138,0.6)', alignItems: 'center', justifyContent: 'center' },
 });

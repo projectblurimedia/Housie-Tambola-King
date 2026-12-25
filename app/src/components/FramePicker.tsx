@@ -1,84 +1,86 @@
-import React from 'react';
-import { useReveal } from '@/hooks/useReveal';
-import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { T } from './ui';
 import { Avatar } from './Avatar';
-import { PremiumLabel } from './PremiumLabel';
 import { useMe } from '@/hooks/useMe';
 import { profileService } from '@/services/profileService';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import { playUiSound } from '@/services/sounds';
 import { FRAME_NAMES, PHOTO_FRAMES, splitAvatarKey } from '@/theme/premiumFrames';
-import { fonts, spacing, useThemeColors } from '@/theme';
 import { useLookAccess } from '@/services/lookAccess';
-import { StoreLink } from './StoreLink';
-import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { useIsRealAdmin } from '@/hooks/useIsAdmin';
+import { LookGrid, LookTile, isUltraPackIndex, type LookSection, type Tier } from './LookGrid';
 
-/** Profile → Profile ring (admin preview): my photo in every ring; tap to wear it, tap again to take it off. */
+const NONE = 'none';
+const isUltraFrame = (code: string) => {
+  const p = PHOTO_FRAMES.find((f) => f.code === code)?.spec?.pack;
+  return typeof p === 'number' && isUltraPackIndex(p);
+};
+
+/** Profile → Profile ring: my photo in every ring I own, 3 a row; "No ring" takes it off. */
 export function FramePicker() {
-  const { can } = useLookAccess();
-  const list = PHOTO_FRAMES.filter((x) => can('frame', x.code));
-  const revealed = useReveal(list.length, true, 50);
   const { t } = useTranslation();
-  const { colors } = useThemeColors();
-  const { width } = useWindowDimensions();
+  const { can } = useLookAccess();
+  const realAdmin = useIsRealAdmin();
   const qc = useQueryClient();
   const me = useMe();
   const { avatar, frame } = splitAvatarKey(me.data?.avatarKey);
-  const tw = Math.floor((width - spacing.lg * 2 - spacing.md * 2 - spacing.sm * 3) / 4);
   const save = useMutation({
     mutationFn: (f: string | null) => profileService.setFrame(f),
     onSuccess: (updated) => qc.setQueryData(['me'], updated),
     onError: (e) => showToast({ variant: 'error', title: errorMessage(e) }),
   });
-  const busy = save.isPending ? save.variables : undefined;
-
+  const busy = save.isPending ? (save.variables ?? NONE) : undefined;
+  const sections = useMemo<LookSection<string>[]>(() => {
+    const owned = PHOTO_FRAMES.map((f) => f.code).filter((c) => can('frame', c));
+    return [
+      { tier: 'free', items: [NONE] },
+      { tier: 'premium', items: owned.filter((c) => !isUltraFrame(c)) },
+      { tier: 'ultra', items: realAdmin ? owned.filter(isUltraFrame) : [] },
+    ];
+  }, [can, realAdmin]);
+  const pending = save.isPending;
+  const mutate = save.mutate;
+  const renderTile = useCallback(
+    (code: string, tier: Tier, w: number, h: number) => {
+      const on = code === NONE ? !frame : frame === code;
+      return (
+        <LookTile
+          width={w}
+          picH={h}
+          tier={tier}
+          selected={on}
+          busy={busy === code}
+          disabled={pending}
+          name={code === NONE ? t('looks.noRing') : t(`premium.frames.${FRAME_NAMES[code]}`)}
+          onPress={() => {
+            if (on) return;
+            playUiSound('tap');
+            mutate(code === NONE ? null : code);
+          }}
+        >
+          {/* Rings reach past the photo box (crowns, wings): the photo is drawn at 52 % of the picture. */}
+          <Avatar avatarKey={code === NONE ? avatar : `${avatar}|${code}`} size={Math.round(h * 0.52)} />
+        </LookTile>
+      );
+    },
+    [avatar, frame, busy, pending, mutate, t],
+  );
   return (
-    <View style={{ gap: spacing.md }}>
-      <PremiumLabel />
-      <T variant="tiny" muted>
-        {t('premium.frameHint')}
-      </T>
-      <View style={styles.grid}>
-        {list.slice(0, revealed).map(({ code }) => {
-          const on = frame === code;
-          return (
-            <Pressable
-              key={code}
-              disabled={save.isPending}
-              onPress={() => {
-                playUiSound('tap');
-                save.mutate(on ? null : code);
-              }}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              style={({ pressed }) => [{ width: tw }, pressed && { transform: [{ scale: 0.95 }] }]}
-            >
-              <LinearGradient colors={on ? ['#FFF1A8', '#F5B700', '#B87400'] : [colors.border, colors.border]} style={styles.ring}>
-                <View style={[styles.tile, { height: tw - 4, backgroundColor: '#140B2B' }]}>
-                  <Avatar avatarKey={`${avatar}|${code}`} size={tw * 0.6} />
-                  {busy === code ? <ActivityIndicator color="#F5B700" style={StyleSheet.absoluteFill} /> : null}
-                </View>
-              </LinearGradient>
-              <T style={[styles.name, { color: on ? colors.gold : colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {t(`premium.frames.${FRAME_NAMES[code]}`)}
-              </T>
-            </Pressable>
-          );
-        })}
-      </View>
-      <StoreLink empty={!list.length} />
-    </View>
+    <LookGrid
+      sections={sections}
+      cols={3}
+      picRatio={1}
+      renderTile={renderTile}
+      extraData={`${frame}:${busy}`}
+      emptyStore={sections[1].items.length + sections[2].items.length === 0}
+      header={
+        <T variant="tiny" muted>
+          {t('premium.frameHint')}
+        </T>
+      }
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  ring: { borderRadius: 14, padding: 2 },
-  tile: { borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  name: { fontFamily: fonts.medium, fontSize: 10.5, textAlign: 'center', marginTop: 4 },
-});
