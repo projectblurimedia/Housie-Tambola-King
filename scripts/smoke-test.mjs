@@ -442,7 +442,7 @@ try {
     check(states[0].game.phase === 'reveal' && rs.result === 'caught' && rs.caught === true && rs.spyId === spyId && rs.right === 2 && rs.wrong === 1, 'both others on the spy → caught 2–1 (the spy counts against), revealed to all');
     check(score(states[0], (spyIdx + 1) % 3) === 100 && score(states[0], spyIdx) === -50 && rs.votes[spyId], 'right voters 100, a caught spy loses 50, who voted whom shown');
     // Next round: the first speaker moves one seat on, and the spy is someone else.
-    await sleep(13500);
+    await sleep(15500);
     const r2 = await stateOf(host, spyGame.id);
     check(r2.game.roundNo === 2 && r2.game.state.order[0] === order[1], 'round 2: the next player speaks first');
     const r2roles = await Promise.all(crew.map((p) => stateOf(p, spyGame.id)));
@@ -456,7 +456,7 @@ try {
     await byId(spy2).rpc('spy_vote', { p_game: spyGame.id, p_target: civs[0] });
     const r2s = (await stateOf(host, spyGame.id)).game.state;
     check(r2s.result === 'escaped' && r2s.right === 1 && r2s.wrong === 2, `3 players, 1 right + 1 wrong → the spy escapes (no draw) (${r2s.result} ${r2s.right}/${r2s.wrong})`);
-    check(r2s.points[spy2] === 165 && r2s.points[civs[0]] === 50 && r2s.points[civs[1]] === -25, `escaped: spy 150 + 15, right voter 50, wrong voter −25 (${JSON.stringify(r2s.points)})`);
+    check(r2s.points[spy2] === 170 && r2s.points[civs[0]] === 50 && r2s.points[civs[1]] === -25, `escaped: spy 150 + 20 per player fooled, right voter 50, wrong voter −25 (${JSON.stringify(r2s.points)})`);
 
     // Show
     const show = await host.rpc('create_party', { p_kind: 'show', p_rounds: 3 });
