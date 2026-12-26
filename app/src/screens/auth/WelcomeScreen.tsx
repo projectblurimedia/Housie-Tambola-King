@@ -149,6 +149,15 @@ export function WelcomeScreen() {
 
   // Google is the main way in (owner, 2026-12-12); mobile + PIN stays for older accounts.
   const [showMobile, setShowMobile] = useState(false);
+  const taps = useRef<number[]>([]);
+  const logoTap = () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((x) => now - x < 3000), now];
+    if (taps.current.length >= 5) {
+      taps.current = [];
+      setShowMobile((v) => !v);
+    }
+  };
   const googleBusy = useGoogleAuth((s) => s.busy === 'signin');
   const googleError = useGoogleAuth((s) => s.error);
   useEffect(() => {
@@ -241,7 +250,11 @@ export function WelcomeScreen() {
               ))}
             </View>
             {/* Icon with the title and a short line beside it — one compact row. */}
-            <Wordmark size="large" subtitle={t('app.taglineShort')} />
+            {/* Tapping the logo 5 times opens the reviewers' mobile + PIN login (Google Play review
+                accounts only; the server refuses every other number). */}
+            <Pressable onPress={logoTap} accessible={false}>
+              <Wordmark size="large" subtitle={t('app.taglineShort')} />
+            </Pressable>
 
             <View style={styles.card}>
               <T variant="h2" color="#fff" center>
@@ -255,6 +268,38 @@ export function WelcomeScreen() {
                 loading={googleBusy}
                 onPress={() => startGoogle('signin', language)}
               />
+              {showMobile ? (
+                <StepIn stepKey="login">
+                  <T variant="h2" color="#fff" style={{ marginTop: spacing.md }}>
+                    {t('auth.welcomeBack')}
+                  </T>
+                  <MobileField value={mobile} onChange={setMobile} inputRef={mobileRef} />
+                  <T variant="smallBold" color="rgba(255,255,255,0.85)" style={styles.label}>
+                    {t('auth.pinTitle')}
+                  </T>
+                  <PinInput
+                    value={pin}
+                    onChange={(p) => {
+                      setPin(p);
+                      if (p) setPinMsg(null);
+                    }}
+                    onComplete={(p) => login(p)}
+                    shakeKey={shakeKey}
+                    error={!!pinMsg}
+                    accessibilityLabel={t('auth.pinTitle')}
+                  />
+                  {pinMsg ? <T variant="smallBold" center color="#FECACA">{pinMsg}</T> : null}
+                  <Button
+                    title={t('auth.login')}
+                    variant="gold"
+                    icon="log-in"
+                    loading={loading}
+                    disabled={!phoneOk || pin.length !== 4}
+                    onPress={() => login()}
+                    style={{ marginTop: spacing.md }}
+                  />
+                </StepIn>
+              ) : null}
             </View>
 
             <T variant="tiny" center color="rgba(255,255,255,0.7)" style={{ marginTop: spacing.md }}>
