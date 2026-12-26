@@ -542,17 +542,30 @@ interface Limits {
 function AutoStrikeCard() {
   const toast = useToast();
   const [on, setOn] = useState<boolean | null>(null);
+  // the Auto strike pass price (Aurex for 24 hours) lives on the AUTO store row (prices['1d'])
+  const [prices, setPrices] = useState<Record<string, number> | null>(null);
+  const [price, setPrice] = useState(25);
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
     rpc('admin_get_auto_strike_paid')
       .then((v) => setOn(!!v))
       .catch((err) => toast(errorText(err), true));
+    rpc<{ items: { code: string; prices?: Record<string, number> | null; price_inr?: number }[] }>('admin_get_store')
+      .then((d) => {
+        const it = d?.items?.find((x) => x.code === 'AUTO');
+        const p = it?.prices ?? {};
+        setPrices(p);
+        setPrice(Number(p['1d'] ?? it?.price_inr ?? 25));
+      })
+      .catch((err) => toast(errorText(err), true));
   }, [toast]);
   if (on == null) return null;
+  const savedPrice = Number(prices?.['1d'] ?? 25);
   return (
     <FormCard icon="⚡" title="Auto strike" sub="Housie: numbers struck by themselves">
       <SetRow
         title="Auto strike for money"
-        desc={on ? 'On — players buy the Auto strike pass (price on the Store page → Passes). Free for admins, Premium and marked players.' : 'Off — Auto strike is free for every player and the pass is not sold.'}
+        desc={on ? 'On — players buy the Auto strike pass (price below). Free for admins, Premium and marked players.' : 'Off — Auto strike is free for every player and the pass is not sold.'}
       >
         <Switch
           on={on}
@@ -568,6 +581,30 @@ function AutoStrikeCard() {
             }
           }}
         />
+      </SetRow>
+      <SetRow title="Price for 24 hours" desc={on ? 'What a player pays in Aurex for one day of Auto strike.' : 'Used when Auto strike for money is on.'}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+          <NumBox value={price} min={1} max={100000} onChange={setPrice} suffix="AX" />
+          <button
+            className="btn"
+            disabled={saving || prices == null || price === savedPrice}
+            onClick={async () => {
+              setSaving(true);
+              try {
+                const next = { ...(prices ?? {}), '1d': price };
+                await rpc('admin_set_item_prices', { p_code: 'AUTO', p_prices: next });
+                setPrices(next);
+                toast('Auto strike now costs ' + price + ' Aurex for 24 hours');
+              } catch (err) {
+                toast(errorText(err), true);
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            {saving ? 'Saving…' : 'Save'}
+          </button>
+        </span>
       </SetRow>
     </FormCard>
   );
