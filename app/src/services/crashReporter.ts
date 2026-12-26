@@ -77,6 +77,9 @@ export async function flushCrashes(): Promise<void> {
 export function reportCrash(error: unknown, opts: { fatal?: boolean; source?: Source } = {}): Promise<void> {
   const err = error instanceof Error ? error : new Error(typeof error === 'string' ? error : JSON.stringify(error));
   const source = opts.source ?? 'js';
+  // Android's speech engine sometimes is not ready on the very first words (NullPointerException inside
+  // ExpoSpeech.speak); the next call works, nothing breaks for the player — not worth a report.
+  if (/ExpoSpeech\.speak/.test(err.message)) return Promise.resolve();
   const key = `${source}:${err.message}`;
   if (seen.has(key)) return Promise.resolve();
   seen.add(key);

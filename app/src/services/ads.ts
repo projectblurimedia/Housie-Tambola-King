@@ -89,6 +89,10 @@ export async function startAds(force = false): Promise<void> {
 export function noteAdFail(key: AdKey, e: unknown): void {
   if (useAdsStore.getState().config?.testMode) return;
   const err = e as { code?: string | number; message?: string } | undefined;
+  // "No ad right now" is normal (new app, few ads for this audience) and filled the Crashes page:
+  // only real faults (bad unit id, app not approved, internal errors) are written (owner, 2026-12-26).
+  const text = `${err?.code ?? ''} ${err?.message ?? ''}`;
+  if (/no-fill|no fill|lack of ad inventory|Too many recently failed/i.test(text)) return;
   const msg = `AdMob ${key}: ${err?.code ?? ''} ${err?.message ?? String(e)}`.slice(0, 300);
   import('./crashReporter').then((c) => c.reportCrash(new Error(msg))).catch(() => undefined);
 }
