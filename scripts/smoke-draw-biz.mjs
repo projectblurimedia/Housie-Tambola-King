@@ -46,7 +46,7 @@ const expectError = async (p, code) => {
 };
 async function guest(name) {
   const client = createClient(env.EXPO_PUBLIC_SUPABASE_URL, env.EXPO_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
-  const mobile = '6' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
+  const mobile = '60000' + String(Math.floor(Math.random() * 1e5)).padStart(5, '0');
   const creds = await client.rpc('phone_register', { p_phone: mobile, p_name: name, p_pin: '4821' });
   if (creds.error) throw new Error(`phone_register failed: ${creds.error.message}`);
   const { error } = await client.auth.signInWithPassword(creds.data);

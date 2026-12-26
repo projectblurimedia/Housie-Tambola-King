@@ -146,8 +146,6 @@ export function WelcomeScreen() {
   /** A message under the PIN boxes (wrong PIN, locked, PINs don't match…). */
   const [pinMsg, setPinMsg] = useState<string | null>(null);
   const mobileRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const tab = useRef(new Animated.Value(0)).current;
-  const [tabWidth, setTabWidth] = useState(0);
 
   // Google is the main way in (owner, 2026-12-12); mobile + PIN stays for older accounts.
   const [showMobile, setShowMobile] = useState(false);
@@ -161,10 +159,6 @@ export function WelcomeScreen() {
 
   const phoneOk = normalizeIndianMobile(mobile) !== null;
   const nameOk = name.trim().length >= 2;
-
-  useEffect(() => {
-    Animated.spring(tab, { toValue: mode === 'login' ? 0 : 1, friction: 8, tension: 90, useNativeDriver: true }).start();
-  }, [mode, tab]);
 
   const switchMode = (m: Mode) => {
     setMode(m);
@@ -234,11 +228,6 @@ export function WelcomeScreen() {
 
   const forgot = () => showToast({ variant: 'info', title: t('auth.forgotPinSoon', { email: SUPPORT_EMAIL }) });
 
-  const tabs: { key: Mode; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-    { key: 'login', label: t('auth.loginTab'), icon: 'log-in' },
-    { key: 'register', label: t('auth.registerTab'), icon: 'person-add' },
-  ];
-
   return (
     <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
       {/* The theme's symbols twinkling behind everything, like the opening (owner, 2026-12-13). */}
@@ -282,27 +271,16 @@ export function WelcomeScreen() {
               <T variant="tiny" color="rgba(255,255,255,0.7)" center style={{ marginBottom: spacing.sm }}>
                 {t('auth.mobileOldHint')}
               </T>
-              {/* Login | New player, with a sliding gold pill. */}
-              <View style={styles.tabs} onLayout={(e) => setTabWidth((e.nativeEvent.layout.width - 8) / 2)}>
-                {tabWidth > 0 ? (
-                  <Animated.View
-                    style={[
-                      styles.tabPill,
-                      { width: tabWidth, transform: [{ translateX: tab.interpolate({ inputRange: [0, 1], outputRange: [0, tabWidth] }) }] },
-                    ]}
-                  >
-                    <LinearGradient colors={goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: 999 }} />
-                  </Animated.View>
-                ) : null}
-                {tabs.map((x) => (
-                  <Pressable key={x.key} style={styles.tab} onPress={() => switchMode(x.key)} accessibilityRole="tab" accessibilityState={{ selected: mode === x.key }}>
-                    <Ionicons name={x.icon} size={16} color={mode === x.key ? '#3B1D00' : 'rgba(255,255,255,0.85)'} />
-                    <T variant="smallBold" color={mode === x.key ? '#3B1D00' : 'rgba(255,255,255,0.85)'}>
-                      {x.label}
-                    </T>
-                  </Pressable>
-                ))}
-              </View>
+              {/* New players sign up with Google only (owner, 2026-12-26); the PIN steps stay just for
+                  older accounts that never set a PIN (PIN_NOT_SET). */}
+              {mode === 'register' ? (
+                <Pressable onPress={() => switchMode('login')} style={styles.backLogin} hitSlop={8} accessibilityRole="button">
+                  <Ionicons name="chevron-back" size={14} color="#FDE68A" />
+                  <T variant="smallBold" color="#FDE68A">
+                    {t('auth.backToLogin')}
+                  </T>
+                </Pressable>
+              ) : null}
 
               {mode === 'login' ? (
                 <StepIn stepKey="login">
@@ -462,6 +440,7 @@ export function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  backLogin: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: 4 },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: spacing.lg },
   balls: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 14, marginBottom: spacing.xl, marginTop: spacing.md },
   card: {

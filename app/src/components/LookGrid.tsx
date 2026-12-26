@@ -161,7 +161,7 @@ export interface LookSection<K> {
 }
 
 type Row<K> =
-  | { kind: 'head'; key: string; si: number; tier: Tier; title?: string; count?: number; open: boolean }
+  | { kind: 'head'; key: string; sk: string; tier: Tier; title?: string; count?: number; open: boolean }
   | { kind: 'row'; key: string; tier: Tier; items: K[]; last: boolean }
   | { kind: 'content'; key: string; node: React.ReactNode; last: boolean };
 
@@ -249,32 +249,41 @@ export function LookGrid<K extends string | number>({
   const gap = 10;
   const tw = Math.floor((width - spacing.lg * 2 - SEG_PAD * 2 - 2 - gap * (cols - 1)) / cols);
   const picH = Math.round(tw * picRatio);
-  // which sections are open: at first the one holding the look in use (else the first one)
-  const [open, setOpen] = useState<Set<number>>(() => {
-    const has = (s: LookSection<K>) => s.items.length > 0 || !!s.content;
-    let i = selected != null ? sections.findIndex((s) => s.items.includes(selected)) : -1;
-    if (i < 0) i = sections.findIndex(has);
-    return new Set(i >= 0 ? [i] : []);
+  // owner, 2026-12-26: the section holding the look in use comes first, with that look first in it
+  const ordered = useMemo(() => {
+    const i = selected != null ? sections.findIndex((x) => x.items.includes(selected)) : -1;
+    if (i < 0) return sections;
+    const sel = sections[i];
+    const first = { ...sel, items: [selected as K, ...sel.items.filter((k) => k !== selected)] };
+    return [first, ...sections.filter((_, j) => j !== i)];
+  }, [sections, selected]);
+  const keyOf = (x: LookSection<K>) => x.tier + '|' + (x.title ?? '');
+  // which sections are open (by tier, so moving the chosen one first keeps them open)
+  const [open, setOpen] = useState<Set<string>>(() => {
+    const first = ordered.find((x) => x.items.length > 0 || !!x.content);
+    return new Set(first ? [keyOf(first)] : []);
   });
-  const toggle = (si: number) =>
+  const toggle = (k: string) =>
     setOpen((o) => {
       const n = new Set(o);
-      if (n.has(si)) n.delete(si);
-      else n.add(si);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
       return n;
     });
   const rows = useMemo(() => {
     const out: Row<K>[] = [];
-    sections.forEach((s, si) => {
+    ordered.forEach((s, si) => {
       if (!s.items.length && !s.content) return;
-      const isOpen = open.has(si);
-      out.push({ kind: 'head', key: `h${si}`, si, tier: s.tier, title: s.title, count: s.content ? undefined : s.items.length, open: isOpen });
+      const sk = keyOf(s);
+      const isOpen = open.has(sk);
+      out.push({ kind: 'head', key: `h${sk}`, sk, tier: s.tier, title: s.title, count: s.content ? undefined : s.items.length, open: isOpen });
       if (!isOpen) return;
       if (s.content) out.push({ kind: 'content', key: `c${si}`, node: s.content, last: !s.items.length });
-      for (let i = 0; i < s.items.length; i += cols) out.push({ kind: 'row', key: `r${si}-${i}`, tier: s.tier, items: s.items.slice(i, i + cols), last: i + cols >= s.items.length });
+      for (let i = 0; i < s.items.length; i += cols) out.push({ kind: 'row', key: `r${sk}-${i}`, tier: s.tier, items: s.items.slice(i, i + cols), last: i + cols >= s.items.length });
     });
     return out;
-  }, [sections, cols, open]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ordered, cols, open]);
   return (
     <FlatList
       data={rows}
@@ -282,7 +291,7 @@ export function LookGrid<K extends string | number>({
       extraData={extraData}
       renderItem={({ item }) =>
         item.kind === 'head' ? (
-          <TierDrop tier={item.tier} count={item.count} title={item.title} open={item.open} onPress={() => toggle(item.si)} />
+          <TierDrop tier={item.tier} count={item.count} title={item.title} open={item.open} onPress={() => toggle(item.sk)} />
         ) : item.kind === 'content' ? (
           <Seg last={item.last}>
             <View style={{ paddingBottom: 10 }}>{item.node}</View>
