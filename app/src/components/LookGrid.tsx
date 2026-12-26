@@ -245,22 +245,19 @@ export function LookGrid<K extends string | number>({
   /** the look in use: its section starts open */
   selected?: K | null;
 }) {
+  const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const gap = 10;
   const tw = Math.floor((width - spacing.lg * 2 - SEG_PAD * 2 - 2 - gap * (cols - 1)) / cols);
   const picH = Math.round(tw * picRatio);
-  // owner, 2026-12-26: the section holding the look in use comes first, with that look first in it
-  const ordered = useMemo(() => {
-    const i = selected != null ? sections.findIndex((x) => x.items.includes(selected)) : -1;
-    if (i < 0) return sections;
-    const sel = sections[i];
-    const first = { ...sel, items: [selected as K, ...sel.items.filter((k) => k !== selected)] };
-    return [first, ...sections.filter((_, j) => j !== i)];
-  }, [sections, selected]);
+  // owner, 2026-12-26: the look in use in its own card above the Free / Premium / Ultra dropdowns
+  const ordered = sections;
+  const selTier = selected != null ? sections.find((x) => x.items.includes(selected))?.tier : undefined;
+  const bigW = Math.floor((width - spacing.lg * 2 - SEG_PAD * 2 - 2 - gap) / 2);
   const keyOf = (x: LookSection<K>) => x.tier + '|' + (x.title ?? '');
   // which sections are open (by tier, so moving the chosen one first keeps them open)
   const [open, setOpen] = useState<Set<string>>(() => {
-    const first = ordered.find((x) => x.items.length > 0 || !!x.content);
+    const first = (selected != null ? ordered.find((x) => x.items.includes(selected)) : undefined) ?? ordered.find((x) => x.items.length > 0 || !!x.content);
     return new Set(first ? [keyOf(first)] : []);
   });
   const toggle = (k: string) =>
@@ -302,7 +299,24 @@ export function LookGrid<K extends string | number>({
           </Seg>
         )
       }
-      ListHeaderComponent={header ?? undefined}
+      ListHeaderComponent={
+        <>
+          {header}
+          {selTier && selected != null ? (
+            <View style={styles.useCard}>
+              <LinearGradient colors={cardGradient()} start={{ x: 1, y: 0.5 }} end={{ x: 0, y: 0.5 }} style={StyleSheet.absoluteFill} />
+              <LinearGradient colors={['rgba(253,230,138,0.18)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+              <View style={styles.useHead}>
+                <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.useIcon}>
+                  <Ionicons name="checkmark" size={16} color="#3B1D00" />
+                </LinearGradient>
+                <T style={styles.useTitle}>{t('looks.inUse')}</T>
+              </View>
+              <View style={{ alignItems: 'center', paddingBottom: 12 }}>{renderTile(selected, selTier, bigW, Math.round(bigW * picRatio))}</View>
+            </View>
+          ) : null}
+        </>
+      }
       ListFooterComponent={
         <View style={{ gap: spacing.md, marginTop: spacing.md }}>
           {footer}
@@ -321,6 +335,10 @@ export function LookGrid<K extends string | number>({
 }
 
 const styles = StyleSheet.create({
+  useCard: { marginTop: spacing.md, borderRadius: 18, overflow: 'hidden', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.7)' },
+  useHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10 },
+  useIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FFFFFF' },
+  useTitle: { fontFamily: fonts.semibold, fontSize: 16, color: '#FDE68A' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: spacing.md, marginBottom: 10 },
   drop: { marginTop: spacing.md, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
   dropOpen: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderBottomWidth: 0 },

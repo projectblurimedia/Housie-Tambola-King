@@ -335,15 +335,7 @@ export function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
         </LinearGradient>
         <View style={styles.avatarWrap}>
           {/* a worn photo ring is the edge itself: no gold circle round it (owner, 2026-12-24) */}
-          {splitAvatarKey(p?.avatarKey).frame ? (
-            <Avatar avatarKey={p?.avatarKey ?? 'a1'} size={104} />
-          ) : (
-            <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400', '#FFE27A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
-              <View style={[styles.ringGap, { backgroundColor: colors.surface }]}>
-                <Avatar avatarKey={p?.avatarKey ?? 'a1'} size={92} />
-              </View>
-            </LinearGradient>
-          )}
+          <Avatar avatarKey={p?.avatarKey ?? 'a1'} size={104} />
         </View>
         <View style={{ alignItems: 'center', paddingHorizontal: spacing.md }}>
           <T style={[styles.name, { color: colors.text }]} center numberOfLines={2}>
