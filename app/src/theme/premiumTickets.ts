@@ -18,6 +18,8 @@ export interface TicketSet {
   markColors: [string, string];
   /** Ultra packs: the strike is the approved drawing (theme/ultraAssets). */
   ultra?: number;
+  /** Colours of the ✓ beside a finished line / column (ultra packs: the ticket's own frame metal). */
+  tick?: [string, string];
 }
 
 const a = (hex: string, o: number) => {
@@ -66,7 +68,7 @@ const PACK_TICKETS: Record<string, TicketSet> = Object.fromEntries(
     const base = look(k.frame as [string, string, ...string[]], k.paper, k.cell, k.cellBorder, k.ink, k.blankCell, k.line);
     // Ultra packs (approved design): numbers float on the paper — no circles, almost no lines.
     const theme = p.ultra != null ? { ...base, divider: a(k.ink, 0.1), faint: 'transparent', blank: a(k.ink, 0.28) } : base;
-    return [`pk_${p.id}`, { code: p.code, theme, mark: k.mark as MarkKind, markColors: k.markColors, ultra: p.ultra }];
+    return [`pk_${p.id}`, { code: p.code, theme, mark: k.mark as MarkKind, markColors: k.markColors, ultra: p.ultra, tick: p.ultra != null ? [k.frame[1], k.frame[2]] as [string, string] : undefined }];
   }),
 );
 export const TICKET_SETS: Record<string, TicketSet> = { ...BASE_SETS, ...PACK_TICKETS };

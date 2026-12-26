@@ -44,7 +44,8 @@ const DOTS: [number, number, number][] = [[10, 14, 2.5], [28, 58, 2], [50, 10, 2
  * icon, the logo and a photo, the gold line, then the page with the Create / Join cards and a room
  * card in the card colours (theme header gradient, gold edge).
  */
-export function ThemePage({ k, w }: { k: AppThemeKey; w: number }) {
+/** fit: as tall as its content (Store preview: no empty space under the room card). */
+export function ThemePage({ k, w, fit }: { k: AppThemeKey; w: number; fit?: boolean }) {
   const { t } = useTranslation();
   const th = APP_THEMES[k];
   const h = Math.round(w * 1.3);
@@ -60,7 +61,7 @@ export function ThemePage({ k, w }: { k: AppThemeKey; w: number }) {
     </LinearGradient>
   );
   return (
-    <View style={{ width: w, height: h, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
+    <View style={{ width: w, height: fit ? undefined : h, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
       <LinearGradient colors={th.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: head, paddingTop: w * 0.06, paddingHorizontal: w * 0.04, flexDirection: 'row', alignItems: 'center' }}>
         {DOTS.map(([x, y, s2], i) => (
           <View key={i} style={[styles.star, { left: `${x}%`, top: `${y}%`, width: s2 + 1, height: s2 + 1 }]} />
@@ -76,7 +77,7 @@ export function ThemePage({ k, w }: { k: AppThemeKey; w: number }) {
         </View>
         <LinearGradient colors={['rgba(253,230,138,0)', '#F5B700', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.goldLine} />
       </LinearGradient>
-      <View style={{ flex: 1, backgroundColor: mixHex(th.hero[0], '#000000', 0.25), padding: w * 0.04, gap: w * 0.035 }}>
+      <View style={{ flex: fit ? undefined : 1, backgroundColor: mixHex(th.hero[0], '#000000', 0.25), padding: w * 0.04, gap: w * 0.035 }}>
         <View style={{ flexDirection: 'row', gap: w * 0.03 }}>
           {card(th.createCard, 'add-circle', t('home.createRoom'), t('home.createRoomDesc'))}
           {card(th.joinCard, 'enter', t('home.joinRoom'), t('home.joinRoomDesc'))}

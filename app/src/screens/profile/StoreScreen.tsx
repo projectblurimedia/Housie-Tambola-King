@@ -153,12 +153,13 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
 
   const byKind = useMemo(() => {
     const m = new Map<StoreKind, StoreItem[]>();
-    for (const it of data.items) m.set(it.kind, [...(m.get(it.kind) ?? []), it]);
+    // the Auto strike pass only while it is sold, so the tab count matches the cards (owner, 2026-12-26)
+    for (const it of data.items) if (it.code !== 'AUTO' || autoPaid) m.set(it.kind, [...(m.get(it.kind) ?? []), it]);
     // The free themes too, so the theme in use is always shown (owner, 2026-12-14).
     const free: StoreItem[] = FREE_THEMES.map((k, i) => ({ code: `FREE_${k}`, kind: 'theme', key: k, price: 0, salePrice: null, badge: null, free: true, sort: -100 + i }));
     m.set('theme', [...free, ...(m.get('theme') ?? [])]);
     return m;
-  }, [data.items]);
+  }, [data.items, autoPaid]);
   const kinds: (StoreKind | 'ultra')[] = STORE_KINDS.filter((k) => (byKind.get(k) ?? []).length);
   // Ultra packs: admin / premium preview only, right after Theme packs (owner, 2026-12-20).
   if (realAdmin) kinds.splice(Math.max(0, kinds.indexOf('bundle')) + 1, 0, 'ultra');
@@ -334,7 +335,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
 
       <View style={[styles.grid, { marginTop: spacing.md }]}>
         {kind === 'pass'
-          ? list.filter((it) => it.code !== 'AUTO' || autoPaid).map((it) => <PassCard key={it.code} it={it} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={setPreview} />)
+          ? list.map((it) => <PassCard key={it.code} it={it} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={setPreview} />)
           : null}
         {kind === 'ultra' ? (
           <UltraPacks

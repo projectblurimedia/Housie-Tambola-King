@@ -153,9 +153,10 @@ function PicText({ spec, s, text, left, width }: { spec: WinText; s: number; tex
         fontWeight: spec.w === '800' ? '800' : '700',
         letterSpacing: spec.ls * s,
         includeFontPadding: false,
-        textShadowColor: spec.stroke ?? 'rgba(0,0,0,0.35)',
-        textShadowRadius: spec.stroke ? 3 : 2,
-        textShadowOffset: { width: 0, height: 1 },
+        // small text gets a crisp 1 px shadow, no blur (owner, 2026-12-26: "won 50" looked blurry)
+        textShadowColor: spec.stroke ?? 'rgba(0,0,0,0.45)',
+        textShadowRadius: fs >= 22 && spec.stroke ? 3 : 0.01,
+        textShadowOffset: { width: 0, height: fs >= 22 ? 1 : 1 },
       }}
     >
       {text}
@@ -202,7 +203,8 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
   const bottomY0 = plateY0 + plateH;
   const shownRows = Math.min(rows.length, 3);
   const totalH = top - 4 + plateH * shownRows + (c.H - bottomY0);
-  const s = width ? width / c.W : Math.min((win.width * 0.92) / c.W, (win.height * 0.9) / totalH);
+  // nearly the full screen width (owner, 2026-12-26: the card was too narrow)
+  const s = width ? width / c.W : Math.min((win.width * 0.98) / c.W, (win.height * 0.92) / totalH);
   const prizeNames = items.map((i) => t(`prizes.${i.prize}`)).join(' · ');
 
   return (

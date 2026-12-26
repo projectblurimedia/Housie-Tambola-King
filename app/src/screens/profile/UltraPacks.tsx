@@ -96,7 +96,7 @@ export function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean;
                     {labels[k] === 'theme' ? (
                       // the app as it really looks in this theme (header + page), not a picture
                       <View style={{ alignItems: 'center' }}>
-                        <ThemePage k={`pk_${open.id}` as AppThemeKey} w={Math.min(picW, 300)} />
+                        <ThemePage k={`pk_${open.id}` as AppThemeKey} w={Math.min(picW, 300)} fit />
                       </View>
                     ) : labels[k] === 'winner' ? (
                       // the real winner card of this pack; Play shows it over the screen with its celebration and sound

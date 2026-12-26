@@ -474,7 +474,7 @@ export const TicketView = memo(function TicketView({
   const { colors: themeColors } = useThemeColors();
   const hint = hintKey === 'theme' ? (ticketSet ? ticketSet.markColors[0] : themeColors.primary) : HINT_COLORS[hintKey];
   // Prize ticks in the theme: the ticket set's own colours, else the app theme's.
-  const tickColors: [string, string] = ticketSet ? [ticketSet.markColors[0], ticketSet.markColors[1]] : [themeColors.primaryLight, themeColors.primaryDark];
+  const tickColors: [string, string] = ticketSet ? (ticketSet.tick ?? [ticketSet.markColors[0], ticketSet.markColors[1]]) : [themeColors.primaryLight, themeColors.primaryDark];
   const shape = (look ? look.shape : myShape) ?? 'round';
   const corner = shape === 'box' ? 4 : shape === 'soft' ? 11 : 999;
   // Numbers fit their circle at any screen width / display zoom (and ignore the phone's font
