@@ -745,6 +745,7 @@
     "PHONE_TAKEN": "This number already has an account — log in with your PIN.",
     "NEW_SIGNUP_GOOGLE": "New players sign up with Google. Tap Continue with Google above.",
     "PIN_LOGIN_REMOVED": "Mobile + PIN sign-in has ended. Continue with Google.",
+    "UPDATE_REQUIRED": "Please update the app to keep playing. Close and open it again.",
     "ACCOUNT_NOT_FOUND": "No account with this number.",
     "PIN_NOT_SET": "This number needs a PIN — create one.",
     "WRONG_PIN": "Wrong PIN.",

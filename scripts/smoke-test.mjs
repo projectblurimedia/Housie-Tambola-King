@@ -160,16 +160,16 @@ try {
   await host.rpc('set_late_claim', { p_room: room.roomId, p_calls: 2 });
   check((await friend.rpc('get_room_state', { p_room: room.roomId })).room.lateClaimCalls === 2, 'late claim set to 2 (seen by players)');
 
-  check(await expectError(host.rpc('set_my_tickets', { p_game: game1, p_count: 2 }), 'TICKETS_NOT_OPEN'), 'no tickets before the host opens them');
+  check(await expectError(host.rpc('set_my_tickets', { p_game: game1, p_count: 2, p_app: 2 }), 'TICKETS_NOT_OPEN'), 'no tickets before the host opens them');
   check(await expectError(friend.rpc('open_tickets', { p_game: game1 }), 'NOT_HOST'), 'only host opens tickets');
   await host.rpc('open_tickets', { p_game: game1 });
   check((await friend.rpc('get_room_state', { p_room: room.roomId })).game.phase === 'tickets', 'host moved everyone to the ticket step');
 
-  await host.rpc('set_my_tickets', { p_game: game1, p_count: 2 });
+  await host.rpc('set_my_tickets', { p_game: game1, p_count: 2, p_app: 2 });
   check(await expectError(host.rpc('start_game', { p_game: game1 }), 'NOT_ALL_READY'), 'cannot start before everyone is ready');
-  check(await expectError(host.rpc('set_my_tickets', { p_game: game1, p_count: 3 }), 'TICKETS_ALREADY_CHOSEN'), 'tickets fixed once chosen');
-  check(await expectError(friend.rpc('set_my_tickets', { p_game: game1, p_count: 5 }), 'INVALID_TICKET_COUNT'), 'max 4 tickets');
-  await friend.rpc('set_my_tickets', { p_game: game1, p_count: 3 });
+  check(await expectError(host.rpc('set_my_tickets', { p_game: game1, p_count: 3, p_app: 2 }), 'TICKETS_ALREADY_CHOSEN'), 'tickets fixed once chosen');
+  check(await expectError(friend.rpc('set_my_tickets', { p_game: game1, p_count: 5, p_app: 2 }), 'INVALID_TICKET_COUNT'), 'max 4 tickets');
+  await friend.rpc('set_my_tickets', { p_game: game1, p_count: 3, p_app: 2 });
 
   state = await host.rpc('get_room_state', { p_room: room.roomId });
   check(Number(state.game.pot) === 50, `pot = 5 tickets × ₹10 = ${state.game.pot}`);
@@ -360,8 +360,8 @@ try {
   const cgame = cstate.game.id;
   await host.rpc('open_tickets', { p_game: cgame });
   const before = await coinsOf(friend);
-  check(await expectError(friend.rpc('set_my_tickets', { p_game: cgame, p_count: 5 }), 'INVALID_TICKET_COUNT'), 'more than the room limit is refused');
-  const bought = await friend.rpc('set_my_tickets', { p_game: cgame, p_count: 4 });
+  check(await expectError(friend.rpc('set_my_tickets', { p_game: cgame, p_count: 5, p_app: 2 }), 'INVALID_TICKET_COUNT'), 'more than the room limit is refused');
+  const bought = await friend.rpc('set_my_tickets', { p_game: cgame, p_count: 4, p_app: 2 });
   check((await coinsOf(friend)) === before - 100, `4 tickets × 25 coins taken (${before} → ${await coinsOf(friend)})`);
   // Few repeats: a player's first 5 tickets share (almost) no numbers; with 6 a few are unavoidable
   // (a ticket needs 5 numbers from 1–29, which has only 29).
@@ -379,7 +379,7 @@ try {
   check(shared / pairs < 0.6, `tickets share few numbers (avg ${(shared / pairs).toFixed(2)} per pair)`);
   await friend.rpc('leave_room', { p_room: croom.roomId });
   check((await coinsOf(friend)) === before, 'leaving the lobby refunds the coins');
-  await host.rpc('set_my_tickets', { p_game: cgame, p_count: 2 });
+  await host.rpc('set_my_tickets', { p_game: cgame, p_count: 2, p_app: 2 });
   const hostAfterBuy = await coinsOf(host);
   await host.rpc('end_room', { p_room: croom.roomId });
   check((await coinsOf(host)) === hostAfterBuy + 50, 'dismissed room refunds its coins');

@@ -1,3 +1,5 @@
+/** Raised when the server needs a newer app (2 = paid Auto strike, 2026-12-26). */
+export const APP_LEVEL = 2;
 import { supabase } from '@/lib/supabase';
 import type { PrizeType } from '@/game/engine/ticket';
 import type {
@@ -327,7 +329,7 @@ export const roomService = {
   },
 
   async setMyTickets(gameId: string, count: number): Promise<Ticket[]> {
-    return unwrap(await supabase.rpc('set_my_tickets', { p_game: gameId, p_count: count })) as Ticket[];
+    return unwrap(await supabase.rpc('set_my_tickets', { p_game: gameId, p_count: count, p_app: APP_LEVEL })) as Ticket[];
   },
 
   async setPrizeAmounts(gameId: string, amounts: Partial<Record<PrizeType, number>>): Promise<void> {

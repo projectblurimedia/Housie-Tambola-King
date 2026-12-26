@@ -278,6 +278,9 @@ function NotConfigured() {
   );
 }
 
+/** Screens where an update is only offered (a restart would interrupt a game). */
+const IN_GAME = new Set(['Room', 'Party', 'Caller']);
+
 export default function App() {
   const { t } = useTranslation();
   const [fontsLoaded, fontError] = useFonts({
@@ -415,6 +418,9 @@ export default function App() {
 
   // Each update is fetched once. After the restart the same update can still be reported as
   // "available" by the next check — it's already running, so it must not show the overlay again.
+  const routeRef = useRef<string | undefined>(undefined);
+  routeRef.current = routeName;
+  const startUpdateRef = useRef<() => void>(() => undefined);
   const handledUpdateId = useRef<string | null>(null);
   const overlayRef = useRef(false);
   overlayRef.current = showUpdateOverlay;
@@ -429,7 +435,11 @@ export default function App() {
       .catch(() => null)
       .then((applied) => {
         if (cancelled || applied === id) return;
-        setOfferUpdate(true);
+        // Owner, 2026-12-26: players kept tapping Later and stayed on old versions (free Auto strike).
+        // Outside a game the update now installs by itself; inside a room / party game it is offered,
+        // and installs by itself the next time the player is out of the game.
+        if (IN_GAME.has(routeRef.current ?? '')) setOfferUpdate(true);
+        else startUpdateRef.current();
       });
     return () => {
       cancelled = true;
@@ -462,6 +472,18 @@ export default function App() {
     setDownloadProgress(0.05);
     Updates.fetchUpdateAsync().catch(() => setShowUpdateOverlay(false));
   }, []);
+  startUpdateRef.current = startUpdate;
+  // Left the game with an update still waiting (it was only offered there): install it now.
+  const inGame = IN_GAME.has(routeName ?? '');
+  const wasInGame = useRef(inGame);
+  useEffect(() => {
+    if (wasInGame.current && !inGame && !overlayRef.current) {
+      handledUpdateId.current = null;
+      setOfferUpdate(false);
+      setAskTick((n) => n + 1);
+    }
+    wasInGame.current = inGame;
+  }, [inGame]);
   // Later: not again in this visit; asked again when the app is opened / brought back.
   const laterUpdate = useCallback(() => setOfferUpdate(false), []);
 
