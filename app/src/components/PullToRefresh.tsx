@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeColors } from '@/theme';
+import { useHasThemeOverride } from '@/theme/useThemeColors';
 
 // The hidden room above the content: how far it opens, and so the gap the spinner sits in
 // while refreshing. Only a deliberate pull refreshes: it must start with the list at its top
@@ -120,6 +121,8 @@ function renderHeader(header: ScrollableProps['ListHeaderComponent']): ReactNode
  */
 export function PullToRefresh({ refreshing, onRefresh, style, children }: PullToRefreshProps) {
   const { colors } = useThemeColors();
+  // Inside a party game the tick wears the game's colour too, like the arrow and spinner.
+  const inGame = useHasThemeOverride();
   const pull = useRef(new Animated.Value(0)).current;
   const [phase, setPhase] = useState<Phase>('idle');
   const phaseRef = useRef<Phase>('idle');
@@ -469,7 +472,7 @@ export function PullToRefresh({ refreshing, onRefresh, style, children }: PullTo
           {phase === 'refreshing' ? (
             <ActivityIndicator size="small" color={colors.primaryText ?? colors.primary} />
           ) : phase === 'done' ? (
-            <Ionicons name="checkmark" size={20} color={colors.success} />
+            <Ionicons name="checkmark" size={20} color={inGame ? (colors.primaryText ?? colors.primary) : colors.success} />
           ) : (
             <Animated.View style={{ transform: [{ rotate: arrowTurn }] }}>
               <Ionicons name="arrow-down" size={18} color={colors.primaryText ?? colors.primary} />

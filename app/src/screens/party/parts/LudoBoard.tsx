@@ -310,14 +310,13 @@ export function LudoBoard({
   const dockPlayers: DockPlayer[] = order.flatMap((uid) => {
     const p = state.players.find((x) => x.userId === uid);
     if (!p) return [];
-    const home = (tokens[uid] ?? []).filter((x) => x >= LUDO_HOME).length;
     return [
       {
         userId: uid,
         name: nameOf(uid),
         avatarKey: p.avatarKey,
         color: colors[sides[uid] ?? 0],
-        value: outOf(uid) ? t('party.board.out') : g.rounds > 1 ? `🏆 ${s.wins?.[uid] ?? 0}` : `🏠 ${home}/4`,
+        value: outOf(uid) ? t('party.board.out') : g.rounds > 1 ? `🏆 ${s.wins?.[uid] ?? 0}` : '',
         misses: s.misses?.[uid] ?? 0,
         out: outOf(uid),
       },

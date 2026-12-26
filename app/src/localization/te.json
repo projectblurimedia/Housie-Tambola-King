@@ -1045,7 +1045,7 @@
       "step1": "ప్రతి రౌండ్‌లో అందరికీ ఒకే రహస్య పదం ఉన్న కార్డు వస్తుంది. ఒక్కరి కార్డు ఖాళీగా ఉంటుంది — వారే గూఢచారి.",
       "step2": "బల్ల చుట్టూ, ఒక్కొక్కరుగా, ప్రతి ఒక్కరూ దాని గురించి ఒక పదం చెబుతారు — అందరికీ వెంటనే కనిపిస్తుంది. ఇప్పటికే చెప్పిన పదం చెల్లదు, మంచి పదం వెతకండి. గూఢచారి కూడా ఏదో చెప్పి కలిసిపోవడానికి ప్రయత్నిస్తాడు. ప్రతి రౌండ్‌లో తర్వాతి ఆటగాడు మొదలుపెడతారు.",
       "step3": "అందరూ చెప్పాక, గూఢచారి ఎవరని అనుకుంటున్నారో వారికి ఓటు వేయండి (మీకు మీరే ఓటు వేయలేరు).",
-      "step4": "తప్పు ఓట్ల కంటే సరైన ఓట్లు ఎక్కువ → గూఢచారి దొరికాడు: సరైన ఓటర్లకు +100, గూఢచారికి −50. తప్పు ఓట్లు ఎక్కువ → గూఢచారి తప్పించుకున్నాడు: 150 + ఒక్కో తప్పు ఓటుకు 15, సరైన ఓటర్లకు +50. సమానం → డ్రా: సరైన ఓటర్లకు +60, గూఢచారికి ఒక్కో తప్పు ఓటుకు 15. నిర్దోషికి ఓటు వేస్తే (లేదా ఓటు వేయకపోతే) −25.",
+      "step4": "Points: voted for the spy +100 when he is caught (+60 on a tie, +50 if he escapes). Voted for an innocent player or did not vote −25. Said no word −20. The spy: caught −50, tie +50, escaped +150, plus +20 for every player he fooled.",
       "yourWord": "మీ పదం",
       "youAreSpy": "మీరే గూఢచారి",
       "wordHint": "దీని గురించి ఒక పదం రాయండి — గూఢచారికి అర్థం కానివ్వకండి!",
@@ -1089,7 +1089,44 @@
       "changeVote": "మార్చాలంటే మరొకరిని నొక్కండి",
       "onMic": "మాట్లాడుతున్నది",
       "typingName": "{{name}} టైప్ చేస్తున్నారు…",
-      "theSpyWas": "గూఢచారి ఎవరంటే"
+      "theSpyWas": "గూఢచారి ఎవరంటే",
+      "tabGame": "Game",
+      "tabScores": "Scores",
+      "popWordLabel": "Your secret word",
+      "popSpyLabel": "Your card is blank",
+      "popSpyTitle": "You are the Spy!",
+      "gotIt": "Got it",
+      "votePopTitle": "Time to vote!",
+      "votePopHint": "Who is the spy? Read the words and tap the player you suspect.",
+      "voteNow": "Vote now",
+      "typingNow": "typing",
+      "thinkingNow": "Thinking…",
+      "sayAWord": "Say one word",
+      "speaking": "Speaking…",
+      "vote": "Vote",
+      "votedArrow": "Voted for",
+      "caughtStamp": "CAUGHT",
+      "thisRound": "This round {{pts}}",
+      "pointsTitle": "How points work",
+      "why": {
+        "found": "Found the spy",
+        "wrong": "Wrong vote",
+        "novote": "No vote",
+        "passed": "No word",
+        "caught": "Caught",
+        "escaped": "Escaped",
+        "tie": "Tie",
+        "fooled_one": "Fooled {{count}}",
+        "fooled_other": "Fooled {{count}}"
+      },
+      "rules": {
+        "r1": "Vote for the spy: +100 if he is caught, +60 on a tie, +50 if he escapes.",
+        "r2": "Vote for an innocent player: −25.",
+        "r3": "No vote: −25.",
+        "r4": "Say no word on your turn: −20 (the spy too).",
+        "r5": "The spy: caught −50 · tie +50 · escaped +150.",
+        "r6": "The spy also gets +20 for every player who voted wrong, unless he is caught."
+      }
     },
     "show": {
       "title": "షో",
@@ -1715,7 +1752,9 @@
       "youDrewN_one": "మీరు {{count}} కార్డు తీశారు",
       "youDrewN_other": "మీరు {{count}} కార్డులు తీశారు",
       "drewFits": "సరిపోతుంది — వేయండి లేదా ఉంచుకోండి",
-      "drewNoFit": "సరిపోదు — మీ వంతు అయిపోయింది"
+      "drewNoFit": "సరిపోదు — మీ వంతు అయిపోయింది",
+      "playIt": "Play it",
+      "keepIt": "Keep it"
     },
     "customPremium": "సొంతవి · ప్రీమియం"
   },

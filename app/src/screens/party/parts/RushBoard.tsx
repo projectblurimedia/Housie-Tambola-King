@@ -118,8 +118,13 @@ export function RushBoard({
     prevHand.current = hand;
     if (hand.length <= before.length || !last || last.action !== 'draw' || last.userId !== me) return;
     const got = hand.slice(before.length);
-    setDrewShow({ cards: got, fits: got.length === 1 && phase === 'drawn', at: Date.now() });
+    const fits = got.length === 1 && phase === 'drawn';
+    setDrewShow({ cards: got, fits, at: Date.now() });
     drewAnim.setValue(0);
+    if (fits) {
+      Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }).start();
+      return;
+    }
     Animated.sequence([
       Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
       Animated.delay(1100),
@@ -127,6 +132,19 @@ export function RushBoard({
     ]).start(() => setDrewShow(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hand.length]);
+  // A drawn card that fits waits for Play / Keep; once the turn moves on (played, kept, time up) it goes.
+  useEffect(() => {
+    if (drewShow?.fits && phase !== 'drawn') setDrewShow(null);
+  }, [phase, drewShow?.fits]);
+  const decideDrawn = (play: boolean) => {
+    if (!canAct) return;
+    Animated.timing(drewAnim, { toValue: 2, duration: 320, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setDrewShow(null));
+    if (play && s.drawnIdx != null) tapCard(s.drawnIdx);
+    else {
+      setSending(true);
+      onPass();
+    }
+  };
   // "Last card!" announcement: pops and pulses for everyone
   const shoutAnim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -331,7 +349,7 @@ export function RushBoard({
       {/* My actions */}
       {isMyTurn ? (
         <Row gap={spacing.sm} style={{ justifyContent: 'center', marginBottom: spacing.sm }}>
-          {phase === 'drawn' ? (
+          {phase === 'drawn' && drewShow?.fits ? null : phase === 'drawn' ? (
             <ActionPill icon="hand-left" label={t('party.rush.keep')} colors={['#475569', '#1E293B']} onPress={() => (canAct ? (setSending(true), onPass()) : undefined)} />
           ) : (
             <ActionPill
@@ -363,7 +381,7 @@ export function RushBoard({
           return (
             <Pressable key={`${index}-${card}`} onPress={() => tapCard(index)} style={{ marginLeft: i ? overlap : 0, transform: [{ translateY: can ? -14 : 0 }], zIndex: i }}>
               <View style={can ? styles.cardGlow : undefined}>
-                <RushCard card={card} w={handW} deck={deckNo} dim={isMyTurn && !can} />
+                <RushCard card={card} w={handW} deck={deckNo} dim={isMyTurn && phase !== 'drawn' && !can} />
               </View>
             </Pressable>
           );
@@ -375,11 +393,11 @@ export function RushBoard({
 
       {/* The card(s) I drew: big above, then down into my hand */}
       {drewShow ? (
-        <View pointerEvents="none" style={styles.drewWrap}>
+        <View pointerEvents={drewShow.fits ? 'box-none' : 'none'} style={[styles.drewWrap, drewShow.fits && styles.drewDim]}>
           <Animated.View
             style={{
               alignItems: 'center',
-              opacity: drewAnim.interpolate({ inputRange: [0, 0.4, 1, 1.7, 2], outputRange: [0, 1, 1, 0.8, 0] }),
+              opacity: drewAnim.interpolate({ inputRange: [0, 0.4, 1, 1.7, 2], outputRange: [0, 1, 1, drewShow.fits ? 0 : 0.8, 0] }),
               transform: [
                 { translateY: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [-60, 0, 260] }) },
                 { scale: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0.5, 1, 0.45] }) },
@@ -404,6 +422,12 @@ export function RushBoard({
                   {drewShow.fits ? t('party.rush.drewFits') : t('party.rush.drewNoFit')}
                 </T>
               </View>
+            ) : null}
+            {drewShow.fits ? (
+              <Row gap={spacing.sm} style={{ marginTop: 12 }}>
+                <ActionPill icon="arrow-up-circle" label={t('party.rush.playIt')} colors={['#22C55E', '#15803D']} onPress={() => decideDrawn(true)} />
+                <ActionPill icon="hand-left" label={t('party.rush.keepIt')} colors={['#475569', '#1E293B']} onPress={() => decideDrawn(false)} />
+              </Row>
             ) : null}
           </Animated.View>
         </View>
@@ -478,6 +502,7 @@ const styles = StyleSheet.create({
   shoutInner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22, borderWidth: 2, borderColor: '#FFF7D6' },
   shoutBig: { fontFamily: fonts.display, fontSize: 20, lineHeight: 25, color: '#3B1D00', letterSpacing: 1 },
   shoutText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#4A2500' },
+  drewDim: { backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 20 },
   drewWrap: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', zIndex: 30 },
   drewTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, color: '#FDE68A', marginBottom: 8, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 6 },
   drewTag: { marginTop: 10, paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999 },

@@ -477,7 +477,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               }}
             />
           )}
-          {isBoardGame(g.kind) || huntLive || g.kind === 'biz' ? null : (
+          {isBoardGame(g.kind) || huntLive || g.kind === 'biz' || g.kind === 'spy' ? null : (
             <ScoreStrip
               players={state.players}
               meId={state.me.userId}

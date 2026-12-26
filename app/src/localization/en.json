@@ -1045,7 +1045,7 @@
       "step1": "Each round everyone gets a card with the same secret word. One player's card is blank — that player is the spy.",
       "step2": "Round the table, one by one, each player says one word about it — everyone sees it at once. A word already said is not allowed, so find a better one. The spy says something too and tries to blend in. Each round the next player starts.",
       "step3": "When all have spoken, vote for who you think the spy is (you cannot vote for yourself).",
-      "step4": "More right votes than wrong → spy caught: right voters +100, the spy −50. More wrong → the spy escapes: 150 + 15 per wrong vote, right voters +50. Equal → draw: right voters +60, the spy 15 per wrong vote. A vote for an innocent player (or no vote) is −25.",
+      "step4": "Points: voted for the spy +100 when he is caught (+60 on a tie, +50 if he escapes). Voted for an innocent player or did not vote −25. Said no word −20. The spy: caught −50, tie +50, escaped +150, plus +20 for every player he fooled.",
       "yourWord": "Your word",
       "youAreSpy": "You are the spy",
       "wordHint": "Write one word about it — don't give it away to the spy!",
@@ -1089,7 +1089,44 @@
       "changeVote": "Tap another player to change it",
       "onMic": "On the mic",
       "typingName": "{{name}} is typing…",
-      "theSpyWas": "The spy was"
+      "theSpyWas": "The spy was",
+      "tabGame": "Game",
+      "tabScores": "Scores",
+      "popWordLabel": "Your secret word",
+      "popSpyLabel": "Your card is blank",
+      "popSpyTitle": "You are the Spy!",
+      "gotIt": "Got it",
+      "votePopTitle": "Time to vote!",
+      "votePopHint": "Who is the spy? Read the words and tap the player you suspect.",
+      "voteNow": "Vote now",
+      "typingNow": "typing",
+      "thinkingNow": "Thinking…",
+      "sayAWord": "Say one word",
+      "speaking": "Speaking…",
+      "vote": "Vote",
+      "votedArrow": "Voted for",
+      "caughtStamp": "CAUGHT",
+      "thisRound": "This round {{pts}}",
+      "pointsTitle": "How points work",
+      "why": {
+        "found": "Found the spy",
+        "wrong": "Wrong vote",
+        "novote": "No vote",
+        "passed": "No word",
+        "caught": "Caught",
+        "escaped": "Escaped",
+        "tie": "Tie",
+        "fooled_one": "Fooled {{count}}",
+        "fooled_other": "Fooled {{count}}"
+      },
+      "rules": {
+        "r1": "Vote for the spy: +100 if he is caught, +60 on a tie, +50 if he escapes.",
+        "r2": "Vote for an innocent player: −25.",
+        "r3": "No vote: −25.",
+        "r4": "Say no word on your turn: −20 (the spy too).",
+        "r5": "The spy: caught −50 · tie +50 · escaped +150.",
+        "r6": "The spy also gets +20 for every player who voted wrong, unless he is caught."
+      }
     },
     "show": {
       "title": "Show",
@@ -1715,7 +1752,9 @@
       "youDrewN_one": "You drew {{count}} card",
       "youDrewN_other": "You drew {{count}} cards",
       "drewFits": "It fits — play it or keep it",
-      "drewNoFit": "It does not fit — your turn passes"
+      "drewNoFit": "It does not fit — your turn passes",
+      "playIt": "Play it",
+      "keepIt": "Keep it"
     },
     "customPremium": "Custom · Premium"
   },

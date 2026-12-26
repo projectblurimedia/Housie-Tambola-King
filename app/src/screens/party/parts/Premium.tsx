@@ -135,6 +135,8 @@ const styles = StyleSheet.create({
 const partyPalette = (bg: string, surface: string, surfaceAlt: string, border: string, primary: string): ThemeColors => ({
   ...darkColors,
   primary,
+  // Icons and text in the game's own colour (pull-to-refresh arrow / spinner / tick, links …).
+  primaryText: primary,
   goldDark: '#FCD34D',
   background: bg,
   surface,
