@@ -300,6 +300,7 @@ _Last updated: 2026-12-26_
 - 2026-12-26 (migration 20270305000003_auto_strike_switch_fix, applied): the admin "Auto strike for money" switch failed with "trigger functions can only be called as triggers" (admin_set_auto_strike_paid called the trigger _store_changed()); it now sends the store broadcast itself.
 - 2026-12-26: **weekly database backup to the owner's PC** (free plan has no backups): scripts/backup-db.mjs saves every public table + auth.users / auth.identities as JSON in D:\Bablu\Backups\Housie Tambola King\<date> (newest 8 kept, log backup-log.txt); Windows Task Scheduler task "Housie Tambola King weekly backup" runs it every Sunday 11:00 (or at the next start), reading the access token from the user environment variable HTK_SUPABASE_TOKEN (never in git). Move to Supabase Pro at ~120–150 players online together (free limit 200) or when earnings pass ~₹2,100 / month.
 - 2026-12-26 (migration 20270305000004_tickets_app_level, applied): **old app versions** (players kept tapping Later and stayed on a version with free Auto strike): the Update now / Later window stays (owner: never update without asking; a self-install was built and reverted); set_my_tickets gets p_app (APP_LEVEL 2 in roomService, body in _set_my_tickets). **Still to do**: once most phones run this version, a new migration makes the two-argument set_my_tickets raise UPDATE_REQUIRED, so an old version cannot take Housie tickets until it updates.
+- 2026-12-26 (migration 20270305000005_old_app_seen, applied): old_app_seen records every player who still takes Housie tickets with an old app (two-argument set_my_tickets) — check it before old versions are asked to update.
 - Secondary: Caller Mode. (Solo vs bots removed 2026-11-18.)
 
 ### Accounts
@@ -309,7 +310,7 @@ Admin web: mobile + password (temporary), admin 7093054784.
 ## Status
 | Area | State |
 |---|---|
-| DB (135 migrations (latest 20270305000004_tickets_app_level)) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
+| DB (136 migrations (latest 20270305000005_old_app_seen)) | **Applied** to Supabase project `lpquvqgguvwfmualfkkl` (ap-south-1); pg_cron clock running |
 | Edge Function send-sms-hook | Written; not deployed (phone OTP optional; guests use anonymous sign-in) |
 | App | typecheck clean, 24 unit tests; EAS project @projectblurimedia/housie-tambola-king; latest preview APK versionCode 5 (2026-11-19: PIN login, expo-audio, screen-orientation, blank native splash, new icon) via EAS (local keystore in app/credentials/, gitignored — back it up) |
 | Admin web | Live: https://housie-tambola-king-admin.vercel.app (Vercel account projectblurimedia@gmail.com) |
