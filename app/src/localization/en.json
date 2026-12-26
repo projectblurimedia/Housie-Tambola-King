@@ -475,11 +475,11 @@
     "hintOffDesc": "Off: no numbers glow on your tickets.",
     "exitScreen": "Exit game screen",
     "leaveSub": "The game keeps running — come back any time",
-    "autoLocked": "Premium · {{price}} Aurex / 24 h",
+    "autoLocked": "{{price}} AX · 24 h",
     "autoBuyTitle": "Auto strike for 24 hours",
     "autoBuyMsg": "For the next 24 hours the app strikes every called number on your tickets and claims finished prizes for you. It costs {{price}} Aurex. Free with Premium.",
     "autoBuyGo": "Buy · {{price}} Aurex",
-    "autoUntil": "Auto strike until {{time}}",
+    "autoUntil": "Auto on until {{time}}",
     "autoBought": "Auto strike is on for 24 hours"
   },
   "winner": {

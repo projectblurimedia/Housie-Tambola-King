@@ -170,7 +170,7 @@ function GameSettingsSheetInner({
                         {t(m === 'manual' ? 'game.strikeManual' : 'game.strikeAuto')}
                       </T>
                       {m === 'auto' && !auto.ok ? (
-                        <T variant="tiny" color={colors.goldDark} style={{ fontFamily: fonts.semibold }}>
+                        <T variant="tiny" color={colors.goldDark} style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
                           {t('game.autoLocked', { price })}
                         </T>
                       ) : null}
