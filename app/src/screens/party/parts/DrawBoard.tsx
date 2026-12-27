@@ -914,7 +914,7 @@ export function DrawBoard({
                   style={[styles.gemSlot, { width: ballW + 4, height: ballW + 4 }, on && { borderColor: '#FFFFFF' }]}
                 >
                   {look.ultra != null ? (
-                    <Gem shape={ui.gem} color={c} size={ballW * 0.84} id={`gm${c.slice(1)}`} />
+                    <Gem shape={ui.gem} pic={ui.gemPic} color={c} size={ballW * 0.84} id={`gm${c.slice(1)}`} />
                   ) : (
                     <View style={{ width: ballW * 0.82, height: ballW * 0.82, borderRadius: ballW, backgroundColor: c, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', overflow: 'hidden' }}>
                       <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.6)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '55%' }} />

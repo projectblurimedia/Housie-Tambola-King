@@ -598,7 +598,7 @@ export function BizBoard({
             ? { colors: ['#57534E', '#292524', '#1C1917'], art: null, title: '', sub: '' }
             : i === 20
               ? {
-                  colors: ['#38BDF8', '#0E7490', '#B45309'],
+                  colors: ['#FCD34D', '#F97316', '#BE185D'], // sunset (owner, 2026-12-27: the sea-to-brown looked off)
                   art: <T style={{ fontSize: G.c * 0.3, lineHeight: G.c * 0.38 }} maxFontSizeMultiplier={F}>🏝️</T>,
                   title: t('party.biz.vacation'),
                   sub: pot ? money(pot) : g.options.vacationCash === false ? '' : '₹0',

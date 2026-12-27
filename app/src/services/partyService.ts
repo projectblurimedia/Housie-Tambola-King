@@ -234,7 +234,7 @@ export interface PartyState {
     status: PartyStatus;
     rounds: number;
     roundNo: number;
-    /** The room's name (optional, like Housie's) and the host's name for "Ravi's game". */
+    /** The room's name (optional, like Housie's) and the host's name for "Manasa's game". */
     title?: string | null;
     hostName?: string | null;
     phase: PartyPhase;

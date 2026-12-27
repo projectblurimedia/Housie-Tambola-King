@@ -139,7 +139,7 @@ export function SpyBoard({
     if (g.phase === 'reveal') setPopup(null);
   }, [g.phase]);
 
-  // "Ravi said — BANANA" for everyone, 2.6 s, with a sound (once per round + speaker).
+  // "Manasa said — BANANA" for everyone, 2.6 s, with a sound (once per round + speaker).
   const [shown, setShown] = useState<{ userId: string; text: string } | null>(null);
   const pop = useRef(new Animated.Value(0)).current;
   const seenKeys = useRef<Set<string> | null>(null);
@@ -550,7 +550,7 @@ function SpeakerCard({ player, name, status, seconds }: { player: PartyPlayer; n
   );
 }
 
-/** "Ravi said — BANANA" plate. */
+/** "Manasa said — BANANA" plate. */
 function SaidAnnounce({ shown, pop, player, label, passed }: { shown: { userId: string; text: string }; pop: Animated.Value; player?: PartyPlayer; label: string; passed: string }) {
   return (
     <Animated.View style={{ alignSelf: 'stretch', opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
