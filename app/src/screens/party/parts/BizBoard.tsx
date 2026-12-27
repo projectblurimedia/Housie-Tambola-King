@@ -237,7 +237,6 @@ export function BizBoard({
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const G = useGeometry(width);
-  const [rowW, setRowW] = useState(0);
   const g = state.game;
   const s = g.state;
   const me = state.me.userId;
@@ -910,13 +909,14 @@ export function BizBoard({
 
       {/* Players: cash with money floating up; tap one for trade / vote out */}
       {/* Up to 4 players: 2 a row (2 × 2); more: 3 a row, each card standing up (owner, 2026-12-27). */}
-      <View style={styles.players} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>
+      <View style={[styles.players, { width: G.size, alignSelf: 'center' }]}>
         {[...players.filter((p) => p.userId === me), ...players.filter((p) => p.userId !== me)].map((p) => {
           const isOut = out.includes(p.userId);
           const three = players.length > 4;
-          const cardW = rowW ? (rowW - 6 * (three ? 2 : 1)) / (three ? 3 : 2) : undefined;
+          // Width from the board itself (onLayout gave 0 on the first frame and the % widths wrapped one a row).
+          const cardW = Math.floor((G.size - 6 * (three ? 2 : 1)) / (three ? 3 : 2));
           return (
-            <Pressable key={p.userId} onPress={() => setWho(p.userId)} style={({ pressed }) => [styles.pCard, three && styles.pCard3, cardW ? { width: cardW } : null, isOut && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.97 }] }]}>
+            <Pressable key={p.userId} onPress={() => setWho(p.userId)} style={({ pressed }) => [styles.pCard, three && styles.pCard3, { width: cardW }, isOut && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.97 }] }]}>
               <LinearGradient
                 colors={[colorOf(p.userId) + (turnShown === p.userId && !isOut ? '88' : '44'), '#160A2C', '#0B0418']}
                 start={{ x: 0, y: 0 }}

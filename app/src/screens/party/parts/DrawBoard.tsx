@@ -549,12 +549,12 @@ export function DrawBoard({
   const ultraTop = false;
   const uRowH = Math.max(62, cellW * 1.25 + 30);
   const topH = ultraTop ? uRowH + 6 + 18 + 8 : 40 + wordH + 8;
-  const fixed = topH + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
+  const fixed = topH + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + (ultraTop ? 38 : 16) + (guessing ? 18 : 0);
   // The colours and the tools live together in one framed tray under the panel (owner, 2026-12-27), so the
   // panel is drawn without its own tray.
   const panelU = usePanel ? panelUnits(look.ultra!, false) : null;
   // panel: the extra tool row under it (drawer) and the status line instead of the top bar + tray
-  const fixedP = 22 + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
+  const fixedP = 22 + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 38 + (guessing ? 18 : 0);
   const wantSide = panelU
     ? Math.max(120, Math.floor(panelU.paperW * Math.min((screenW - spacing.md * 2) / panelU.W, hostH ? (hostH - fixedP) / panelU.H : 9)))
     : Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
@@ -784,10 +784,9 @@ export function DrawBoard({
               )}
             </View>
           </View>
-          <T style={[styles.choosing, { flex: 0, marginTop: 6, height: 18 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            {g.phase === 'choose' ? '' : drawing ? t('party.draw.yourDrawing') : t('party.draw.isDrawing', { name: nameOf(drawer) })}
-            {showLen ? `  ·  ${t('party.draw.letters', { count: wordLen })}` : ''}
-          </T>
+          {g.phase === 'choose' ? null : (
+            <TurnChip mine={drawing} text={drawing ? t('party.draw.yourDrawing') : t('party.draw.isDrawing', { name: nameOf(drawer) })} sub={showLen ? t('party.draw.letters', { count: wordLen }) : undefined} accent={trayRim} />
+          )}
         </View>
       ) : null}
       {/* Top: round · chat · timer */}
@@ -862,6 +861,16 @@ export function DrawBoard({
         </Animated.View>
       )}
 
+      {/* Whose turn: a chip above the board (owner, 2026-12-27: the plain line under the board was easy to miss) */}
+      {usePanel ? (
+        <TurnChip
+          mine={drawing}
+          text={g.phase === 'choose' ? (iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })) : drawing ? t('party.draw.yourDrawing') : t('party.draw.isDrawing', { name: nameOf(drawer) })}
+          sub={showLen && g.phase !== 'choose' ? t('party.draw.letters', { count: wordLen }) : undefined}
+          accent={trayRim}
+        />
+      ) : null}
+      <View style={{ alignSelf: 'center' }}>
       {/* The canvas: plain papers in their own edge; ultra packs inside the approved panel */}
       {usePanel ? (
         <UltraDrawPanel
@@ -879,12 +888,10 @@ export function DrawBoard({
       ) : (
         <View style={{ width: side, height: side, alignSelf: 'center' }}>{canvasEl}</View>
       )}
-      {usePanel ? (
-        <T style={[styles.choosing, { flex: 0, marginTop: 4, height: 18 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-          {g.phase === 'choose' ? (iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })) : drawing ? t('party.draw.yourDrawing') : t('party.draw.isDrawing', { name: nameOf(drawer) })}
-          {showLen && g.phase !== 'choose' ? `  ·  ${t('party.draw.letters', { count: wordLen })}` : ''}
-        </T>
-      ) : null}
+      {/* "Your turn to draw!" pops over the board when my turn starts, then fades (the board stays drawable) */}
+      {drawing ? <DrawTurnBanner key={turnKey} word={shownWord} accent={trayRim} /> : null}
+      </View>
+
 
 
       {/* Drawer's tools: the colour balls in one row (the rainbow ball opens all colours), then brushes, eraser, undo, clear */}
@@ -1541,3 +1548,68 @@ const styles = StyleSheet.create({
   choiceLen: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15, color: '#FDE68A' },
   choiceGo: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5B700', borderWidth: 1.5, borderColor: '#FFF1A8' },
 });
+
+/** Whose turn it is: gold for me, glass for the others. */
+function TurnChip({ mine, text, sub, accent }: { mine: boolean; text: string; sub?: string; accent: string }) {
+  return (
+    <View style={{ alignSelf: 'center', marginTop: 6, marginBottom: 6 }}>
+      <LinearGradient
+        colors={mine ? ['#FFF1A8', '#F5B700', '#D97706'] : ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.06)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: mine ? '#FDE68A' : accent + '88' }}
+      >
+        <T style={{ fontSize: 15, lineHeight: 19 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{mine ? '✏️' : '👀'}</T>
+        <T style={{ color: mine ? '#3B1D08' : '#fff', fontWeight: '800', fontSize: 13.5, lineHeight: 18 }} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+          {text}
+        </T>
+        {sub ? (
+          <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: mine ? 'rgba(59,29,8,0.16)' : 'rgba(255,255,255,0.12)' }}>
+            <T style={{ color: mine ? '#3B1D08' : '#E5E7EB', fontWeight: '700', fontSize: 11.5, lineHeight: 15 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{sub}</T>
+          </View>
+        ) : null}
+      </LinearGradient>
+    </View>
+  );
+}
+
+/** A short pop-up over the board when my drawing turn starts: pencil medallion, title and the word. */
+function DrawTurnBanner({ word, accent }: { word: string; accent: string }) {
+  const { t } = useTranslation();
+  const a = useRef(new Animated.Value(0)).current;
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(a, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
+      Animated.delay(1700),
+      Animated.timing(a, { toValue: 2, duration: 380, useNativeDriver: true }),
+    ]).start(() => setGone(true));
+  }, [a]);
+  if (gone) return null;
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+      <Animated.View
+        style={{
+          opacity: a.interpolate({ inputRange: [0, 0.4, 1, 2], outputRange: [0, 1, 1, 0] }),
+          transform: [{ scale: a.interpolate({ inputRange: [0, 1, 2], outputRange: [0.6, 1, 1.08] }) }],
+        }}
+      >
+        <LinearGradient colors={['#FFF1A8', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 2.5, borderRadius: 22, shadowColor: '#F5B700', shadowOpacity: 0.7, shadowRadius: 18, elevation: 14 }}>
+          <LinearGradient colors={['#1F1033', '#0B0418']} style={{ borderRadius: 20, paddingHorizontal: 26, paddingVertical: 16, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: accent + '66' }}>
+            <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFBEB' }}>
+              <T style={{ fontSize: 28, lineHeight: 34 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>✏️</T>
+            </LinearGradient>
+            <T style={{ color: '#FDE68A', fontWeight: '900', fontSize: 20, lineHeight: 26, letterSpacing: 0.6 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {t('party.draw.yourDrawing').toUpperCase()}
+            </T>
+            {word && !word.includes('_') ? (
+              <T style={{ color: '#fff', fontWeight: '700', fontSize: 15, lineHeight: 20 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {t('party.draw.drawThis', { word: word.toUpperCase() })}
+              </T>
+            ) : null}
+          </LinearGradient>
+        </LinearGradient>
+      </Animated.View>
+    </View>
+  );
+}

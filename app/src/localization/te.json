@@ -1343,7 +1343,8 @@
       "undo": "వెనక్కి",
       "redo": "మళ్ళీ",
       "clear": "తుడిచివేయి",
-      "roundShort": "రౌండ్"
+      "roundShort": "రౌండ్",
+      "drawThis": "గీయండి: {{word}}"
     },
     "biz": {
       "title": "వ్యాపారం",
