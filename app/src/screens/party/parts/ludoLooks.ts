@@ -7,7 +7,7 @@ import { ULTRA_ART } from '@/theme/ultraAssets';
  * (stars), the centre, the frame and the four token colours.
  */
 /** Classic token colours for sides 0–3 (red, green, yellow, blue). */
-export const LUDO_COLORS = pawnSet(['#F0262B', '#14B04A', '#FFC107', '#1A7CF0']);
+export const LUDO_COLORS = pawnSet(['#E11D48', '#10B981', '#F59E0B', '#2563EB']);
 
 export type LudoLook = {
   key: string;
@@ -38,7 +38,7 @@ export type LudoLook = {
 };
 
 export const LUDO_LOOKS: LudoLook[] = [
-  { key: 'walnut', bg: '#0F172A', border: '#F5D06F', sq: ['#FFFFFF', '#FFFFFF'], safe: ['#E0F2FE', '#BAE6FD'], home: ['#FDE68A', '#D97706'], x: '#1E293B', petal: '#1E293B', petalFill: 'rgba(253,230,138,0.9)', deco: 'none', decoColor: '#334155', swatch: ['#F8FAFC', '#0F172A'] },
+  { key: 'walnut', bg: '#0B1E3F', border: '#BFDBFE', sq: ['#FFFFFF', '#E0F2FE'], safe: ['#BAE6FD', '#7DD3FC'], home: ['#FFFFFF', '#BAE6FD'], x: '#64748B', petal: '#1E3A8A', petalFill: 'rgba(255,255,255,0.95)', deco: 'none', decoColor: '#334155', swatch: ['#F8FAFC', '#0F172A'] },
   { key: 'whiteMarble', bg: '#A8A29E', border: '#D4AF37', sq: ['#FFFFFF', '#F5F5F4'], safe: ['#FEF3C7', '#FDE68A'], home: ['#FDE68A', '#F59E0B'], x: '#B45309', petal: '#B45309', petalFill: 'rgba(253,230,138,0.9)', deco: 'inlay', decoColor: '#D4AF37', swatch: ['#FFFFFF', '#D6D3D1'], pawns: ['#E11D48', '#16A34A', '#2563EB', '#F59E0B'] },
   { key: 'rosewood', bg: '#1C0303', border: '#FACC15', sq: ['#9F1239', '#7F1D1D'], safe: ['#B91C1C', '#991B1B'], home: ['#FCD34D', '#B45309'], x: '#FACC15', petal: '#FACC15', petalFill: 'rgba(69,10,10,0.9)', deco: 'inlay', decoColor: '#FACC15', swatch: ['#9F1239', '#450A0A'], pawns: ['#FDE68A', '#22C55E', '#60A5FA', '#F472B6'] },
   { key: 'slate', bg: '#111827', border: '#9CA3AF', sq: ['#4B5563', '#374151'], safe: ['#4B5563', '#374151'], home: ['#6B7280', '#374151'], x: '#F9FAFB', petal: '#F9FAFB', petalFill: 'rgba(31,41,55,0.9)', deco: 'dots', decoColor: '#9CA3AF', swatch: ['#4B5563', '#111827'], pawns: ['#F87171', '#4ADE80', '#60A5FA', '#FACC15'] },

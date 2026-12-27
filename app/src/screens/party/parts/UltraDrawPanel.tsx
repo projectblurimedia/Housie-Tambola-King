@@ -45,6 +45,7 @@ export function UltraDrawPanel({
   onPillPress,
   canvas,
   tray,
+  symbol,
 }: {
   u: number;
   side: number;
@@ -57,6 +58,8 @@ export function UltraDrawPanel({
   onPillPress?: () => void;
   canvas: React.ReactNode;
   tray?: React.ReactNode;
+  /** Shown in the round badge and the timer ring instead of text (the round and timer live in the top bar). */
+  symbol?: any;
 }) {
   const P = DRAW_PANELS[u];
   const s = side / P.paper.w;
@@ -137,6 +140,13 @@ export function UltraDrawPanel({
           </>
         ) : null}
       </View>
+
+      {symbol ? (
+        <>
+          <Image source={symbol} resizeMode="contain" resizeMethod="scale" pointerEvents="none" style={{ position: 'absolute', left: bx - R * 0.62, top: by - R * 0.62, width: R * 1.24, height: R * 1.24 }} />
+          <Image source={symbol} resizeMode="contain" resizeMethod="scale" pointerEvents="none" style={{ position: 'absolute', left: tx - R * 0.62, top: by - R * 0.62, width: R * 1.24, height: R * 1.24 }} />
+        </>
+      ) : null}
 
       {/* the canvas on the paper */}
       <View style={{ position: 'absolute', left: paper.x * s, top: paper.y * s, width: side, height: side }}>{canvas}</View>

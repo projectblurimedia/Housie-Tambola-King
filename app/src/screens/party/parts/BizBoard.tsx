@@ -13,7 +13,7 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { ShineSweep } from './Premium';
-import { SvgXml } from 'react-native-svg';
+import Svg, { Circle as SCircle, Defs as SDefs, LinearGradient as SLinear, Path as SPath, RadialGradient as SRadial, Rect as SRect, Stop as SStop, SvgXml } from 'react-native-svg';
 import { BizHouses, HouseIcon, HotelIcon } from './BizHouses';
 import { bizLook, inkOn, type BizLook } from './bizLooks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
@@ -178,6 +178,70 @@ function PrisonBars({ r }: { r: Rect }) {
       </View>
       <LinearGradient colors={['#F5F5F4', '#78716C']} style={{ position: 'absolute', left: 0, right: 0, top: '28%', height: bar }} />
     </View>
+  );
+}
+
+/**
+ * The free board's corner dressing (owner, 2026-12-27: "start, jail, vacation, go to jail more attractive"):
+ * soft light rays from the middle, a glow, a gloss on the top half, a fine white inner edge and a theme
+ * touch per corner (gold chevrons on START, a setting sun on Vacation, police stripes on Go to jail,
+ * stone bricks round the prison window).
+ */
+function CornerFx({ w, h, kind }: { w: number; h: number; kind: 'start' | 'jail' | 'vacation' | 'gojail' }) {
+  const id = `cfx_${kind}`;
+  const cx = w / 2;
+  const cy = kind === 'jail' ? h * 0.42 : h * 0.4;
+  const R = Math.max(w, h);
+  const rays: string[] = [];
+  for (let k = 0; k < 12; k++) {
+    const a0 = (k / 12) * Math.PI * 2;
+    const a1 = a0 + Math.PI / 24;
+    rays.push(`M${cx} ${cy}L${cx + Math.cos(a0) * R} ${cy + Math.sin(a0) * R}L${cx + Math.cos(a1) * R} ${cy + Math.sin(a1) * R}Z`);
+  }
+  const bricks: React.ReactNode[] = [];
+  if (kind === 'jail') {
+    const bh = h / 7;
+    for (let r = 0; r < 7; r++) {
+      bricks.push(<SRect key={`h${r}`} x={0} y={r * bh} width={w} height={0.6} fill="#FFFFFF" opacity={0.1} />);
+      for (let c = 0; c < 4; c++) bricks.push(<SRect key={`v${r}${c}`} x={((c + (r % 2 ? 0.5 : 0)) * w) / 4} y={r * bh} width={0.6} height={bh} fill="#FFFFFF" opacity={0.1} />);
+    }
+  }
+  return (
+    <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
+      <SDefs>
+        <SRadial id={`${id}g`} cx={cx} cy={cy} r={R * 0.62} gradientUnits="userSpaceOnUse">
+          <SStop offset="0" stopColor="#FFFFFF" stopOpacity={kind === 'jail' ? 0.18 : 0.34} />
+          <SStop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+        </SRadial>
+        <SLinear id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
+          <SStop offset="0" stopColor="#FFFFFF" stopOpacity={0.28} />
+          <SStop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+        </SLinear>
+      </SDefs>
+      {kind === 'jail' ? bricks : <SPath d={rays.join('')} fill="#FFFFFF" opacity={0.12} />}
+      {kind === 'vacation' ? <SCircle cx={w * 0.78} cy={h * 0.2} r={w * 0.13} fill="#FEF3C7" opacity={0.55} /> : null}
+      {kind === 'vacation' ? <SPath d={`M0 ${h * 0.86}Q${w * 0.25} ${h * 0.8} ${w * 0.5} ${h * 0.86}T${w} ${h * 0.86}V${h}H0Z`} fill="#7C2D12" opacity={0.35} /> : null}
+      {kind === 'gojail'
+        ? [0, 1, 2, 3, 4].map((k) => <SPath key={k} d={`M${k * w * 0.26 - w * 0.1} ${h}L${k * w * 0.26 + w * 0.06} ${h * 0.88}L${k * w * 0.26 + w * 0.16} ${h * 0.88}L${k * w * 0.26} ${h}Z`} fill={k % 2 ? '#FFFFFF' : '#EF4444'} opacity={0.5} />)
+        : null}
+      {kind === 'start'
+        ? [0, 1, 2].map((k) => <SPath key={k} d={`M${w * (0.1 + k * 0.1)} ${h * 0.9}l${w * 0.06} -${h * 0.05}l-${w * 0.06} -${h * 0.05}`} stroke="#FDE68A" strokeWidth={1.4} fill="none" opacity={0.75} />)
+        : null}
+      <SRect x={0} y={0} width={w} height={h} fill={`url(#${id}g)`} />
+      <SRect x={0} y={0} width={w} height={h * 0.48} fill={`url(#${id}s)`} />
+      <SRect x={1.5} y={1.5} width={w - 3} height={h - 3} rx={Math.min(w, h) * 0.12} fill="none" stroke="#FFFFFF" strokeOpacity={0.4} strokeWidth={0.8} />
+    </Svg>
+  );
+}
+
+/** A gold-rimmed round medallion for a corner's picture. */
+function CornerMedal({ d, inner, children }: { d: number; inner: [string, string]; children: React.ReactNode }) {
+  return (
+    <LinearGradient colors={['#FFF1A8', '#F5B700', '#B45309', '#FDE68A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: d, height: d, borderRadius: d / 2, padding: Math.max(1.5, d * 0.07), shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 3, elevation: 3 }}>
+      <LinearGradient colors={inner} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ flex: 1, borderRadius: d, alignItems: 'center', justifyContent: 'center' }}>
+        {children}
+      </LinearGradient>
+    </LinearGradient>
   );
 }
 
@@ -571,7 +635,8 @@ export function BizBoard({
     const vertical = r.side === 'left' || r.side === 'right';
     if (r.side === 'corner' && i === 10) {
       return (
-        <LinearGradient key={i} colors={UB ? [lighten(UB.corners[1]), UB.corners[1], shade(UB.corners[1])] : ['#57534E', '#292524', '#1C1917']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, edge, { left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: rad, overflow: 'hidden' }]}>
+        <LinearGradient key={i} colors={UB ? [lighten(UB.corners[1]), UB.corners[1], shade(UB.corners[1])] : ['#64748B', '#334155', '#0F172A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, edge, { left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: rad, overflow: 'hidden' }]}>
+          {UB ? null : <CornerFx w={r.w} h={r.h} kind="jail" />}
           <View style={{ position: 'absolute', left: cell.x - r.x, top: cell.y - r.y }}>
             <PrisonBack w={cell.w} h={cell.h} />
           </View>
@@ -586,11 +651,7 @@ export function BizBoard({
         i === 0
           ? {
               colors: ['#34D399', '#059669', '#064E3B'],
-              art: (
-                <LinearGradient colors={['#FFF1A8', '#F5B700']} style={{ width: G.c * 0.36, height: G.c * 0.36, borderRadius: G.c, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' }}>
-                  <Ionicons name="play-forward" size={G.c * 0.2} color="#065F46" />
-                </LinearGradient>
-              ),
+              art: <CornerMedal d={G.c * 0.42} inner={['#10B981', '#065F46']}><Ionicons name="play-forward" size={G.c * 0.2} color="#FFFFFF" /></CornerMedal>,
               title: t('party.biz.start'),
               sub: '+₹200 · ₹300',
             }
@@ -599,16 +660,17 @@ export function BizBoard({
             : i === 20
               ? {
                   colors: ['#FCD34D', '#F97316', '#BE185D'], // sunset (owner, 2026-12-27: the sea-to-brown looked off)
-                  art: <T style={{ fontSize: G.c * 0.3, lineHeight: G.c * 0.38 }} maxFontSizeMultiplier={F}>🏝️</T>,
+                  art: <CornerMedal d={G.c * 0.42} inner={['#FDBA74', '#C2410C']}><T style={{ fontSize: G.c * 0.22, lineHeight: G.c * 0.28 }} maxFontSizeMultiplier={F}>🏝️</T></CornerMedal>,
                   title: t('party.biz.vacation'),
                   sub: pot ? money(pot) : g.options.vacationCash === false ? '' : '₹0',
                 }
-              : { colors: ['#F87171', '#B91C1C', '#7F1D1D'], art: <T style={{ fontSize: G.c * 0.28, lineHeight: G.c * 0.36 }} maxFontSizeMultiplier={F}>👮</T>, title: t('party.biz.gojail'), sub: '' };
+              : { colors: ['#60A5FA', '#1D4ED8', '#172554'], art: <CornerMedal d={G.c * 0.42} inner={['#EF4444', '#7F1D1D']}><T style={{ fontSize: G.c * 0.22, lineHeight: G.c * 0.28 }} maxFontSizeMultiplier={F}>👮</T></CornerMedal>, title: t('party.biz.gojail'), sub: '' };
       const uc = UB ? UB.corners[i === 0 ? 0 : i === 20 ? 2 : 3] : null;
       return (
         <LinearGradient key={i} colors={uc ? [lighten(uc), uc, shade(uc)] : look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, styles.corner, edge, { left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: rad, overflow: 'hidden' }]}>
+          {UB ? null : <CornerFx w={r.w} h={r.h} kind={i === 0 ? 'start' : i === 20 ? 'vacation' : 'gojail'} />}
           {UB ? <Image source={ULTRA_ART[UB.u].strike} style={{ width: r.w * 0.5, height: r.w * 0.36 }} tintColor="#FFFFFF" resizeMode="contain" resizeMethod="scale" /> : look.art}
-          <T style={[styles.cornerTitle, { fontSize: G.c * 0.15, lineHeight: G.c * 0.19 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
+          <T style={[styles.cornerTitle, { fontSize: G.c * 0.15, lineHeight: G.c * 0.19, marginTop: UB ? 0 : 1 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
             {look.title}
           </T>
           {look.sub ? (
@@ -1679,7 +1741,7 @@ const styles = StyleSheet.create({
   edgeNeon: { borderWidth: 1, borderColor: 'rgba(240,171,252,0.55)' },
   edgeGold: { borderWidth: 0.8, borderColor: '#D4A017' },
   corner: { alignItems: 'center', justifyContent: 'center', padding: 3 },
-  cornerTitle: { fontFamily: fonts.bold, color: '#fff', textAlign: 'center' },
+  cornerTitle: { fontFamily: fonts.bold, color: '#fff', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.55)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
   cornerPill: { marginTop: 2, maxWidth: '92%', paddingHorizontal: 6, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.35)' },
   cornerSub: { fontFamily: fonts.semibold, color: 'rgba(255,255,255,0.85)', textAlign: 'center' },
   band: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },

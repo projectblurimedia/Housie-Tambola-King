@@ -540,7 +540,7 @@ export function DrawBoard({
   const showLen = !iDraw && !iGuessed && g.phase === 'draw';
   const chars = Math.max(1, shownWord.length);
   const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - (look.ultra != null ? 196 : 70) - chars * 3) / chars)));
-  const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22 + (showLen ? 20 : 0);
+  const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22;
   const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - COLORS.length * 6) / (COLORS.length + 1)));
   // Typing a guess: the players hide and the guess list shrinks to one line, so the board stays big.
   // Pack papers: one row like the approved design (round badge · symbol · word pill · symbol · ring timer) + a small line.
@@ -548,13 +548,13 @@ export function DrawBoard({
   const usePanel = look.ultra != null;
   const ultraTop = false;
   const uRowH = Math.max(62, cellW * 1.25 + 30);
-  const topH = ultraTop ? uRowH + 6 + 18 + 8 : 40 + wordH + 8;
+  const topH = ultraTop ? uRowH + 6 + 18 + 8 : TOPBAR_H + wordH + 8;
   const fixed = topH + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + (ultraTop ? 38 : 16) + (guessing ? 18 : 0);
   // The colours and the tools live together in one framed tray under the panel (owner, 2026-12-27), so the
   // panel is drawn without its own tray.
   const panelU = usePanel ? panelUnits(look.ultra!, false) : null;
   // panel: the extra tool row under it (drawer) and the status line instead of the top bar + tray
-  const fixedP = 22 + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 38 + (guessing ? 18 : 0);
+  const fixedP = 22 + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + TOPBAR_H + (guessing ? 18 : 0);
   const wantSide = panelU
     ? Math.max(120, Math.floor(panelU.paperW * Math.min((screenW - spacing.md * 2) / panelU.W, hostH ? (hostH - fixedP) / panelU.H : 9)))
     : Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
@@ -789,38 +789,24 @@ export function DrawBoard({
           )}
         </View>
       ) : null}
-      {/* Top: round · chat · timer */}
-      {ultraTop || usePanel ? null : (
-      <View style={styles.top}>
-        <View style={styles.topSide}>
-          <View style={styles.roundPill}>
-            <Ionicons name="flag" size={11} color="#E9D5FF" />
-            <T style={styles.roundText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {g.roundNo}/{g.rounds}
-            </T>
-          </View>
-        </View>
-        <T style={styles.choosing} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-          {g.phase === 'choose' ? (iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })) : drawing ? t('party.draw.yourDrawing') : t('party.draw.isDrawing', { name: nameOf(drawer) })}
-        </T>
-        <View style={[styles.topSide, { alignItems: 'flex-end' }]}>
-          {clockOn ? (
-          <View style={[styles.timer, seconds <= 10 && { backgroundColor: '#DC2626' }]}>
-            <Ionicons name="alarm" size={13} color="#fff" />
-            <T style={styles.timerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {seconds}
-            </T>
-          </View>
-          ) : null}
-        </View>
-      </View>
-      )}
+      {/* Top: one card with the round · whose turn · the timer (owner, 2026-12-27); the word sits alone on the row below */}
+      <DrawTopBar
+        ui={ui}
+        round={`${g.roundNo}/${g.rounds}`}
+        mine={drawing || (g.phase === 'choose' && iDraw)}
+        text={g.phase === 'choose' ? (iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })) : drawing ? t('party.draw.yourDrawing') : t('party.draw.isDrawing', { name: nameOf(drawer) })}
+        sub={showLen && g.phase !== 'choose' ? t('party.draw.letters', { count: wordLen }) : undefined}
+        seconds={seconds}
+        maxSeconds={turnFull.current.max}
+        clockOn={clockOn}
+        done={g.phase === 'reveal'}
+      />
 
       {/* The word: a card like the room code — gold edge, dark pill, big gold letters; "N letters" under it */}
       {g.phase === 'choose' || ultraTop || usePanel ? null : (
         <Animated.View style={[styles.wordWrap, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
           {/* Guessing: tap the word = the guess box with the keyboard (owner, 2026-12-06). */}
-          <Pressable disabled={!guessing} onPress={openGuess} accessibilityLabel={t('party.draw.typeGuess')}>
+          <Pressable style={{ alignSelf: 'stretch' }} disabled={!guessing} onPress={openGuess} accessibilityLabel={t('party.draw.typeGuess')}>
           <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.wordEdge}>
             <LinearGradient colors={['#3B0764', '#6B21A8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.wordCard}>
               <View style={styles.wordPill}>
@@ -850,26 +836,12 @@ export function DrawBoard({
                 </View>
                 )}
               </View>
-              {showLen ? (
-                <T style={styles.wordLen} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {t('party.draw.letters', { count: wordLen })}
-                </T>
-              ) : null}
             </LinearGradient>
           </LinearGradient>
           </Pressable>
         </Animated.View>
       )}
 
-      {/* Whose turn: a chip above the board (owner, 2026-12-27: the plain line under the board was easy to miss) */}
-      {usePanel ? (
-        <TurnChip
-          mine={drawing}
-          text={g.phase === 'choose' ? (iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })) : drawing ? t('party.draw.yourDrawing') : t('party.draw.isDrawing', { name: nameOf(drawer) })}
-          sub={showLen && g.phase !== 'choose' ? t('party.draw.letters', { count: wordLen }) : undefined}
-          accent={trayRim}
-        />
-      ) : null}
       <View style={{ alignSelf: 'center' }}>
       {/* The canvas: plain papers in their own edge; ultra packs inside the approved panel */}
       {usePanel ? (
@@ -877,11 +849,12 @@ export function DrawBoard({
           u={look.ultra!}
           side={side}
           withTray={false}
-          round={`${g.roundNo}/${g.rounds}`}
+          round=""
+          symbol={gemSym ?? undefined}
           word={panelWord}
           seconds={seconds}
           maxSeconds={turnFull.current.max}
-          clockOn={clockOn}
+          clockOn={false}
           onPillPress={guessing ? openGuess : undefined}
           canvas={canvasEl}
         />
@@ -1426,10 +1399,10 @@ const styles = StyleSheet.create({
   choosing: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: '#FDE68A', textAlign: 'center' },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: '#7E22CE' },
   timerText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#fff' },
-  wordWrap: { alignSelf: 'center', marginBottom: 8, maxWidth: '100%', paddingHorizontal: spacing.md },
+  wordWrap: { alignSelf: 'stretch', width: '100%', marginBottom: 8, paddingHorizontal: spacing.md },
   wordEdge: { borderRadius: 20, padding: 1.5 },
-  wordCard: { borderRadius: 19, paddingHorizontal: 6, paddingVertical: 6, alignItems: 'center' },
-  wordPill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.16)' },
+  wordCard: { borderRadius: 19, paddingHorizontal: 6, paddingVertical: 6, alignItems: 'stretch' },
+  wordPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.16)' },
   wordKey: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
   letters: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 3 },
   plainWord: { fontFamily: fonts.display, fontSize: 24, lineHeight: 32, color: '#86EFAC', letterSpacing: 2, paddingHorizontal: 10, includeFontPadding: false },
@@ -1568,6 +1541,67 @@ function TurnChip({ mine, text, sub, accent }: { mine: boolean; text: string; su
             <T style={{ color: mine ? '#3B1D08' : '#E5E7EB', fontWeight: '700', fontSize: 11.5, lineHeight: 15 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{sub}</T>
           </View>
         ) : null}
+      </LinearGradient>
+    </View>
+  );
+}
+
+const TOPBAR_H = 62;
+
+/** The top card: round badge · whose turn (+ letters) · ring timer, in the board's own rim and colours. */
+function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, done }: { ui: ReturnType<typeof drawUiOf>; round: string; mine: boolean; text: string; sub?: string; seconds: number; maxSeconds: number; clockOn: boolean; done: boolean }) {
+  const { t } = useTranslation();
+  const low = clockOn && seconds <= 10;
+  const R = 19;
+  return (
+    <View style={{ paddingHorizontal: spacing.md, marginBottom: 6 }}>
+      <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 18, padding: 1.5 }}>
+        <LinearGradient colors={[ui.pill[0], ui.pill[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: TOPBAR_H - 9, borderRadius: 16.5, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 8 }}>
+          {/* round badge */}
+          <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 2 * R + 3, height: 2 * R + 3, borderRadius: R + 1.5, padding: 1.5 }}>
+            <View style={{ flex: 1, borderRadius: R, backgroundColor: ui.pill[1], alignItems: 'center', justifyContent: 'center' }}>
+              <T style={{ color: ui.letter, fontFamily: fonts.bold, fontSize: 12, lineHeight: 14 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{round}</T>
+              <T style={{ color: ui.letter, opacity: 0.75, fontFamily: fonts.bold, fontSize: 6.5, lineHeight: 8, letterSpacing: 0.5 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{t('party.draw.roundShort')}</T>
+            </View>
+          </LinearGradient>
+          {/* whose turn */}
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
+              <T style={{ fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{mine ? '✏️' : '👀'}</T>
+              <T style={{ flexShrink: 1, color: mine ? '#FDE68A' : '#FFFFFF', fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {text}
+              </T>
+            </View>
+            {sub ? (
+              <T style={{ color: ui.letter, opacity: 0.85, fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{sub}</T>
+            ) : null}
+          </View>
+          {/* ring timer */}
+          <View style={{ width: 2 * R + 4, height: 2 * R + 4, alignItems: 'center', justifyContent: 'center' }}>
+            <Svg width={2 * R + 4} height={2 * R + 4} style={StyleSheet.absoluteFill}>
+              <Circle cx={R + 2} cy={R + 2} r={R} fill={ui.pill[1]} stroke={ui.rim[1]} strokeWidth={1.5} />
+              <Circle cx={R + 2} cy={R + 2} r={R - 4} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={3} />
+              {clockOn ? (
+                <Circle
+                  cx={R + 2}
+                  cy={R + 2}
+                  r={R - 4}
+                  fill="none"
+                  stroke={low ? '#EF4444' : ui.arc}
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                  strokeDasharray={[2 * Math.PI * (R - 4) * Math.max(0, Math.min(1, seconds / Math.max(1, maxSeconds))), 999]}
+                  transform={`rotate(-90 ${R + 2} ${R + 2})`}
+                />
+              ) : null}
+            </Svg>
+            {clockOn ? (
+              <T style={{ color: low ? '#FCA5A5' : ui.letter, fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
+            ) : (
+              <Ionicons name={done ? 'checkmark' : 'hourglass'} size={16} color={ui.rim[1]} />
+            )}
+          </View>
+        </LinearGradient>
       </LinearGradient>
     </View>
   );
