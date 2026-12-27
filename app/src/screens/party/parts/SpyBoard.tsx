@@ -20,7 +20,7 @@ import { GOLD_EDGE, GOLD_FILL, GoldFrame, ShineSweep } from './Premium';
 import { SpyCard } from '@/components/PremiumCards';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useCelebrationStore } from '@/state/celebrationStore';
-import { isSpyCard } from '@/theme/premiumCards';
+import { SPY_CARDS, isSpyCard } from '@/theme/premiumCards';
 import { isCelebration, isCelebrationScene } from '@/components/Celebration';
 import { ScenePlayer } from '@/components/celebrations/ScenePlayer';
 
@@ -64,6 +64,12 @@ export function SpyBoard({
   const lang = i18n.language;
   const spyPick = useSettingsStore((st) => st.spyCard);
   const premiumCard = isSpyCard(spyPick) ? spyPick : null;
+  // Everyone's own secret card, shown face down on their row (owner, 2026-12-27; options.spyCards from each phone).
+  const spyCodes = ((state.game.options as { spyCards?: Record<string, string | null> } | undefined)?.spyCards ?? {}) as Record<string, string | null>;
+  const cardOf = (uid: string): string | null => {
+    const code = spyCodes[uid];
+    return code ? (SPY_CARDS.find((c) => c.code === code)?.key ?? null) : null;
+  };
   const card = spyCard(me.role, lang);
   const iPlay = card !== null;
   const playerOf = (id?: string | null) => state.players.find((p) => p.userId === id);
@@ -340,7 +346,7 @@ export function SpyBoard({
             const p = playerOf(id);
             if (!p) return null;
             const c = clues.find((x) => x.userId === id);
-            return <TableRow key={id} n={i + 1} player={p} name={nameOf(id)} mine={id === me.userId} now={id === turnId} said={c ? c.text : null} theme={theme} />;
+            return <TableRow key={id} n={i + 1} player={p} name={nameOf(id)} mine={id === me.userId} now={id === turnId} said={c ? c.text : null} theme={theme} card={cardOf(id)} />;
           })}
         </View>
         {announce}
@@ -373,7 +379,7 @@ export function SpyBoard({
         {voteIds.map((id) => {
           const p = playerOf(id)!;
           const clue = clues.find((c) => c.userId === id)?.text ?? '';
-          return <VoteRow key={id} player={p} name={nameOf(id)} clue={clue} chosen={me.vote === id} disabled={!iPlay} onPress={() => onVote(id)} theme={theme} />;
+          return <VoteRow key={id} player={p} name={nameOf(id)} clue={clue} chosen={me.vote === id} disabled={!iPlay} onPress={() => onVote(id)} theme={theme} card={cardOf(id)} />;
         })}
       </View>
       {announce}
@@ -574,7 +580,7 @@ function SaidAnnounce({ shown, pop, player, label, passed }: { shown: { userId: 
 }
 
 /** One seat at the table, a full-width row like Housie standings: # · photo · name · their word. */
-function TableRow({ n, player, name, mine, now, said, theme }: { n: number; player: PartyPlayer; name: string; mine: boolean; now: boolean; said: string | null; theme: ReturnType<typeof myTheme> }) {
+function TableRow({ n, player, name, mine, now, said, theme, card }: { n: number; player: PartyPlayer; name: string; mine: boolean; now: boolean; said: string | null; theme: ReturnType<typeof myTheme>; card: string | null }) {
   const { t } = useTranslation();
   const done = said !== null;
   const passed = done && !said;
@@ -588,6 +594,7 @@ function TableRow({ n, player, name, mine, now, said, theme }: { n: number; play
           </T>
         </View>
         <Avatar avatarKey={player.avatarKey} size={38} />
+        <MiniSpyCard card={card} />
         <T variant="smallBold" color={mine || now ? '#FDE68A' : '#fff'} numberOfLines={1} style={{ flex: 1 }}>
           {name}
         </T>
@@ -610,7 +617,17 @@ function TableRow({ n, player, name, mine, now, said, theme }: { n: number; play
 }
 
 /** A vote card: one full row — photo (✓ when they have voted) · name · their word · Vote / Your vote. */
-function VoteRow({ player, name, clue, chosen, disabled, onPress, theme }: { player: PartyPlayer; name: string; clue: string; chosen: boolean; disabled: boolean; onPress: () => void; theme: ReturnType<typeof myTheme> }) {
+/** A player's own premium secret card, small and face down (no word) beside their photo. */
+function MiniSpyCard({ card }: { card: string | null }) {
+  if (!card) return null;
+  return (
+    <View style={{ transform: [{ rotate: '-8deg' }], marginLeft: -2 }}>
+      <SpyCard kind={card} width={24} word="" />
+    </View>
+  );
+}
+
+function VoteRow({ player, name, clue, chosen, disabled, onPress, theme, card }: { player: PartyPlayer; name: string; clue: string; chosen: boolean; disabled: boolean; onPress: () => void; theme: ReturnType<typeof myTheme>; card: string | null }) {
   const { t } = useTranslation();
   const pop = useRef(new Animated.Value(chosen ? 1 : 0)).current;
   useEffect(() => {
@@ -632,6 +649,7 @@ function VoteRow({ player, name, clue, chosen, disabled, onPress, theme }: { pla
                 </View>
               ) : null}
             </View>
+            <MiniSpyCard card={card} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T variant="smallBold" color={chosen ? '#3B1D00' : '#fff'} numberOfLines={1}>
                 {name}

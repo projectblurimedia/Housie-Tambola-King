@@ -260,3 +260,10 @@ After the roll (`act` phase) the deadline is 15 s (was 120 s) in `_biz_move`, `b
 | `admin_get_auto_strike_paid()` | admin | is Auto strike sold for Aurex (`app_settings.auto_strike_paid`) |
 | `admin_set_auto_strike_paid(p_on)` | admin | switch it; sends the store `changed` broadcast so phones refresh |
 | `admin_set_auto_strike_free(p_user, p_on)` | admin | mark one player free while it is paid |
+
+
+### party_set_look(p_game uuid, p_kind text, p_value text) → void
+Colour Rush (`p_kind` 'rush', value = my deck number) or Find the Spy ('spy', value = spyCard store code): my own look, shown to everyone in that game. Stored in `party_games.options.rushLooks[user]` / `options.spyCards[user]`; a look I may not use is stored as the free one. Errors: NOT_NOW.
+
+### Letter avatars
+`update_my_profile(p_avatar_key => 'a0')` picks the letter avatar: the photo part of `avatar_key` becomes 'L' + the first letter of the name (trigger `profiles_letter_avatar`, kept in step with name changes).

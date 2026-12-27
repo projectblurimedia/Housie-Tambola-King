@@ -13,6 +13,7 @@ import { partyKey, useParty, type PartyEvent } from '@/hooks/useParty';
 import { isBoardGame, partyService, type PartyOptions, type PartyPlayer, type PartyState, type ShowItem } from '@/services/partyService';
 import { errorMessage } from '@/localization/errorMessages';
 import { useSettingsStore } from '@/state/settingsStore';
+import { SPY_CARDS } from '@/theme/premiumCards';
 import { showToast } from '@/state/toastStore';
 import { spacing, ThemeOverride } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
@@ -116,6 +117,19 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
     if (!drawKind || sentLook === myDraw) return;
     partyService.drawSetLook(partyId, myDraw).catch(() => undefined);
   }, [drawKind, sentLook, myDraw, partyId]);
+  // Colour Rush / Find the Spy: send my own card look too (everyone sees each player's own backs / secret card).
+  const myRush = useMyBoards().rush;
+  const mySpyKey = useSettingsStore((st) => st.spyCard);
+  const mySpy = SPY_CARDS.find((c) => c.key === mySpyKey)?.code ?? '';
+  const lookKind = state && state.game.status !== 'finished' && state.players.some((pl) => pl.userId === state.me.userId) ? state.game.kind : null;
+  const opts = state?.game.options as { rushLooks?: Record<string, number>; spyCards?: Record<string, string | null> } | undefined;
+  const sentRush = opts?.rushLooks?.[state?.me.userId ?? ''];
+  const sentSpy = opts?.spyCards?.[state?.me.userId ?? ''] ?? '';
+  useEffect(() => {
+    if (lookKind === 'rush' && sentRush !== myRush) partyService.partySetLook(partyId, 'rush', String(myRush)).catch(() => undefined);
+    if (lookKind === 'spy' && sentSpy !== mySpy) partyService.partySetLook(partyId, 'spy', mySpy).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookKind, sentRush, myRush, sentSpy, mySpy, partyId]);
   const playing = state?.game.status === 'playing';
   const now = useNow(playing);
   // Hide & Hunt counts down to the phase's end (its deadline also marks walkers arriving).

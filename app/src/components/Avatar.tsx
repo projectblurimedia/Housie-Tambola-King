@@ -14,6 +14,7 @@ const astOf = (xml: string) => {
   return a;
 };
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { fonts } from '@/theme/typography';
 import { frameXml, splitAvatarKey } from '@/theme/premiumFrames';
 import { THEME_PACKS, packFrameCode } from '@/theme/themePacks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
@@ -110,6 +111,24 @@ for (const [k, v] of Object.entries(AVATARS)) {
  * units (the ring's photo hole is 31.5), so it covers the inner part of the band — the band looks
  * about a third thinner and the photo bigger, in the same box (outer edge ≈ 44.2 units).
  */
+/** Letter avatars (owner, 2026-12-27): the key's photo part is 'L' + the first letter of the name (the server
+ *  keeps it in step with the name). Each letter gets its own rich jewel colour so the white letter reads. */
+const LETTER_HUES = [350, 18, 38, 142, 168, 196, 218, 252, 278, 318];
+const LETTER_LOOK = new Map<string, [string, string, string]>();
+export function letterOfAvatar(avatar: string): string | null {
+  if (avatar === 'a0') return '?';
+  return /^L./u.test(avatar) ? avatar.slice(1) : null;
+}
+function letterLook(ch: string): [string, string, string] {
+  let v = LETTER_LOOK.get(ch);
+  if (!v) {
+    const h = LETTER_HUES[(ch.codePointAt(0) ?? 0) % LETTER_HUES.length];
+    v = [css(h, 0.78, 0.6), css(h, 0.72, 0.46), css(h, 0.78, 0.3)];
+    LETTER_LOOK.set(ch, v);
+  }
+  return v;
+}
+
 const PHOTO_R = 36;
 const FRAMED_PHOTO = PHOTO_R / 44.2;
 
@@ -121,12 +140,13 @@ const FRAMED_PHOTO = PHOTO_R / 44.2;
 
 export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }: { avatarKey: string; size?: number; ring?: string }) {
   const { avatar, frame } = splitAvatarKey(avatarKey);
+  const letter = letterOfAvatar(avatar);
   const a = AVATARS[avatar] ?? AVATARS.a1;
   const ultraRing = frame ? ULTRA_RING.get(frame) : undefined;
   const xml = ultraRing ? null : frame ? frameXml(frame, size < 34) : null;
   const framed = !!xml || !!ultraRing;
   const photo = framed ? size * FRAMED_PHOTO : size;
-  const look = LOOK.get(avatar) ?? LOOK.get('a1')!;
+  const look = letter ? letterLook(letter) : LOOK.get(avatar) ?? LOOK.get('a1')!;
   // Unframed: a jewel ball inside a thin ring of its own colour (light → deep) with a white gap.
   const rimW = framed || ring ? 0 : Math.max(1.5, photo * 0.06);
   const ball = photo - rimW * 2;
@@ -151,12 +171,22 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
       <View pointerEvents="none" style={{ position: 'absolute', bottom: -ball * 0.18, left: ball * 0.12, width: ball * 0.76, height: ball * 0.42, borderRadius: ball * 0.38, backgroundColor: 'rgba(255,255,255,0.2)' }} />
       <View pointerEvents="none" style={{ position: 'absolute', top: ball * 0.04, left: ball * 0.2, width: ball * 0.6, height: ball * 0.26, borderRadius: ball * 0.3, backgroundColor: 'rgba(255,255,255,0.26)' }} />
       <View pointerEvents="none" style={{ position: 'absolute', top: ball * 0.13, left: ball * 0.24, width: ball * 0.12, height: ball * 0.08, borderRadius: ball * 0.06, backgroundColor: 'rgba(255,255,255,0.85)' }} />
-      <Text
-        maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
-        style={{ fontSize: ball * 0.56, textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: { width: 0, height: ball * 0.035 }, textShadowRadius: ball * 0.06 }}
-      >
-        {a.emoji}
-      </Text>
+      {letter ? (
+        <Text
+          maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
+          allowFontScaling={false}
+          style={{ fontSize: ball * 0.5, lineHeight: ball * 0.62, fontFamily: fonts.bold, color: '#FFFFFF', includeFontPadding: false, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: ball * 0.03 }, textShadowRadius: ball * 0.05 }}
+        >
+          {letter}
+        </Text>
+      ) : (
+        <Text
+          maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
+          style={{ fontSize: ball * 0.56, textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: { width: 0, height: ball * 0.035 }, textShadowRadius: ball * 0.06 }}
+        >
+          {a.emoji}
+        </Text>
+      )}
     </LinearGradient>
   );
   const disc = rimW ? (

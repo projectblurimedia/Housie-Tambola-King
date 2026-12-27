@@ -462,6 +462,10 @@ export const partyService = {
   async drawSetLook(id: string, look: number): Promise<void> {
     unwrap(await supabase.rpc('draw_set_look', { p_game: id, p_look: look }));
   },
+  /** Colour Rush card backs / Find the Spy secret card: my own look, shown to everyone in the game. */
+  async partySetLook(id: string, kind: 'rush' | 'spy', value: string): Promise<void> {
+    unwrap(await supabase.rpc('party_set_look', { p_game: id, p_kind: kind, p_value: value }));
+  },
   /** Business: vote a player out (3+ players; all the others must vote). */
   async bizVoteKick(id: string, target: string): Promise<void> {
     unwrap(await supabase.rpc('biz_vote_kick', { p_game: id, p_target: target }));

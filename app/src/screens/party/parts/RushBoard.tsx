@@ -16,6 +16,10 @@ import { ULTRA_ART } from '@/theme/ultraAssets';
 import { Chances } from './BoardBits';
 
 const COLOR_KEYS = ['red', 'yellow', 'green', 'blue'] as const;
+/** Rounds whose deal animation already played on this phone (game id : round). */
+const DEALT = new Set<string>();
+type Box = { x: number; y: number; w: number; h: number };
+const toBox = (l: { x: number; y: number; width: number; height: number }): Box => ({ x: l.x, y: l.y, w: l.width, h: l.height });
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /**
@@ -46,6 +50,11 @@ export function RushBoard({
   const me = state.me.userId;
   const deckNo = Number(g.options?.look ?? 0) || 0;
   const deck = rushDeck(deckNo);
+  // Each player's own Colour Rush deck (owner, 2026-12-27): their card backs and the cards they play show in
+  // their look on every phone (options.rushLooks, sent by each phone); the table and draw pile are the host's.
+  const looks = (g.options as { rushLooks?: Record<string, number> } | undefined)?.rushLooks ?? {};
+  const deckOf = (uid?: string | null) => (uid && looks[uid] != null ? Number(looks[uid]) || 0 : deckNo);
+  const myDeck = deckOf(me);
   const order: string[] = s.order ?? [];
   const counts = s.counts ?? {};
   const hand = state.me.hand ?? [];
@@ -81,6 +90,9 @@ export function RushBoard({
 
   // ---------- what just happened: sounds + the card popping onto the pile
   const last = s.last;
+  const topBy = useRef<string | null>(null);
+  if (last?.action === 'play') topBy.current = last.userId;
+  const topDeck = deckOf(topBy.current);
   const pop = useRef(new Animated.Value(1)).current;
   const from = useRef(new Animated.Value(0)).current;
   const seen = useRef(last?.at);
@@ -159,6 +171,31 @@ export function RushBoard({
     return () => loop.stop();
   }, [spin]);
 
+  // ---------- the deal: at the start of a round the deck is shuffled on the table and dealt one card at a time
+  // round the table in play order; my hand then opens.
+  const box = useRef<{ seats: Box | null; seat: Record<string, Box>; table: Box | null; hand: Box | null }>({ seats: null, seat: {}, table: null, hand: null });
+  const dealKey = `${g.id}:${g.roundNo ?? 1}`;
+  const fresh = g.status === 'playing' && !last && hand.length > 0;
+  const [dealing, setDealing] = useState(false);
+  useEffect(() => {
+    if (!fresh || DEALT.has(dealKey)) return;
+    DEALT.add(dealKey);
+    // wait one frame so every seat has been measured
+    const id = setTimeout(() => setDealing(true), 60);
+    return () => clearTimeout(id);
+  }, [fresh, dealKey]);
+  const reveal = useRef(new Animated.Value(1)).current;
+  const dealDone = () => {
+    setDealing(false);
+    reveal.setValue(0);
+    Animated.timing(reveal, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  };
+  // My hand opens on my turn and closes up when it is not (owner, 2026-12-27).
+  const spread = useRef(new Animated.Value(isMyTurn ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.spring(spread, { toValue: isMyTurn && !dealing ? 1 : 0, friction: 7, tension: 60, useNativeDriver: true }).start();
+  }, [isMyTurn, dealing, spread]);
+
   const status = useMemo(() => {
     if (!last) return t('party.rush.start');
     const name = nameOf(last.userId);
@@ -178,6 +215,15 @@ export function RushBoard({
   const handW = Math.min(70, (width - 40) / 5.2);
   const sorted = rushSorted(hand);
   const overlap = sorted.length > 1 ? Math.max(-handW * 0.55, Math.min(4, (width - spacing.lg * 2 - handW * sorted.length) / (sorted.length - 1))) : 0;
+  const nCards = sorted.length;
+  const stepOpen = handW + overlap;
+  const stepClosed = Math.min(stepOpen, handW * 0.36);
+  const openW = nCards ? handW + stepOpen * (nCards - 1) : 0;
+  const closedW = nCards ? handW + stepClosed * (nCards - 1) : 0;
+  const handAvail = width - spacing.lg * 2;
+  const contentW = Math.max(openW, handAvail);
+  const baseX = (contentW - openW) / 2;
+  const handH = handW * CARD_RATIO + 22;
 
   return (
     <View>
@@ -190,14 +236,14 @@ export function RushBoard({
       ) : null}
 
       {/* The others */}
-      <View style={styles.seats}>
+      <View style={styles.seats} onLayout={(e) => (box.current.seats = toBox(e.nativeEvent.layout))}>
         {others.map((uid) => {
           const p = state.players.find((x) => x.userId === uid);
           if (!p) return null;
           const n = counts[uid] ?? 0;
           const turn = s.turn === uid;
           return (
-            <View key={uid} style={[styles.seat, { width: seatW }, outOf(uid) && { opacity: 0.4 }]}>
+            <View key={uid} onLayout={(e) => (box.current.seat[uid] = toBox(e.nativeEvent.layout))} style={[styles.seat, { width: seatW }, outOf(uid) && { opacity: 0.4 }]}>
               <View style={[styles.seatRing, turn && { borderColor: '#FDE047', shadowColor: '#FDE047', shadowOpacity: 0.9, shadowRadius: 8, elevation: 6 }]}>
                 <Avatar avatarKey={p.avatarKey} size={40} />
                 {turn ? (
@@ -214,7 +260,7 @@ export function RushBoard({
               <View style={styles.miniFan}>
                 {Array.from({ length: Math.min(n, 5) }, (_, i) => (
                   <View key={i} style={{ marginLeft: i ? -11 : 0, transform: [{ rotate: `${(i - Math.min(n, 5) / 2) * 6}deg` }] }}>
-                    <RushBack w={16} deck={deckNo} />
+                    <RushBack w={16} deck={deckOf(uid)} />
                   </View>
                 ))}
                 <View style={[styles.countBadge, n === 1 && { backgroundColor: '#DC2626' }]}>
@@ -237,7 +283,7 @@ export function RushBoard({
       </View>
 
       {/* The table */}
-      <LinearGradient colors={[deck.felt[0], deck.felt[1]]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[styles.table, { borderColor: deck.edge }, deck.ultra != null && { borderWidth: 0 }]}>
+      <LinearGradient onLayout={(e) => (box.current.table = toBox(e.nativeEvent.layout))} colors={[deck.felt[0], deck.felt[1]]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[styles.table, { borderColor: deck.edge }, deck.ultra != null && { borderWidth: 0 }]}>
         {deck.ultra != null ? <Image resizeMethod="scale" fadeDuration={0} source={ULTRA_ART[deck.ultra].rushFelt} style={styles.feltPic} resizeMode="stretch" /> : null}
         {/* Direction ring */}
         <Animated.View
@@ -286,7 +332,7 @@ export function RushBoard({
                 ],
               }}
             >
-              <RushCard card={top} w={cardW} deck={deckNo} chosenColor={top >= 64 ? color : undefined} />
+              <RushCard card={top} w={cardW} deck={topDeck} chosenColor={top >= 64 ? color : undefined} />
             </Animated.View>
           </View>
         </Row>
@@ -374,19 +420,47 @@ export function RushBoard({
         </Row>
       ) : null}
 
-      {/* My hand */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 4, paddingTop: 16, alignItems: 'flex-end', minWidth: width - spacing.lg * 2, justifyContent: 'center' }}>
-        {sorted.map(({ card, index }, i) => {
-          const can = playable(index);
-          return (
-            <Pressable key={`${index}-${card}`} onPress={() => tapCard(index)} style={{ marginLeft: i ? overlap : 0, transform: [{ translateY: can ? -14 : 0 }], zIndex: i }}>
-              <View style={can ? styles.cardGlow : undefined}>
-                <RushCard card={card} w={handW} deck={deckNo} dim={isMyTurn && phase !== 'drawn' && !can} />
-              </View>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      {/* My hand: never faded; it opens on my turn (cards spread, playable ones stand up and glow) and closes up
+          when it is not; after the deal the cards turn over one by one. */}
+      <View onLayout={(e) => (box.current.hand = toBox(e.nativeEvent.layout))} style={{ opacity: dealing ? 0 : 1 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEnabled={openW > handAvail}>
+          <View style={{ width: contentW, height: handH }}>
+            {sorted.map(({ card, index }, i) => {
+              const can = playable(index);
+              const xOpen = baseX + i * stepOpen;
+              const xClosed = (contentW - closedW) / 2 + i * stepClosed;
+              const mid = (nCards - 1) / 2;
+              const a = nCards ? (i / nCards) * 0.55 : 0;
+              return (
+                <Animated.View
+                  key={`${index}-${card}`}
+                  style={{
+                    position: 'absolute',
+                    left: xOpen,
+                    bottom: 0,
+                    zIndex: i,
+                    opacity: reveal.interpolate({ inputRange: [0, a, Math.min(1, a + 0.12), 1], outputRange: [0, 0, 1, 1] }),
+                    transform: [
+                      { translateX: spread.interpolate({ inputRange: [0, 1], outputRange: [xClosed - xOpen, 0] }) },
+                      { translateY: spread.interpolate({ inputRange: [0, 1], outputRange: [6, can ? -14 : 0] }) },
+                      { rotate: spread.interpolate({ inputRange: [0, 1], outputRange: [`${(i - mid) * 1.2}deg`, `${(i - mid) * 2.4}deg`] }) },
+                      { scale: spread.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+                      { perspective: 700 },
+                      { rotateY: reveal.interpolate({ inputRange: [0, a, Math.min(1, a + 0.45), 1], outputRange: ['90deg', '90deg', '0deg', '0deg'] }) },
+                    ],
+                  }}
+                >
+                  <Pressable onPress={() => tapCard(index)}>
+                    <View style={can ? styles.cardGlow : undefined}>
+                      <RushCard card={card} w={handW} deck={myDeck} />
+                    </View>
+                  </Pressable>
+                </Animated.View>
+              );
+            })}
+          </View>
+        </ScrollView>
+      </View>
       <T variant="tiny" color="rgba(255,255,255,0.7)" style={{ textAlign: 'center', marginTop: 6 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
         {t('party.rush.cardsInHand', { count: hand.length })}
       </T>
@@ -412,7 +486,7 @@ export function RushBoard({
             <View style={{ flexDirection: 'row' }}>
               {drewShow.cards.slice(0, 6).map((c, i) => (
                 <View key={i} style={{ marginLeft: i ? -handW * 0.55 : 0, transform: [{ rotate: `${(i - (Math.min(6, drewShow.cards.length) - 1) / 2) * 7}deg` }] }}>
-                  <RushCard card={c} w={handW * 1.5} deck={deckNo} />
+                  <RushCard card={c} w={handW * 1.5} deck={myDeck} />
                 </View>
               ))}
             </View>
@@ -431,6 +505,19 @@ export function RushBoard({
             ) : null}
           </Animated.View>
         </View>
+      ) : null}
+
+      {dealing ? (
+        <DealOverlay
+          order={order}
+          me={me}
+          perPlayer={hand.length}
+          boxes={box.current}
+          cardW={handW * 0.82}
+          tableDeck={deckNo}
+          deckOf={deckOf}
+          onDone={dealDone}
+        />
       ) : null}
 
       {/* Wild: pick the colour */}
@@ -463,6 +550,106 @@ export function RushBoard({
           </Pressable>
         </Pressable>
       </Modal>
+    </View>
+  );
+}
+
+/** Shuffle on the table (two halves riffle together three times), then deal one card at a time round the
+ *  table in play order: each card flies from the deck to its player's seat (mine to my hand), showing that
+ *  player's own card back. */
+function DealOverlay({
+  order,
+  me,
+  perPlayer,
+  boxes,
+  cardW,
+  tableDeck,
+  deckOf,
+  onDone,
+}: {
+  order: string[];
+  me: string;
+  perPlayer: number;
+  boxes: { seats: Box | null; seat: Record<string, Box>; table: Box | null; hand: Box | null };
+  cardW: number;
+  tableDeck: number;
+  deckOf: (uid?: string | null) => number;
+  onDone: () => void;
+}) {
+  const t = boxes.table;
+  const from = t ? { x: t.x + t.w / 2, y: t.y + t.h / 2 } : { x: 180, y: 260 };
+  const target = (uid: string) => {
+    if (uid === me) {
+      const h = boxes.hand;
+      return h ? { x: h.x + h.w / 2, y: h.y + h.h / 2, s: 1 } : { x: from.x, y: from.y + 240, s: 1 };
+    }
+    const r = boxes.seats, b = boxes.seat[uid];
+    return r && b ? { x: r.x + b.x + b.w / 2, y: r.y + b.y + b.h * 0.72, s: 0.4 } : { x: from.x, y: from.y - 200, s: 0.4 };
+  };
+  const seq = useMemo(() => {
+    const out: { uid: string; k: number }[] = [];
+    const n = Math.min(8, Math.max(1, perPlayer));
+    for (let r = 0; r < n; r++) order.forEach((uid) => out.push({ uid, k: out.length }));
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const shuffle = useRef(new Animated.Value(0)).current;
+  const vals = useRef(seq.map(() => new Animated.Value(0))).current;
+  const [phase, setPhase] = useState<'shuffle' | 'deal'>('shuffle');
+  useEffect(() => {
+    playGameSound('deal');
+    Animated.timing(shuffle, { toValue: 1, duration: 1250, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(() => {
+      setPhase('deal');
+      playGameSound('deal');
+      Animated.stagger(
+        70,
+        vals.map((v) => Animated.timing(v, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true })),
+      ).start(() => setTimeout(onDone, 120));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const h = cardW * CARD_RATIO;
+  const riffle = (dir: number) =>
+    shuffle.interpolate({ inputRange: [0, 0.14, 0.3, 0.46, 0.62, 0.78, 0.92, 1], outputRange: [0, dir * cardW * 0.75, 0, dir * cardW * 0.75, 0, dir * cardW * 0.75, 0, 0] });
+  const tilt = (dir: number) =>
+    shuffle.interpolate({ inputRange: [0, 0.14, 0.3, 0.46, 0.62, 0.78, 0.92, 1], outputRange: ['0deg', `${dir * 10}deg`, '0deg', `${dir * 10}deg`, '0deg', `${dir * 10}deg`, '0deg', '0deg'] });
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {/* the deck on the table */}
+      {[-1, 1].map((dir) => (
+        <Animated.View key={dir} style={{ position: 'absolute', left: from.x - cardW / 2, top: from.y - h / 2, transform: [{ translateX: riffle(dir) }, { rotate: tilt(dir) }] }}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={{ position: 'absolute', left: i * 1.5 * dir, top: -i * 1.5 }}>
+              <RushBack w={cardW} deck={tableDeck} />
+            </View>
+          ))}
+        </Animated.View>
+      ))}
+      {phase === 'deal'
+        ? seq.map(({ uid, k }) => {
+            const to = target(uid);
+            const v = vals[k];
+            return (
+              <Animated.View
+                key={k}
+                style={{
+                  position: 'absolute',
+                  left: from.x - cardW / 2,
+                  top: from.y - h / 2,
+                  opacity: v.interpolate({ inputRange: [0, 0.04, 0.85, 1], outputRange: [0, 1, 1, 0] }),
+                  transform: [
+                    { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, to.x - from.x] }) },
+                    { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, to.y - from.y] }) },
+                    { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${k % 2 ? 380 : -380}deg`] }) },
+                    { scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, to.s] }) },
+                  ],
+                }}
+              >
+                <RushBack w={cardW} deck={deckOf(uid)} />
+              </Animated.View>
+            );
+          })
+        : null}
     </View>
   );
 }

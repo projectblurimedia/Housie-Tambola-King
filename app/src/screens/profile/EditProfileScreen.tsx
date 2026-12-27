@@ -35,12 +35,16 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
   }, [me.data]);
 
   // The name can change once a day (server: NAME_CHANGE_TOO_SOON); the photo any time.
+  // Letter avatar (owner, 2026-12-27): the first tile is the name's first letter; the server keeps it in step with the name.
+  const letterKey = `L${(Array.from(name.trim())[0] ?? '?').toUpperCase()}`;
+  const isLetter = avatar === 'a0' || avatar.startsWith('L');
+  const shownAvatar = isLetter ? letterKey : avatar;
   const nextAt = me.data?.nameChangeAt ? new Date(me.data.nameChangeAt) : null;
   const nameLocked = !!nextAt && nextAt.getTime() > Date.now();
   const hoursLeft = nameLocked ? Math.max(1, Math.ceil((nextAt!.getTime() - Date.now()) / 3600000)) : 0;
 
   const save = useMutation({
-    mutationFn: () => profileService.updateProfile({ displayName: nameLocked ? undefined : name, avatarKey: avatar }),
+    mutationFn: () => profileService.updateProfile({ displayName: nameLocked ? undefined : name, avatarKey: isLetter ? 'a0' : avatar }),
     onSuccess: (updated) => {
       qc.setQueryData(['me'], updated);
       showToast({ variant: 'success', title: t('profile.saved') });
@@ -54,7 +58,7 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
       {/* The photo with a pencil badge (owner, 2026-12-13): tap it to choose a new photo in a window. */}
       <View style={{ alignItems: 'center', marginVertical: spacing.lg }}>
         <Pressable onPress={withTap(() => setPicking(true))} accessibilityLabel={t('profile.changePhoto')} style={({ pressed }) => pressed && { transform: [{ scale: 0.97 }] }}>
-          <Avatar avatarKey={myFrame ? `${avatar}|${myFrame}` : avatar} size={104} ring={colors.gold} />
+          <Avatar avatarKey={myFrame ? `${shownAvatar}|${myFrame}` : shownAvatar} size={104} ring={colors.gold} />
           <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.editBadge, { borderColor: colors.background }]}>
             <Ionicons name="pencil" size={15} color="#FDE68A" />
           </LinearGradient>
@@ -86,8 +90,8 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
               </Pressable>
             </LinearGradient>
             <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
-              {AVATAR_KEYS.map((key) => {
-                const on = key === avatar;
+              {[letterKey, ...AVATAR_KEYS].map((key) => {
+                const on = key.startsWith('L') ? isLetter : key === avatar;
                 return (
                   <Pressable
                     key={key}

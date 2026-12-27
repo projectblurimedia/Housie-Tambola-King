@@ -243,13 +243,33 @@ export function ShowBoard({
   const canShow = !iShowed && ((g.phase === 'pass' && isShowHand(hand)) || g.phase === 'show');
   const next = mePlayer && !iShowed ? nextSeatPlayer(playing, mePlayer.seat) : undefined;
   const pickedCount = playing.filter((p) => p.picked).length;
-  const folded = g.phase === 'pass' && (iShowed || me.pick !== null);
   const [peek, setPeek] = useState(false);
   // One player picks at a time (owner, 2026-12-23): the server's picker, else the first in seat order
   // starting one seat further each pass (the same rule as the server, before its first pick).
   const bySeat = [...playing].sort((a, b) => a.seat - b.seat);
   const picker = g.phase !== 'pass' ? null : (g.state.picker ?? (bySeat.length ? bySeat[(Math.max(1, g.turnNo) - 1) % bySeat.length]?.userId : null));
   const myPickTurn = picker === me.userId && !iShowed && me.pick === null;
+  // My hand opens big only on my turn to pick and closes into a small fan otherwise (owner, 2026-12-27).
+  const folded = g.phase === 'pass' && (iShowed || me.pick !== null || !myPickTurn);
+  const openAnim = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (folded) return;
+    openAnim.setValue(0);
+    Animated.spring(openAnim, { toValue: 1, friction: 7, tension: 55, useNativeDriver: true }).start();
+  }, [folded, openAnim]);
+  // A new round deals my cards in one by one from the top.
+  const dealVals = useRef([0, 1, 2, 3, 4, 5].map(() => new Animated.Value(1))).current;
+  const dealtRound = useRef<string | null>(null);
+  useEffect(() => {
+    const k = `${g.id}:${g.roundNo}`;
+    if (g.phase !== 'pass' || dealtRound.current === k) return;
+    const first = dealtRound.current === null;
+    dealtRound.current = k;
+    if (first && g.turnNo > 1) return;
+    dealVals.forEach((v) => v.setValue(0));
+    playGameSound('deal');
+    Animated.stagger(150, dealVals.map((v) => Animated.spring(v, { toValue: 1, friction: 7, tension: 70, useNativeDriver: true }))).start();
+  }, [g.id, g.roundNo, g.phase, g.turnNo, dealVals]);
   const turnPop = useRef(new Animated.Value(0)).current;
   const [popOn, setPopOn] = useState(false);
   useEffect(() => {
@@ -475,9 +495,24 @@ export function ShowBoard({
               <FoldedHand key={`${g.roundNo}:${g.turnNo}`} hand={hand} options={options} pick={me.pick} onOpen={() => setPeek(true)} />
             ) : (
               <Row gap={spacing.sm}>
-                {hand.map((c, i) => (
-                  <HandCard
+                {hand.map((c, i) => {
+                  const off = i - (hand.length - 1) / 2;
+                  const dv = dealVals[i] ?? openAnim;
+                  return (
+                  <Animated.View
                     key={i}
+                    style={{
+                      flex: 1,
+                      opacity: dv,
+                      transform: [
+                        { translateY: dv.interpolate({ inputRange: [0, 1], outputRange: [-220, 0] }) },
+                        { translateX: openAnim.interpolate({ inputRange: [0, 1], outputRange: [-off * 58, 0] }) },
+                        { rotate: openAnim.interpolate({ inputRange: [0, 1], outputRange: [`${off * 9}deg`, '0deg'] }) },
+                        { scale: openAnim.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) },
+                      ],
+                    }}
+                  >
+                  <HandCard
                     n={c}
                     options={options}
                     selected={me.pick === i}
@@ -488,7 +523,9 @@ export function ShowBoard({
                       onPick(i);
                     }}
                   />
-                ))}
+                  </Animated.View>
+                  );
+                })}
               </Row>
             )}
           </GoldFrame>
