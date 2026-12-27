@@ -400,9 +400,10 @@ export function ShowBoard({
               {/* Each player's OWN card back (owner, 2026-12-11), from their avatar; mine from my pick. */}
               {(() => {
                 const back = isMe ? cardBack : cardBackKey(splitAvatarKey(p.avatarKey).back);
-                return g.phase === 'pass' && !out && p.picked && back ? (
+                // no premium back = the free Original back (owner, 2026-12-27)
+                return g.phase === 'pass' && !out && p.picked ? (
                   <View style={styles.backCard} pointerEvents="none">
-                    <CardBack kind={back} width={22} />
+                    <CardBack kind={back ?? ''} width={22} />
                   </View>
                 ) : null;
               })()}

@@ -267,19 +267,10 @@ export function SpyBoard({
     <GoldFrame radius={20} width={2} colors={card.spy ? ['#140A12', '#3D0F26', '#6B2343'] : theme.deep} innerStyle={styles.ticket}>
       <FillRays opacity={0.08} />
       <ShineSweep every={4200} />
-      {premiumCard ? (
-        <View style={{ transform: [{ rotate: '-4deg' }] }}>
-          <SpyCard kind={premiumCard} width={60} word={card.spy ? '???' : card.word} />
-        </View>
-      ) : (
-        <LinearGradient colors={GOLD_EDGE} style={styles.badgeRing}>
-          <View style={styles.badgeIn}>
-            <T style={{ fontSize: 24, lineHeight: 30 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {card.spy ? '🕵️' : '🔑'}
-            </T>
-          </View>
-        </LinearGradient>
-      )}
+      {/* my own premium card, else the free Original card (owner, 2026-12-27) */}
+      <View style={{ transform: [{ rotate: '-4deg' }] }}>
+        <SpyCard kind={premiumCard ?? ''} width={60} word={card.spy ? '???' : card.word} />
+      </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T variant="tiny" color="#FDE68A" style={{ letterSpacing: 2, fontFamily: fonts.bold }}>
           {(card.spy ? t('party.spy.youAreSpy') : t('party.spy.yourWord')).toUpperCase()}
@@ -617,12 +608,11 @@ function TableRow({ n, player, name, mine, now, said, theme, card }: { n: number
 }
 
 /** A vote card: one full row — photo (✓ when they have voted) · name · their word · Vote / Your vote. */
-/** A player's own premium secret card, small and face down (no word) beside their photo. */
+/** A player's own secret card (premium, else the free Original), small and face down (no word) beside their photo. */
 function MiniSpyCard({ card }: { card: string | null }) {
-  if (!card) return null;
   return (
     <View style={{ transform: [{ rotate: '-8deg' }], marginLeft: -2 }}>
-      <SpyCard kind={card} width={24} word="" />
+      <SpyCard kind={card ?? ''} width={24} word="" />
     </View>
   );
 }

@@ -30,7 +30,7 @@ const CANDY: RushDeck['suits'] = ['#F43F5E', '#FBBF24', '#22C55E', '#38BDF8'];
 const DEEP: RushDeck['suits'] = ['#C81E3A', '#E0A100', '#0F8A4B', '#1D4FD8'];
 
 const BASE: Record<number, RushDeck> = {
-  0: { key: 'royal', back: ['#3B0764', '#0F0524'], edge: '#F5D06F', emblem: '⚡', rim: '#FFFFFF', gem: '#FFFDF5', suits: CLASSIC, felt: ['#0E5B3A', '#062A1C'] },
+  0: { key: 'royal', back: ['#4F46E5', '#312E81'], edge: '#FFFFFF', emblem: '⚡', rim: '#FFFFFF', gem: '#FFFDF5', suits: ['#E11D48', '#F5B700', '#16A34A', '#2563EB'], felt: ['#0E5B3A', '#062A1C'] },
   9: { key: 'royalPalace', back: ['#8A4B12', '#3B1A06'], edge: '#FDE68A', emblem: '👑', rim: '#FFF7E0', gem: '#FFFBEB', suits: DEEP, felt: ['#5B2C0A', '#2A1203'] },
   10: { key: 'jungleSafari', back: ['#166534', '#052E16'], edge: '#A3E635', emblem: '🦁', rim: '#F7FEE7', gem: '#FEFCE8', suits: DEEP, felt: ['#14532D', '#052E16'] },
   11: { key: 'spaceGalaxy', back: ['#4C1D95', '#0B0326'], edge: '#C084FC', emblem: '🪐', rim: '#1E1B4B', gem: '#EDE9FE', suits: NEON, felt: ['#1E1B4B', '#07031A'] },

@@ -9,7 +9,7 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { rushColor, rushValue } from '@/game/engine/rush';
 import { darkOf } from './BoardBits';
 import { rushDeck, type RushDeck } from './rushDecks';
-import { ULTRA_RUSH_FACES } from '@/theme/ultraRushFaces';
+import { ULTRA_RUSH_FACES, FREE_RUSH_FACES, FREE_RUSH_BACK } from '@/theme/ultraRushFaces';
 
 export const CARD_RATIO = 1.48;
 const lighten = (hex: string, k = 0.35) => {
@@ -67,8 +67,11 @@ export const RushCard = React.memo(function RushCard({ card, w, deck = 0, dim, c
   const ink = wild ? '#FFFFFF' : base;
   // Ultra packs: the approved card face (owner, 2026-12-23: "same as what we saved"), the value written
   // where the approved card writes it, in its colours.
-  if (d.ultra != null) {
-    const F = ULTRA_RUSH_FACES[d.ultra][c >= 0 ? c : 4];
+  // Ultra packs and the free Original deck: the approved crest card as a picture (owner, 2026-12-27), the value
+  // written where the approved card writes it.
+  const faces = d.ultra != null ? ULTRA_RUSH_FACES[d.ultra] : d.key === 'royal' ? FREE_RUSH_FACES : null;
+  if (faces) {
+    const F = faces[c >= 0 ? c : 4];
     const k = w / 76;
     const v = rushValue(card);
     const label = typeof v === 'number' ? String(v) : v === 'draw2' ? '+2' : v === 'wild4' ? '+4' : v === 'wild' ? 'W' : '';
@@ -142,7 +145,7 @@ export const RushBack = React.memo(function RushBack({ w, deck = 0 }: { w: numbe
   const d = rushDeck(deck);
   const h = Math.round(w * CARD_RATIO);
   const r = w * 0.13;
-  if (d.ultra != null) return <Image resizeMethod="scale" fadeDuration={0} source={ULTRA_ART[d.ultra].rushBack} style={{ width: w, height: h }} resizeMode="stretch" />;
+  if (d.ultra != null || d.key === 'royal') return <Image resizeMethod="scale" fadeDuration={0} source={d.ultra != null ? ULTRA_ART[d.ultra].rushBack : FREE_RUSH_BACK} style={{ width: w, height: h }} resizeMode="stretch" />;
   return (
     <View style={[styles.card, { width: w, height: h, borderRadius: r, backgroundColor: d.edge, padding: Math.max(1.5, w * 0.04) }]}>
       <LinearGradient colors={[d.back[0], d.back[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: r * 0.8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>

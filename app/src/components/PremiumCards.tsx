@@ -9,6 +9,7 @@ import { T } from './ui';
 import { CARD_BACKS, SPY_CARDS, cardBackXml, spyCardXml, spyWordStyle } from '@/theme/premiumCards';
 import { THEME_PACKS } from '@/theme/themePacks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
+import { FREE_SHOW_BACK, FREE_SPY_CARD } from '@/theme/ultraRushFaces';
 
 /** pk_<ultra pack> → its approved pictures. */
 const ultraOf = (key: string) => {
@@ -36,25 +37,30 @@ const astOf = (xml: string) => {
 const Xml = ({ xml, width, height }: { xml: string; width: number; height: number }) => <SvgAst ast={astOf(xml)} override={{ width, height }} />;
 
 /** Height : width of a Find the Spy card. */
-export const spyAspect = (kind: string) => ultraOf(kind)?.spyAspect ?? 140 / 112;
+/** The free Original Spy card picture and where its word goes (the white box). */
+const FREE_SPY = { spy: FREE_SPY_CARD, spyAspect: 1.25, spyTop: 0.752, spyFs: 0.095, spyPad: 0.16, spyInk: '#312E81' };
+export const spyAspect = (kind: string) => (!kind || kind === 'none' ? 1.25 : (ultraOf(kind)?.spyAspect ?? 140 / 112));
 
 /** A premium Show card back (78 : 112). */
 export const CardBack = React.memo(function CardBack({ kind, width }: { kind: string; width: number }) {
   const u = ultraOf(kind);
-  if (u) return <Image source={u.back} style={{ width, height: (width * 117) / 81 }} resizeMode="contain" />;
+  if (u) return <Image source={u.back} resizeMethod="scale" fadeDuration={0} style={{ width, height: (width * 117) / 81 }} resizeMode="contain" />;
+  if (!kind || kind === 'none') return <Image source={FREE_SHOW_BACK} resizeMethod="scale" fadeDuration={0} style={{ width, height: (width * 117) / 81 }} resizeMode="contain" />;
   return <Xml xml={cardBackXml(kind)} width={width} height={(width * 117) / 81} />;
 });
 
 /** A premium Find the Spy card (112 : 140) with the word (or a line for the spy) drawn on it. */
 export const SpyCard = React.memo(function SpyCard({ kind, width, word, sub }: { kind: string; width: number; word: string; sub?: string }) {
-  const u = ultraOf(kind);
+  const free = !kind || kind === 'none';
+  // The free Original card (owner, 2026-12-27) uses the ultra layout: the word in its white box.
+  const u = free ? FREE_SPY : ultraOf(kind);
   const h = width * (u?.spyAspect ?? 140 / 112);
   const w = u ? { top: u.spyTop ?? 0.835, color: u.spyInk, glow: undefined as string | undefined } : spyWordStyle(kind);
   const fs = Math.max(u?.spyFs ? 9 : 11, width * (u?.spyFs ?? 0.13));
   const pad = width * (u?.spyPad ?? 0.12);
   return (
     <View style={{ width, height: h }}>
-      {u ? <Image source={u.spy} style={{ width, height: h }} resizeMode="stretch" /> : <Xml xml={spyCardXml(kind)} width={width} height={h} />}
+      {u ? <Image source={u.spy} resizeMethod="scale" fadeDuration={0} style={{ width, height: h }} resizeMode="stretch" /> : <Xml xml={spyCardXml(kind)} width={width} height={h} />}
       <View style={[StyleSheet.absoluteFill, { top: h * w.top - fs * (u?.spyFs ? 0.65 : 1.05), alignItems: 'center', paddingHorizontal: pad }]} pointerEvents="none">
         <T
           style={{ fontFamily: fonts.display, fontSize: fs, lineHeight: fs * 1.3, color: w.color, letterSpacing: 1, textAlign: 'center', textShadowColor: w.glow ?? 'transparent', textShadowRadius: w.glow ? 6 : 0 }}
@@ -77,11 +83,9 @@ export const SpyCard = React.memo(function SpyCard({ kind, width, word, sub }: {
 /** The free look of a card ("Classic"): what the game draws when no premium card is chosen. */
 function ClassicCard({ which, w, h }: { which: 'showBack' | 'spyCard'; w: number; h: number }) {
   return (
-    <LinearGradient colors={['#4338CA', '#1E1B4B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.classic, { width: w, height: h }]}>
-      <View style={styles.classicInner}>
-        <Ionicons name={which === 'showBack' ? 'albums' : 'eye'} size={w * 0.34} color="#FDE68A" />
-      </View>
-    </LinearGradient>
+    <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
+      {which === 'showBack' ? <CardBack kind="" width={Math.min(w, (h * 81) / 117)} /> : <SpyCard kind="" width={Math.min(w, h / 1.25)} word="" />}
+    </View>
   );
 }
 
