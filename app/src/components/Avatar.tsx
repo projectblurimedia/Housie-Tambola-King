@@ -18,15 +18,15 @@ import { frameXml, splitAvatarKey } from '@/theme/premiumFrames';
 import { THEME_PACKS, packFrameCode } from '@/theme/themePacks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
 
-/** Ultra pack rings are pictures. Each knows its box and photo hole: most are a 180-unit box with the
- *  hole at (90, 98) r 35; Hearts / Kisses (u 0 / 1) are the approved rings re-drawn 2026-12-23 —
- *  300 × 336 units, hole at (150, 168) r 89. */
+/** Ultra pack rings are pictures. Since 2026-12-27 all 15 share one design (the richer Hearts ring: diamonds on the
+ *  outer band, set gems, crest with a diamond halo and wings, pendant with a pearl drop; docs/premium/packs/rings-v2):
+ *  300 × 340 units, photo hole at (150, 170) r 87. */
 type RingPic = { src: number; W: number; H: number; cx: number; cy: number; hole: number; reach: number };
 const ULTRA_RING = new Map<string, RingPic>();
 THEME_PACKS.forEach((p, i) => {
   if (p.ultra == null) return;
   // reach = how far the drawn ring goes from its centre (units): the ring is sized to stay inside the box.
-  const geo = p.ultra <= 1 ? { W: 300, H: 336, cx: 150, cy: 168, hole: 89, reach: 152 } : p.ultra >= 7 ? { W: 300, H: 340, cx: 150, cy: 184, hole: 69, reach: 140 } : { W: 180, H: 180, cx: 90, cy: 98, hole: 35, reach: 63 };
+  const geo = { W: 300, H: 340, cx: 150, cy: 170, hole: 87, reach: 152 };
   ULTRA_RING.set(packFrameCode(i), { src: ULTRA_ART[p.ultra].ring, ...geo });
 });
 
