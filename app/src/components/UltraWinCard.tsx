@@ -178,6 +178,8 @@ function Band({ img, W, H, y0, y1, s }: { img: number; W: number; H: number; y0:
  * title), one name plate per winner (the plate band repeats) and the bottom with the approved
  * small ticket.
  */
+const PARTY_EMOJI: Record<string, string> = { spy: '🕵️', show: '🃏', ludo: '🎲', rush: '🌈', draw: '🎨', biz: '🏙️' };
+
 export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: number; items: PrizeWin[]; meId?: string; iWon: boolean; onClose: () => void; width?: number }) {
   const { t } = useTranslation();
   const c = ULTRA_WIN_CARDS[u];
@@ -189,13 +191,15 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
     const each = Math.floor((item.amount / count) * 100) / 100;
     item.winners.forEach((w) => {
       const p = people.get(w.userId) ?? { winner: w, prizes: [], total: 0 };
-      p.prizes.push(t(`prizes.${item.prize}`));
+      p.prizes.push(item.label ?? t(`prizes.${item.prize}`));
       p.total += each;
       people.set(w.userId, p);
     });
   });
   const rows = [...people.values()];
-  const free = isFreeRoom();
+  const party = items[0]?.party;
+  const partyPill = items[0]?.pill;
+  const free = party ? !partyPill : isFreeRoom();
 
   const top = c.plate.y;
   const plateH = c.plate.h + 8; // the band holds the plate and a little of the card round it
@@ -205,7 +209,7 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
   const totalH = top - 4 + plateH * shownRows + (c.H - bottomY0);
   // nearly the full screen width (owner, 2026-12-26: the card was too narrow)
   const s = width ? width / c.W : Math.min((win.width * 0.98) / c.W, (win.height * 0.92) / totalH);
-  const prizeNames = items.map((i) => t(`prizes.${i.prize}`)).join(' · ');
+  const prizeNames = items.map((i) => i.label ?? t(`prizes.${i.prize}`)).join(' · ');
 
   return (
     <View style={{ width: c.W * s }}>
@@ -227,7 +231,7 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
         {rows.map(({ winner, prizes, total }) => {
           const leftX = c.avatar.cx + c.avatar.r + 10;
           const rightX = c.amountPill && !free ? c.amountPill.x - 6 : c.plate.x + c.plate.w - 12;
-          const sub = c.amountPill || free ? prizes.join(' · ') : `${t('winner.wonAmount', { amount: formatRupees(Math.round(total * 100) / 100) })} · ${prizes.join(' · ')}`;
+          const sub = party ? (partyPill && !c.amountPill ? `${partyPill} · ${prizes.join(' · ')}` : prizes.join(' · ')) : c.amountPill || free ? prizes.join(' · ') : `${t('winner.wonAmount', { amount: formatRupees(Math.round(total * 100) / 100) })} · ${prizes.join(' · ')}`;
           return (
             <View key={winner.userId}>
               <Band img={c.img} W={c.W} H={c.H} y0={plateY0} y1={plateY0 + plateH} s={s} />
@@ -241,7 +245,7 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
                   spec={{ ...c.amount, cx: c.amountPill.x + c.amountPill.w / 2, cy: c.amount.cy - plateY0 }}
                   s={s}
                   width={c.amountPill.w - 6}
-                  text={formatRupees(Math.round(total * 100) / 100)}
+                  text={party ? partyPill ?? '' : formatRupees(Math.round(total * 100) / 100)}
                 />
               ) : null}
             </View>
@@ -251,7 +255,13 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
       {/* bottom: the pack's small ticket with only the won prize struck */}
       <View>
         <Band img={c.img} W={c.W} H={c.H} y0={bottomY0} y1={c.H} s={s} />
-        <WinTicket u={u} s={s} y0={bottomY0} prizes={items.map((i) => i.prize)} />
+        {party ? (
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 80 * s, lineHeight: 96 * s }}>{items[0].party ? PARTY_EMOJI[items[0].party] ?? '🏆' : '🏆'}</Text>
+          </View>
+        ) : (
+          <WinTicket u={u} s={s} y0={bottomY0} prizes={items.map((i) => i.prize)} />
+        )}
         {c.caption ? <PicText spec={{ ...c.caption, cy: c.caption.cy - bottomY0 }} s={s} text={prizeNames} width={300} /> : null}
       </View>
     </View>

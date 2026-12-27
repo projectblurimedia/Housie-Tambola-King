@@ -9,6 +9,13 @@ import { LUDO_LOOKS, sideColors, type LudoLook } from './ludoLooks';
 export const LUDO_MARGIN = 0.025;
 
 /** A five-point star path centred on (x, y). */
+/** Mix a colour toward white (0–1). */
+function tint(hex: string, t: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0');
+  return '#' + f((n >> 16) & 255) + f((n >> 8) & 255) + f(n & 255);
+}
+
 function starPath(x: number, y: number, r: number) {
   const pts: string[] = [];
   for (let i = 0; i < 10; i++) {
@@ -47,6 +54,9 @@ export const LudoBoardArt = React.memo(function LudoBoardArt({
   const X = (c: number) => m + c * cell;
   const Y = (r: number) => m + r * cell;
   const k = Math.max(0.5, cell / 26);
+  // The free board: bold lines (owner, 2026-12-27: "thicker"); premium boards keep their fine lines.
+  const lw = look.pawns ? 0.8 * k : 1.6 * k;
+  const lo = look.pawns ? 0.6 : 0.9;
   const id = (s: string) => `${idPrefix}_${s}`;
   const startSide = (sq: number) => LUDO_STARTS.indexOf(sq);
   const mid = X(7.5);
@@ -67,8 +77,9 @@ export const LudoBoardArt = React.memo(function LudoBoardArt({
         </RadialGradient>
         {sides.map((c, s) => (
           <SvgGradient key={s} id={id(`side${s}`)} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={c.hex} />
-            <Stop offset="1" stopColor={c.dark} />
+            {/* The free board: full, bright Ludo colours (a light top-left, no dark fade); other looks fade to the dark shade. */}
+            <Stop offset="0" stopColor={look.pawns ? c.hex : tint(c.hex, 0.14)} />
+            <Stop offset="1" stopColor={look.pawns ? c.dark : c.hex} />
           </SvgGradient>
         ))}
       </Defs>
@@ -84,10 +95,10 @@ export const LudoBoardArt = React.memo(function LudoBoardArt({
         const w = cell * 6;
         return (
           <G key={`y${s}`}>
-            <Rect x={x} y={y} width={w} height={w} rx={cell * 0.5} fill={`url(#${id(`side${s}`)})`} />
+            <Rect x={x} y={y} width={w} height={w} fill={`url(#${id(`side${s}`)})`} stroke={look.x} strokeOpacity={lo} strokeWidth={lw * 1.2} />
             {/* Gloss on the top half */}
-            <Rect x={x + cell * 0.2} y={y + cell * 0.15} width={w - cell * 0.4} height={w * 0.42} rx={cell * 0.45} fill="#FFFFFF" opacity={0.12} />
-            <Rect x={x + cell * 0.8} y={y + cell * 0.8} width={cell * 4.4} height={cell * 4.4} rx={cell * 0.7} fill={`url(#${id('sq')})`} stroke={look.border} strokeWidth={1.2 * k} />
+            <Rect x={x} y={y} width={w} height={w * 0.42} fill="#FFFFFF" opacity={0.1} />
+            <Rect x={x + cell * 0.8} y={y + cell * 0.8} width={cell * 4.4} height={cell * 4.4} fill={`url(#${id('sq')})`} stroke={look.border} strokeWidth={look.pawns ? 1.2 * k : 2.2 * k} />
             {look.deco === 'kolam'
               ? [0, 1, 2, 3, 4].map((a) =>
                   [0, 1, 2, 3, 4].map((b) => <Circle key={`${a}${b}`} cx={x + cell * (1.4 + a * 0.8)} cy={y + cell * (1.4 + b * 0.8)} r={0.9 * k} fill={look.decoColor} opacity={0.45} />),
@@ -101,7 +112,7 @@ export const LudoBoardArt = React.memo(function LudoBoardArt({
             ].map(([a, b], i) => (
               <G key={i}>
                 <Circle cx={x + cell * b} cy={y + cell * a} r={cell * 0.62} fill={`url(#${id(`side${s}`)})`} opacity={0.28} />
-                <Circle cx={x + cell * b} cy={y + cell * a} r={cell * 0.62} fill="none" stroke={sides[s].dark} strokeWidth={1.1 * k} opacity={0.7} />
+                <Circle cx={x + cell * b} cy={y + cell * a} r={cell * 0.62} fill="none" stroke={sides[s].dark} strokeWidth={look.pawns ? 1.1 * k : 1.8 * k} opacity={look.pawns ? 0.7 : 0.9} />
               </G>
             ))}
             {look.deco === 'dots'
@@ -123,15 +134,14 @@ export const LudoBoardArt = React.memo(function LudoBoardArt({
         return (
           <G key={`t${sq}`}>
             <Rect
-              x={X(c) + 0.6}
-              y={Y(r) + 0.6}
-              width={cell - 1.2}
-              height={cell - 1.2}
-              rx={cell * 0.14}
+              x={X(c)}
+              y={Y(r)}
+              width={cell}
+              height={cell}
               fill={st >= 0 ? `url(#${id(`side${st}`)})` : isStar ? `url(#${id('safe')})` : `url(#${id('sq')})`}
               stroke={look.x}
-              strokeOpacity={0.35}
-              strokeWidth={0.6 * k}
+              strokeOpacity={lo}
+              strokeWidth={lw}
             />
             {st >= 0 ? <Polygon points={starPath(X(c + 0.5), Y(r + 0.5), cell * 0.3)} fill="#FFFFFF" opacity={0.9} /> : null}
             {isStar ? <Polygon points={starPath(X(c + 0.5), Y(r + 0.5), cell * 0.32)} fill={look.x} opacity={0.75} /> : null}
@@ -143,16 +153,15 @@ export const LudoBoardArt = React.memo(function LudoBoardArt({
         col.map(([r, c], i) => (
           <Rect
             key={`h${s}${i}`}
-            x={X(c) + 0.6}
-            y={Y(r) + 0.6}
-            width={cell - 1.2}
-            height={cell - 1.2}
-            rx={cell * 0.14}
+            x={X(c)}
+            y={Y(r)}
+            width={cell}
+            height={cell}
             fill={`url(#${id(`side${s}`)})`}
-            opacity={0.55 + i * 0.09}
+            opacity={look.pawns ? 0.55 + i * 0.09 : 1}
             stroke={look.x}
-            strokeOpacity={0.3}
-            strokeWidth={0.6 * k}
+            strokeOpacity={lo}
+            strokeWidth={lw}
           />
         )),
       )}

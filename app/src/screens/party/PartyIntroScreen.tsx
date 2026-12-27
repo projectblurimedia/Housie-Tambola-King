@@ -653,7 +653,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           <View style={{ gap: 10 }}>
             <OptionSection icon="flash" title={t('party.rush.optGame')} accent={secAccent} />
             <OptionGrid>
-              <StepCard icon="people" colors={['#FCA5A5', '#DC2626']} title={t('party.draw.optPlayers')} value={Math.min(rushOpts.maxPlayers, capP(8))} min={2} max={capP(8)} onChange={(v) => setRushOpts({ ...rushOpts, maxPlayers: v })} />
+              <StepCard icon="people" colors={['#FCA5A5', '#DC2626']} title={t('party.draw.optPlayers')} value={Math.min(rushOpts.maxPlayers, capP(6))} min={2} max={capP(6)} onChange={(v) => setRushOpts({ ...rushOpts, maxPlayers: v })} />
               <StepCard icon="trophy" colors={['#FDE68A', '#F59E0B']} title={t('party.board.optGames')} value={boardGames} min={1} max={10} show={(v) => (v === 1 ? t('party.board.oneGame') : String(v))} onChange={setBoardGames} />
               <ChoiceCard icon="albums" colors={['#93C5FD', '#2563EB']} title={t('party.rush.optHand')} options={[7, 5]} value={rushOpts.hand} show={(v) => t('party.rush.handN', { count: v })} onChange={(v) => setRushOpts({ ...rushOpts, hand: v })} />
               <RuleCard icon="layers" colors={['#86EFAC', '#16A34A']} title={t('party.rush.optStack')} desc={t('party.rush.optStackDesc')} value={rushOpts.stack} onChange={(v) => setRushOpts({ ...rushOpts, stack: v })} />

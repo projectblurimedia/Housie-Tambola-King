@@ -7,7 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { useWinnerStore, PrizeWin } from '@/state/winnerStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useMe } from '@/hooks/useMe';
-import { pickSound, playCelebrationSound, playPrizeSound, PrizeSound } from '@/services/sounds';
+import { pickSound, playCelebrationSound, playGameSound, playPrizeSound, PrizeSound, type GameSound } from '@/services/sounds';
+const PARTY_WIN_SOUND: Record<string, GameSound> = { spy: 'winSpy', show: 'winShow', ludo: 'winLudo', rush: 'winRush', draw: 'winDraw', biz: 'winBiz' };
 import { currentAppTheme, fonts, goldGradient, mixHex, radius, spacing } from '@/theme';
 import { APP_THEMES, type AppTheme } from '@/theme/colors';
 import { rgba } from '@/theme/themePacks';
@@ -55,22 +56,24 @@ function PopIn({ delay, children }: { delay: number; children: React.ReactNode }
  */
 function WinnersList({ items, meId, plate, edge }: { items: PrizeWin[]; meId?: string; plate: string; edge: string }) {
   const { t } = useTranslation();
-  const people = new Map<string, { winner: PrizeWin['winners'][number]; prizes: string[]; total: number; shared: boolean }>();
+  const people = new Map<string, { winner: PrizeWin['winners'][number]; prizes: string[]; total: number; shared: boolean; pill?: string; party?: boolean }>();
   items.forEach((item) => {
     const count = item.winners.length || 1;
     const each = Math.floor((item.amount / count) * 100) / 100;
     item.winners.forEach((w) => {
-      const p = people.get(w.userId) ?? { winner: w, prizes: [], total: 0, shared: false };
-      p.prizes.push(t(`prizes.${item.prize}`));
+      const p = people.get(w.userId) ?? { winner: w, prizes: [], total: 0, shared: false } as { winner: PrizeWin['winners'][number]; prizes: string[]; total: number; shared: boolean; pill?: string; party?: boolean };
+      p.prizes.push(item.label ?? t(`prizes.${item.prize}`));
       p.total += each;
-      p.shared = p.shared || count > 1;
+      p.pill = item.party ? item.pill : p.pill;
+      p.party = p.party || !!item.party;
+      p.shared = p.shared || (count > 1 && !item.party);
       people.set(w.userId, p);
     });
   });
   return (
     // Side padding so the shared badge on each row's right border is fully visible (not clipped).
     <View style={{ gap: spacing.sm, width: '100%', paddingHorizontal: 14 }}>
-      {[...people.values()].map(({ winner, prizes, total, shared }, i) => (
+      {[...people.values()].map(({ winner, prizes, total, shared, pill, party }, i) => (
         <PopIn key={winner.userId} delay={150 + i * 120}>
           <View style={[styles.winnerRow, { backgroundColor: plate, borderColor: edge }]}>
             <Avatar avatarKey={winner.avatarKey} size={46} ring="#FDE68A" />
@@ -88,7 +91,13 @@ function WinnersList({ items, meId, plate, edge }: { items: PrizeWin[]; meId?: s
                 ))}
               </View>
             </View>
-            {isFreeRoom() ? null : (
+            {party ? (
+              pill ? (
+                <LinearGradient colors={goldGradient} style={styles.totalPill}>
+                  <Text style={styles.total}>{pill}</Text>
+                </LinearGradient>
+              ) : null
+            ) : isFreeRoom() ? null : (
               <LinearGradient colors={goldGradient} style={styles.totalPill}>
                 <Text style={styles.total}>{formatRupees(Math.round(total * 100) / 100)}</Text>
               </LinearGradient>
@@ -161,6 +170,15 @@ export function WinnerOverlay() {
 
   useEffect(() => {
     if (!current) return;
+    const partyKind = current.items[0]?.party;
+    if (partyKind) {
+      // A party game: its own winner music, unless the winner's celebration brings its own sound.
+      if (soundsOn && played.current?.id !== current.id) {
+        played.current = { id: current.id, rank: 9 };
+        if (!celRef.current) playGameSound(PARTY_WIN_SOUND[partyKind] ?? 'winRush');
+      }
+      return;
+    }
     const kind = pickSound(current.items.map((i) => i.prize));
     const rank = SOUND_RANK[kind];
     if (soundsOn && (played.current?.id !== current.id || rank > played.current.rank)) {
@@ -385,6 +403,7 @@ export function WinnerOverlay() {
                 >
                   <WinnersList items={current.items} meId={me.data?.id} plate={look.plate} edge={look.edge} />
                 </ScrollView>
+                {current.items[0]?.party ? null : (
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -398,6 +417,7 @@ export function WinnerOverlay() {
                     </View>
                   ))}
                 </ScrollView>
+                )}
                 {iWon ? <Text style={styles.me}>{t('winner.you')}</Text> : null}
               </View>
 
@@ -441,7 +461,7 @@ export function WinnerOverlay() {
             <View style={styles.ribbonWrap} pointerEvents="none">
               <LinearGradient colors={['#FFF7CC', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.ribbon}>
                 <Text style={[styles.ribbonText, { color: th.hero[0] }]} numberOfLines={1}>
-                  {t('winner.fullHouseRibbon')}
+                  {current.items[0]?.party ? (current.items[0].label ?? '').toUpperCase() : t('winner.fullHouseRibbon')}
                 </Text>
               </LinearGradient>
             </View>

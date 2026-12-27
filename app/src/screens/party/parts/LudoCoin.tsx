@@ -72,12 +72,16 @@ export const LudoCoin = memo(function LudoCoin({ color, dark, size, glow, sym, r
           </LinearGradient>
         </Defs>
         {glow ? <Circle cx={20} cy={20} r={19.6} fill="#FDE047" opacity={0.35} /> : null}
-        <Circle cx={20.6} cy={21.4} r={16.5} fill="#000" opacity={0.35} />
-        <Circle cx={20} cy={20} r={16.5} fill={`url(#${id}g)`} />
-        <Circle cx={20} cy={20} r={13.6} fill={`url(#${id}f)`} />
-        <Circle cx={20} cy={20} r={9} fill="none" stroke={`url(#${id}g)`} strokeWidth={1.4} />
-        <Circle cx={20} cy={20} r={4} fill={`url(#${id}g)`} />
-        <Circle cx={15} cy={13.5} r={3.4} fill="#FFFFFF" opacity={0.55} />
+        <Circle cx={20.8} cy={22} r={17.4} fill="#000" opacity={0.4} />
+        {/* polished gold rim with a fine dark edge, a dark groove, the domed colour face (owner, 2026-12-27) */}
+        <Circle cx={20} cy={20} r={17.6} fill={`url(#${id}g)`} stroke="#5A3A00" strokeWidth={0.7} />
+        <Circle cx={20} cy={20} r={15.1} fill="#2A1A00" opacity={0.75} />
+        <Circle cx={20} cy={20} r={14.3} fill={`url(#${id}f)`} stroke={dark} strokeWidth={0.6} />
+        <Path d="M8.2 17.5 A12 12 0 0 1 28.5 9.6" fill="none" stroke="#FFFFFF" strokeOpacity={0.55} strokeWidth={1.1} strokeLinecap="round" />
+        <Circle cx={20} cy={20} r={11.4} fill="none" stroke="#FFFFFF" strokeOpacity={0.75} strokeWidth={0.8} strokeDasharray="1.1 1.3" />
+        <Circle cx={20} cy={20} r={5.2} fill={`url(#${id}g)`} stroke="#5A3A00" strokeWidth={0.5} />
+        <Circle cx={18.6} cy={18.6} r={1.6} fill="#FFFFFF" opacity={0.7} />
+        <Ellipse cx={15} cy={12.6} rx={4.2} ry={2.2} fill="#FFFFFF" opacity={0.45} transform="rotate(-28 15 12.6)" />
       </Svg>
     </View>
   );

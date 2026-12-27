@@ -489,14 +489,8 @@ function yardSpot(u: number | undefined, side: number, i: number): [number, numb
   if (u === 3) return diag(0.81); // Frozen: four hexagons close together
   if (u === 14) return cardinal(1.008); // Thunder Storm: diamond yard, four spots in a cross
   if (u != null && u >= 7) return diag(0.72); // the 2026-12-24 packs: four spots round the yard centre
-  if (u === 5) {
-    // Black Diamond: the dark box sits a little toward the board's outer corner
-    const out = 0.16;
-    const sx = side === 0 || side === 3 ? -out : out;
-    const sy = side === 0 || side === 1 ? -out : out;
-    const [x, y] = diag(1);
-    return [x + sx, y + sy];
-  }
+  // Black Diamond: the holes measured on the approved picture sit 1.16 / 0.84 cells from the yard centre
+  if (u === 5) return [i % 2 === 0 ? -1.16 : 0.84, i < 2 ? -1.16 : 0.84];
   return diag(1);
 }
 

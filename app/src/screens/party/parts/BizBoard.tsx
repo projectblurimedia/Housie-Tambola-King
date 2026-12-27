@@ -32,8 +32,9 @@ function useGeometry(width: number) {
   return useMemo(() => {
     // Squares fill the space inside the 1.5 px frame exactly (the frame used to clip 3 px off).
     const size = Math.min(width - 9, 557);
-    const u = size / 12.5; // a side tile's width
-    const c = u * 1.75; // a corner (and a side tile's depth)
+    // Squares a little deeper (owner, 2026-12-27: names ran into the flag): depth 2 tiles, corners the same.
+    const u = size / 13; // a side tile's width
+    const c = u * 2; // a corner (and a side tile's depth)
     const rect = (i: number): Rect => {
       const side = bizCell(i).side;
       if (i === 0) return { x: 0, y: 0, w: c, h: c, side };
@@ -236,6 +237,7 @@ export function BizBoard({
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const G = useGeometry(width);
+  const [rowW, setRowW] = useState(0);
   const g = state.game;
   const s = g.state;
   const me = state.me.userId;
@@ -257,8 +259,9 @@ export function BizBoard({
   const misses = (s as { misses?: Record<string, number> }).misses ?? {};
   // Board look chosen at create: 'grout' = neon squares with dark gaps, 'gold' = gold lines.
   const gold = g.options.board === 'gold';
-  const tileGap = gold ? 0 : GAP;
-  const tileRad = gold ? 0 : G.u * 0.14;
+  // Squares joined on sharp lines, no rounding (owner, 2026-12-27), on every look.
+  const tileGap = 0;
+  const tileRad = 0;
   // Premium board look (options.look 1–16): its own squares, frame, middle and dice.
   const L = bizLook((g.options as { look?: number }).look);
   const UB = L?.ultra;
@@ -513,7 +516,9 @@ export function BizBoard({
     const priceText = 'price' in tl ? `₹${tl.price}` : tl.k === 'tax' ? (tl.pct ? `${tl.pct}%` : `₹${tl.tax}`) : '';
     const sym = !grp; // specials carry the pack symbol
     const hasBand = !!ownCol || !!priceText;
-    const inner = deep - (hasBand ? bt : 0) - 4;
+    // Room at the inner edge for the half of the flag that sits on the square.
+    const fr = grp ? G.u * 0.38 : 0;
+    const inner = deep - (hasBand ? bt : 0) - 4 - fr;
     const ink = L!.ink;
     const inBand = (node: React.ReactNode) =>
       vertical ? (
@@ -540,14 +545,10 @@ export function BizBoard({
             </View>
           ) : null}
         </View>
-        <View style={{ position: 'absolute', left: r.side === 'left' && hasBand ? bt + 2 : 2, right: r.side === 'right' && hasBand ? bt + 2 : 2, top: r.side === 'top' && hasBand ? bt + 2 : 2, bottom: r.side === 'bottom' && hasBand ? bt + 2 : 2, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ position: 'absolute', left: r.side === 'left' && hasBand ? bt + 2 : r.side === 'right' ? 2 + fr : 2, right: r.side === 'right' && hasBand ? bt + 2 : r.side === 'left' ? 2 + fr : 2, top: r.side === 'top' && hasBand ? bt + 2 : r.side === 'bottom' ? 2 + fr : 2, bottom: r.side === 'bottom' && hasBand ? bt + 2 : r.side === 'top' ? 2 + fr : 2, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: inner, height: across - 4, alignItems: 'center', justifyContent: 'center', gap: 1, transform: [{ rotate: vertical ? '0deg' : '-90deg' }] }}>
             {sym ? (
               <Image source={ULTRA_ART[UB!.u].strike} style={{ width: Math.min(inner, across) * 0.62, height: Math.min(inner, across) * 0.44 }} resizeMode="contain" resizeMethod="scale" />
-            ) : grp ? (
-              <T style={{ fontSize: G.u * 0.3, lineHeight: G.u * 0.38 }} maxFontSizeMultiplier={F}>
-                {grp.flag}
-              </T>
             ) : null}
             <T style={{ color: ink, fontFamily: fonts.bold, fontSize: G.u * 0.24, lineHeight: G.u * 0.3, maxWidth: inner - 2, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
               {tileName(i)}
@@ -642,7 +643,7 @@ export function BizBoard({
     // top / bottom rows; the inner end is kept for the flag / icon.
     const turned = !vertical;
     const rowDir = r.side === 'right' || r.side === 'top' ? 'row-reverse' : 'row';
-    const flagRoom = grp ? G.u * 0.34 : 0;
+    const flagRoom = grp ? G.u * 0.38 : 0; // the half of the flag that sits on the square
     const icon = tileIcon(i);
     const ownCol = own ? colorOf(own) : null;
     return (
@@ -682,20 +683,6 @@ export function BizBoard({
           </View>
         </View>
         </View>
-        {/* flag badge on the inner edge: which country */}
-        {grp ? (
-          <View
-            style={[
-              styles.flag,
-              { width: G.u * 0.52, height: G.u * 0.52, borderRadius: G.u },
-              r.side === 'top' ? { bottom: G.u * 0.02, left: r.w / 2 - G.u * 0.26 } : r.side === 'bottom' ? { top: G.u * 0.02, left: r.w / 2 - G.u * 0.26 } : r.side === 'left' ? { right: G.u * 0.02, top: r.h / 2 - G.u * 0.26 } : { left: G.u * 0.02, top: r.h / 2 - G.u * 0.26 },
-            ]}
-          >
-            <T style={{ fontSize: G.u * 0.32, lineHeight: G.u * 0.4 }} maxFontSizeMultiplier={F}>
-              {grp.flag}
-            </T>
-          </View>
-        ) : null}
         {mort[i] ? <Ionicons name="lock-closed" size={G.u * 0.3} color="#F87171" style={{ position: 'absolute', right: 2, bottom: 2 }} /> : null}
       </Pressable>
     );
@@ -768,6 +755,22 @@ export function BizBoard({
             ))}
           </View>
         </View>
+
+        {/* Flags (owner, 2026-12-27): on each city's inner edge, half on the square, half over the middle */}
+        {Array.from({ length: BIZ_TILES }, (_, i) => {
+          const gi = bizTileGroup(map, i);
+          if (gi < 0) return null;
+          const r = inset(G.rect(i));
+          const d = G.u * 0.66;
+          const at = r.side === 'top' ? { left: r.x + r.w / 2 - d / 2, top: r.y + r.h - d / 2 } : r.side === 'bottom' ? { left: r.x + r.w / 2 - d / 2, top: r.y - d / 2 } : r.side === 'left' ? { left: r.x + r.w - d / 2, top: r.y + r.h / 2 - d / 2 } : { left: r.x - d / 2, top: r.y + r.h / 2 - d / 2 };
+          return (
+            <View key={`f${i}`} pointerEvents="none" style={[styles.flag, { width: d, height: d, borderRadius: d }, at, mort[i] && { opacity: 0.45 }]}>
+              <T style={{ fontSize: G.u * 0.42, lineHeight: G.u * 0.52 }} maxFontSizeMultiplier={F}>
+                {map.groups[gi].flag}
+              </T>
+            </View>
+          );
+        })}
 
         {/* My square: a glowing ring in my colour, so I always see where I am */}
         {order.includes(me) && !out.includes(me) ? <MySquare r={inset(G.rect(pos[me] ?? 0))} color={colorOf(me)} radius={tileRad} /> : null}
@@ -906,22 +909,25 @@ export function BizBoard({
       ) : null}
 
       {/* Players: cash with money floating up; tap one for trade / vote out */}
-      <View style={styles.players}>
+      {/* Up to 4 players: 2 a row (2 × 2); more: 3 a row, each card standing up (owner, 2026-12-27). */}
+      <View style={styles.players} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>
         {[...players.filter((p) => p.userId === me), ...players.filter((p) => p.userId !== me)].map((p) => {
           const isOut = out.includes(p.userId);
+          const three = players.length > 4;
+          const cardW = rowW ? (rowW - 6 * (three ? 2 : 1)) / (three ? 3 : 2) : undefined;
           return (
-            <Pressable key={p.userId} onPress={() => setWho(p.userId)} style={({ pressed }) => [styles.pCard, isOut && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.97 }] }]}>
+            <Pressable key={p.userId} onPress={() => setWho(p.userId)} style={({ pressed }) => [styles.pCard, three && styles.pCard3, cardW ? { width: cardW } : null, isOut && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.97 }] }]}>
               <LinearGradient
                 colors={[colorOf(p.userId) + (turnShown === p.userId && !isOut ? '88' : '44'), '#160A2C', '#0B0418']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.pFill, { borderColor: turnShown === p.userId && !isOut ? colorOf(p.userId) : 'rgba(255,255,255,0.16)' }]}
+                style={[styles.pFill, three && styles.pFill3, { borderColor: turnShown === p.userId && !isOut ? colorOf(p.userId) : 'rgba(255,255,255,0.16)' }]}
               >
                 <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} style={styles.pGloss} pointerEvents="none" />
                 <View style={[styles.pRing, { borderColor: colorOf(p.userId) }]}>
                   <Token color={colorOf(p.userId)} size={32} jailed={(jail[p.userId] ?? 0) > 0} />
                 </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={three ? { alignSelf: 'stretch', alignItems: 'center' } : { flex: 1, minWidth: 0 }}>
                   <T style={styles.pName} numberOfLines={1} maxFontSizeMultiplier={F}>
                     {nameOf(p.userId)}
                     {misses[p.userId] ? ` ⏱${misses[p.userId]}/3` : ''}
@@ -1679,7 +1685,8 @@ const styles = StyleSheet.create({
   band: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   price: { fontFamily: fonts.bold, color: '#F5D0FE', textAlign: 'center' },
   tileName: { fontFamily: fonts.bold, color: '#F8FAFC', textAlign: 'center' },
-  flag: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#1C1840', zIndex: 2 },
+  // A round flag badge: white face, gold ring, soft shadow.
+  flag: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#F5C451', zIndex: 2, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 4 },
   centre: { position: 'absolute', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 8 },
   mapTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: '#22D3EE', letterSpacing: 2 },
   diceRow: { flexDirection: 'row', gap: 16 },
@@ -1710,8 +1717,10 @@ const styles = StyleSheet.create({
   tradeBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 10, borderRadius: 14, backgroundColor: 'rgba(245,158,11,0.18)', borderWidth: 1, borderColor: '#F59E0B' },
   tradeText: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: '#fff' },
   tradeCancel: { paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
-  players: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, justifyContent: 'space-between' },
-  pCard: { width: '49%' },
+  players: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 6, justifyContent: 'center' },
+  pCard: { width: '48.5%' },
+  pCard3: { width: '31.8%' },
+  pFill3: { flexDirection: 'column', gap: 4, paddingVertical: 10, paddingHorizontal: 6 },
   pFill: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 8, paddingRight: 10, borderRadius: 18, borderWidth: 1.5, overflow: 'hidden' },
   pGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '50%' },
   pRing: { padding: 2, borderRadius: 30, borderWidth: 2, backgroundColor: 'rgba(0,0,0,0.3)' },
@@ -2005,8 +2014,8 @@ export function BizMapPreview({ id, size, look, lookNo, dice }: { id: BizMapId; 
   const map = BIZ_MAPS[id];
   // The squares fit inside the frame; the frame's corners follow the squares' corners.
   const inner = size - BORDER * 2;
-  const u = inner / 12.5;
-  const c = u * 1.75;
+  const u = inner / 13;
+  const c = u * 2;
   const rect = (i: number) => {
     if (i === 0) return { x: 0, y: 0, w: c, h: c };
     if (i < 10) return { x: c + (i - 1) * u, y: 0, w: u, h: c };

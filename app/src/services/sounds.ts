@@ -109,7 +109,9 @@ export type GameSound = 'dice' | 'step' | 'winSpy' | 'winShow' | 'winRush' | 'wi
   | 'drawTurn' | 'drawPick' | 'drawCorrect' | 'drawDing' | 'drawClose' | 'drawReveal' | 'winDraw'
   | 'bizDice' | 'bizBuy' | 'bizCoins' | 'bizCard' | 'bizJail' | 'bizBuild' | 'bizTrade' | 'bizTurn' | 'bizSet' | 'winBiz'
   // Housie lobby steps: Choose tickets / I'm ready come up (owner, 2026-12-18; scripts/make-lobby-sounds.cjs)
-  | 'lobbyTickets' | 'lobbyReady';
+  | 'lobbyTickets' | 'lobbyReady'
+  // Colour Rush cards: shuffle, a card dealt, a card put down, my hand fanning open (Kenney Casino Audio, CC0) + my turn
+  | 'rushShuffle' | 'rushDeal' | 'rushPlace' | 'rushFan' | 'rushTurn';
 const GAME_SOURCES: Record<GameSound, number> = {
   dice: require('../../assets/sounds/dice.wav'),
   lobbyTickets: require('../../assets/sounds/lobby_tickets.wav'),
@@ -156,11 +158,17 @@ const GAME_SOURCES: Record<GameSound, number> = {
   // A six (Royal Pachisi) / a wild card (Colour Rush)
   lucky: require('../../assets/sounds/lucky.wav'),
   safe: require('../../assets/sounds/safe.wav'),
+  rushShuffle: require('../../assets/sounds/rush_shuffle.wav'),
+  rushDeal: require('../../assets/sounds/rush_deal.wav'),
+  rushPlace: require('../../assets/sounds/rush_place.wav'),
+  rushFan: require('../../assets/sounds/rush_fan.wav'),
+  rushTurn: require('../../assets/sounds/lobby_ready.wav'),
 };
 const gamePlayers: Partial<Record<GameSound, Player>> = {};
 const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, winSpy: 0.9, winShow: 0.9, winRush: 0.9, winLudo: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85, safe: 0.8, tick: 0.7, missed: 0.8,
   winDraw: 0.9, winBiz: 0.9, drawTurn: 0.7, drawPick: 0.6, drawCorrect: 0.85, drawDing: 0.6, drawClose: 0.7, drawReveal: 0.8,
-  bizDice: 0.9, bizBuy: 0.8, bizCoins: 0.7, bizCard: 0.8, bizJail: 0.85, bizBuild: 0.75, bizTrade: 0.8, bizTurn: 0.6, bizSet: 0.9, lobbyTickets: 0.8, lobbyReady: 0.85 };
+  bizDice: 0.9, bizBuy: 0.8, bizCoins: 0.7, bizCard: 0.8, bizJail: 0.85, bizBuild: 0.75, bizTrade: 0.8, bizTurn: 0.6, bizSet: 0.9, lobbyTickets: 0.8, lobbyReady: 0.85,
+  rushShuffle: 0.85, rushDeal: 0.7, rushPlace: 0.85, rushFan: 0.6, rushTurn: 0.85 };
 
 /**
  * Board-game effects: dice, a pop per square, capture and home (Royal Pachisi); deal / pick (Colour Rush).

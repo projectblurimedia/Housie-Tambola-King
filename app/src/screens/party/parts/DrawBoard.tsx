@@ -550,9 +550,11 @@ export function DrawBoard({
   const uRowH = Math.max(62, cellW * 1.25 + 30);
   const topH = ultraTop ? uRowH + 6 + 18 + 8 : 40 + wordH + 8;
   const fixed = topH + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
-  const panelU = usePanel ? panelUnits(look.ultra!, drawing) : null;
+  // The colours and the tools live together in one framed tray under the panel (owner, 2026-12-27), so the
+  // panel is drawn without its own tray.
+  const panelU = usePanel ? panelUnits(look.ultra!, false) : null;
   // panel: the extra tool row under it (drawer) and the status line instead of the top bar + tray
-  const fixedP = 22 + (drawing ? 46 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
+  const fixedP = 22 + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + 16 + (guessing ? 18 : 0);
   const wantSide = panelU
     ? Math.max(120, Math.floor(panelU.paperW * Math.min((screenW - spacing.md * 2) / panelU.W, hostH ? (hostH - fixedP) / panelU.H : 9)))
     : Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
@@ -708,59 +710,6 @@ export function DrawBoard({
       {shownWord.toUpperCase().split('').map((ch) => (ch === '_' ? '_' : ch === ' ' ? '  ' : ch)).join(' ')}
     </T>
   );
-  const pTray = usePanel ? DRAW_TRAY(look.ultra!, side) : null;
-  const panelTray = !usePanel || !drawing ? null : (
-    <>
-      {palette.slice(0, pTray!.gems).map((c) => {
-        const on = color === c && !eraser;
-        return (
-          <Pressable key={c} onPress={() => { setColor(c); setEraser(false); }} style={{ width: pTray!.d, height: pTray!.d, borderRadius: pTray!.d, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: on ? '#FFFFFF' : 'transparent' }}>
-            <Gem shape={ui.gem} color={c} size={pTray!.d * 0.8} id={`pg${c.slice(1)}`} />
-          </Pressable>
-        );
-      })}
-      <PanelCoin d={pTray!.d} coin={ui.coin} on={!eraser && !filling} ring={toolRing} label={t('party.draw.pen')} onPress={() => { setEraser(false); setFilling(false); }}>
-        <Ionicons name="brush" size={pTray!.d * 0.45} color={ui.ink} />
-      </PanelCoin>
-      <PanelCoin d={pTray!.d} coin={ui.coin} on={filling} ring={toolRing} label={t('party.draw.fill')} onPress={() => { setFilling((v) => !v); setEraser(false); }}>
-        <MaterialCommunityIcons name="format-color-fill" size={pTray!.d * 0.5} color={ui.ink} />
-      </PanelCoin>
-      <PanelCoin d={pTray!.d} coin={ui.coin} on={eraser} ring={toolRing} label={t('party.draw.eraser')} onPress={() => { setEraser((e) => !e); setFilling(false); }}>
-        <MaterialCommunityIcons name="eraser" size={pTray!.d * 0.5} color={ui.ink} />
-      </PanelCoin>
-      <PanelCoin d={pTray!.d} coin={ui.coin} ring={toolRing} label={t('party.draw.undo')} onPress={undo}>
-        <Ionicons name="arrow-undo" size={pTray!.d * 0.45} color={ui.ink} />
-      </PanelCoin>
-    </>
-  );
-  // Under the panel: all colours, the three sizes of the pen or eraser, redo, clear.
-  const panelExtra = !usePanel ? null : (
-    <View style={styles.panelExtra}>
-      <Pressable onPress={() => setPickerOpen(true)} style={[styles.gemSlot, { width: 34, height: 34 }, !palette.slice(0, pTray!.gems).includes(color) && !eraser && { borderColor: '#FFFFFF' }]}>
-        <LinearGradient colors={['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 28, height: 28, borderRadius: 28, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 12, height: 12, borderRadius: 12, backgroundColor: palette.slice(0, pTray!.gems).includes(color) ? '#FFFFFF' : color, borderWidth: 1.5, borderColor: '#fff' }} />
-        </LinearGradient>
-      </Pressable>
-      <View style={[styles.toolSplit, { backgroundColor: trayRim + '55' }]} />
-      {(eraser ? ERASER_SIZES : SIZES).map((sz, i) => {
-        const on = eraser ? eraserSize === sz : size === sz && !filling;
-        const dot = 5 + i * 5;
-        return (
-          <PanelCoin d={34} coin={ui.coin} key={sz} on={on} ring={toolRing} label={String(sz)} onPress={() => { if (eraser) setEraserSize(sz); else { setSize(sz); setFilling(false); } }}>
-            <View style={{ width: dot, height: dot, borderRadius: dot, backgroundColor: eraser ? '#FFFFFF' : color === '#FFFFFF' ? '#9CA3AF' : color, borderWidth: 1, borderColor: ui.ink }} />
-          </PanelCoin>
-        );
-      })}
-      <View style={[styles.toolSplit, { backgroundColor: trayRim + '55' }]} />
-      <PanelCoin d={34} coin={ui.coin} ring={toolRing} label={t('party.draw.redo')} onPress={redo}>
-        <Ionicons name="arrow-redo" size={16} color={ui.ink} />
-      </PanelCoin>
-      <PanelCoin d={34} coin={ui.coin} ring={toolRing} danger label={t('party.draw.clear')} onPress={clear}>
-        <Ionicons name="trash" size={15} color="#fff" />
-      </PanelCoin>
-    </View>
-  );
-
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setHostH(e.nativeEvent.layout.height)}>
       {ultraTop ? (
@@ -918,7 +867,7 @@ export function DrawBoard({
         <UltraDrawPanel
           u={look.ultra!}
           side={side}
-          withTray={drawing}
+          withTray={false}
           round={`${g.roundNo}/${g.rounds}`}
           word={panelWord}
           seconds={seconds}
@@ -926,7 +875,6 @@ export function DrawBoard({
           clockOn={clockOn}
           onPillPress={guessing ? openGuess : undefined}
           canvas={canvasEl}
-          tray={panelTray}
         />
       ) : (
         <View style={{ width: side, height: side, alignSelf: 'center' }}>{canvasEl}</View>
@@ -940,12 +888,12 @@ export function DrawBoard({
 
 
       {/* Drawer's tools: the colour balls in one row (the rainbow ball opens all colours), then brushes, eraser, undo, clear */}
-      {drawing && usePanel ? panelExtra : null}
-      {drawing && !usePanel ? (
+      {drawing ? (
         // The tray like the approved design (owner, 2026-12-23): a dark pill in a polished rim, the colours
         // as glossy gems (the pack's own symbol on pack papers), the tools as gold coins, a ring on the one in use.
-        <LinearGradient colors={ui.rim} locations={[0, 0.3, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.trayRim}>
+        <LinearGradient colors={ui.rim} locations={[0, 0.3, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.trayRim, usePanel && styles.trayRimUltra]}>
         <LinearGradient colors={trayBg} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.tray, { borderColor: trayRim + '55' }]}>
+          {usePanel ? <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} style={styles.trayGloss} /> : null}
           <View style={styles.ballRow}>
             {palette.map((c) => {
               const on = color === c && !eraser;
@@ -1495,6 +1443,8 @@ const styles = StyleSheet.create({
   revealWord: { fontFamily: fonts.display, fontSize: 32, lineHeight: 40, color: '#FDE68A', letterSpacing: 4 },
   revealSub: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: '#fff', marginTop: 2 },
   trayRim: { marginHorizontal: spacing.md, marginTop: 10, borderRadius: 24, padding: 2 },
+  trayRimUltra: { padding: 3, marginTop: 8, shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 10 },
+  trayGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '45%', borderTopLeftRadius: 22, borderTopRightRadius: 22 },
   tray: { paddingVertical: 8, paddingHorizontal: 8, borderRadius: 22, borderWidth: 1 },
   gemSlot: { alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 2, borderColor: 'transparent' },
   coinSlot: { flex: 1, aspectRatio: 1, maxWidth: 42, borderRadius: 999, borderWidth: 2.5, borderColor: 'transparent', padding: 1.5 },
@@ -1503,7 +1453,7 @@ const styles = StyleSheet.create({
   ballRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   ball: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.45)' },
   ballOn: { borderColor: '#FDE68A', borderWidth: 3.5, transform: [{ scale: 1.1 }] },
-  toolRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 },
+  toolRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   toolSplit: { width: 1, height: 26, marginHorizontal: 1 },
   toolDanger: { backgroundColor: 'rgba(220,38,38,0.75)', borderColor: 'rgba(254,202,202,0.6)' },
   toolBtn: { flex: 1, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
