@@ -13,6 +13,7 @@ import { formatRupees } from './Money';
 import { isFreeRoom } from '@/state/stakeStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import Svg, { Defs, Path, Text as SvgText, TextPath } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 
 /** The ultra pack of an app theme key ("pk_uhearts" → 0), else null. */
 export const ultraOfTheme = (appTheme: string | undefined): number | null =>
@@ -209,6 +210,11 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
   const totalH = top - 4 + plateH * shownRows + (c.H - bottomY0);
   // nearly the full screen width (owner, 2026-12-26: the card was too narrow)
   const s = width ? width / c.W : Math.min((win.width * 0.98) / c.W, (win.height * 0.92) / totalH);
+  // the amount pill on the right of each name plate: the picture's own (first three packs) or one drawn live in the pack's metal
+  const metal = THEME_PACKS.find((p) => p.ultra === u)?.metal;
+  const lum = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  const pillInk = metal && lum(metal[1]) > 0.6 ? '#1A1206' : '#FFFFFF';
+  const livePill = !c.amountPill && metal ? { w: 80, h: 28, x: c.plate.x + c.plate.w - 80 - 14, y: c.plate.y + c.plate.h / 2 - 14 } : null;
   const prizeNames = items.map((i) => i.label ?? t(`prizes.${i.prize}`)).join(' · ');
 
   return (
@@ -223,15 +229,23 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel={t('common.close')}
-          style={{ position: 'absolute', left: (c.W - 100) * s, top: 66 * s, width: 80 * s, height: 80 * s }}
-        />
+          style={{ position: 'absolute', left: ((c.close?.cx ?? 360) - 40) * s, top: ((c.close?.cy ?? 106) - 40) * s, width: 80 * s, height: 80 * s, alignItems: 'center', justifyContent: 'center' }}
+        >
+          {c.close?.draw ? (
+            <View style={{ width: 30 * s, height: 30 * s, borderRadius: 15 * s, borderWidth: Math.max(1, 2 * s), borderColor: c.title.fill, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+              <Text maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={{ color: c.title.fill, fontSize: 17 * s, lineHeight: 20 * s, fontWeight: '700', includeFontPadding: false }}>✕</Text>
+            </View>
+          ) : null}
+        </Pressable>
       </View>
       {/* one plate per winner (3 shown, the rest scroll) */}
       <ScrollView style={{ maxHeight: plateH * shownRows * s }} showsVerticalScrollIndicator={false} bounces={false} nestedScrollEnabled>
         {rows.map(({ winner, prizes, total }) => {
           const leftX = c.avatar.cx + c.avatar.r + 10;
-          const rightX = c.amountPill && !free ? c.amountPill.x - 6 : c.plate.x + c.plate.w - 12;
-          const sub = party ? (partyPill && !c.amountPill ? `${partyPill} · ${prizes.join(' · ')}` : prizes.join(' · ')) : c.amountPill || free ? prizes.join(' · ') : `${t('winner.wonAmount', { amount: formatRupees(Math.round(total * 100) / 100) })} · ${prizes.join(' · ')}`;
+          const pillShown = !free && (!party || !!partyPill);
+          const rightX = c.amountPill && pillShown ? c.amountPill.x - 6 : livePill && pillShown ? livePill.x - 6 : c.plate.x + c.plate.w - 12;
+          const amountText = party ? partyPill ?? '' : formatRupees(Math.round(total * 100) / 100);
+          const sub = prizes.join(' · ');
           return (
             <View key={winner.userId}>
               <Band img={c.img} W={c.W} H={c.H} y0={plateY0} y1={plateY0 + plateH} s={s} />
@@ -240,13 +254,25 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
               </View>
               <PicText spec={{ ...c.name, cy: c.name.cy - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={winner.userId === meId ? t('winner.you') : winner.name} />
               <PicText spec={{ ...c.sub, cy: c.sub.cy - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={sub} />
-              {c.amountPill && c.amount && !free ? (
+              {c.amountPill && c.amount && pillShown ? (
                 <PicText
                   spec={{ ...c.amount, cx: c.amountPill.x + c.amountPill.w / 2, cy: c.amount.cy - plateY0 }}
                   s={s}
                   width={c.amountPill.w - 6}
-                  text={party ? partyPill ?? '' : formatRupees(Math.round(total * 100) / 100)}
+                  text={amountText}
                 />
+              ) : null}
+              {livePill && pillShown && metal ? (
+                <LinearGradient
+                  colors={[metal[3], metal[1], metal[2]]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 0.4, y: 1.4 }}
+                  style={{ position: 'absolute', left: livePill.x * s, top: (livePill.y - plateY0) * s, width: livePill.w * s, height: livePill.h * s, borderRadius: (livePill.h / 2) * s, borderWidth: Math.max(1, 1.2 * s), borderColor: metal[0], alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 * s }}
+                >
+                  <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={{ fontFamily: fonts.bold, fontWeight: '800', fontSize: 13.5 * s, color: pillInk, includeFontPadding: false, textAlign: 'center', textShadowColor: pillInk === '#FFFFFF' ? 'rgba(0,0,0,0.55)' : 'transparent', textShadowRadius: 0.01, textShadowOffset: { width: 0, height: 1 } }}>
+                    {amountText}
+                  </Text>
+                </LinearGradient>
               ) : null}
             </View>
           );

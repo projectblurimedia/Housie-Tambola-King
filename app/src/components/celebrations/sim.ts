@@ -514,8 +514,112 @@ def('PK-neon', 5, ['#02010a', '#1a0533'], '#22d3ee', 1.8, (ev, d) => {
   d.loop = (S, _t, dt) => S.emit('n', 10, dt, () => fall(S, 'glit', ['#22d3ee', '#f0abfc'], 1.8, 50, { tw: 10 }));
 });
 
+// ── Ultra packs with their own scenes (each timed to its own 5 s sound, in the pack's colours) ──
+// Ultra Thunder Storm (u14_win.wav: rain all through, cracks at 1.2, 1.5, 2.3, the big one 3.2–3.4, rumble to 4):
+// rain streaks slant down, each crack = a forked bolt from the top to the ground with a white-blue flash,
+// splash ring + sparks where it lands; the big strike splits in three and shakes the card.
+def('PK-ustorm', 5, ['#060912', '#1e293b'], '#7dd3fc', 3.3, (ev, d) => {
+  const SB = ['#e0f2fe', '#7dd3fc', '#60a5fa', '#ffffff'];
+  const strike = (S: Sys, x: number, big: boolean) => {
+    const u = S.u, gx = x * S.W, gy = S.H * (big ? 0.82 : 0.7 + S.R() * 0.12);
+    S.add({ k: 'bolt', x: 0, y: 0, s: big ? 1.6 : 1, pts: boltPts(S.R, gx + (S.R() - 0.5) * 40 * u, 0, gx, gy, 12, 34 * u), c: '#e0f2fe', life: big ? 0.5 : 0.32, fi: 0.01, fo: 0.3 });
+    if (big) for (const dx of [-70, 70]) S.add({ k: 'bolt', x: 0, y: 0, s: 1, pts: boltPts(S.R, gx, gy * 0.45, gx + dx * u, gy * 0.9, 7, 22 * u), c: '#93c5fd', life: 0.4, fi: 0.01, fo: 0.3 });
+    S.setFlash(big ? 0.75 : 0.45, '#dbeafe'); S.setShake((big ? 10 : 5) * u);
+    for (let r = 0; r < (big ? 3 : 2); r++) S.add({ k: 'ring', x: gx, y: gy, s: (50 + r * 45) * u, g0: 0.05, g1: 1, c: SB[r], life: 0.6 + r * 0.15, fi: 0.01 });
+    burst(S, gx, gy, { k: 'spark', cols: SB, n: big ? 46 : 24, sp: big ? 220 : 150, grav: 260, life: 1, s: 2.2, ring: false });
+  };
+  ([[1.2, 0.3, false], [1.5, 0.72, false], [2.3, 0.45, false], [3.25, 0.55, true]] as const).forEach(([t, x, b]) => at(ev, t, (S) => strike(S, x, b)));
+  d.loop = (S, t, dt) => {
+    const rate = t < 4.2 ? 70 : 70 * Math.max(0, 1 - (t - 4.2) / 0.8);
+    S.emit('r', rate, dt, () => { const u = S.u; S.add({ k: 'streak', x: S.R() * S.W * 1.2 - 0.1 * S.W, y: -10 * u, vx: -60 * u, vy: (520 + S.R() * 160) * u, s: 1.3 * u, c: S.R() < 0.7 ? '#93c5fd' : '#e0f2fe', life: 1.3, a: 0.55, fo: 0.9 }); });
+    S.emit('c', t < 4 ? 3 : 0, dt, () => S.add({ k: 'cloud', x: S.R() * S.W, y: (S.R() * 0.15) * S.H, vx: (S.R() - 0.5) * 20 * S.u, s: 50 * S.u, g0: 0.6, g1: 1.4, c: '#334155', life: 2.4, a: 0.35 }));
+  };
+});
+// Ultra Pure Black (u10_win.wav: a slow swell 0.2–1.0, quiet shimmer, the hit at 3.2):
+// silver dust is drawn into the middle while the sound swells, a ring of light opens, then at the hit a
+// black-silver star explodes with silver roses' petals and diamond shards; silver glints twinkle.
+def('PK-unoir', 5, ['#000000', '#121212'], '#e5e7eb', 3.3, (ev, d) => {
+  const SV = ['#ffffff', '#e5e7eb', '#b8bec6', '#f1f5f9'];
+  at(ev, 1.0, (S) => { S.setFlash(0.25, '#f1f5f9'); for (let r = 0; r < 3; r++) S.add({ k: 'ring', x: S.W / 2, y: S.H * 0.45, s: (60 + r * 40) * S.u, g0: 0.05, g1: 1, c: SV[r], life: 0.9 + r * 0.2, fi: 0.01 }); burst(S, S.W / 2, S.H * 0.45, { k: 'star5', shape: 'ring', cols: SV, n: 16, sp: 90, grav: 0, drag: 0.6, life: 1.8, s: 3.5, spin: 2, ring: false }); });
+  at(ev, 3.22, (S) => {
+    const x = S.W / 2, y = S.H * 0.45;
+    S.setFlash(0.7, '#ffffff'); S.setShake(8 * S.u);
+    burst(S, x, y, { k: 'streak', shape: 'star', cols: ['#ffffff', '#cbd5e1'], n: 50, sp: 300, grav: 10, life: 0.9, s: 2.4, ring: false });
+    burst(S, x, y, { k: 'petal', cols: ['#e5e7eb', '#9ca3af', '#f8fafc', '#6b7280'], n: 36, sp: 210, drag: 0.4, grav: 70, life: 2.6, s: 6.5, spin: 4, flip: 4, ring: false });
+    burst(S, x, y, { k: 'gem', cols: ['#ffffff', '#d1d5db', '#9ca3af'], n: 22, sp: 250, drag: 0.35, grav: 150, life: 2, s: 5, spin: 7 });
+    for (let r = 0; r < 3; r++) S.add({ k: 'ring', x, y, s: (90 + r * 60) * S.u, g0: 0.05, g1: 1, c: SV[r], life: 0.7 + r * 0.15, fi: 0.01 });
+  });
+  d.loop = (S, t, dt) => {
+    if (t > 0.15 && t < 1.0) S.emit('in', 60, dt, () => { const a = S.R() * TAU, r = (110 + S.R() * 60) * S.u, x = S.W / 2, y = S.H * 0.45; S.add({ k: 'glit', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r / 0.7, vy: -Math.sin(a) * r / 0.7, s: 1.8 * S.u, c: SV[(S.R() * 4) | 0], life: 0.7, fo: 0.8 }); });
+    S.emit('tw', 14, dt, () => S.add({ k: 'star5', x: S.R() * S.W, y: S.R() * S.H, s: (1.6 + S.R() * 1.6) * S.u, c: S.R() < 0.6 ? '#ffffff' : '#b8bec6', life: 1.1, tw: 9, vr: 1 }));
+    if (t > 3.4) S.emit('p', 8, dt, () => fall(S, 'petal', ['#e5e7eb', '#9ca3af', '#6b7280'], 5, 45, { flip: 4, vr: 2, wob: 22 * S.u, wf: 1.4 }));
+  };
+});
+// Ultra Sakura Night (u8_win.wav: chimes at 0, 0.9, 1.7, 2.5, a last bloom at 3.7):
+// on each chime a blossom opens somewhere in the sky (pink petal ring + glow), then at 3.7 a big blossom in the
+// middle; sakura petals drift down in a breeze all the time.
+def('PK-usakura', 5, ['#070b18', '#3b0764'], '#f9a8d4', 3.8, (ev, d) => {
+  const SK = ['#fbcfe8', '#f9a8d4', '#ec4899', '#fff1f2'];
+  ([[0.05, 0.3, 0.28], [0.9, 0.72, 0.22], [1.7, 0.22, 0.55], [2.5, 0.78, 0.5]] as const).forEach(([t, x, y]) => at(ev, t, (S) => {
+    burst(S, x * S.W, y * S.H, { k: 'petal', shape: 'ring', cols: SK, n: 14, sp: 85, drag: 0.5, grav: 25, life: 2, s: 5.5, spin: 2, flip: 3, ring: false });
+    S.add({ k: 'ring', x: x * S.W, y: y * S.H, s: 70 * S.u, g0: 0.1, g1: 1, c: '#fbcfe8', life: 0.7, fi: 0.01 });
+    spark(S, x * S.W, y * S.H, '#ffe4f1', 24, 0.45);
+  }));
+  at(ev, 3.7, (S) => { S.setFlash(0.3, '#fce7f3'); burst(S, S.W / 2, S.H * 0.45, { k: 'petal', shape: 'star', cols: SK, n: 40, sp: 190, drag: 0.45, grav: 50, life: 2.4, s: 6.5, spin: 3, flip: 4 }); for (let r = 0; r < 2; r++) S.add({ k: 'ring', x: S.W / 2, y: S.H * 0.45, s: (90 + r * 50) * S.u, g0: 0.05, g1: 1, c: ['#fbcfe8', '#ec4899'][r], life: 0.8, fi: 0.01 }); });
+  d.loop = (S, _t, dt) => {
+    S.emit('p', 14, dt, () => fall(S, 'petal', SK, 4.5, 40, { vx: 40 * S.u, flip: 4, vr: 2, wob: 26 * S.u, wf: 1.5 }));
+    S.emit('g', 8, dt, () => S.add({ k: 'glit', x: S.R() * S.W, y: S.R() * S.H, s: 1.8 * S.u, c: '#fff1f2', life: 1, tw: 10 }));
+  };
+});
+// Ultra Rose Gold Luxe (u9_win.wav: a bright hit at 0.2, soft notes at 1.8 / 2.0, a sparkle at 3.2):
+// rose-gold butterflies burst out of the middle on the hit and flutter off, two more waves cross the card,
+// a ring of rose-gold sparkle at 3.2; rose-gold glitter falls.
+def('PK-urosegold', 5, ['#12060e', '#4a1832'], '#f3c29e', 1.0, (ev) => {
+  const RG = ['#f3c29e', '#ffd7c2', '#b06a4e', '#fff8f0', '#e8a598'];
+  at(ev, 0.2, (S) => {
+    const u = S.u;
+    S.setFlash(0.3, '#ffe4d6');
+    for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU, v = (95 + S.R() * 60) * u; S.add({ k: 'fly', x: S.W / 2, y: S.H * 0.45, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 0.8, s: (8 + S.R() * 5) * u, c: RG[i % 5], life: 3.4, wob: 30 * u, wf: 4, ph: S.R() * 6, flip: 14 }); }
+    S.add({ k: 'ring', x: S.W / 2, y: S.H * 0.45, s: 140 * u, g0: 0.1, g1: 1, c: '#ffd7c2', life: 0.7, fi: 0.01 });
+  });
+  [1.8, 2.0].forEach((t, j) => { for (let i = 0; i < 3; i++) at(ev, t + i * 0.18, (S) => { const u = S.u, dir = (i + j) % 2 ? -1 : 1; S.add({ k: 'fly', x: dir > 0 ? -20 * u : S.W + 20 * u, y: S.H * (0.2 + ((i * 0.31 + j * 0.17) % 1) * 0.6), vx: dir * (S.W + 40 * u) / 2.4, vy: -10 * u, s: (10 + S.R() * 4) * u, c: RG[(i + j) % 5], life: 2.6, wob: 40 * u, wf: 3, ph: S.R() * 6, flip: 14 }); }); });
+  at(ev, 3.2, (S) => { burst(S, S.W / 2, S.H * 0.45, { k: 'star5', shape: 'ring', cols: RG, n: 26, sp: 140, grav: 30, life: 1.8, s: 4, spin: 3 }); });
+});
+// Ultra Brushed Steel (u6_win.wav: builds to a big hit at 1.4, then metal beats 1.9–3.7, last hit 4.0):
+// a steel gear ring spins out at 1.4 with grinder sparks spraying from both bottom corners on every beat,
+// steel discs ring out, the last hit throws a shower of sparks over the whole card.
+def('PK-usteel', 5, ['#0b0c0e', '#1f2937'], '#f59e0b', 1.5, (ev, d) => {
+  const ST = ['#f3f4f6', '#a1a7b0', '#d1d5db', '#6b7280'];
+  const spray = (S: Sys, x: number, n: number) => { const u = S.u, R = S.R; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (x < 0.5 ? 0.6 : -0.6) + (R() - 0.5) * 0.9, v = (260 + R() * 260) * u; S.add({ k: 'spark', x: x * S.W, y: S.H - 4 * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ay: 460 * u, s: 1.6 * u, c: R() < 0.6 ? '#fbbf24' : '#fff7ed', life: 1.4, trail: 6, tc: '#f59e0b' }); } };
+  at(ev, 1.4, (S) => {
+    const u = S.u, x = S.W / 2, y = S.H * 0.45;
+    S.setFlash(0.45, '#fde68a'); S.setShake(7 * u);
+    burst(S, x, y, { k: 'coin', shape: 'ring', cols: ST, n: 20, sp: 200, drag: 0.4, grav: 160, life: 2.2, s: 7, spin: 8, ring: false });
+    for (let r = 0; r < 3; r++) S.add({ k: 'ring', x, y, s: (80 + r * 50) * u, g0: 0.05, g1: 1, c: ['#f3f4f6', '#fbbf24', '#a1a7b0'][r], life: 0.7 + r * 0.15, fi: 0.01 });
+    spray(S, 0.02, 30); spray(S, 0.98, 30);
+  });
+  [1.9, 2.5, 2.9, 3.1, 3.4, 3.7].forEach((t, i) => at(ev, t, (S) => { spray(S, i % 2 ? 0.98 : 0.02, 18); S.add({ k: 'ring', x: S.W / 2, y: S.H * 0.45, s: 70 * S.u, g0: 0.2, g1: 1, c: '#d1d5db', life: 0.4, fi: 0.01, a: 0.6 }); }));
+  at(ev, 4.0, (S) => { S.setFlash(0.4, '#fff7ed'); S.setShake(6 * S.u); burst(S, S.W / 2, S.H * 0.4, { k: 'spark', cols: ['#fbbf24', '#fff7ed', '#f59e0b'], n: 70, sp: 260, grav: 300, life: 1.6, s: 2.2, trail: 4, ring: false }); spray(S, 0.02, 24); spray(S, 0.98, 24); });
+  d.loop = (S, t, dt) => { if (t > 1.4) S.emit('s', 22, dt, () => S.add({ k: 'spark', x: S.R() * S.W, y: -4, vx: (S.R() - 0.5) * 50 * S.u, vy: (120 + S.R() * 100) * S.u, ay: 280 * S.u, s: 1.3 * S.u, c: S.R() < 0.6 ? '#fbbf24' : '#e5e7eb', life: 1.5 })); };
+});
+// Ultra Black Diamond (u5_win.wav: the hit at 1.5–1.7, a second at 2.0, sparkle at 3.5 and 4.2):
+// a black diamond cracks open at the hit — white / platinum diamond shards fly to every edge, rings of light,
+// then two smaller diamond bursts; brilliant white glints twinkle all over.
+def('PK-udiamond', 5, ['#050506', '#2a2a30'], '#f8fafc', 1.7, (ev, d) => {
+  const DM = ['#ffffff', '#e5e7eb', '#d1d5db', '#9ca3af'];
+  at(ev, 1.55, (S) => {
+    const x = S.W / 2, y = S.H * 0.45;
+    S.setFlash(0.65, '#ffffff'); S.setShake(8 * S.u);
+    burst(S, x, y, { k: 'gem', cols: DM, n: 46, sp: 270, drag: 0.32, grav: 130, life: 2.3, s: 6, spin: 8 });
+    burst(S, x, y, { k: 'streak', shape: 'star', cols: ['#ffffff', '#e5e7eb'], n: 40, sp: 300, grav: 10, life: 0.8, s: 2, ring: false });
+    for (let r = 0; r < 3; r++) S.add({ k: 'ring', x, y, s: (90 + r * 55) * S.u, g0: 0.05, g1: 1, c: DM[r], life: 0.7 + r * 0.15, fi: 0.01 });
+  });
+  ([[2.0, 0.25, 0.3], [3.5, 0.75, 0.32], [4.2, 0.5, 0.62]] as const).forEach(([t, x, y]) => at(ev, t, (S) => { burst(S, x * S.W, y * S.H, { k: 'gem', cols: DM, n: 18, sp: 160, drag: 0.4, grav: 110, life: 1.7, s: 4.5, spin: 6 }); spark(S, x * S.W, y * S.H, '#ffffff', 30, 0.4); }));
+  d.loop = (S, _t, dt) => S.emit('g', 22, dt, () => S.add({ k: 'star5', x: S.R() * S.W, y: S.R() * S.H, s: (1.6 + S.R() * 2) * S.u, c: S.R() < 0.7 ? '#ffffff' : '#d1d5db', life: 0.9, tw: 12, vr: 1 }));
+});
+
 // Ultra packs play their base pack's scene (with their own sound).
-for (const [u, base] of [['uhearts', 'hearts'], ['ukisses', 'kisses'], ['uroyal', 'royal'], ['uice', 'ice'], ['ugalaxy', 'galaxy'], ['udiamond', 'obsidian'], ['usteel', 'steel'], ['umasq', 'galaxy'], ['usakura', 'butterfly'], ['urosegold', 'kisses'], ['unoir', 'obsidian'], ['ulava', 'phoenix'], ['udeep', 'ice'], ['uneon', 'neon'], ['ustorm', 'neon']]) {
+for (const [u, base] of [['uhearts', 'hearts'], ['ukisses', 'kisses'], ['uroyal', 'royal'], ['uice', 'ice'], ['ugalaxy', 'galaxy'], ['umasq', 'galaxy'], ['ulava', 'phoenix'], ['udeep', 'ice'], ['uneon', 'neon']]) {
   const s = SCENES.find((x) => x.code === `PK-${base}`);
   if (s) SCENES.push({ ...s, code: `PK-${u}` });
 }
