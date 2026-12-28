@@ -1,5 +1,5 @@
 import { askLook } from '@/state/lookConfirmStore';
-import React, { useCallback, useMemo } from 'react';
+import React, { useEffect, useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,7 +10,7 @@ import { CELEBRATION_KEYS, CelebrationPoster, isCelebration, type CelebrationKey
 import { useWinnerStore } from '@/state/winnerStore';
 import { useMe } from '@/hooks/useMe';
 import { useSettingsStore } from '@/state/settingsStore';
-import { playUiSound } from '@/services/sounds';
+import { playUiSound, warmCelebrationSound } from '@/services/sounds';
 import { useLookAccess } from '@/services/lookAccess';
 import { useIsRealAdmin } from '@/hooks/useIsAdmin';
 import { LookGrid, LookTile, isUltraKey, type LookSection, type Tier } from './LookGrid';
@@ -31,9 +31,13 @@ export function CelebrationPicker() {
   const me = useMe();
   // The preview is the real winner card (me as the Full Housie winner) with this celebration and its sound.
   const showPreview = useCallback(
-    (k: CelebrationKey) => useWinnerStore.getState().previewWin(k, { userId: me.data?.id ?? 'me', name: me.data?.displayName ?? '', avatarKey: me.data?.avatarKey ?? '', ticketSerial: 1, numbers: [] }),
+    (k: CelebrationKey) => (warmCelebrationSound(k), useWinnerStore.getState().previewWin(k, { userId: me.data?.id ?? 'me', name: me.data?.displayName ?? '', avatarKey: me.data?.avatarKey ?? '', ticketSerial: 1, numbers: [] })),
     [me.data?.id, me.data?.displayName, me.data?.avatarKey],
   );
+
+  useEffect(() => {
+    if (chosen !== NONE) warmCelebrationSound(chosen);
+  }, [chosen]);
 
   const sections = useMemo<LookSection<string>[]>(() => {
     const owned = CELEBRATION_KEYS.filter((k) => can('celebration', k));

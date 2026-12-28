@@ -198,7 +198,7 @@ export function RewardedCoins({ fallback }: { fallback: React.ReactNode }) {
       ) : left > 0 ? (
         <Pressable onPress={watch} disabled={busy} style={({ pressed }) => [styles.btn, { opacity: pressed || busy ? 0.8 : 1 }]}>
           {busy ? (
-            <ActivityIndicator color="#F5B700" />
+            <ActivityIndicator color="#3B1D00" />
           ) : (
             <Row gap={6}>
               <Row gap={2}>
@@ -210,7 +210,7 @@ export function RewardedCoins({ fallback }: { fallback: React.ReactNode }) {
           )}
         </Pressable>
       ) : (
-        <T variant="small" color="#3B1D00" center>
+        <T variant="small" color="rgba(255,255,255,0.85)" center>
           {t('ads.doneToday')}
         </T>
       )}
@@ -219,11 +219,11 @@ export function RewardedCoins({ fallback }: { fallback: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  box: { alignSelf: 'stretch', marginTop: 16, padding: 14, borderRadius: 18, backgroundColor: '#F5B700', alignItems: 'center', gap: 10 },
-  title: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#3B1D00', flexShrink: 1 },
-  count: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: '#3B1D00' },
-  btn: { alignSelf: 'stretch', height: 48, borderRadius: 14, backgroundColor: '#3B1D00', alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#FDE68A' },
+  box: { alignSelf: 'stretch', marginTop: 16, padding: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.35)', alignItems: 'center', gap: 10 },
+  title: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#fff', flexShrink: 1 },
+  count: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.4)' },
+  btn: { alignSelf: 'stretch', height: 48, borderRadius: 14, backgroundColor: '#F5B700', borderWidth: 1, borderColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
+  btnText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#3B1D00' },
 });
 
 

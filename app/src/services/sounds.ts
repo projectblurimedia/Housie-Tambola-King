@@ -359,6 +359,17 @@ export function playCelebrationSound(kind: string) {
   }
 }
 
+/** Loads one celebration's sound now (Store / picker preview), so Play starts it without a delay. */
+export function warmCelebrationSound(kind: string | null | undefined) {
+  const mod = loadAudio();
+  if (!kind || !mod || !CELEBRATION_SOURCES[kind] || celebrationPlayers[kind]) return;
+  try {
+    celebrationPlayers[kind] = mod.createAudioPlayer(CELEBRATION_SOURCES[kind]);
+  } catch {
+    // No audio in this build.
+  }
+}
+
 /** Stops the celebration sound (preview closed / another one started). */
 export function stopCelebrationSound() {
   try {

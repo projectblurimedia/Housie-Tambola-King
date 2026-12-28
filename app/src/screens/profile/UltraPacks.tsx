@@ -1,10 +1,10 @@
-import React, { memo, useState } from 'react';
+import React, { useEffect, memo, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Button, T } from '@/components/ui';
-import { withTap } from '@/services/sounds';
+import { warmCelebrationSound, withTap } from '@/services/sounds';
 import { GlassSheen } from '@/components/GlassSheen';
 import { fonts, spacing, heroGradient } from '@/theme';
 import { PACK_BIZ_FROM, PACK_DRAW_FROM, PACK_LUDO_FROM, PACK_RUSH_FROM, THEME_PACKS, packFrameCode, type ThemePack } from '@/theme/themePacks';
@@ -111,6 +111,10 @@ export function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean;
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const [open, setOpen] = useState<ThemePack | null>(null);
+  // the pack's winner sound is loaded as soon as its preview opens, so Play starts it at once
+  useEffect(() => {
+    if (open) warmCelebrationSound(`PK-${open.id}`);
+  }, [open]);
   const me = useMe();
   const sample = { userId: me.data?.id ?? 'me', name: me.data?.displayName || 'Manasa', avatarKey: me.data?.avatarKey ?? '', ticketSerial: 1, numbers: [] };
   const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm) / 2);
