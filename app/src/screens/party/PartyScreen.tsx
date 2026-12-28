@@ -412,7 +412,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               state={state}
               seconds={seconds}
               onClue={(text) => act(() => partyService.spyClue(partyId, text))}
-              onVote={(id) => act(() => partyService.spyVote(partyId, id))}
+              onVote={(id) => act(() => partyService.spyVote(partyId, id), { optimistic: (st) => ({ ...st, me: { ...st.me, vote: id } }) })}
             />
           ) : g.kind === 'ludo' ? (
             <LudoBoard

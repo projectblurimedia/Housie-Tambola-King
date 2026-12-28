@@ -19,7 +19,7 @@ import { PartyTopBar } from './PartyTopBar';
 import { PartySheet as RushSheet } from './PartySheet';
 import { useNavigation } from '@react-navigation/native';
 import { rushDeck } from './rushDecks';
-import { ULTRA_ART } from '@/theme/ultraAssets';
+import { mixHex } from '@/theme/colors';
 import { Chances, darkOf } from './BoardBits';
 
 const COLOR_KEYS = ['red', 'yellow', 'green', 'blue'] as const;
@@ -160,7 +160,7 @@ export function RushBoard({
     } else if (last.action === 'draw') {
       playGameSound('rushDeal');
       // a card flies off the deck to whoever drew (my hand, or their seat)
-      setFly({ to: last.userId, n: Math.min(4, last.n ?? 1), at: last.at, deck: deckNo });
+      setFly({ to: last.userId, n: Math.min(4, last.n ?? 1), at: last.at, deck: deckOf(last.userId) });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [last?.at]);
@@ -221,12 +221,22 @@ export function RushBoard({
 
   // ---------- a card I drew: shown big; if it fits, a window asks Play / Keep
   const prevHand = useRef<number[]>(hand);
+  const [revealLen, setRevealLen] = useState(hand.length);
+  const revealAll = () => setRevealLen(Number.MAX_SAFE_INTEGER);
+  useEffect(() => {
+    const id = setTimeout(revealAll, 3500); // never keep a card hidden for good
+    return () => clearTimeout(id);
+  }, [hand.length]);
   const [drewShow, setDrewShow] = useState<{ cards: number[]; fits: boolean; at: number } | null>(null);
   const drewAnim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const before = prevHand.current;
     prevHand.current = hand;
-    if (hand.length <= before.length || !last || last.action !== 'draw' || last.userId !== me) return;
+    if (hand.length <= before.length || !last || last.action !== 'draw' || last.userId !== me) {
+      setRevealLen(hand.length < before.length || hand.length > before.length ? hand.length : Number.MAX_SAFE_INTEGER);
+      return;
+    }
+    setRevealLen(before.length);
     const got = hand.slice(before.length);
     const fits = got.length === 1 && phase === 'drawn';
     setDrewShow({ cards: got, fits, at: Date.now() });
@@ -240,16 +250,23 @@ export function RushBoard({
       Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
       Animated.delay(1200),
       Animated.timing(drewAnim, { toValue: 2, duration: 380, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
-    ]).start(() => setDrewShow(null));
+    ]).start(() => {
+      setDrewShow(null);
+      revealAll();
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hand.length]);
   useEffect(() => {
-    if (drewShow?.fits && phase !== 'drawn') setDrewShow(null);
+    if (drewShow?.fits && phase !== 'drawn') {
+      setDrewShow(null);
+      revealAll();
+    }
   }, [phase, drewShow?.fits]);
   const decideDrawn = (playNow: boolean, callLast = false) => {
     if (!isMyTurn || busy) return;
     const idx = s.drawnIdx;
     setDrewShow(null);
+    revealAll();
     if (playNow && idx != null) {
       lastCall.current = callLast;
       if (callLast) playGameSound('show');
@@ -295,6 +312,11 @@ export function RushBoard({
   const R = Math.round(Math.min(T_ * 0.3, 128)); // table with its rim
   const rim = Math.max(10, T_ * 0.03);
   const D = (R - rim) * 2; // the felt
+  // a lit baize from the table deck: never near-black (an ultra deck's felt came from its darkest header colours)
+  const feltBase = mixHex(mixHex(deck.felt[0], deck.back[0], 0.35), deck.edge, 0.12);
+  const feltA = mixHex(feltBase, '#FFFFFF', 0.16);
+  const feltB = feltBase;
+  const feltC = mixHex(deck.felt[1], '#000000', 0.2);
   const ANG: Record<number, number[]> = { 1: [270], 2: [228, 312], 3: [205, 270, 335], 4: [155, 230, 310, 25], 5: [155, 215, 270, 325, 25] };
   const angs = [90, ...(ANG[Math.min(5, Math.max(1, ring.length - 1))] ?? [270])];
   const rel = angs.map((deg, k) => {
@@ -360,7 +382,7 @@ export function RushBoard({
     Animated.spring(open, { toValue: (isMyTurn || spread) && !dealing ? 1 : 0, friction: 7, tension: 60, useNativeDriver: true }).start();
   }, [isMyTurn, spread, dealing, open]);
   const justDrew = !drewShow && hand.length > prevHand.current.length && last?.action === 'draw' && last.userId === me;
-  const hideFrom = drewShow ? hand.length - drewShow.cards.length : justDrew || (fly && fly.to === me) ? Math.min(prevHand.current.length, hand.length) : Infinity;
+  const hideFrom = dealing || preDeal ? Infinity : Math.min(revealLen, drewShow ? hand.length - drewShow.cards.length : justDrew || (fly && fly.to === me) ? Math.min(prevHand.current.length, hand.length) : Infinity);
   const sorted = rushSorted(hand).filter(({ index }) => index < hideFrom);
   const nCards = sorted.length;
   const handAvail = T_ - 12;
@@ -388,7 +410,8 @@ export function RushBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [last?.at]);
   const turnHint = !isMyTurn ? '' : phase === 'drawn' ? t('party.rush.drawnPlayable') : pending > 0 ? t('party.rush.turnMustDraw', { count: pending }) : fitsNow ? t('party.rush.turnFits', { count: fitsNow }) : t('party.rush.turnNone');
-  const mustDraw = isMyTurn && phase === 'play' && (pending > 0 || fitsNow === 0);
+  // drawing is the only move: nothing in my hand fits (a +2 / +4 I could stack counts as a fit)
+  const mustDraw = isMyTurn && phase === 'play' && fitsNow === 0;
 
   const drawSheet = mustDraw && canAct && !dealing && !fly && wildIdx === null;
   const drewSheet = !!drewShow?.fits && phase === 'drawn' && isMyTurn;
@@ -442,11 +465,19 @@ export function RushBoard({
                   <Stop offset="0.6" stopColor="#4A1608" />
                   <Stop offset="1" stopColor="#240802" />
                 </RadialGradient>
-                <RadialGradient id="tfelt" cx="50%" cy="40%" r="60%">
-                  <Stop offset="0" stopColor={deck.felt[0]} />
-                  <Stop offset="0.75" stopColor={deck.felt[1]} />
-                  <Stop offset="1" stopColor="#000000" stopOpacity={0.55} />
+                <RadialGradient id="tfelt" cx="50%" cy="46%" r="56%">
+                  <Stop offset="0" stopColor={feltA} />
+                  <Stop offset="0.55" stopColor={feltB} />
+                  <Stop offset="0.92" stopColor={feltC} />
+                  <Stop offset="1" stopColor="#000000" />
                 </RadialGradient>
+                <RadialGradient id="tspot" cx="38%" cy="26%" r="48%">
+                  <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.16} />
+                  <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+                </RadialGradient>
+                <Pattern id="tweave" patternUnits="userSpaceOnUse" width={9} height={9}>
+                  <Path d="M0 4.5 L4.5 0 L9 4.5 L4.5 9 Z" fill="none" stroke={deck.edge} strokeOpacity={0.07} strokeWidth={0.7} />
+                </Pattern>
               </Defs>
               <Circle cx={R} cy={R} r={R} fill="url(#tgold)" />
               <Circle cx={R} cy={R} r={R - 2.5} fill="url(#twood)" />
@@ -456,15 +487,20 @@ export function RushBoard({
                 const rr = (R - 2.5 + D / 2 + 3) / 2;
                 return <Circle key={k} cx={R + Math.cos(a) * rr} cy={R + Math.sin(a) * rr} r={2.2} fill="url(#tgold)" />;
               })}
-              {deck.ultra == null ? <Circle cx={R} cy={R} r={D / 2} fill="url(#tfelt)" /> : null}
+              {/* the felt: a lit baize in the table deck's colours, a fine woven texture, a soft light from above,
+                  a gold inlay ring and a ring of small studs (the old ultra felt picture showed a square frame) */}
+              <Circle cx={R} cy={R} r={D / 2} fill="url(#tfelt)" />
+              <Circle cx={R} cy={R} r={D / 2} fill="url(#tweave)" />
+              <Circle cx={R} cy={R} r={D / 2} fill="url(#tspot)" />
+              <Circle cx={R} cy={R} r={D / 2 - 7} fill="none" stroke="url(#tgold)" strokeWidth={1.6} strokeOpacity={0.85} />
+              <Circle cx={R} cy={R} r={D / 2 - 11} fill="none" stroke={deck.edge} strokeWidth={0.8} strokeOpacity={0.35} />
+              {Array.from({ length: 24 }, (_, k) => {
+                const a = (k / 24) * Math.PI * 2;
+                const rr = D / 2 - 17;
+                return <Circle key={`d${k}`} cx={R + Math.cos(a) * rr} cy={R + Math.sin(a) * rr} r={k % 2 ? 0.9 : 1.5} fill={k % 2 ? deck.edge : '#FDE68A'} fillOpacity={k % 2 ? 0.35 : 0.7} />;
+              })}
             </Svg>
           </View>
-          {deck.ultra != null ? (
-            <View style={[styles.felt, { left: cx - D / 2, top: cy - D / 2, width: D, height: D, borderRadius: D / 2 }]}>
-              <Image resizeMethod="scale" fadeDuration={0} source={ULTRA_ART[deck.ultra].rushFelt} style={StyleSheet.absoluteFill} resizeMode="cover" />
-            </View>
-          ) : null}
-          <View pointerEvents="none" style={[styles.feltLine, { left: cx - D / 2 + 9, top: cy - D / 2 + 9, width: D - 18, height: D - 18, borderRadius: D / 2 }]} />
           {/* the order ring: three glowing arrows turning the way play goes */}
           <Animated.View pointerEvents="none" style={{ position: 'absolute', left: cx - D * 0.43, top: cy - D * 0.43, width: D * 0.86, height: D * 0.86, transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: dir > 0 ? ['0deg', '360deg'] : ['360deg', '0deg'] }) }] }}>
             <OrderRing size={D * 0.86} dir={dir} color={deck.edge} />
@@ -476,7 +512,8 @@ export function RushBoard({
               {[5, 4, 3, 2, 1].map((o) => (
                 <View key={o} style={[styles.deckEdge, { left: -o * 0.8, top: o * 1.2, width: cardW, height: cardH, borderRadius: cardW * 0.13 }]} />
               ))}
-              <RushBack w={cardW} deck={deckNo} />
+              {/* the deck in the middle shows whose turn it is in THEIR card look (owner, 2026-12-28) */}
+              <RushBack w={cardW} deck={s.turn ? deckOf(s.turn) : deckNo} />
               {canAct && phase === 'play' ? <View style={[styles.pileGlow, { borderRadius: cardW * 0.12 }, mustDraw && { borderColor: '#F87171' }]} /> : null}
             </Animated.View>
           </Pressable>
@@ -808,9 +845,9 @@ function MyCards({ cards, deck, label, width }: { cards: number[]; deck: number;
 function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, mine, misses, wins, deck, edge, pulse, cheer, cheerText }: { left: number; top: number; w: number; h: number; name: string; avatarKey: string; count: number; turn: boolean; seconds: number; out: boolean; mine: boolean; misses: number; wins: number | null; deck: number; edge: string; pulse: Animated.Value; cheer: Animated.Value | null; cheerText: string }) {
   const d = rushDeck(deck);
   const narrow = w < 140;
-  const fan = Math.min(count, narrow ? 3 : 5);
+  const fan = Math.min(count, 3);
   const av = narrow ? 34 : 44;
-  const cw = narrow ? 15 : 18;
+  const cw = narrow ? 18 : 22;
   return (
     <View style={{ position: 'absolute', left, top, width: w, height: h, opacity: out ? 0.4 : 1, zIndex: cheer ? 20 : 1 }}>
       {turn || cheer ? (
@@ -833,25 +870,12 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
             </View>
           ) : null}
         </View>
-        <View style={{ flex: 1, minWidth: 0, marginLeft: narrow ? 5 : 7, justifyContent: 'center' }}>
+        {/* name, then chances / wins */}
+        <View style={{ flex: 1, minWidth: 0, marginLeft: narrow ? 6 : 8, justifyContent: 'center', gap: 3 }}>
           <T style={[styles.seatName, narrow && { fontSize: 13, lineHeight: 17 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {name}
           </T>
-          <View style={[styles.miniFan, { justifyContent: 'space-between' }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {Array.from({ length: fan }, (_, i) => (
-              <View key={i} style={{ marginLeft: i ? -cw * 0.66 : 0, transform: [{ rotate: `${(i - (fan - 1) / 2) * 8}deg` }] }}>
-                <RushBack w={cw} deck={deck} />
-              </View>
-            ))}
-            </View>
-            <View style={[styles.countBadge, count === 1 && { backgroundColor: '#DC2626' }]}>
-              <T style={styles.countText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {count}
-              </T>
-            </View>
-          </View>
-          <Row gap={3} style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+          <Row gap={4} style={{ alignItems: 'center' }}>
             <Chances misses={misses} />
             {wins != null ? (
               <T style={styles.winsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -859,6 +883,19 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
               </T>
             ) : null}
           </Row>
+        </View>
+        {/* their hand on the right: a small fan of their own card backs with the count on it */}
+        <View style={[styles.seatHand, { width: cw + 2 * cw * 0.42 + 8 }]}>
+          {Array.from({ length: Math.max(1, fan) }, (_, i) => (
+            <View key={i} style={{ position: 'absolute', left: 4 + i * cw * 0.42, top: 4, opacity: count ? 1 : 0.35, transform: [{ rotate: `${(i - (Math.max(1, fan) - 1) / 2) * 9}deg` }] }}>
+              <RushBack w={cw} deck={deck} />
+            </View>
+          ))}
+          <View style={[styles.countBadge, count === 1 && { backgroundColor: '#DC2626', borderColor: '#FECACA' }]}>
+            <T style={styles.countText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {count}
+            </T>
+          </View>
         </View>
       </LinearGradient>
       {cheer ? (
@@ -1068,15 +1105,16 @@ const styles = StyleSheet.create({
   lastToggleText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: '#FDE68A' },
   keepBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 46, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', backgroundColor: 'rgba(255,255,255,0.1)' },
   keepText: { fontFamily: fonts.semibold, fontSize: 15, color: '#FFFFFF' },
-  seatCard: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, borderRadius: 16, borderWidth: 2, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
+  seatCard: { flexDirection: 'row', alignItems: 'center', paddingLeft: 7, paddingRight: 6, borderRadius: 16, borderWidth: 1.5, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
+  seatHand: { height: 46, justifyContent: 'center' },
   seatGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
   seatRing: { borderRadius: 999, borderWidth: 2, borderColor: 'rgba(255,255,255,0.75)', padding: 1 },
   seatName: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 19, color: '#fff', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
   seatSecs: { position: 'absolute', right: -9, top: -6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
   seatSecsText: { color: '#fff', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13 },
-  winsText: { color: '#FDE68A', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13 },
+  winsText: { color: '#FDE68A', fontFamily: fonts.bold, fontSize: 11, lineHeight: 14 },
   miniFan: { flexDirection: 'row', alignItems: 'center', marginTop: 1, height: 26 },
-  countBadge: { marginLeft: 4, minWidth: 20, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
+  countBadge: { position: 'absolute', right: -2, bottom: -2, minWidth: 22, height: 20, borderRadius: 10, backgroundColor: '#111827', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: '#FDE68A' },
   countText: { color: '#fff', fontFamily: fonts.bold, fontSize: 11, lineHeight: 14 },
   pileGlow: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderWidth: 3, borderColor: '#FDE047' },
   drawTag: { position: 'absolute', left: -6, right: -6, bottom: -12, alignItems: 'center' },

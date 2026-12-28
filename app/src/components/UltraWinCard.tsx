@@ -14,6 +14,7 @@ import { isFreeRoom } from '@/state/stakeStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import Svg, { Defs, Path, Text as SvgText, TextPath } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
+import { PartyWinArt, packIndexOfUltra } from '@/components/PartyWinArt';
 
 /** The ultra pack of an app theme key ("pk_uhearts" → 0), else null. */
 export const ultraOfTheme = (appTheme: string | undefined): number | null =>
@@ -179,7 +180,6 @@ function Band({ img, W, H, y0, y1, s }: { img: number; W: number; H: number; y0:
  * title), one name plate per winner (the plate band repeats) and the bottom with the approved
  * small ticket.
  */
-const PARTY_EMOJI: Record<string, string> = { spy: '🕵️', show: '🃏', ludo: '🎲', rush: '🌈', draw: '🎨', biz: '🏙️' };
 
 export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: number; items: PrizeWin[]; meId?: string; iWon: boolean; onClose: () => void; width?: number }) {
   const { t } = useTranslation();
@@ -282,9 +282,15 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
       <View>
         <Band img={c.img} W={c.W} H={c.H} y0={bottomY0} y1={c.H} s={s} />
         {party ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 80 * s, lineHeight: 96 * s }}>{items[0].party ? PARTY_EMOJI[items[0].party] ?? '🏆' : '🏆'}</Text>
-          </View>
+          // the party game itself in the winner's pack (its cards / board), where the Housie ticket sits
+          (() => {
+            const box = c.ticket ?? { x: 60, y: bottomY0 + 14, w: 300, h: Math.max(60, c.H - bottomY0 - 70) };
+            return (
+              <View pointerEvents="none" style={{ position: 'absolute', left: (box.x - 6) * s, top: (box.y - bottomY0 - 8) * s }}>
+                <PartyWinArt kind={items[0].party ?? ''} pack={packIndexOfUltra(u)} w={(box.w + 12) * s} h={(box.h + 16) * s} />
+              </View>
+            );
+          })()
         ) : (
           <WinTicket u={u} s={s} y0={bottomY0} prizes={items.map((i) => i.prize)} />
         )}

@@ -20,6 +20,7 @@ import { Rays } from './Wordmark';
 import { Celebration, isCelebration, isCelebrationScene, celebrationOfAvatar, celebrationMs, type CelebrationKey } from './Celebration';
 import { useCelebrationStore } from '@/state/celebrationStore';
 import { UltraWinCard, ultraOfTheme, ultraOfAvatar } from './UltraWinCard';
+import { PartyWinArt, packIndexOfTheme } from './PartyWinArt';
 import { THEME_PACKS } from '@/theme/themePacks';
 
 const SHOW_MS = 6500;
@@ -434,7 +435,12 @@ export function WinnerOverlay() {
                 >
                   <WinnersList items={current.items} meId={me.data?.id} plate={look.plate} edge={look.edge} />
                 </ScrollView>
-                {current.items[0]?.party ? null : (
+                {current.items[0]?.party ? (
+                  // the party game itself in the winner's theme (its cards / board), in place of the Housie patterns
+                  <View style={{ marginTop: spacing.sm }}>
+                    <PartyWinArt kind={current.items[0].party} pack={packIndexOfTheme(winnerThemes.length === 1 ? winnerThemes[0] : appTheme)} w={240} h={128} />
+                  </View>
+                ) : (
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}

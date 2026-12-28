@@ -341,6 +341,8 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
   const canShare = room.chatEnabled && state.myTickets.length > 0;
   const canAskPause = !isHost && state.myTickets.length > 0;
   const leave = () => setConfirmLeave(true);
+  const [confirmLeaveRoom, setConfirmLeaveRoom] = useState(false);
+  const [leavingRoom, setLeavingRoom] = useState(false);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -588,7 +590,15 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
         {tab === 'standings' ? <StandingsList roomId={room.id} meId={me.id} settle roomName={room.title} /> : null}
         {/* Out of the game on every tab (owner, 2026-12-16). */}
         <View style={{ paddingHorizontal: tab === 'tickets' ? spacing.xs : 0 }}>
-          <LeaveRoomButton label={t('game.exitScreen')} sub={t('game.leaveSub')} onPress={leave} />
+          {isHost ? (
+            <LeaveRoomButton label={t('game.exitScreen')} sub={t('game.leaveSub')} onPress={leave} />
+          ) : (
+            // a player (also one let in mid-game, watching) can leave the room itself, not only the screen
+            <Row gap={spacing.sm}>
+              <LeaveRoomButton compact label={t('game.exitScreen')} icon="arrow-back-circle" onPress={leave} />
+              <LeaveRoomButton compact label={t('room.leave')} onPress={() => setConfirmLeaveRoom(true)} />
+            </Row>
+          )}
         </View>
       </ScrollView>
       {/* Floating buttons (owner, 2026-12-06): room chat bottom-right as in every game; the host's pause / resume bottom-left. Ask to pause is the ✋ in the header. */}
@@ -639,6 +649,29 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
         onConfirm={() => {
           setConfirmShare(false);
           shareTickets.mutate();
+        }}
+      />
+      <ConfirmModal
+        visible={confirmLeaveRoom}
+        icon="exit-outline"
+        gradient={BRAND_GRADIENT}
+        title={t('room.leave')}
+        message={t('room.leaveConfirm')}
+        confirmLabel={t('room.leave')}
+        loading={leavingRoom}
+        onCancel={() => setConfirmLeaveRoom(false)}
+        onConfirm={async () => {
+          setLeavingRoom(true);
+          try {
+            await roomService.leave(room.id);
+            qc.invalidateQueries({ queryKey: ['myRooms'] });
+            setConfirmLeaveRoom(false);
+            navigation.goBack();
+          } catch (err) {
+            showToast({ variant: 'error', title: errorMessage(err) });
+          } finally {
+            setLeavingRoom(false);
+          }
         }}
       />
       <ConfirmModal

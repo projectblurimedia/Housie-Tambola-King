@@ -129,8 +129,8 @@ const styles = StyleSheet.create({
   clock: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   secs: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: '#FFFFFF' },
   line: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(253,230,138,0.45)', marginHorizontal: 10 },
-  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 7, minHeight: 46 },
+  infoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 7, minHeight: 46 },
   infoIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' },
-  infoText: { flex: 1, fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FFFFFF' },
+  infoText: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FFFFFF', textAlign: 'center' },
   extra: { paddingHorizontal: 8, paddingVertical: 7 },
 });

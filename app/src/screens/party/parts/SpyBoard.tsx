@@ -168,7 +168,7 @@ export function SpyBoard({
     pop.setValue(0);
     Animated.sequence([
       Animated.spring(pop, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),
-      Animated.delay(2300),
+      Animated.delay(2700),
       Animated.timing(pop, { toValue: 0, duration: 260, useNativeDriver: true }),
     ]).start(({ finished }) => finished && setShown(null));
   };
@@ -213,6 +213,15 @@ export function SpyBoard({
     setSending(false);
     if (ok) setText('');
   };
+
+  const [sheetReady, setSheetReady] = useState(false);
+  useEffect(() => {
+    setSheetReady(false);
+    if (!myTurn) return;
+    const id = setTimeout(() => setSheetReady(true), clues.length ? 3000 : 700);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myTurn, turnId, g.roundNo]);
 
   const active = state.players.filter((p) => p.active);
   const [voteOff, setVoteOff] = useState(false);
@@ -321,7 +330,7 @@ export function SpyBoard({
         {cardView}
         {speaker ? <SpeakerCard player={speaker} name={myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)} status={myTurn ? 'mine' : speakerTyping ? 'typing' : 'thinking'} seconds={seconds} /> : null}
         <ClueSheet
-          visible={myTurn}
+          visible={myTurn && sheetReady && !shown}
           card={card}
           premiumCard={premiumCard}
           seconds={seconds}
@@ -554,8 +563,16 @@ function SpeakerCard({ player, name, status, seconds }: { player: PartyPlayer; n
 function ClueSheet({ visible, card, premiumCard, seconds, text, onText, onSend, sending, theme }: { visible: boolean; card: ReturnType<typeof spyCard>; premiumCard: string | null; seconds: number; text: string; onText: (v: string) => void; onSend: () => void; sending: boolean; theme: ReturnType<typeof myTheme> }) {
   const { t } = useTranslation();
   const urgent = seconds <= 5;
+  const input = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+  React.useEffect(() => {
+    if (!visible) return;
+    const ids = [250, 600].map((ms) => setTimeout(() => input.current?.focus(), ms));
+    return () => ids.forEach(clearTimeout);
+  }, [visible]);
   return (
-    <Modal transparent visible={visible} animationType="slide" statusBarTranslucent onRequestClose={() => undefined}>
+    <Modal transparent visible={visible} animationType="slide" statusBarTranslucent onRequestClose={() => undefined} onShow={() => {
+      setTimeout(() => input.current?.focus(), 80);
+    }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.sheetBack}>
         <GoldFrame radius={26} width={2} colors={theme.deep} innerStyle={styles.sheetCard}>
           <FillRays opacity={0.1} color="#FDE68A" />
@@ -581,6 +598,7 @@ function ClueSheet({ visible, card, premiumCard, seconds, text, onText, onSend, 
           ) : null}
           <Row gap={8} style={{ alignSelf: 'stretch' }}>
             <TextInput
+              ref={input}
               value={text}
               onChangeText={onText}
               placeholder={t('party.spy.writePlaceholder')}
