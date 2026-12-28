@@ -2,21 +2,25 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { PartyKind } from '@/services/partyService';
-import { darkColors, type ThemeColors } from '@/theme/colors';
+import { darkColors, heroGradient, type ThemeColors } from '@/theme/colors';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
-/** Each party game's look: a deep jewel-tone gradient, an accent, its emblem (illustrations: gameArt.ts). */
+/** Each party game's emblem + accent. Every party game wears the app theme's own gradient (owner, 2026-12-28),
+ * so `colors` reads the live theme header colours each time it is used. */
+const LOOK_BASE: Record<PartyKind, { emoji: string; accent: string }> = {
+  spy: { emoji: '🕵️', accent: '#FDE68A' },
+  show: { emoji: '🃏', accent: '#FDE68A' },
+  ludo: { emoji: '🎲', accent: '#FDE68A' },
+  rush: { emoji: '🃏', accent: '#FDE68A' },
+  draw: { emoji: '🎨', accent: '#FDE68A' },
+  biz: { emoji: '🏦', accent: '#FDE68A' },
+};
+const themeLook = (k: PartyKind) => ({
+  ...LOOK_BASE[k],
+  get colors(): [string, string] { return [heroGradient[1], heroGradient[2]]; },
+});
 export const PARTY_LOOK: Record<PartyKind, { emoji: string; colors: [string, string]; accent: string }> = {
-  // Find Seeta's old maroon → rose (owner, 2026-12-07).
-  spy: { emoji: '🕵️', colors: ['#4A0D2E', '#9F1239'], accent: '#FDE68A' },
-  // Owner's pick #4 from the colour board (2026-12-04): Sapphire night.
-  show: { emoji: '🃏', colors: ['#0B1E5B', '#2563EB'], accent: '#BFDBFE' },
-  // Royal Pachisi = emerald + gold; Colour Rush = sunset fire (2026-12-16).
-  ludo: { emoji: '🎲', colors: ['#064E3B', '#059669'], accent: '#FDE68A' },
-  rush: { emoji: '🃏', colors: ['#7C2D12', '#EA580C'], accent: '#FDE68A' },
-  draw: { emoji: '🎨', colors: ['#3B0764', '#7E22CE'], accent: '#F0ABFC' },
-  // Neon City (the owner's board pick #26): night purple with pink neon.
-  biz: { emoji: '🏦', colors: ['#2A0B4D', '#05010F'], accent: '#F0ABFC' },
+  spy: themeLook('spy'), show: themeLook('show'), ludo: themeLook('ludo'), rush: themeLook('rush'), draw: themeLook('draw'), biz: themeLook('biz'),
 };
 
 export const GOLD_EDGE = ['#FFF1A8', '#D4A017', '#8A6100', '#F5D06F'] as const;
@@ -146,11 +150,20 @@ const partyPalette = (bg: string, surface: string, surfaceAlt: string, border: s
   textMuted: 'rgba(255,248,240,0.68)',
   overlay: 'rgba(0,0,0,0.65)',
 });
+// Every party game uses the app theme's own palette and page colours (owner, 2026-12-28).
+let palKey = '';
+let palCache: ThemeColors = darkColors;
+// one palette object per theme, so ThemeOverride does not hand out a new object (and re-render) every time
+const themePalette = (): ThemeColors => {
+  const p = darkColors.primaryText ?? darkColors.primary;
+  const key = [darkColors.background, darkColors.surface, darkColors.surfaceAlt, darkColors.border, p].join('|');
+  if (key !== palKey) { palKey = key; palCache = partyPalette(darkColors.background, darkColors.surface, darkColors.surfaceAlt, darkColors.border, p); }
+  return palCache;
+};
+const themePart = () => ({
+  get palette(): ThemeColors { return themePalette(); },
+  get page(): [string, string] { return [heroGradient[1], heroGradient[0]]; },
+});
 export const PARTY_THEME: Record<PartyKind, { palette: ThemeColors; page: [string, string] }> = {
-  spy: { palette: partyPalette('#2A0718', '#3D0F26', '#521633', '#6B2343', '#FB7185'), page: ['#3A0A22', '#1C0410'] },
-  show: { palette: partyPalette('#050D2B', '#0A1A4A', '#0F2566', '#173385', '#60A5FA'), page: ['#0B1E5B', '#071338'] },
-  ludo: { palette: partyPalette('#02231A', '#043427', '#064633', '#0A5E45', '#34D399'), page: ['#064E3B', '#022C22'] },
-  rush: { palette: partyPalette('#2A0E04', '#3D1406', '#521B08', '#6E250B', '#FB923C'), page: ['#7C2D12', '#2A0E04'] },
-  draw: { palette: partyPalette('#1A0533', '#2A0B4D', '#3B0F6B', '#4C1D95', '#C084FC'), page: ['#2E0A57', '#12021F'] },
-  biz: { palette: partyPalette('#05010F', '#120624', '#1A0533', '#2E0F52', '#D946EF'), page: ['#1A0533', '#05010F'] },
+  spy: themePart(), show: themePart(), ludo: themePart(), rush: themePart(), draw: themePart(), biz: themePart(),
 };

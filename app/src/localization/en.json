@@ -1755,6 +1755,7 @@
       "drewFits": "It fits! Play it now or keep it in your hand",
       "drewNoFit": "It does not fit — your turn passes",
       "playIt": "Play this card",
+      "playLast": "Play it + Last card!",
       "keepIt": "Keep in hand",
       "turnBanner": "YOUR TURN!",
       "turnFits_one": "{{count}} card fits — tap it to play",
