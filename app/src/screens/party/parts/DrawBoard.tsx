@@ -842,7 +842,7 @@ export function DrawBoard({
         </Animated.View>
       )}
 
-      <View style={{ alignSelf: 'center' }}>
+      <View nativeID="boardShot" style={{ alignSelf: 'center' }}>
       {/* The canvas: plain papers in their own edge; ultra packs inside the approved panel */}
       {usePanel ? (
         <UltraDrawPanel
@@ -1554,7 +1554,7 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
   const low = clockOn && seconds <= 10;
   const R = 19;
   return (
-    <View style={{ paddingHorizontal: spacing.md, marginBottom: 6 }}>
+    <View nativeID="drawTop" style={{ paddingHorizontal: spacing.md, marginBottom: 6 }}>
       <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 18, padding: 1.5 }}>
         <LinearGradient colors={[ui.pill[0], ui.pill[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: TOPBAR_H - 9, borderRadius: 16.5, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 8 }}>
           {/* round badge */}

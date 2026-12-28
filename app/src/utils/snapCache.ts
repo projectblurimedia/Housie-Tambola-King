@@ -6,7 +6,7 @@ import { requireOptionalNativeModule } from 'expo';
  * The file part needs the expo-file-system native module (older builds: memory only).
  * Bump VERSION when a drawing changes so old pictures are not reused.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const mem = new Map<string, string>();
 
 type Fs = typeof import('expo-file-system');

@@ -21,6 +21,7 @@ import { PREMIUM_RUSH_FROM, RUSH_DECK_IDS, RUSH_DECKS } from './rushDecks';
 import { RushDeckThumb } from './RushCards';
 import { DRAW_LOOKS, PREMIUM_DRAW_FROM } from './drawLooks';
 import { DrawLookThumb } from './DrawThumb';
+import { BoardShot, hasBoardShot } from '@/data/boardShots';
 import { GameArtView } from './GameArtView';
 import { PremiumCardsPicker } from '@/components/PremiumCards';
 import { PARTY_LOOK } from './Premium';
@@ -67,6 +68,7 @@ const SECTIONS: { kind: GameBoardKind; emoji: string; title: string; premiumFrom
 export const BoardPreview = React.memo(function BoardPreview({ kind, index, size }: { kind: GameBoardKind; index: number; size: number }) {
   if (kind === 'ludo') return <LudoLookThumb index={index} size={size} />;
   if (kind === 'rush') return <RushDeckThumb index={index} size={size} />;
+  if ((kind === 'biz' || kind === 'draw') && hasBoardShot(kind, index)) return <BoardShot kind={kind} look={index} size={size} />;
   if (kind === 'biz') return <BizMapPreview id="world" size={size} lookNo={index} look="grout" />;
   return <DrawLookThumb index={index} size={size} />;
 });

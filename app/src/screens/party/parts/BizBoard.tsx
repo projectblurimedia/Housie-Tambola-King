@@ -777,7 +777,7 @@ export function BizBoard({
       </View>
 
       {/* The board */}
-      <View style={[styles.board, { width: G.size + BORDER * 2, height: G.size + BORDER * 2, borderRadius: gold ? 3 : tileRad + 2.5, borderColor: L ? L.edge : gold ? '#D4A017' : '#F0ABFC' }, L && { shadowColor: L.edge }]}>
+      <View nativeID="boardShot" style={[styles.board, { width: G.size + BORDER * 2, height: G.size + BORDER * 2, borderRadius: gold ? 3 : tileRad + 2.5, borderColor: L ? L.edge : gold ? '#D4A017' : '#F0ABFC' }, L && { shadowColor: L.edge }]}>
         <LinearGradient colors={L ? [L.bg, L.bg] : ['#05010F', '#1A0533']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {Array.from({ length: BIZ_TILES }, (_, i) => renderTile(i))}
 

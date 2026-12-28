@@ -29,6 +29,7 @@ import { BizMapPreview } from '@/screens/party/parts/BizBoard';
 import { BIZ_LOOK_KEYS } from '@/screens/party/parts/bizLooks';
 import { DRAW_LOOKS } from '@/screens/party/parts/drawLooks';
 import { DrawLookThumb } from '@/screens/party/parts/DrawThumb';
+import { BoardShot, hasBoardShot } from '@/data/boardShots';
 import { PACK_BOARD_IMAGES } from '@/data/storeImages';
 import { fromPrice, storeService, type StoreItem } from '@/services/storeService';
 import { useLookAccess, type LookKind } from '@/services/lookAccess';
@@ -558,10 +559,11 @@ export const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w
     case 'biz':
       return (
         <View style={{ padding: 4 }}>
-          <BizMapPreview id="world" size={w - 8} lookNo={Number(it.key)} dice />
+          {hasBoardShot('biz', Number(it.key)) ? <BoardShot kind="biz" look={Number(it.key)} size={w - 8} /> : <BizMapPreview id="world" size={w - 8} lookNo={Number(it.key)} dice />}
         </View>
       );
     case 'draw':
+      if (hasBoardShot('draw', Number(it.key))) return <BoardShot kind="draw" look={Number(it.key)} size={w - 8} />;
       return <SnapSvg id={`draw-${it.key}`} w={w - 8} h={w - 8} render={(ref) => <DrawLookThumb index={Number(it.key)} size={w - 8} svgRef={ref} />} />;
     case 'showBack':
       return (
@@ -826,9 +828,9 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
           </View>
         );
       case 'biz':
-        return <BizMapPreview id="world" size={big} lookNo={Number(it.key)} dice />;
+        return hasBoardShot('biz', Number(it.key)) ? <BoardShot kind="biz" look={Number(it.key)} size={big} /> : <BizMapPreview id="world" size={big} lookNo={Number(it.key)} dice />;
       case 'draw':
-        return <DrawLookThumb index={Number(it.key)} size={Math.min(big, 320)} />;
+        return hasBoardShot('draw', Number(it.key)) ? <BoardShot kind="draw" look={Number(it.key)} w={big} h={Math.round(big * 1.4)} /> : <DrawLookThumb index={Number(it.key)} size={Math.min(big, 320)} />;
       case 'theme':
         return (
           <View style={{ transform: [{ scale: 1.45 }], marginVertical: 26 }}>

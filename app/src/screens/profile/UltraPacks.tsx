@@ -7,7 +7,17 @@ import { Button, T } from '@/components/ui';
 import { withTap } from '@/services/sounds';
 import { GlassSheen } from '@/components/GlassSheen';
 import { fonts, spacing, heroGradient } from '@/theme';
-import { THEME_PACKS, type ThemePack } from '@/theme/themePacks';
+import { PACK_BIZ_FROM, PACK_DRAW_FROM, PACK_LUDO_FROM, PACK_RUSH_FROM, THEME_PACKS, packFrameCode, type ThemePack } from '@/theme/themePacks';
+import { packBadgeCode } from '@/theme/premiumBadges';
+import { Avatar } from '@/components/Avatar';
+import { NameBadge } from '@/components/NameBadge';
+import { TicketView } from '@/components/TicketView';
+import { CardBack, SpyCard } from '@/components/PremiumCards';
+import { LudoLookThumb } from '@/screens/party/parts/LudoArt';
+import { RushDeckThumb } from '@/screens/party/parts/RushCards';
+import { BoardShot } from '@/data/boardShots';
+import { splitAvatarKey } from '@/theme/premiumFrames';
+import type { TicketSetKey } from '@/theme/premiumTickets';
 import { ultraPreviews } from '@/theme/ultraAssets';
 import { APP_THEMES, type AppThemeKey } from '@/theme';
 import { ThemeMini, ThemePage } from '@/components/AppThemePicker';
@@ -57,6 +67,48 @@ const Tile = memo(function Tile({ p, w, on, onPress }: { p: ThemePack; w: number
  * Ultra packs (admin / premium preview only): the owner's approved redesigned packs. A tile opens
  * every approved look (11 pictures) with Apply (theme, ticket, celebration, ring, badge, card backs).
  */
+const TICKET_SAMPLE = [4, 0, 21, 0, 45, 0, 63, 0, 85, 0, 12, 0, 33, 0, 57, 0, 71, 88, 7, 18, 0, 39, 48, 0, 66, 0, 0];
+const TICKET_STRUCK = new Set([4, 33, 57, 18, 66]);
+
+/** One look of an ultra pack, drawn with the game's own components. */
+function LiveLook({ p, what, w, avatar, name, fallback }: { p: ThemePack; what: string; w: number; avatar: string; name: string; fallback: React.ReactNode }) {
+  const i = THEME_PACKS.indexOf(p);
+  const key = `pk_${p.id}`;
+  const photo = splitAvatarKey(avatar).avatar;
+  switch (what) {
+    case 'ring':
+      return <Avatar avatarKey={`${photo}|${packFrameCode(i)}`} size={120} />;
+    case 'badge':
+      return (
+        <View style={{ alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+          <Avatar avatarKey={`${photo}|${packFrameCode(i)}`} size={72} />
+          <T style={{ fontFamily: fonts.semibold, fontSize: 16, color: '#fff' }}>{name}</T>
+          <NameBadge code={packBadgeCode(i)} size="md" center />
+        </View>
+      );
+    case 'ticket':
+      return (
+        <View style={{ width: Math.min(w, 340) }} pointerEvents="none">
+          <TicketView cells={TICKET_SAMPLE} marked={TICKET_STRUCK} compact look={{ set: key as TicketSetKey }} />
+        </View>
+      );
+    case 'ludo':
+      return <LudoLookThumb index={PACK_LUDO_FROM + i} size={Math.min(w, 320)} />;
+    case 'rush':
+      return <RushDeckThumb index={PACK_RUSH_FROM + i} size={Math.min(w, 240)} />;
+    case 'biz':
+      return <BoardShot kind="biz" look={PACK_BIZ_FROM + i} size={Math.min(w, 340)} />;
+    case 'draw':
+      return <BoardShot kind="draw" look={PACK_DRAW_FROM + i} w={Math.min(w, 300)} h={Math.round(Math.min(w, 300) * 1.55)} />;
+    case 'show':
+      return <CardBack kind={key} width={120} />;
+    case 'spy':
+      return <SpyCard kind={key} width={200} word="MANGO" />;
+    default:
+      return <>{fallback}</>;
+  }
+}
+
 export function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean; onApply: (p: ThemePack) => void }) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
@@ -115,7 +167,10 @@ export function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean;
                         </Pressable>
                       </View>
                     ) : (
-                      <Pic uri={uri} w={picW} h={Math.round(picW * 0.75)} />
+                      // every look drawn live, exactly as the game shows it (the web pictures went out of date)
+                      <View style={{ alignItems: 'center' }}>
+                        <LiveLook p={open} what={labels[k]} w={picW} avatar={me.data?.avatarKey ?? ''} name={me.data?.displayName || 'Manasa'} fallback={<Pic uri={uri} w={picW} h={Math.round(picW * 0.75)} />} />
+                      </View>
                     )}
                   </View>
                 ))}
