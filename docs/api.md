@@ -101,7 +101,8 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `set_my_celebration` | `p_code` | – (my winner celebration key; one I may not use = none) | – |
 | `get_celebrations` | `p_ids uuid[]` | {user id: celebration key} for these players | – |
 | `set_my_app_theme` | `p_key text` | saves my app theme (ultra pack themes only with ultra access) so others draw my winner card in it | – |
-| `get_player_looks` | `p_ids uuid[]` | {user id: {c: celebration, t: app theme}} for these players | – |
+| `get_player_looks` | `p_ids uuid[]` | {user id: {c: celebration, t: app theme, k: ticket look}} for these players | – |
+| `set_my_ticket_look` | `p_look jsonb` | saves my ticket look {set, theme, strike, shape} (short keys only; ultra sets need ultra access) — a player watching me sees my tickets in it (20270309000001) | – |
 | `biz_roll` / `biz_buy(p_buy)` / `biz_end` / `biz_bail` | `p_game` | – (Business turn: roll two dice → buy or skip → act → end turn; doubles roll again, 3 doubles = jail) | `NOT_YOUR_TURN`, `NOT_ENOUGH_CASH` |
 | `biz_build` / `biz_mortgage` | `p_game, p_tile, p_up / p_on` | – (build / sell a house (½ back) on a whole country; mortgage ½ price, pay back 55 % — all amounts rounded by `_biz_nice` (5s under 100, else 10s); mortgaging needs options.mortgage on) | `NEED_WHOLE_COUNTRY`, `MAX_LEVEL`, `SELL_HOUSES_FIRST`, `NOT_YOURS` |
 | `biz_set_token` | `p_game, p_token` | – (lobby or game: colour c0–c9, each once; players without one get a free one at random at the start) | `TOKEN_TAKEN`, `INVALID_TOKEN` |

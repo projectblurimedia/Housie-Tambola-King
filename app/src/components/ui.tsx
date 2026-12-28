@@ -581,9 +581,10 @@ export function Stepper({
         hitSlop={8}
         style={({ pressed }) => [{ width: d, height: d, borderRadius: d / 2, overflow: 'hidden', opacity: off ? 0.3 : 1 }, pressed && { transform: [{ scale: 0.9 }] }]}
       >
-        <LinearGradient colors={[colors.primaryLight, colors.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.stepBtn, { borderRadius: d / 2 }]}>
-          <LinearGradient colors={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0)']} style={styles.stepGloss} pointerEvents="none" />
-          <Ionicons name={dir < 0 ? 'remove' : 'add'} size={small ? 15 : 18} color="#fff" />
+        {/* polished gold on every theme (owner, 2026-12-28: the theme-coloured buttons vanished on some party pages) */}
+        <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.stepBtn, { borderRadius: d / 2, borderWidth: 1, borderColor: '#FFF7CC' }]}>
+          <LinearGradient colors={['rgba(255,255,255,0.45)', 'rgba(255,255,255,0)']} style={styles.stepGloss} pointerEvents="none" />
+          <Ionicons name={dir < 0 ? 'remove' : 'add'} size={small ? 15 : 18} color="#3B1D00" />
         </LinearGradient>
       </Pressable>
     );

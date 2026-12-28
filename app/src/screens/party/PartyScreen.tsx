@@ -458,6 +458,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               feed={feed}
               onChoose={(i) => act(() => partyService.drawChoose(partyId, i))}
               onChat={() => setChatKey((n) => n + 1)}
+              onLeave={() => setConfirm('leave')}
               chatUnread={chatUnread}
               onGuess={(text) =>
                 partyService

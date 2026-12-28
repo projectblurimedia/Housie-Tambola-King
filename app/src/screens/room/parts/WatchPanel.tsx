@@ -14,7 +14,8 @@ import { isTicketSet } from '@/theme/premiumTickets';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { T } from '@/components/ui';
 import { roomService } from '@/services/roomService';
-import { withTap } from '@/services/sounds';
+import { playStrikeSound, withTap } from '@/services/sounds';
+import { useSettingsStore } from '@/state/settingsStore';
 import { errorMessage } from '@/localization/errorMessages';
 import { remainingFor } from '@/game/engine/ticket';
 import { APP_THEMES, fonts, heroGradient, radius, spacing, themeTints, useThemeColors } from '@/theme';
@@ -208,10 +209,24 @@ function WatchedPlayer({ state, member, called, last, onClose }: { state: RoomSt
   // theme pack's tickets when they use one.
   const theirTheme = useCelebrationStore((st) => st.themeByUser[member.userId]);
   useEffect(() => {
-    if (!theirTheme) void useCelebrationStore.getState().load([member.userId]);
+    void useCelebrationStore.getState().load([member.userId]);
   }, [member.userId]); // eslint-disable-line react-hooks/exhaustive-deps
   const th = theirTheme ? (APP_THEMES as Record<string, { hero: [string, string, string] } | undefined>)[theirTheme] : undefined;
-  const theirLook: TicketLook | undefined = theirTheme && theirTheme.startsWith('pk_') && isTicketSet(theirTheme) ? { set: theirTheme, theme: null, strike: null, shape: null } : undefined;
+  // their own ticket look (set / colour / strike / shape) when their phone saved it, else their pack's tickets
+  const saved = useCelebrationStore((st) => st.ticketByUser[member.userId]);
+  const theirLook: TicketLook | undefined = saved
+    ? ({ set: saved.set ?? null, theme: saved.theme ?? null, strike: saved.strike ?? null, shape: saved.shape ?? null } as unknown as TicketLook)
+    : theirTheme && theirTheme.startsWith('pk_') && isTicketSet(theirTheme)
+      ? { set: theirTheme, theme: null, strike: null, shape: null }
+      : undefined;
+  // the strike sound plays when a called number lands on the watched player's tickets (only for them)
+  const heardLast = useRef<number | null>(last);
+  useEffect(() => {
+    if (last == null || heardLast.current === last) return;
+    heardLast.current = last;
+    if (!useSettingsStore.getState().strikeSound) return;
+    if ((tickets.data ?? []).some((tk) => tk.cells.includes(last))) playStrikeSound();
+  }, [last, tickets.data]);
   const toGo = tickets.data?.length ? Math.min(...tickets.data.map((tk, i) => remainingFor(tk.cells, marked[i], 'full_house'))) : null;
   return (
     <View style={{ gap: spacing.md }}>

@@ -166,6 +166,19 @@ function LooksSync() {
     themeSent.current = `${meId}:${myTheme}`;
     profileService.setAppTheme(myTheme ?? null).catch(() => (themeSent.current = undefined));
   }, [meId, myTheme]);
+  // My ticket look, so a player watching me sees my tickets as I do (owner, 2026-12-28).
+  const tkSet = useSettingsStore((s) => s.ticketSet ?? null);
+  const tkTheme = useSettingsStore((s) => s.ticketTheme ?? null);
+  const tkStrike = useSettingsStore((s) => s.strikeColor ?? null);
+  const tkShape = useSettingsStore((s) => s.ticketShape ?? null);
+  const tkSent = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const look = { set: tkSet, theme: tkTheme, strike: tkStrike, shape: tkShape };
+    const k = `${meId}:${JSON.stringify(look)}`;
+    if (!meId || tkSent.current === k) return;
+    tkSent.current = k;
+    profileService.setTicketLook(look).catch(() => (tkSent.current = undefined));
+  }, [meId, tkSet, tkTheme, tkStrike, tkShape]);
   // An ultra pack theme brings its own photo ring + name badge (owner, 2026-12-23: the theme was on
   // but the ring did not show anywhere). Set when the theme is picked, or when no ring / another
   // pack's ring is worn.

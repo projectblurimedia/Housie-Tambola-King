@@ -1158,7 +1158,11 @@
       "optCardsDesc": "Collect all of one kind to SHOW — 4 or 5 of a kind.",
       "yourPick": "Your turn to pick",
       "isPicking": "{{name}} is picking…",
-      "waitPick": "Wait — {{name}} is picking a card"
+      "waitPick": "Wait — {{name}} is picking a card",
+      "seatPicking": "Picking…",
+      "seatPicked": "Passed a card",
+      "seatWaiting": "Waiting",
+      "seatShowed": "Showed"
     },
     "cards": "Cards",
     "newCategory": "New category",

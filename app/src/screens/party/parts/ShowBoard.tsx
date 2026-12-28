@@ -8,7 +8,8 @@ import { Avatar } from '@/components/Avatar';
 import { Row, T } from '@/components/ui';
 import { circleSeats, isShowHand, nextSeatPlayer, showColor } from '@/game/engine/party';
 import type { PartyOptions, PartyState } from '@/services/partyService';
-import { fonts, radius, spacing, useThemeColors } from '@/theme';
+import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import { mixHex } from '@/theme/colors';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { CardBack } from '@/components/PremiumCards';
 import { useSettingsStore } from '@/state/settingsStore';
@@ -186,9 +187,10 @@ const TableArt = React.memo(function TableArt({ size }: { size: number }) {
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
         </RadialGradient>
         <RadialGradient id="tFelt" cx="50%" cy="44%" r="58%">
-          <Stop offset="0" stopColor="#22B07A" />
-          <Stop offset="0.55" stopColor="#0B6B47" />
-          <Stop offset="1" stopColor="#043322" />
+          {/* the felt in the app theme's colours, lit in the middle (it was a fixed green) */}
+          <Stop offset="0" stopColor={mixHex(heroGradient[2], '#FFFFFF', 0.18)} />
+          <Stop offset="0.55" stopColor={heroGradient[2]} />
+          <Stop offset="1" stopColor={mixHex(heroGradient[0], '#000000', 0.3)} />
         </RadialGradient>
       </Defs>
       <Circle cx={c} cy={c + 4} r={R + 4} fill="url(#tShadow)" />
@@ -215,6 +217,50 @@ const TableArt = React.memo(function TableArt({ size }: { size: number }) {
     </Svg>
   );
 });
+
+const SEAT_H = 58;
+
+/** A player's name card round the table: photo, name, what they are doing, their own card back on the right. */
+function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked, medal, mine, seconds, glow }: { left: number; top: number; w: number; name: string; avatarKey: string; back: string; status: string; picker: boolean; picked: boolean; medal: string | null; mine: boolean; seconds: number | null; glow: Animated.Value }) {
+  return (
+    <View style={{ position: 'absolute', left, top, width: w, height: SEAT_H }}>
+      {picker ? (
+        <Animated.View pointerEvents="none" style={[styles.seatGlowRing, { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }]}>
+          <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309', '#FDE68A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        </Animated.View>
+      ) : null}
+      <LinearGradient
+        colors={mine ? ['#5A3A00', '#2A1A00', '#120A00'] : [heroGradient[2], heroGradient[1], heroGradient[0]]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.seatBox, { borderColor: picker ? 'rgba(0,0,0,0.35)' : mine ? '#FDE68A' : 'rgba(255,255,255,0.35)', opacity: medal ? 0.85 : 1 }]}
+      >
+        <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} style={styles.seatGloss} pointerEvents="none" />
+        <View style={[styles.seatPhoto, picker && { borderColor: '#FDE047' }]}>
+          <Avatar avatarKey={avatarKey} size={36} />
+          {seconds != null ? (
+            <View style={styles.seatSecs}>
+              <T style={styles.seatSecsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {seconds}
+              </T>
+            </View>
+          ) : null}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, marginLeft: 7 }}>
+          <T style={styles.seatNameBig} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {name}
+          </T>
+          <T style={[styles.seatStatus, picker && { color: '#FDBA74' }, picked && { color: '#86EFAC' }, medal && { color: '#FDE68A' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {medal ? `${medal} ${status}` : picker ? `✋ ${status}` : picked ? `✓ ${status}` : status}
+          </T>
+        </View>
+        <View style={{ marginLeft: 4, opacity: picked || picker ? 1 : 0.55, transform: [{ rotate: picked ? '8deg' : '0deg' }] }}>
+          <CardBack kind={back} width={22} />
+        </View>
+      </LinearGradient>
+    </View>
+  );
+}
 
 /**
  * Show, one round: everyone sits evenly round the table (me at the bottom). Each turn I pick a card
@@ -353,6 +399,51 @@ export function ShowBoard({
   const lastShow = shows[shows.length - 1];
   const lastShowColor = lastShow ? g.state.showColors?.[lastShow] ?? (shows.length === 1 ? g.state.color : undefined) : undefined;
 
+  const [boxW, setBoxW] = useState(width - spacing.md * 2);
+  const ringIds = (() => {
+    const bySeatAll = [...active].sort((x, y) => x.seat - y.seat).map((p) => p.userId);
+    const at = bySeatAll.indexOf(me.userId);
+    return at >= 0 ? [...bySeatAll.slice(at), ...bySeatAll.slice(0, at)] : bySeatAll;
+  })();
+  const othersN = ringIds.length - 1;
+  const seatWo = Math.round(othersN >= 7 ? Math.min(90, (boxW - 8) / 3.8) : othersN >= 5 ? Math.min(118, (boxW - 8) / 3) : Math.min(146, boxW * 0.4));
+  const seatWm = Math.round(Math.min(186, boxW * 0.54));
+  const sW = (k: number) => (k === 0 ? seatWm : seatWo);
+  const tR = Math.round(Math.min(boxW * (othersN >= 7 ? 0.26 : 0.31), 128));
+  const SGAP = 12;
+  const SANG: Record<number, number[]> = { 1: [270], 2: [228, 312], 3: [205, 270, 335], 4: [155, 230, 310, 25], 5: [155, 215, 270, 325, 25] };
+  const even = Array.from({ length: Math.max(1, othersN) }, (_, i) => (135 + (i * 270) / Math.max(1, othersN - 1)) % 360);
+  const sAngs = [90, ...(SANG[othersN] ?? even)];
+  // the others first, me last; each seat is pushed out along its direction until it clears the table and
+  // every seat already placed (never overlapping), else it goes under all of them
+  const rel: { x: number; y: number }[] = new Array(sAngs.length);
+  for (const k of [...sAngs.keys()].slice(1).concat([0])) {
+    const sw = sW(k);
+    const ux = Math.cos((sAngs[k] * Math.PI) / 180);
+    const uy = Math.sin((sAngs[k] * Math.PI) / 180);
+    let pos: { x: number; y: number } | null = null;
+    for (let r = tR + SGAP; r < tR + 900 && !pos; r += 2) {
+      const x = Math.max(-boxW / 2 + sw / 2, Math.min(boxW / 2 - sw / 2, ux * r));
+      const y = uy * r;
+      if (Math.hypot(Math.max(Math.abs(x) - sw / 2, 0), Math.max(Math.abs(y) - SEAT_H / 2, 0)) < tR + SGAP) continue;
+      if (rel.some((o, j) => o && Math.abs(o.x - x) < (sW(j) + sw) / 2 + 6 && Math.abs(o.y - y) < SEAT_H + 6)) continue;
+      pos = { x, y };
+    }
+    rel[k] = pos ?? { x: 0, y: Math.max(tR, ...rel.filter(Boolean).map((o) => o.y)) + SEAT_H + 8 };
+  }
+  const topY = Math.min(...rel.map((p) => p.y - SEAT_H / 2));
+  const botY = Math.max(...rel.map((p) => p.y + SEAT_H / 2));
+  const tH = Math.ceil(botY - topY + 10);
+  const tcx = boxW / 2;
+  const tcy = -topY + 5;
+  const seatAt = (k: number) => ({ x: tcx + (rel[k] ?? rel[0]).x, y: tcy + (rel[k] ?? rel[0]).y });
+  const seatGlow = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([Animated.timing(seatGlow, { toValue: 1, duration: 750, useNativeDriver: true }), Animated.timing(seatGlow, { toValue: 0, duration: 750, useNativeDriver: true })]));
+    loop.start();
+    return () => loop.stop();
+  }, [seatGlow]);
+
   const centre =
     g.phase === 'reveal'
       ? t('party.show.roundOver')
@@ -363,85 +454,72 @@ export function ShowBoard({
   return (
     <View>
 
-      <View style={{ width: size, height: size, alignSelf: 'center' }}>
-        <View style={{ position: 'absolute', left: (size - tableSize) / 2, top: (size - tableSize) / 2 }} pointerEvents="none">
-          <TableArt size={tableSize} />
-        </View>
-        {/* Centre */}
-        <View style={styles.centre} pointerEvents="none">
-          {lastShowColor !== undefined && g.phase !== 'reveal' ? (
-            <View style={styles.miniCard}>
-              <CardFace n={lastShowColor} options={options} small height={52} />
-            </View>
-          ) : (
-            <View style={styles.centreIcon}>
-              <Ionicons name={g.phase === 'reveal' ? 'trophy' : 'sync'} size={22} color="#FDE68A" />
-            </View>
-          )}
-          <T style={styles.centreText} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            {centre}
-          </T>
-          {g.phase === 'pass' ? (
-            <T variant="tiny" color="rgba(255,255,255,0.8)" center maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {shows.length ? `${t('party.show.playOn')} · ` : ''}
-              {picker ? (picker === me.userId ? t('party.show.yourPick') : t('party.show.isPicking', { name: nameOf(picker) })) : t('party.show.picked', { count: pickedCount, total: playing.length })}
-            </T>
-          ) : null}
-        </View>
-        {seats.map(({ player: p, x, y }) => {
-          const place = shows.indexOf(p.userId);
-          const isMe = p.userId === me.userId;
-          const isNext = p.userId === next?.userId;
-          const out = place >= 0;
-          const isPicker = p.userId === picker;
-          const ringColors: [string, string] = out ? ['#FFF1A8', '#B87400'] : isPicker ? ['#FDE68A', '#F97316'] : isMe ? ['#FFF1A8', '#D4A017'] : isNext ? ['#86EFAC', '#16A34A'] : ['rgba(255,255,255,0.85)', 'rgba(255,255,255,0.3)'];
-          return (
-            <View key={p.userId} style={[styles.seat, { left: size / 2 + x - SEAT / 2, top: size / 2 + y - SEAT / 2 }]}>
-              <View style={styles.chair}>
-                <LinearGradient colors={ringColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.seatRing}>
-                  <View style={{ opacity: out ? 0.75 : 1 }}>
-                    <Avatar avatarKey={p.avatarKey} size={42} />
-                  </View>
-                </LinearGradient>
+      {/* The table like Colour Rush (owner, 2026-12-28): a round table in the middle, every player on a wide
+          name card round it (me at the bottom, the rest in passing order), the picker's card glowing gold */}
+      <View onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && Math.abs(w - boxW) > 1) setBoxW(w); }}>
+        <View style={{ width: boxW, height: tH }}>
+          <View style={{ position: 'absolute', left: tcx - tR, top: tcy - tR }} pointerEvents="none">
+            <TableArt size={tR * 2} />
+          </View>
+          {/* Centre */}
+          <View style={[styles.centre, { left: tcx - tR * 0.72, width: tR * 1.44, top: tcy - tR * 0.72, height: tR * 1.44, paddingHorizontal: 0 }]} pointerEvents="none">
+            {lastShowColor !== undefined && g.phase !== 'reveal' ? (
+              <View style={styles.miniCard}>
+                <CardFace n={lastShowColor} options={options} small height={52} />
               </View>
-              {/* Each player's OWN card back (owner, 2026-12-11), from their avatar; mine from my pick. */}
-              {(() => {
-                const back = isMe ? cardBack : cardBackKey(splitAvatarKey(p.avatarKey).back);
-                // no premium back = the free Original back (owner, 2026-12-27)
-                return g.phase === 'pass' && !out && p.picked ? (
-                  <View style={styles.backCard} pointerEvents="none">
-                    <CardBack kind={back ?? ''} width={22} />
-                  </View>
-                ) : null;
-              })()}
-              {isPicker && !out ? (
-                <View style={[styles.badge, { backgroundColor: '#F97316' }]}>
-                  <Ionicons name="hand-left" size={11} color="#fff" />
-                </View>
-              ) : null}
-              {g.phase === 'pass' && !out && p.picked ? (
-                <View style={[styles.badge, { backgroundColor: colors.success }]}>
-                  <Ionicons name="checkmark" size={11} color="#fff" />
-                </View>
-              ) : null}
-              {out ? (
-                <View style={[styles.badge, styles.placeBadge]}>
-                  <T style={styles.placeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {MEDALS[place] ?? ord(place + 1)}
-                  </T>
-                </View>
-              ) : null}
-              <LinearGradient
-                colors={isMe ? ['#7A4B00', '#3B2400'] : ['rgba(15,10,30,0.92)', 'rgba(15,10,30,0.75)']}
-                style={[styles.namePlate, { borderColor: isPicker && !out ? '#F97316' : isMe || out ? 'rgba(253,230,138,0.8)' : isNext ? 'rgba(134,239,172,0.8)' : 'rgba(255,255,255,0.25)' }]}
-              >
-                <T style={styles.seatName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {isMe ? t('party.you') : p.name}
-                </T>
-              </LinearGradient>
-            </View>
-          );
-        })}
+            ) : (
+              <View style={styles.centreIcon}>
+                <Ionicons name={g.phase === 'reveal' ? 'trophy' : 'sync'} size={22} color="#FDE68A" />
+              </View>
+            )}
+            <T style={styles.centreText} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {centre}
+            </T>
+            {g.phase === 'pass' ? (
+              <T variant="tiny" color="rgba(255,255,255,0.85)" center numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {shows.length ? `${t('party.show.playOn')} · ` : ''}
+                {picker ? (picker === me.userId ? t('party.show.yourPick') : t('party.show.isPicking', { name: nameOf(picker) })) : t('party.show.picked', { count: pickedCount, total: playing.length })}
+              </T>
+            ) : null}
+          </View>
+          {ringIds.map((uid, k) => {
+            const p = active.find((x) => x.userId === uid);
+            if (!p) return null;
+            const at = seatAt(k);
+            const place = shows.indexOf(p.userId);
+            const isMe = p.userId === me.userId;
+            const out = place >= 0;
+            const isPicker = p.userId === picker && !out;
+            const back = isMe ? cardBack : cardBackKey(splitAvatarKey(p.avatarKey).back);
+            const status = out
+              ? t('party.show.seatShowed')
+              : g.phase !== 'pass'
+                ? ' '
+                : isPicker
+                  ? t('party.show.seatPicking')
+                  : p.picked
+                    ? t('party.show.seatPicked')
+                    : t('party.show.seatWaiting');
+            return (
+              <ShowSeat
+                key={uid}
+                left={at.x - sW(k) / 2}
+                top={at.y - SEAT_H / 2}
+                w={sW(k)}
+                name={isMe ? t('party.you') : p.name.split(' ')[0]}
+                avatarKey={p.avatarKey}
+                back={back ?? ''}
+                status={status}
+                picker={isPicker}
+                picked={g.phase === 'pass' && !out && !!p.picked}
+                medal={out ? MEDALS[place] ?? ord(place + 1) : null}
+                mine={isMe}
+                seconds={isPicker ? seconds : null}
+                glow={seatGlow}
+              />
+            );
+          })}
+        </View>
       </View>
 
       <PartySheet visible={myPickTurn && !sheetOff} icon="hand-left" title={`${t('party.board.yourTurn')} · ${seconds}s`} sub={t('party.show.pickOne', { name: next?.name ?? '' })} onClose={() => setSheetOff(true)}>
@@ -634,6 +712,14 @@ export function ShowBoard({
 }
 
 const styles = StyleSheet.create({
+  seatGlowRing: { position: 'absolute', left: -2.5, top: -2.5, right: -2.5, bottom: -2.5, borderRadius: 18.5, overflow: 'hidden' },
+  seatBox: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, borderRadius: 16, borderWidth: 1.5, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
+  seatGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
+  seatPhoto: { borderRadius: 999, borderWidth: 2, borderColor: 'rgba(255,255,255,0.75)', padding: 1 },
+  seatSecs: { position: 'absolute', right: -8, top: -6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
+  seatSecsText: { color: '#fff', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13 },
+  seatNameBig: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#fff' },
+  seatStatus: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15, color: 'rgba(255,255,255,0.75)' },
   turnPopWrap: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', zIndex: 20 },
   turnPop: { alignItems: 'center', paddingHorizontal: 22, paddingVertical: 12, borderRadius: 22, borderWidth: 2, borderColor: '#FFF7D6', maxWidth: 260 },
   turnPopBig: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: '#3B1D00', letterSpacing: 1 },

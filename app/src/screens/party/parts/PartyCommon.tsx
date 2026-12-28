@@ -17,7 +17,8 @@ import { Button, Card, Row, T } from '@/components/ui';
 import { InviteFriendsButton } from '@/components/Friends';
 import { PLAY_LINK_BASE } from '@/constants/config';
 import { isBoardGame, PARTY_LIMITS, type PartyPlayer, type PartyState } from '@/services/partyService';
-import { fonts, radius, spacing, useThemeColors } from '@/theme';
+import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { GameCodeCard } from '@/components/GameCodeCard';
 
@@ -565,9 +566,30 @@ export function PartyFinished({
     <View>
       {/* The hero: gold frame, the game's own colours, turning rays, trophy, the champion(s) */}
       <Animated.View style={{ opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }}>
-        <View style={styles.finEdge}>
-          <View style={styles.finCard}>
-            <GlassSheen radius={26} />
+        <LinearGradient colors={['#FFF7CC', '#F5B700', '#8A5A00', '#FFE27A', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.finEdge}>
+          <LinearGradient colors={[heroGradient[2], heroGradient[1], heroGradient[0]]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={styles.finCard}>
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              <Svg width="100%" height="100%">
+                <Defs>
+                  <RadialGradient id="finSpot" cx="50%" cy="34%" r="58%">
+                    <Stop offset="0" stopColor="#FFE27A" stopOpacity={0.42} />
+                    <Stop offset="0.45" stopColor="#F5B700" stopOpacity={0.12} />
+                    <Stop offset="1" stopColor="#000000" stopOpacity={0.35} />
+                  </RadialGradient>
+                </Defs>
+                <Rect x="0" y="0" width="100%" height="100%" fill="url(#finSpot)" />
+              </Svg>
+            </View>
+            {FIN_SPARKS.map((p, i) => (
+              <Animated.Text
+                key={i}
+                pointerEvents="none"
+                style={[styles.finSpark, { left: p.x as `${number}%`, top: p.y, fontSize: p.s, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: i % 2 ? [0.25, 0.95] : [0.95, 0.25] }) }]}
+              >
+                ✦
+              </Animated.Text>
+            ))}
+            <View pointerEvents="none" style={styles.finInner} />
             <View style={styles.finRays} pointerEvents="none">
               <Animated.View style={{ transform: [{ rotate: turn }] }}>
                 <Rays size={760} opacity={0.12} count={22} />
@@ -624,9 +646,12 @@ export function PartyFinished({
                 </Animated.View>
                 <Row gap={10} style={{ marginTop: 6 }}>
                   {champs.map((w) => (
-                    <LinearGradient key={w.userId} colors={GOLD_EDGE} style={styles.podRing}>
-                      <Avatar avatarKey={w.avatarKey} size={74} />
-                    </LinearGradient>
+                    <View key={w.userId} style={{ alignItems: 'center', justifyContent: 'center' }}>
+                      <Animated.View pointerEvents="none" style={[styles.champHalo, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.8] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.08] }) }] }]} />
+                      <LinearGradient colors={GOLD_EDGE} style={styles.podRing}>
+                        <Avatar avatarKey={w.avatarKey} size={78} />
+                      </LinearGradient>
+                    </View>
                   ))}
                 </Row>
                 <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.winRibbon}>
@@ -653,8 +678,8 @@ export function PartyFinished({
                 </T>
               </LinearGradient>
             ) : null}
-          </View>
-        </View>
+          </LinearGradient>
+        </LinearGradient>
       </Animated.View>
 
       {/* Standings: one card in the app's look, best first, mine highlighted */}
@@ -741,10 +766,18 @@ export function PartyFinished({
   );
 }
 
+const FIN_SPARKS = [
+  { x: '8%', y: 22, s: 14 }, { x: '86%', y: 30, s: 18 }, { x: '16%', y: 120, s: 10 }, { x: '80%', y: 140, s: 12 },
+  { x: '6%', y: 210, s: 16 }, { x: '90%', y: 230, s: 10 }, { x: '28%', y: 60, s: 9 }, { x: '70%', y: 80, s: 9 },
+];
+
 const styles = StyleSheet.create({
   winRibbon: { marginTop: 10, paddingHorizontal: 18, height: 26, borderRadius: 13, justifyContent: 'center', borderWidth: 1, borderColor: '#FFF7CC' },
   winRibbonText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, letterSpacing: 2, color: '#3B1D00' },
-  finEdge: { borderRadius: 26, shadowColor: '#F5B700', shadowOpacity: 0.45, shadowRadius: 16, elevation: 10 },
+  finEdge: { borderRadius: 28, padding: 2.5, shadowColor: '#F5B700', shadowOpacity: 0.55, shadowRadius: 18, elevation: 12 },
+  finInner: { position: 'absolute', left: 6, right: 6, top: 6, bottom: 6, borderRadius: 21, borderWidth: 1, borderColor: 'rgba(255,241,168,0.45)' },
+  finSpark: { position: 'absolute', color: '#FFE27A', textShadowColor: '#F5B700', textShadowRadius: 8 },
+  champHalo: { position: 'absolute', width: 118, height: 118, borderRadius: 59, backgroundColor: 'rgba(253,230,138,0.35)', borderWidth: 2, borderColor: 'rgba(255,241,168,0.7)' },
   standCard: { marginTop: spacing.md, borderRadius: 22, overflow: 'hidden' },
   standIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   standTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: '#FFFFFF', letterSpacing: 0.5 },
@@ -772,7 +805,7 @@ const styles = StyleSheet.create({
   podPlace: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32, color: 'rgba(31,19,0,0.85)' },
   podScore: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: '#1F1300', paddingHorizontal: 4 },
   trophy: { fontSize: 58, lineHeight: 70 },
-  champPlate: { marginTop: 10, paddingHorizontal: 18, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.7)' },
+  champPlate: { marginTop: 10, paddingHorizontal: 22, paddingVertical: 7, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1.5, borderColor: '#FDE68A', shadowColor: '#F5B700', shadowOpacity: 0.6, shadowRadius: 10, elevation: 6 },
   champName: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, color: '#fff', textAlign: 'center' },
   champSub: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.85)', marginTop: 4 },
   finList: { marginTop: spacing.md, gap: 7 },

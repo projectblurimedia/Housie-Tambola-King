@@ -55,6 +55,11 @@ export const profileService = {
     unwrap(await supabase.rpc('set_my_app_theme', { p_key: key }));
   },
 
+  /** My ticket look (set / colour / strike / shape), so a player watching me sees my tickets in it. */
+  async setTicketLook(look: { set: string | null; theme: string | null; strike: string | null; shape: string | null }): Promise<void> {
+    unwrap(await supabase.rpc('set_my_ticket_look', { p_look: look }));
+  },
+
   /** Profile → Games / Prizes: every Housie room and party game I played, and every prize. */
   async gameHistory(): Promise<GameHistory> {
     return unwrap(await supabase.rpc('get_my_game_history')) as GameHistory;

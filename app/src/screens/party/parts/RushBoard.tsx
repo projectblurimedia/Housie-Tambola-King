@@ -319,23 +319,22 @@ export function RushBoard({
   const feltC = mixHex(deck.felt[1], '#000000', 0.2);
   const ANG: Record<number, number[]> = { 1: [270], 2: [228, 312], 3: [205, 270, 335], 4: [155, 230, 310, 25], 5: [155, 215, 270, 325, 25] };
   const angs = [90, ...(ANG[Math.min(5, Math.max(1, ring.length - 1))] ?? [270])];
-  const rel = angs.map((deg, k) => {
+  // the others first, me last; each seat is pushed out along its direction until it clears the table and
+  // every seat already placed (with 4 players the top seat used to overlap the two side ones)
+  const rel: { x: number; y: number }[] = new Array(angs.length);
+  for (const k of [...angs.keys()].slice(1).concat([0])) {
     const sw = wOf(k);
-    const ux = Math.cos((deg * Math.PI) / 180);
-    const uy = Math.sin((deg * Math.PI) / 180);
-    for (let r = R + GAP; r < R + 400; r += 2) {
+    const ux = Math.cos((angs[k] * Math.PI) / 180);
+    const uy = Math.sin((angs[k] * Math.PI) / 180);
+    let pos: { x: number; y: number } | null = null;
+    for (let r = R + GAP; r < R + 900 && !pos; r += 2) {
       const x = Math.max(-T_ / 2 + sw / 2, Math.min(T_ / 2 - sw / 2, ux * r));
       const y = uy * r;
-      const nx = Math.max(Math.abs(x) - sw / 2, 0);
-      const ny = Math.max(Math.abs(y) - seatH / 2, 0);
-      if (Math.hypot(nx, ny) >= R + GAP) return { x, y };
+      if (Math.hypot(Math.max(Math.abs(x) - sw / 2, 0), Math.max(Math.abs(y) - seatH / 2, 0)) < R + GAP) continue;
+      if (rel.some((o, j) => o && Math.abs(o.x - x) < (wOf(j) + sw) / 2 + 6 && Math.abs(o.y - y) < seatH + 6)) continue;
+      pos = { x, y };
     }
-    return { x: 0, y: uy * (R + GAP + seatH) };
-  });
-  // my (wide) seat drops below any side seat it would touch
-  for (let k = 1; k < rel.length; k++) {
-    const o = rel[k];
-    if (Math.abs(o.x - rel[0].x) < (wOf(0) + wOf(k)) / 2 + 6 && rel[0].y - seatH / 2 < o.y + seatH / 2 + 8) rel[0] = { x: rel[0].x, y: o.y + seatH + 8 };
+    rel[k] = pos ?? { x: 0, y: Math.max(R, ...rel.filter(Boolean).map((o) => o.y)) + seatH + 8 };
   }
   const topY = Math.min(...rel.map((p) => p.y - seatH / 2));
   const botY = Math.max(...rel.map((p) => p.y + seatH / 2));

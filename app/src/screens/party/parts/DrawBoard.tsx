@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { LeaveRoomButton } from '@/components/LeaveRoomButton';
 import { ActivityIndicator, Animated, Easing, Image, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -99,6 +100,7 @@ export function DrawBoard({
   onChoose,
   onGuess,
   onChat,
+  onLeave,
   chatUnread = 0,
 }: {
   state: PartyState;
@@ -108,6 +110,7 @@ export function DrawBoard({
   onGuess: (text: string) => void;
   /** Open the room chat (its button sits in the guess row). */
   onChat: () => void;
+  onLeave?: () => void;
   /** New room-chat messages not seen yet (badge on the chat button). */
   chatUnread?: number;
 }) {
@@ -473,8 +476,9 @@ export function DrawBoard({
   const [winLayoutH, setWinLayoutH] = useState(0);
   const winMaxH = useRef(0);
   const [midH, setMidH] = useState(0);
-  const kbOpen = false;
+  const kbOpen = kbH > 0;
   const kbOpenRef = useRef(false);
+  kbOpenRef.current = kbOpen;
   useEffect(() => {
     const a = Keyboard.addListener('keyboardDidShow', (e) => setKbH(e.endCoordinates.height));
     const b = Keyboard.addListener('keyboardDidHide', () => {
@@ -557,11 +561,11 @@ export function DrawBoard({
   // Typing a guess: the players hide and the guess list shrinks to one line, so the board stays big.
   // Pack papers: one row like the approved design (round badge · symbol · word pill · symbol · ring timer) + a small line.
   // Ultra packs: the approved Draw & Guess panel (top bar, framed paper, tray) round the canvas.
-  const usePanel = look.ultra != null;
+  const usePanel = false; // every board in one simple metal frame (owner, 2026-12-28: no gap, no reversed bottom edge)
   const ultraTop = false;
   const uRowH = Math.max(62, cellW * 1.25 + 30);
   const topH = ultraTop ? uRowH + 6 + 18 + 8 : TOPBAR_H + wordH + 8;
-  const fixed = topH + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + (ultraTop ? 38 : 16) + (guessing ? 18 : 0);
+  const fixed = topH + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + (ultraTop ? 38 : 16) + (guessing ? 18 : 0) + (kbOpen ? 0 : 70);
   // The colours and the tools live together in one framed tray under the panel (owner, 2026-12-27), so the
   // panel is drawn without its own tray.
   const panelU = usePanel ? panelUnits(look.ultra!, false) : null;
@@ -584,7 +588,7 @@ export function DrawBoard({
     return () => clearTimeout(id);
   }, [wantSide, hostH]);
   // Ultra papers: the approved frame round the canvas takes a slice of the space.
-  const frameT = 0;
+  const frameT = 3;
   const side = outerSide - 2 * frameT;
   const k = side / UNIT;
   const panelW = look.ultra != null && DRAW_PANELS[look.ultra] ? (DRAW_PANELS[look.ultra].W * side) / DRAW_PANELS[look.ultra].paper.w : null;
@@ -846,18 +850,13 @@ export function DrawBoard({
         onBack={() => navigation.goBack()}
       >
       {/* The word: a card like the room code — gold edge, dark pill, big gold letters; "N letters" under it */}
-        {g.phase === 'choose' || ultraTop || usePanel ? null : (
+        {g.phase === 'choose' ? null : (
         <Animated.View style={[styles.wordWrap, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
           {/* Guessing: tap the word = the guess box with the keyboard (owner, 2026-12-06). */}
           <Pressable style={{ alignSelf: 'stretch' }} disabled={!guessing} onPress={openGuess} accessibilityLabel={t('party.draw.typeGuess')}>
           <View>
             <View>
               <View style={styles.wordPill}>
-                <View style={styles.wordKey}>
-                  <T style={{ fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {iDraw || iGuessed || g.phase === 'reveal' ? '✏️' : '💡'}
-                  </T>
-                </View>
                 {!shownWord.includes('_') ? (
                   <T style={styles.plainWord} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                     {shownWord.toUpperCase()}
@@ -904,7 +903,9 @@ export function DrawBoard({
           canvas={canvasEl}
         />
       ) : (
-        <View style={{ width: side, height: side, alignSelf: 'center' }}>{canvasEl}</View>
+        <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: frameT, borderRadius: 10 + frameT, alignSelf: 'center' }}>
+          {canvasEl}
+        </LinearGradient>
       )}
       {/* "Your turn to draw!" pops over the board when my turn starts, then fades (the board stays drawable) */}
       {drawing ? <DrawTurnBanner key={turnKey} word={shownWord} accent={trayRim} /> : null}
@@ -1060,46 +1061,6 @@ export function DrawBoard({
         </Animated.View>
       </Modal>
 
-      {/* Players under the canvas: equal glass cards (hidden while typing) */}
-      {kbOpen || drawing ? null : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playersRow} style={{ flexGrow: 0 }}>
-          {ranked.map((p, i) => {
-            const isDrawer = p.userId === drawer;
-            const got = guessed.includes(p.userId);
-            return (
-              <LinearGradient
-                key={p.userId}
-                colors={isDrawer ? ['rgba(253,230,138,0.35)', 'rgba(253,230,138,0.12)'] : got ? ['rgba(74,222,128,0.35)', 'rgba(74,222,128,0.12)'] : ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.06)']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.pCard, isDrawer && { borderColor: '#FDE68A' }, got && { borderColor: '#4ADE80' }]}
-              >
-                <View>
-                  <View style={[styles.pRing, { borderColor: isDrawer ? '#FDE68A' : got ? '#4ADE80' : 'rgba(255,255,255,0.5)' }]}>
-                    <Avatar avatarKey={p.avatarKey} size={30} />
-                  </View>
-                  <View style={styles.pRankBadge}>
-                    <T style={styles.pRank} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                      {i + 1}
-                    </T>
-                  </View>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <T style={styles.pName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {isDrawer ? '✏️ ' : got ? '✅ ' : ''}
-                    {nameOf(p.userId)}
-                  </T>
-                  <T style={styles.pScore} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {p.score}
-                    {s.points?.[p.userId] ? <T style={styles.pPlus}>{`  +${s.points[p.userId]}`}</T> : null}
-                  </T>
-                </View>
-              </LinearGradient>
-            );
-          })}
-        </ScrollView>
-      )}
-
       {/* Guesses: the feed fills what is left, the box at the bottom */}
       {(
         <View style={styles.guessArea}>
@@ -1189,6 +1150,52 @@ export function DrawBoard({
         </View>
       )}
 
+      {/* Players under the guesses (owner, 2026-12-28): hidden while the keyboard is up, so the board stays big */}
+      {kbOpen || drawing ? null : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playersRow} style={{ flexGrow: 0 }}>
+          {ranked.map((p, i) => {
+            const isDrawer = p.userId === drawer;
+            const got = guessed.includes(p.userId);
+            return (
+              <LinearGradient
+                key={p.userId}
+                colors={isDrawer ? ['rgba(253,230,138,0.35)', 'rgba(253,230,138,0.12)'] : got ? ['rgba(74,222,128,0.35)', 'rgba(74,222,128,0.12)'] : ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.06)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[styles.pCard, isDrawer && { borderColor: '#FDE68A' }, got && { borderColor: '#4ADE80' }]}
+              >
+                <View>
+                  <View style={[styles.pRing, { borderColor: isDrawer ? '#FDE68A' : got ? '#4ADE80' : 'rgba(255,255,255,0.5)' }]}>
+                    <Avatar avatarKey={p.avatarKey} size={30} />
+                  </View>
+                  <View style={styles.pRankBadge}>
+                    <T style={styles.pRank} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {i + 1}
+                    </T>
+                  </View>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <T style={styles.pName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {isDrawer ? '✏️ ' : got ? '✅ ' : ''}
+                    {nameOf(p.userId)}
+                  </T>
+                  <T style={styles.pScore} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {p.score}
+                    {s.points?.[p.userId] ? <T style={styles.pPlus}>{`  +${s.points[p.userId]}`}</T> : null}
+                  </T>
+                </View>
+              </LinearGradient>
+            );
+          })}
+        </ScrollView>
+      )}
+
+      {/* Leave game at the very bottom, like every party game (hidden while typing) */}
+      {onLeave && !kbOpen ? (
+        <View style={{ paddingHorizontal: spacing.md, paddingBottom: 6 }}>
+          <LeaveRoomButton label={t('party.leaveGame')} onPress={onLeave} />
+        </View>
+      ) : null}
       {/* The colour picker */}
       <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)} statusBarTranslucent>
         <Pressable style={styles.chooseBack} onPress={() => setPickerOpen(false)}>
