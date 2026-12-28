@@ -541,7 +541,8 @@ export function PartyFinished({
   const payout = g.state.payout;
   const top = ranked.slice(0, 3);
   // Left to right: 1st, 2nd, 3rd (owner, 2026-12-03).
-  const podium = board || top.length < 2 ? [] : top;
+  // no bar podium any more (owner, 2026-12-28: outdated) — the champion spotlight, then the Standings card
+  const podium: PartyPlayer[] = [];
 
   const pop = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;

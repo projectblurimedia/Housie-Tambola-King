@@ -16,6 +16,8 @@ import { spyBus, spyTypingBus } from '@/state/spyBus';
 import { partyService } from '@/services/partyService';
 import { TypingDots } from '@/screens/room/parts/RoomChat';
 import { PartyTopBar } from './PartyTopBar';
+import { PartySheet } from './PartySheet';
+import { ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { GOLD_EDGE, GOLD_FILL, GoldFrame, ShineSweep } from './Premium';
@@ -140,10 +142,6 @@ export function SpyBoard({
     if (g.phase === 'clue' && iPlay) {
       popped.current.add(key);
       setPopup('word');
-    } else if (g.phase === 'vote' && iPlay) {
-      popped.current.add(key);
-      const id = setTimeout(() => setPopup('vote'), 1500);
-      return () => clearTimeout(id);
     }
   }, [g.roundNo, g.phase, iPlay]);
   useEffect(() => {
@@ -217,11 +215,23 @@ export function SpyBoard({
   };
 
   const active = state.players.filter((p) => p.active);
+  const [voteOff, setVoteOff] = useState(false);
+  useEffect(() => setVoteOff(false), [g.roundNo]);
+  const sheetVoteIds = (order.length ? order : clues.map((c) => c.userId)).filter((id) => id !== me.userId && playerOf(id)?.active);
   const tabs = <SpyTabs tab={tab} onTab={setTab} />;
   const popups = (
     <>
       <WordPopup visible={popup === 'word'} spy={!!card?.spy} word={card && !card.spy ? card.word : ''} onClose={() => setPopup(null)} theme={theme} />
-      <VotePopup visible={popup === 'vote'} onClose={() => setPopup(null)} theme={theme} />
+      {/* the vote: a sheet slides up with every player's card to vote on (like Housie's I'm ready) */}
+      <PartySheet visible={g.phase === 'vote' && iPlay && !me.vote && !voteOff} icon="hand-left" title={t('party.spy.votePopTitle')} sub={t('party.spy.votePopHint')} onClose={() => setVoteOff(true)}>
+        <ScrollView style={{ maxHeight: 430 }} contentContainerStyle={{ gap: 10 }}>
+          {sheetVoteIds.map((id) => {
+            const p = playerOf(id)!;
+            const clue = clues.find((c) => c.userId === id)?.text ?? '';
+            return <VoteRow key={id} player={p} name={nameOf(id)} clue={clue} chosen={me.vote === id} disabled={false} onPress={() => onVote(id)} theme={theme} card={cardOf(id)} />;
+          })}
+        </ScrollView>
+      </PartySheet>
     </>
   );
 
@@ -685,8 +695,8 @@ function VoteRow({ player, name, clue, chosen, disabled, onPress, theme, card }:
                 {name}
               </T>
               {clue ? (
-                <LinearGradient colors={chosen ? ['#3B1D00', '#5B2A00'] : theme.pill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.saidChip, { alignSelf: 'flex-start', marginTop: 4 }]}>
-                  <T style={styles.saidText} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                <LinearGradient colors={chosen ? ['#3B1D00', '#5B2A00'] : theme.pill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.saidChip, { alignSelf: 'flex-start', marginTop: 4, maxWidth: '100%', paddingHorizontal: 9 }]}>
+                  <T style={[styles.saidText, { fontSize: 12, lineHeight: 15 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                     {clue.toUpperCase()}
                   </T>
                 </LinearGradient>
@@ -741,26 +751,33 @@ function RevealBanner({ result, spy, spyName, word, right, wrong, theme }: { res
       <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {escaped && cel && isCelebration(cel) && isCelebrationScene(cel) && box.w > 0 ? <ScenePlayer code={cel} width={box.w} height={box.h} bare once silent /> : null}
       </View>
-      <FillRays opacity={escaped ? 0.14 : 0.11} color="#FDE68A" />
-      <T style={styles.resultTitle} center numberOfLines={1} adjustsFontSizeToFit>
-        {escaped ? '🕵️ ' : result === 'caught' ? '🎯 ' : '⚖️ '}
-        {t(`party.spy.${result}`)}
-      </T>
+      <FillRays opacity={escaped ? 0.12 : 0.09} color="#FDE68A" />
+      {/* the verdict on a ribbon, one line */}
+      <LinearGradient colors={escaped ? ['#7F1D1D', '#DC2626', '#7F1D1D'] : result === 'caught' ? ['#14532D', '#16A34A', '#14532D'] : ['#4C1D95', '#7C3AED', '#4C1D95']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.verdict}>
+        <T style={styles.verdictText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+          {escaped ? '🕵️  ' : result === 'caught' ? '🎯  ' : '⚖️  '}
+          {t(`party.spy.${result}`).toUpperCase()}
+        </T>
+      </LinearGradient>
       {spy ? (
-        <Animated.View style={{ alignItems: 'center', marginTop: spacing.sm, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
+        <Animated.View style={{ alignItems: 'center', marginTop: spacing.md, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
+          <View style={styles.spyHalo} />
           <View>
             <LinearGradient colors={escaped ? GOLD_EDGE : ['#FB7185', '#7F1D1D']} style={styles.spyRing}>
-              <Avatar avatarKey={spy.avatarKey} size={76} />
+              <Avatar avatarKey={spy.avatarKey} size={84} />
             </LinearGradient>
-            {result === 'caught' ? (
-              <View style={styles.stamp}>
-                <T style={styles.stampText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {t('party.spy.caughtStamp')}
-                </T>
-              </View>
-            ) : null}
+            <View style={styles.spyBadge}>
+              <T style={{ fontSize: 16, lineHeight: 20 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>🕵️</T>
+            </View>
           </View>
-          <T variant="tiny" color="#FDE68A" style={{ letterSpacing: 2.5, fontFamily: fonts.bold, marginTop: 8 }}>
+          {result === 'caught' ? (
+            <View style={styles.stamp2}>
+              <T style={styles.stampText} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {t('party.spy.caughtStamp')}
+              </T>
+            </View>
+          ) : null}
+          <T variant="tiny" color="#FDE68A" style={{ letterSpacing: 2.5, fontFamily: fonts.bold, marginTop: 10 }}>
             {t('party.spy.theSpyWas').toUpperCase()}
           </T>
           <T style={[styles.spyName, escaped && styles.spyNameWin]} center numberOfLines={1} adjustsFontSizeToFit>
@@ -768,30 +785,30 @@ function RevealBanner({ result, spy, spyName, word, right, wrong, theme }: { res
           </T>
         </Animated.View>
       ) : null}
-      <View style={styles.wordPill}>
-        <T variant="tiny" color="rgba(255,255,255,0.85)">
-          {t('party.spy.theWord')}
-        </T>
-        <LinearGradient colors={theme.pill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.saidChip, { paddingHorizontal: 16, marginTop: 4 }]}>
-          <T style={[styles.saidText, { fontSize: 18, lineHeight: 24 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+      {/* two tiles: the secret word · the votes */}
+      <Row gap={10} style={{ alignSelf: 'stretch', marginTop: spacing.md }}>
+        <View style={styles.revTile}>
+          <T variant="tiny" color="rgba(255,255,255,0.75)" style={{ letterSpacing: 1.5 }}>
+            {t('party.spy.theWord').toUpperCase()}
+          </T>
+          <T style={styles.revWord} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {word.toUpperCase()}
           </T>
-        </LinearGradient>
-      </View>
-      <View style={styles.meterWrap}>
-        <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
-          <T variant="tiny" color={RIGHT} style={{ fontFamily: fonts.bold }}>
-            ✓ {t('party.spy.rightVotes', { count: right })}
-          </T>
-          <T variant="tiny" color={WRONG} style={{ fontFamily: fonts.bold }}>
-            {t('party.spy.wrongVotes', { count: wrong })} ✗
-          </T>
-        </Row>
-        <View style={styles.meter}>
-          <View style={{ flex: right / total, backgroundColor: RIGHT }} />
-          <View style={{ flex: wrong / total, backgroundColor: WRONG }} />
         </View>
-      </View>
+        <View style={styles.revTile}>
+          <Row style={{ justifyContent: 'space-between', alignSelf: 'stretch' }}>
+            <T variant="tiny" color={RIGHT} style={{ fontFamily: fonts.bold }}>✓ {right}</T>
+            <T variant="tiny" color={WRONG} style={{ fontFamily: fonts.bold }}>{wrong} ✗</T>
+          </Row>
+          <View style={[styles.meter, { alignSelf: 'stretch', marginTop: 6 }]}>
+            <View style={{ flex: right / total, backgroundColor: RIGHT }} />
+            <View style={{ flex: wrong / total, backgroundColor: WRONG }} />
+          </View>
+          <T variant="tiny" color="rgba(255,255,255,0.75)" style={{ marginTop: 4 }} numberOfLines={1}>
+            {t('party.spy.rightVotes', { count: right })}
+          </T>
+        </View>
+      </Row>
     </GoldFrame>
   );
 }
@@ -827,7 +844,7 @@ function VoteResultCard({ index, player, isSpy, mine, name, clue, target, target
               </T>
             </View>
           </Row>
-          {isSpy ? null : (
+          {(
             <Row gap={8} style={[styles.votedFor, { borderColor: hit ? 'rgba(74,222,128,0.6)' : 'rgba(251,113,133,0.6)' }]}>
               <T variant="tiny" color="rgba(255,255,255,0.75)">
                 {t('party.spy.votedArrow')}
@@ -969,6 +986,13 @@ const styles = StyleSheet.create({
   sendBtn: { width: 50, height: 50, borderRadius: 25, overflow: 'hidden' },
   sendFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   sectionTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, color: '#FDE68A', marginTop: spacing.md, marginBottom: 8 },
+  verdict: { alignSelf: 'stretch', marginHorizontal: -spacing.md, marginTop: -spacing.sm, height: 46, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(253,230,138,0.7)' },
+  verdictText: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: '#fff', letterSpacing: 1.5, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
+  spyHalo: { position: 'absolute', top: -16, width: 124, height: 124, borderRadius: 62, backgroundColor: 'rgba(253,230,138,0.16)' },
+  spyBadge: { position: 'absolute', right: -4, bottom: -2, width: 30, height: 30, borderRadius: 15, backgroundColor: '#111827', borderWidth: 2, borderColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
+  stamp2: { marginTop: -14, transform: [{ rotate: '-8deg' }] },
+  revTile: { flex: 1, minHeight: 74, borderRadius: 16, padding: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.28)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
+  revWord: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: '#FDE68A', marginTop: 2 },
   banner: { paddingVertical: spacing.lg, paddingHorizontal: spacing.md, alignItems: 'center', overflow: 'hidden' },
   resultTitle: { fontFamily: fonts.display, fontSize: 28, lineHeight: 36, color: '#fff', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 2 } },
   spyRing: { padding: 3.5, borderRadius: 44 },

@@ -80,9 +80,7 @@ function LiveLook({ p, what, w, avatar, name, fallback }: { p: ThemePack; what: 
       return <Avatar avatarKey={`${photo}|${packFrameCode(i)}`} size={120} />;
     case 'badge':
       return (
-        <View style={{ alignItems: 'center', gap: 8, paddingVertical: 6 }}>
-          <Avatar avatarKey={`${photo}|${packFrameCode(i)}`} size={72} />
-          <T style={{ fontFamily: fonts.semibold, fontSize: 16, color: '#fff' }}>{name}</T>
+        <View style={{ alignItems: 'center', paddingVertical: 14 }}>
           <NameBadge code={packBadgeCode(i)} size="md" center />
         </View>
       );

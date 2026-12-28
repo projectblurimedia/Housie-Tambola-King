@@ -15,7 +15,7 @@ import { partyKey } from '@/hooks/useParty';
 import { drawBus, type DrawOp } from '@/state/drawBus';
 import { Avatar } from '@/components/Avatar';
 import { BackButton, T } from '@/components/ui';
-import { heroGradient } from '@/theme/colors';
+import { currentAppTheme, heroGradient } from '@/theme/colors';
 import { useNavigation } from '@react-navigation/native';
 import type { PartyState } from '@/services/partyService';
 import { playGameSound } from '@/services/sounds';
@@ -455,6 +455,8 @@ export function DrawBoard({
   const [guessOpen, setGuessOpen] = useState(false);
   const guessWin = useRef(new Animated.Value(0)).current;
   const openGuess = () => {
+    guessRef.current?.focus();
+    return;
     setGuessOpen(true);
     guessWin.setValue(0);
     Animated.timing(guessWin, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
@@ -585,6 +587,7 @@ export function DrawBoard({
   const frameT = 0;
   const side = outerSide - 2 * frameT;
   const k = side / UNIT;
+  const panelW = look.ultra != null && DRAW_PANELS[look.ultra] ? (DRAW_PANELS[look.ultra].W * side) / DRAW_PANELS[look.ultra].paper.w : null;
   // Everything already drawn is one memoised layer (redrawn only when a line is added / removed /
   // erased / filled); the newest plain line is the live layer above it.
   const all = strokes.current;
@@ -913,7 +916,7 @@ export function DrawBoard({
       {drawing ? (
         // The tray like the approved design (owner, 2026-12-23): a dark pill in a polished rim, the colours
         // as glossy gems (the pack's own symbol on pack papers), the tools as gold coins, a ring on the one in use.
-        <LinearGradient colors={ui.rim} locations={[0, 0.3, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.trayRim, usePanel && styles.trayRimUltra]}>
+        <LinearGradient colors={ui.rim} locations={[0, 0.3, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.trayRim, usePanel && styles.trayRimUltra, panelW ? { width: panelW, alignSelf: 'center', marginHorizontal: 0 } : null]}>
         <LinearGradient colors={trayBg} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.tray, { borderColor: trayRim + '55' }]}>
           {usePanel ? <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} style={styles.trayGloss} /> : null}
           <View style={styles.ballRow}>
@@ -981,7 +984,7 @@ export function DrawBoard({
       ) : null}
 
       {/* The guess window (pack colours): hint word, timer, the drawing, the last guesses, a big box over the keyboard */}
-      <Modal visible={guessOpen} transparent animationType="none" statusBarTranslucent onRequestClose={closeGuess} onShow={() => { setTimeout(() => guessRef.current?.focus(), 60); }}>
+      <Modal visible={false} transparent animationType="none" statusBarTranslucent onRequestClose={closeGuess} onShow={() => { setTimeout(() => guessRef.current?.focus(), 60); }}>
         <Animated.View style={[styles.gwRoot, { opacity: guessWin }]} onLayout={(e) => {
           const h = e.nativeEvent.layout.height;
           if (kbH === 0 || h > winMaxH.current) winMaxH.current = Math.max(winMaxH.current, h);
@@ -1126,14 +1129,23 @@ export function DrawBoard({
                   <LinearGradient colors={look.ultra != null ? [ui.tray[0], ui.tray[1], ui.tray[1]] : [heroGradient[1], heroGradient[2], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessInner}>
                     <View style={styles.guessRow}>
                 {chatButton}
-                <Pressable onPress={openGuess} style={[styles.input, { justifyContent: 'center' }]} accessibilityLabel={t('party.draw.typeGuess')}>
-                  <T style={styles.fakeInput} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {text || t('party.draw.typeGuess')}
-                  </T>
-                </Pressable>
+                <TextInput
+                  ref={guessRef}
+                  value={text}
+                  onChangeText={setText}
+                  onSubmitEditing={send}
+                  placeholder={t('party.draw.typeGuess')}
+                  placeholderTextColor="rgba(255,255,255,0.55)"
+                  style={[styles.input, styles.fakeInput]}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="send"
+                  blurOnSubmit={false}
+                  maxLength={40}
+                />
                 <Pressable onPress={text.trim() ? send : openGuess} style={({ pressed }) => [styles.sendBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
                   <LinearGradient colors={['#FDE68A', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sendFill}>
-                    <Ionicons name="send" size={19} color="#3B0764" />
+                    <Ionicons name="send" size={19} color="#3B1D00" />
                   </LinearGradient>
                 </Pressable>
                     </View>
@@ -1281,10 +1293,10 @@ function ChooseWord({ visible, choices, seconds, onChoose }: { visible: boolean;
               <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
                 <Defs>
                   <RadialGradient id="pickGlow" cx="50%" cy="22%" r="85%">
-                    <Stop offset="0" stopColor="#F0ABFC" />
-                    <Stop offset="0.3" stopColor="#A21CAF" />
-                    <Stop offset="0.7" stopColor="#4A044E" />
-                    <Stop offset="1" stopColor="#12041F" />
+                    <Stop offset="0" stopColor={currentAppTheme().primaryLight} />
+                    <Stop offset="0.3" stopColor={heroGradient[2]} />
+                    <Stop offset="0.7" stopColor={heroGradient[1]} />
+                    <Stop offset="1" stopColor={heroGradient[0]} />
                   </RadialGradient>
                 </Defs>
                 <Rect x={0} y={0} width="100%" height="100%" fill="url(#pickGlow)" />
@@ -1523,7 +1535,7 @@ const styles = StyleSheet.create({
   gwLen: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.7)' },
   gwFeed: { height: 58, justifyContent: 'flex-end', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.25)' },
   gwBoxEdge: { borderRadius: 30, padding: 1.5 },
-  gwBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 29, backgroundColor: '#2A0B47', paddingLeft: 18, paddingRight: 5, height: 58 },
+  gwBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 29, backgroundColor: 'rgba(0,0,0,0.35)', paddingLeft: 18, paddingRight: 5, height: 58 },
   gwInput: { flex: 1, fontFamily: fonts.semibold, fontSize: 18, color: '#fff', paddingVertical: 0 },
   gwSend: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden' },
   guessEdge: { borderRadius: 20, padding: 1.6 },
@@ -1673,7 +1685,7 @@ function DrawTurnBanner({ word, accent }: { word: string; accent: string }) {
         }}
       >
         <LinearGradient colors={['#FFF1A8', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 2.5, borderRadius: 22, shadowColor: '#F5B700', shadowOpacity: 0.7, shadowRadius: 18, elevation: 14 }}>
-          <LinearGradient colors={['#1F1033', '#0B0418']} style={{ borderRadius: 20, paddingHorizontal: 26, paddingVertical: 16, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: accent + '66' }}>
+          <LinearGradient colors={[heroGradient[2], heroGradient[0]]} style={{ borderRadius: 20, paddingHorizontal: 26, paddingVertical: 16, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: accent + '66' }}>
             <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFBEB' }}>
               <T style={{ fontSize: 28, lineHeight: 34 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>✏️</T>
             </LinearGradient>

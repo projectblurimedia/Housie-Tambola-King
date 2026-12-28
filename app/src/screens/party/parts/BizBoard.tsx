@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { heroGradient } from '@/theme/colors';
 import { Animated, Easing, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View , Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -980,7 +981,7 @@ export function BizBoard({
           return (
             <Pressable key={p.userId} onPress={() => setWho(p.userId)} style={({ pressed }) => [styles.pCard, three && styles.pCard3, { width: cardW }, isOut && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.97 }] }]}>
               <LinearGradient
-                colors={[colorOf(p.userId) + (turnShown === p.userId && !isOut ? '88' : '44'), '#160A2C', '#0B0418']}
+                colors={[colorOf(p.userId) + (turnShown === p.userId && !isOut ? '88' : '44'), heroGradient[1], heroGradient[0]]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={[styles.pFill, three && styles.pFill3, { borderColor: turnShown === p.userId && !isOut ? colorOf(p.userId) : 'rgba(255,255,255,0.16)' }]}

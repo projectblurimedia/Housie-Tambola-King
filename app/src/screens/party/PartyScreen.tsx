@@ -27,6 +27,7 @@ import { DrawBoard, type DrawFeedItem } from './parts/DrawBoard';
 import { BizBoard, BizColorButton } from './parts/BizBoard';
 import { CategoryPicker } from './parts/CategoryPicker';
 import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
+import { PartyTopBar } from './parts/PartyTopBar';
 import { RulesModal } from './parts/RulesModal';
 import { PartyWinner } from './parts/PartyWinner';
 import { PartyChat } from './parts/PartyChat';
@@ -330,7 +331,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
     g.kind === 'biz' && g.status !== 'finished' && state.players.some((p) => p.userId === state.me.userId && p.active) && !(g.state.out ?? []).includes(state.me.userId);
   return (
     <View style={{ flex: 1 }}>
-    <Screen scroll={!huntLive} padded={!huntLive} title={rushLive || huntLive || (g.kind === 'spy' && g.status === 'playing') ? undefined : title} headerColors={drawHeader ?? PARTY_LOOK[g.kind].colors} backgroundColors={drawHeader ?? PARTY_THEME[g.kind].page} sideWidth={bizColor && g.status === 'playing' ? 138 : undefined} right={
+    <Screen scroll={!huntLive} padded={!huntLive} title={rushLive || g.status === 'playing' ? undefined : title} headerColors={drawHeader ?? PARTY_LOOK[g.kind].colors} backgroundColors={drawHeader ?? PARTY_THEME[g.kind].page} sideWidth={bizColor && g.status === 'playing' ? 138 : undefined} right={
         // One menu (owner, 2026-12-01): rules, the four sound switches, Leave game.
         <Row gap={6}>
           {bizColor ? (
@@ -388,6 +389,24 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         </>
       ) : (
         <>
+          {/* Business, Show and Home Run have no top bar of their own: one shared card (back · whose turn · timer) */}
+          {g.kind === 'biz' || g.kind === 'show' || g.kind === 'ludo' ? (() => {
+            const st = g.state as { turn?: string; picker?: string };
+            const uid = st.turn ?? st.picker;
+            const p = state.players.find((x) => x.userId === uid);
+            const mine = uid === state.me.userId;
+            return (
+              <PartyTopBar
+                onBack={() => navigation.goBack()}
+                title={mine ? t('party.board.yourTurn') : p?.name ?? t(`party.${g.kind}.title`)}
+                sub={g.rounds > 1 ? t('party.roundOf', { n: g.roundNo, total: g.rounds }) : t(`party.${g.kind}.title`)}
+                avatarKey={p?.avatarKey}
+                mine={mine}
+                seconds={g.deadline ? seconds : null}
+                turnKey={`${g.turnNo ?? ''}:${uid ?? ''}`}
+              />
+            );
+          })() : null}
           {g.kind === 'spy' ? (
             <SpyBoard
               state={state}

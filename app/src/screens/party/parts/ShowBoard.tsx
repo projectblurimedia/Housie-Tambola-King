@@ -15,7 +15,7 @@ import { useSettingsStore } from '@/state/settingsStore';
 import { cardBackKey, isCardBack } from '@/theme/premiumCards';
 import { splitAvatarKey } from '@/theme/premiumFrames';
 import { showItem } from './CategoryPicker';
-import { RoundBar } from './PartyCommon';
+import { PartySheet } from './PartySheet';
 import { GoldFrame, ShineSweep } from './Premium';
 import { playGameSound } from '@/services/sounds';
 
@@ -181,6 +181,10 @@ const TableArt = React.memo(function TableArt({ size }: { size: number }) {
           <Stop offset="0.7" stopColor="#8A6100" />
           <Stop offset="1" stopColor="#F5D06F" />
         </SvgGradient>
+        <RadialGradient id="tShine" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.14} />
+          <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+        </RadialGradient>
         <RadialGradient id="tFelt" cx="50%" cy="44%" r="58%">
           <Stop offset="0" stopColor="#22B07A" />
           <Stop offset="0.55" stopColor="#0B6B47" />
@@ -188,15 +192,17 @@ const TableArt = React.memo(function TableArt({ size }: { size: number }) {
         </RadialGradient>
       </Defs>
       <Circle cx={c} cy={c + 4} r={R + 4} fill="url(#tShadow)" />
-      <Circle cx={c} cy={c} r={R} fill="url(#tWood)" />
+      <Circle cx={c} cy={c} r={R} fill="url(#tGold)" />
+      <Circle cx={c} cy={c} r={R - 2.5} fill="url(#tWood)" />
       {/* Lacquer shine on the rim */}
       <Path d={`M ${c - R * 0.78} ${c - R * 0.5} A ${R - 3} ${R - 3} 0 0 1 ${c + R * 0.35} ${c - R * 0.9}`} stroke="rgba(255,255,255,0.28)" strokeWidth={2.5} strokeLinecap="round" fill="none" />
-      {Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2;
+      {Array.from({ length: 20 }, (_, i) => {
+        const a = (i / 20) * Math.PI * 2;
         return <Circle key={i} cx={c + Math.cos(a) * (R - rim / 2)} cy={c + Math.sin(a) * (R - rim / 2)} r={Math.max(1.8, rim * 0.16)} fill="url(#tGold)" />;
       })}
       <Circle cx={c} cy={c} r={feltR + 1.5} stroke="url(#tGold)" strokeWidth={3} fill="none" />
       <Circle cx={c} cy={c} r={feltR} fill="url(#tFelt)" />
+      <Circle cx={c} cy={c - feltR * 0.35} r={feltR * 0.55} fill="url(#tShine)" />
       <Circle cx={c} cy={c} r={feltR * 0.86} stroke="rgba(253,230,138,0.35)" strokeWidth={1.2} strokeDasharray="2 6" fill="none" />
       <Circle cx={c} cy={c} r={feltR * 0.62} stroke="rgba(253,230,138,0.18)" strokeWidth={1} fill="none" />
       {/* Rangoli */}
@@ -272,6 +278,8 @@ export function ShowBoard({
   }, [g.id, g.roundNo, g.phase, g.turnNo, dealVals]);
   const turnPop = useRef(new Animated.Value(0)).current;
   const [popOn, setPopOn] = useState(false);
+  const [sheetOff, setSheetOff] = useState(false);
+  useEffect(() => setSheetOff(false), [g.turnNo, g.roundNo]);
   useEffect(() => {
     if (!myPickTurn) {
       setPopOn(false);
@@ -354,7 +362,6 @@ export function ShowBoard({
 
   return (
     <View>
-      <RoundBar state={state} seconds={seconds} label={g.phase === 'reveal' ? t('party.nextRoundIn', { count: seconds }) : undefined} />
 
       <View style={{ width: size, height: size, alignSelf: 'center' }}>
         <View style={{ position: 'absolute', left: (size - tableSize) / 2, top: (size - tableSize) / 2 }} pointerEvents="none">
@@ -435,24 +442,41 @@ export function ShowBoard({
             </View>
           );
         })}
-        {popOn ? (
-          <View pointerEvents="none" style={styles.turnPopWrap}>
-            <Animated.View style={{ opacity: turnPop.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }), transform: [{ scale: turnPop.interpolate({ inputRange: [0, 1, 2], outputRange: [0.4, 1, 1.1] }) }] }}>
-              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.turnPop}>
-                <T style={{ fontSize: 28, lineHeight: 34 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  🃏
-                </T>
-                <T style={styles.turnPopBig} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {t('party.board.yourTurn').toUpperCase()}
-                </T>
-                <T style={styles.turnPopSub} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {t('party.show.pickOne', { name: next?.name ?? '' })}
-                </T>
-              </LinearGradient>
-            </Animated.View>
-          </View>
-        ) : null}
       </View>
+
+      <PartySheet visible={myPickTurn && !sheetOff} icon="hand-left" title={`${t('party.board.yourTurn')} · ${seconds}s`} sub={t('party.show.pickOne', { name: next?.name ?? '' })} onClose={() => setSheetOff(true)}>
+        <Row gap={spacing.sm}>
+          {hand.map((c, i) => (
+            <View key={i} style={{ flex: 1 }}>
+              <HandCard
+                n={c}
+                options={options}
+                selected={me.pick === i}
+                fresh={false}
+                disabled={!myPickTurn}
+                onPress={() => {
+                  playGameSound('pick');
+                  onPick(i);
+                }}
+              />
+            </View>
+          ))}
+        </Row>
+        {canShow ? (
+          <Pressable
+            onPress={() => {
+              playGameSound('show');
+              onShow();
+            }}
+            style={({ pressed }) => [{ borderRadius: 18, overflow: 'hidden' }, pressed && { transform: [{ scale: 0.97 }] }]}
+          >
+            <LinearGradient colors={['#EF4444', '#F59E0B', '#FDE047']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 52, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+              <Ionicons name="megaphone" size={20} color="#fff" />
+              <T style={[styles.showText, { fontSize: 22 }]}>{t('party.show.button')}</T>
+            </LinearGradient>
+          </Pressable>
+        ) : null}
+      </PartySheet>
 
       {g.phase === 'reveal' ? (
         <GoldFrame radius={18} style={{ marginTop: spacing.md }} innerStyle={{ padding: spacing.md }}>

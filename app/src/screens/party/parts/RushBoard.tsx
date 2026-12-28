@@ -16,6 +16,7 @@ import { rushCanPlay, rushIsWild, rushSorted, rushValue } from '@/game/engine/ru
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { CARD_RATIO, RushBack, RushCard, RushWheel } from './RushCards';
 import { PartyTopBar } from './PartyTopBar';
+import { PartySheet as RushSheet } from './PartySheet';
 import { useNavigation } from '@react-navigation/native';
 import { rushDeck } from './rushDecks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
@@ -286,10 +287,10 @@ export function RushBoard({
   const myAt = order.indexOf(me);
   const ring = myAt >= 0 ? [...order.slice(myAt), ...order.slice(0, myAt)] : order; // me first, then play order
   const others = ring.length - 1;
-  const seatW = Math.round(others >= 5 ? Math.min(122, T_ * 0.32) : Math.min(156, T_ * 0.41));
+  const seatW = Math.round(others >= 5 ? Math.min(132, (T_ - 8) / 3) : Math.min(156, T_ * 0.41));
   const myW = Math.round(Math.min(220, T_ * 0.6));
   const wOf = (k: number) => (k === 0 ? myW : seatW);
-  const seatH = 76;
+  const seatH = 84;
   const GAP = 14;
   const R = Math.round(Math.min(T_ * 0.3, 128)); // table with its rim
   const rim = Math.max(10, T_ * 0.03);
@@ -331,10 +332,14 @@ export function RushBoard({
   const dealKey = `${g.id}:${g.roundNo ?? 1}`;
   const fresh = g.status === 'playing' && !last && hand.length > 0;
   const [dealing, setDealing] = useState(false);
+  const [dealt, setDealt] = useState<Record<string, number>>({});
+  const preDeal = fresh && !DEALT.has(dealKey);
+  const hideCounts = dealing || preDeal;
   const [handY, setHandY] = useState(H_ + 60);
   useEffect(() => {
     if (!fresh || DEALT.has(dealKey)) return;
     DEALT.add(dealKey);
+    setDealt({});
     const id = setTimeout(() => setDealing(true), 60);
     return () => clearTimeout(id);
   }, [fresh, dealKey]);
@@ -354,7 +359,8 @@ export function RushBoard({
   useEffect(() => {
     Animated.spring(open, { toValue: (isMyTurn || spread) && !dealing ? 1 : 0, friction: 7, tension: 60, useNativeDriver: true }).start();
   }, [isMyTurn, spread, dealing, open]);
-  const hideFrom = drewShow ? hand.length - drewShow.cards.length : Infinity;
+  const justDrew = !drewShow && hand.length > prevHand.current.length && last?.action === 'draw' && last.userId === me;
+  const hideFrom = drewShow ? hand.length - drewShow.cards.length : justDrew || (fly && fly.to === me) ? Math.min(prevHand.current.length, hand.length) : Infinity;
   const sorted = rushSorted(hand).filter(({ index }) => index < hideFrom);
   const nCards = sorted.length;
   const handAvail = T_ - 12;
@@ -524,7 +530,7 @@ export function RushBoard({
                 h={seatH}
                 name={mine ? t('party.you') : firstName(p.name)}
                 avatarKey={p.avatarKey}
-                count={counts[uid] ?? 0}
+                count={hideCounts ? dealt[uid] ?? 0 : counts[uid] ?? 0}
                 turn={s.turn === uid && g.status === 'playing'}
                 seconds={seconds}
                 out={outOf(uid)}
@@ -563,7 +569,7 @@ export function RushBoard({
         )}
 
         {/* my hand */}
-        <View onLayout={(e) => setHandY(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2)} style={[styles.handTray, isMyTurn && styles.handTrayOn, { opacity: dealing ? 0 : 1 }]}>
+        <View onLayout={(e) => setHandY(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2)} style={[styles.handTray, isMyTurn && styles.handTrayOn, { opacity: hideCounts ? 0 : 1 }]}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEnabled={openW > handAvail}>
             <View style={{ width: contentW, height: handH }}>
               {sorted.map(({ card, index }, i) => {
@@ -584,8 +590,7 @@ export function RushBoard({
                       transform: [
                         { translateX: open.interpolate({ inputRange: [0, 1], outputRange: [xClosed - xOpen, 0] }) },
                         { translateY: open.interpolate({ inputRange: [0, 1], outputRange: [0, can ? -12 : 0] }) },
-                        { translateY: Math.pow((i - mid) / Math.max(mid, 1), 2) * 9 },
-                        { rotate: `${Math.max(-14, Math.min(14, (i - mid) * (nCards > 8 ? 1.6 : 2.6)))}deg` },
+                        { rotate: `${(i - mid) * 0.6}deg` },
                         { perspective: 700 },
                         { rotateY: reveal.interpolate({ inputRange: [0, a, Math.min(1, a + 0.45), 1], outputRange: ['90deg', '90deg', '0deg', '0deg'] }) },
                       ],
@@ -594,6 +599,7 @@ export function RushBoard({
                     <Pressable onPress={() => (can && canAct ? tapCard(index) : setSpread((x) => !x))}>
                       <View style={can ? styles.cardGlow : undefined}>
                         <RushCard card={card} w={handW} deck={myDeck} />
+                        {isMyTurn && phase === 'play' && !can && !spread ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: handW * 0.13, backgroundColor: 'rgba(0,0,0,0.24)' }]} /> : null}
                       </View>
                     </Pressable>
                   </Animated.View>
@@ -633,6 +639,7 @@ export function RushBoard({
             cardW={handW * 0.82}
             tableDeck={deckNo}
             deckOf={deckOf}
+            onCard={(uid) => setDealt((d) => ({ ...d, [uid]: (d[uid] ?? 0) + 1 }))}
             onDone={dealDone}
           />
         ) : null}
@@ -736,44 +743,6 @@ export function RushBoard({
 }
 
 /** A card that slides up from the bottom with the app theme header (Housie's step sheets). */
-function RushSheet({ visible, icon, title, sub, onClose, children }: { visible: boolean; icon: React.ComponentProps<typeof Ionicons>['name']; title: string; sub?: string; onClose?: () => void; children: React.ReactNode }) {
-  const insets = useSafeAreaInsets();
-  const pop = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!visible) return;
-    pop.setValue(0);
-    Animated.spring(pop, { toValue: 1, friction: 7, tension: 70, useNativeDriver: true }).start();
-  }, [visible, pop]);
-  return (
-    <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose ?? (() => undefined)} statusBarTranslucent>
-      <Pressable style={[styles.sheetBack, { paddingBottom: spacing.lg + insets.bottom }]} onPress={onClose}>
-        <Animated.View style={[styles.sheetCard, { opacity: pop, transform: [{ translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [80, 0] }) }] }]}>
-          <Pressable onPress={() => undefined}>
-            <GlassSheen radius={24} />
-            <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sheetHead}>
-              <GoldLine />
-              <View style={styles.sheetHeadIcon}>
-                <Ionicons name={icon} size={18} color="#3B1D00" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <T variant="h3" color="#fff" numberOfLines={1}>
-                  {title}
-                </T>
-                {sub ? (
-                  <T variant="small" color="rgba(255,255,255,0.82)" numberOfLines={2}>
-                    {sub}
-                  </T>
-                ) : null}
-              </View>
-            </LinearGradient>
-            <View style={{ padding: spacing.md, gap: spacing.md }}>{children}</View>
-          </Pressable>
-        </Animated.View>
-      </Pressable>
-    </Modal>
-  );
-}
-
 /** Three glowing arrows on a faint ring round the pile, pointing the way play goes. */
 function OrderRing({ size, dir, color }: { size: number; dir: number; color: string }) {
   const r = size / 2 - 6;
@@ -838,19 +807,21 @@ function MyCards({ cards, deck, label, width }: { cards: number[]; deck: number;
 
 function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, mine, misses, wins, deck, edge, pulse, cheer, cheerText }: { left: number; top: number; w: number; h: number; name: string; avatarKey: string; count: number; turn: boolean; seconds: number; out: boolean; mine: boolean; misses: number; wins: number | null; deck: number; edge: string; pulse: Animated.Value; cheer: Animated.Value | null; cheerText: string }) {
   const d = rushDeck(deck);
-  const fan = Math.min(count, 5);
-  const av = 40;
+  const narrow = w < 140;
+  const fan = Math.min(count, narrow ? 3 : 5);
+  const av = narrow ? 34 : 44;
+  const cw = narrow ? 15 : 18;
   return (
     <View style={{ position: 'absolute', left, top, width: w, height: h, opacity: out ? 0.4 : 1, zIndex: cheer ? 20 : 1 }}>
       {turn || cheer ? (
         <Animated.View
           pointerEvents="none"
-          style={{ position: 'absolute', left: -4, top: -4, width: w + 8, height: h + 8, borderRadius: 20, overflow: 'hidden', opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.035] }) }] }}
+          style={{ position: 'absolute', left: -2.5, top: -2.5, width: w + 5, height: h + 5, borderRadius: 18.5, overflow: 'hidden', opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) }}
         >
           <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309', '#FDE68A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         </Animated.View>
       ) : null}
-      <LinearGradient colors={[d.back[0], d.back[1], darkOf(d.back[1])]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.seatCard, { width: w, height: h, borderColor: turn || cheer ? '#7C4A00' : mine ? '#FFFFFF' : edge }]}>
+      <LinearGradient colors={[d.back[0], d.back[1], darkOf(d.back[1])]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.seatCard, { width: w, height: h, borderColor: turn || cheer ? 'rgba(0,0,0,0.35)' : mine ? '#FFFFFF' : edge }]}>
         <LinearGradient colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} style={styles.seatGloss} />
         <View style={[styles.seatRing, (turn || cheer) && { borderColor: '#FDE047' }]}>
           <Avatar avatarKey={avatarKey} size={av} />
@@ -862,23 +833,25 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
             </View>
           ) : null}
         </View>
-        <View style={{ flex: 1, minWidth: 0, marginLeft: 6 }}>
-          <T style={styles.seatName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+        <View style={{ flex: 1, minWidth: 0, marginLeft: narrow ? 5 : 7, justifyContent: 'center' }}>
+          <T style={[styles.seatName, narrow && { fontSize: 13, lineHeight: 17 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {name}
           </T>
-          <View style={styles.miniFan}>
+          <View style={[styles.miniFan, { justifyContent: 'space-between' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             {Array.from({ length: fan }, (_, i) => (
-              <View key={i} style={{ marginLeft: i ? -11 : 0, transform: [{ rotate: `${(i - (fan - 1) / 2) * 8}deg` }] }}>
-                <RushBack w={16} deck={deck} />
+              <View key={i} style={{ marginLeft: i ? -cw * 0.66 : 0, transform: [{ rotate: `${(i - (fan - 1) / 2) * 8}deg` }] }}>
+                <RushBack w={cw} deck={deck} />
               </View>
             ))}
+            </View>
             <View style={[styles.countBadge, count === 1 && { backgroundColor: '#DC2626' }]}>
               <T style={styles.countText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                 {count}
               </T>
             </View>
           </View>
-          <Row gap={3} style={{ alignItems: 'center' }}>
+          <Row gap={3} style={{ alignItems: 'center', justifyContent: 'space-between' }}>
             <Chances misses={misses} />
             {wins != null ? (
               <T style={styles.winsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -913,6 +886,7 @@ function DealOverlay({
   cardW,
   tableDeck,
   deckOf,
+  onCard,
   onDone,
 }: {
   order: string[];
@@ -923,6 +897,7 @@ function DealOverlay({
   cardW: number;
   tableDeck: number;
   deckOf: (uid?: string | null) => number;
+  onCard: (uid: string) => void;
   onDone: () => void;
 }) {
   const seq = useMemo(() => {
@@ -940,7 +915,10 @@ function DealOverlay({
     Animated.timing(shuffle, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(() => {
       setPhase('deal');
       const STEP = 120;
-      seq.forEach((_, k) => setTimeout(() => playGameSound('rushDeal'), k * STEP));
+      seq.forEach(({ uid }, k) => {
+        setTimeout(() => playGameSound('rushDeal'), k * STEP);
+        setTimeout(() => onCard(uid), k * STEP + 330);
+      });
       Animated.stagger(
         STEP,
         vals.map((v) => Animated.timing(v, { toValue: 1, duration: 340, easing: Easing.out(Easing.cubic), useNativeDriver: true })),
@@ -1090,15 +1068,15 @@ const styles = StyleSheet.create({
   lastToggleText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: '#FDE68A' },
   keepBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 46, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', backgroundColor: 'rgba(255,255,255,0.1)' },
   keepText: { fontFamily: fonts.semibold, fontSize: 15, color: '#FFFFFF' },
-  seatCard: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, borderRadius: 16, borderWidth: 2, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
+  seatCard: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, borderRadius: 16, borderWidth: 2, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
   seatGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
   seatRing: { borderRadius: 999, borderWidth: 2, borderColor: 'rgba(255,255,255,0.75)', padding: 1 },
-  seatName: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#fff', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
+  seatName: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 19, color: '#fff', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
   seatSecs: { position: 'absolute', right: -9, top: -6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
   seatSecsText: { color: '#fff', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13 },
   winsText: { color: '#FDE68A', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13 },
   miniFan: { flexDirection: 'row', alignItems: 'center', marginTop: 1, height: 26 },
-  countBadge: { marginLeft: 3, minWidth: 20, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
+  countBadge: { marginLeft: 4, minWidth: 20, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
   countText: { color: '#fff', fontFamily: fonts.bold, fontSize: 11, lineHeight: 14 },
   pileGlow: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderWidth: 3, borderColor: '#FDE047' },
   drawTag: { position: 'absolute', left: -6, right: -6, bottom: -12, alignItems: 'center' },

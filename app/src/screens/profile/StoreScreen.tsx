@@ -659,7 +659,7 @@ function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: numbe
     },
     { label: t('store.kinds.theme'), h: 96, item: one('theme', key), draw: () => <ItemArt it={one('theme', key)} w={thumb} /> },
     { label: t('store.kinds.frame'), h: 96, item: one('frame', packFrameCode(i)), draw: () => <FrameArt code={packFrameCode(i)} size={84} /> },
-    { label: t('store.kinds.badge'), h: 96, item: one('badge', packBadgeCode(i)), draw: () => <BadgeArt code={packBadgeCode(i)} w={half - 8} h={96} /> },
+    { label: t('store.kinds.badge'), h: 96, item: one('badge', packBadgeCode(i)), draw: () => <View style={{ width: half - 8, height: 96, alignItems: 'center', justifyContent: 'center' }}><NameBadge code={packBadgeCode(i)} size="md" center /></View> },
     { label: t('store.kinds.ticket'), h: 124, full: true, item: one('ticket', key), draw: () => <TicketArt k={key} w={w - 16} h={96} scale={1.25} /> },
     { label: t('store.kinds.showBack'), h: 96, item: one('showBack', key), draw: () => <CardBack kind={key} width={62} /> },
     { label: t('store.kinds.spyCard'), h: 112, item: one('spyCard', key), draw: () => <SpyCard kind={key} width={80} word="MANGO" /> },
