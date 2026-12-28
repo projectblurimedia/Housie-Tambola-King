@@ -330,7 +330,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
     g.kind === 'biz' && g.status !== 'finished' && state.players.some((p) => p.userId === state.me.userId && p.active) && !(g.state.out ?? []).includes(state.me.userId);
   return (
     <View style={{ flex: 1 }}>
-    <Screen scroll={!huntLive} padded={!huntLive} title={rushLive ? undefined : title} headerColors={drawHeader ?? PARTY_LOOK[g.kind].colors} backgroundColors={drawHeader ?? PARTY_THEME[g.kind].page} sideWidth={bizColor && g.status === 'playing' ? 138 : undefined} right={
+    <Screen scroll={!huntLive} padded={!huntLive} title={rushLive || huntLive || (g.kind === 'spy' && g.status === 'playing') ? undefined : title} headerColors={drawHeader ?? PARTY_LOOK[g.kind].colors} backgroundColors={drawHeader ?? PARTY_THEME[g.kind].page} sideWidth={bizColor && g.status === 'playing' ? 138 : undefined} right={
         // One menu (owner, 2026-12-01): rules, the four sound switches, Leave game.
         <Row gap={6}>
           {bizColor ? (

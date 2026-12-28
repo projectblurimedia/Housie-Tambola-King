@@ -119,6 +119,36 @@ function WinnersList({ items, meId, plate, edge }: { items: PrizeWin[]; meId?: s
  * number is one card (e.g. Line 3 + Full Housie together), with one sound: Full Housie's
  * if it is there, otherwise the highest of line / column / fast.
  */
+/** Ultra winner cards decode big pictures: draw each pack's card once, invisibly, a few seconds after a room
+ *  with that pack opens (one winner row, the usual size), so the real card opens at once — no stall. */
+const WARMED = new Set<number>();
+const WARM_ITEM: PrizeWin[] = [{ prize: 'full_house', amount: 0, winners: [{ userId: '-', name: ' ', avatarKey: null } as unknown as PrizeWin['winners'][number]] }];
+function UltraWarm({ packs }: { packs: (number | null | undefined)[] }) {
+  const [now, setNow] = useState<number | null>(null);
+  const key = packs.filter((u): u is number => u != null).join(',');
+  useEffect(() => {
+    if (now != null) return;
+    const next = [...new Set(key.split(',').filter(Boolean).map(Number))].find((u) => !WARMED.has(u));
+    if (next == null) return;
+    const id = setTimeout(() => {
+      WARMED.add(next);
+      setNow(next);
+    }, 1500);
+    return () => clearTimeout(id);
+  }, [key, now]);
+  useEffect(() => {
+    if (now == null) return;
+    const id = setTimeout(() => setNow(null), 2500);
+    return () => clearTimeout(id);
+  }, [now]);
+  if (now == null) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, opacity: 0.01 }}>
+      <UltraWinCard u={now} items={WARM_ITEM} iWon={false} onClose={() => undefined} />
+    </View>
+  );
+}
+
 export function WinnerOverlay() {
   const { t } = useTranslation();
   const current = useWinnerStore((s) => s.queue[0]);
@@ -224,7 +254,7 @@ export function WinnerOverlay() {
     // Re-run when the card changes (incl. a prize merging in or a shared prize updating).
   }, [current?.id, itemsKey, card, pulse, spin, glint, dismiss]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!current) return null;
+  if (!current) return <UltraWarm packs={[ultraOfTheme(appTheme), ...Object.values(themes).map((k) => ultraOfTheme(k))]} />;
   const multi = current.items.length > 1;
   const iWon = current.items.some((i) => i.winners.some((w) => w.userId === me.data?.id));
   // My own pick when I won; otherwise the pack celebration of a winner wearing a pack ring — on every phone.

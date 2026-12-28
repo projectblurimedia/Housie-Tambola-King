@@ -1771,7 +1771,8 @@
       "evReverseBig": "రివర్స్!",
       "evReverse": "ఆట వెనక్కి తిరిగింది",
       "evWildBig": "కొత్త రంగు!",
-      "cardsLeft": "{{count}} కార్డులు మిగిలాయి"
+      "cardsLeft": "{{count}} కార్డులు మిగిలాయి",
+      "yourCards": "మీ కార్డులు"
     },
     "customPremium": "సొంతవి · ప్రీమియం",
     "standings": "స్టాండింగ్స్",

@@ -14,7 +14,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { partyKey } from '@/hooks/useParty';
 import { drawBus, type DrawOp } from '@/state/drawBus';
 import { Avatar } from '@/components/Avatar';
-import { T } from '@/components/ui';
+import { BackButton, T } from '@/components/ui';
+import { heroGradient } from '@/theme/colors';
+import { useNavigation } from '@react-navigation/native';
 import type { PartyState } from '@/services/partyService';
 import { playGameSound } from '@/services/sounds';
 import { fonts, spacing } from '@/theme';
@@ -110,6 +112,7 @@ export function DrawBoard({
   chatUnread?: number;
 }) {
   const { t } = useTranslation();
+  const navigation = useNavigation();
   const g = state.game;
   const s = g.state;
   const me = state.me.userId;
@@ -358,7 +361,7 @@ export function DrawBoard({
             bump();
             return;
           }
-          const st: Stroke = { id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, c: tl.eraser ? '#FFFFFF' : tl.color, w: tl.eraser ? tl.eraserSize : tl.size, p: [x, y] };
+          const st: Stroke = { id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, c: tl.eraser ? '#FFFFFF' : isWhite(tl.color) ? '#FEFEFE' : tl.color, w: tl.eraser ? tl.eraserSize : tl.size, p: [x, y] };
           current.current = st;
           redoStack.current = [];
           strokes.current.push(st);
@@ -460,6 +463,10 @@ export function DrawBoard({
     Keyboard.dismiss();
     Animated.timing(guessWin, { toValue: 0, duration: 180, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setGuessOpen(false));
   };
+  const guessOpenRef = useRef(false);
+  guessOpenRef.current = guessOpen;
+  const closeGuessRef = useRef(closeGuess);
+  closeGuessRef.current = closeGuess;
   const [kbH, setKbH] = useState(0);
   const [winLayoutH, setWinLayoutH] = useState(0);
   const winMaxH = useRef(0);
@@ -468,7 +475,10 @@ export function DrawBoard({
   const kbOpenRef = useRef(false);
   useEffect(() => {
     const a = Keyboard.addListener('keyboardDidShow', (e) => setKbH(e.endCoordinates.height));
-    const b = Keyboard.addListener('keyboardDidHide', () => setKbH(0));
+    const b = Keyboard.addListener('keyboardDidHide', () => {
+      setKbH(0);
+      if (guessOpenRef.current) closeGuessRef.current();
+    });
     return () => {
       a.remove();
       b.remove();
@@ -614,7 +624,36 @@ export function DrawBoard({
   const kbPad = kbH > 0 ? Math.max(0, kbH - Math.max(0, winMaxH.current - winLayoutH)) : 0;
   // The board fits the space left between the word and the guesses (never over them).
   const pvSide = Math.max(120, Math.min(Math.round(screenW * 0.72), 360, midH ? midH - 16 : 260));
-  const boardPreview = guessOpen ? (
+  const pvCanvas = (
+    <View style={{ width: side, height: side, overflow: 'hidden' }}>
+      <Svg width={side} height={side}>
+        {look.grad ? (
+          <Defs>
+            <SvgLinear id="inkg" x1={0} y1={0} x2={side} y2={side} gradientUnits="userSpaceOnUse">
+              {look.grad.map((c, i) => (
+                <Stop key={i} offset={i / (look.grad!.length - 1)} stopColor={c} />
+              ))}
+            </SvgLinear>
+          </Defs>
+        ) : null}
+        {look.deco ? <Path d={paperDeco(look, side)} {...(look.deco === 'grid' ? { stroke: look.decoColor, strokeWidth: 0.6, strokeOpacity: 0.45, fill: 'none' } : { fill: look.decoColor, fillOpacity: look.deco === 'dust' ? 0.12 : 0.7 })} /> : null}
+        {baseLayer}
+        {liveLine ? line(liveLine, liveLine.c, liveLine.id) : null}
+      </Svg>
+    </View>
+  );
+  const pu = usePanel ? panelUnits(look.ultra!, false) : null;
+  const pvW = pu ? (pu.W * side) / pu.paperW : 0;
+  const pvH = pu ? (pu.H * side) / pu.paperW : 0;
+  const pvScale = pu ? Math.min((screenW - 32) / pvW, (midH ? midH - 16 : 300) / pvH) : 1;
+  // a function: it uses the panel word worked out further down
+  const renderPreview = () => guessOpen && pu ? (
+    <View style={{ width: pvW * pvScale, height: pvH * pvScale, alignSelf: 'center', overflow: 'hidden' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', width: pvW, height: pvH, left: (pvW * pvScale - pvW) / 2, top: (pvH * pvScale - pvH) / 2, transform: [{ scale: pvScale }] }}>
+        <UltraDrawPanel u={look.ultra!} side={side} withTray={false} round="" symbol={gemSym ?? undefined} word={panelWord} seconds={seconds} maxSeconds={turnFull.current.max} clockOn={false} canvas={pvCanvas} />
+      </View>
+    </View>
+  ) : guessOpen ? (
     <View style={{ width: pvSide, height: pvSide, alignSelf: 'center', overflow: 'hidden' }}>
       <View style={{ position: 'absolute', width: full, height: full, left: (pvSide - full) / 2, top: (pvSide - full) / 2, transform: [{ scale: pvSide / full }] }}>
         {look.ultra != null ? <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 10 }]} /> : null}
@@ -637,6 +676,7 @@ export function DrawBoard({
               ) : null}
             </Defs>
             {look.pic == null ? <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} /> : null}
+            {look.deco ? <Path d={paperDeco(look, side)} {...(look.deco === 'grid' ? { stroke: look.decoColor, strokeWidth: 0.6, strokeOpacity: 0.45, fill: 'none' } : { fill: look.decoColor, fillOpacity: look.deco === 'dust' ? 0.12 : 0.7 })} /> : null}
             {baseLayer}
             {liveLine ? line(liveLine, liveLine.c, liveLine.id) : null}
           </Svg>
@@ -800,15 +840,15 @@ export function DrawBoard({
         maxSeconds={turnFull.current.max}
         clockOn={clockOn}
         done={g.phase === 'reveal'}
-      />
-
+        onBack={() => navigation.goBack()}
+      >
       {/* The word: a card like the room code — gold edge, dark pill, big gold letters; "N letters" under it */}
-      {g.phase === 'choose' || ultraTop || usePanel ? null : (
+        {g.phase === 'choose' || ultraTop || usePanel ? null : (
         <Animated.View style={[styles.wordWrap, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
           {/* Guessing: tap the word = the guess box with the keyboard (owner, 2026-12-06). */}
           <Pressable style={{ alignSelf: 'stretch' }} disabled={!guessing} onPress={openGuess} accessibilityLabel={t('party.draw.typeGuess')}>
-          <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.wordEdge}>
-            <LinearGradient colors={['#3B0764', '#6B21A8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.wordCard}>
+          <View>
+            <View>
               <View style={styles.wordPill}>
                 <View style={styles.wordKey}>
                   <T style={{ fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -836,11 +876,13 @@ export function DrawBoard({
                 </View>
                 )}
               </View>
-            </LinearGradient>
-          </LinearGradient>
+            </View>
+          </View>
           </Pressable>
         </Animated.View>
       )}
+
+      </DrawTopBar>
 
       <View nativeID="boardShot" style={{ alignSelf: 'center' }}>
       {/* The canvas: plain papers in their own edge; ultra packs inside the approved panel */}
@@ -973,7 +1015,7 @@ export function DrawBoard({
                 </T>
               </LinearGradient>
             </LinearGradient>
-            <View style={{ flex: 1, justifyContent: 'center', overflow: 'hidden' }} onLayout={(e) => setMidH(e.nativeEvent.layout.height)}>{boardPreview}</View>
+            <View style={{ flex: 1, justifyContent: 'center', overflow: 'hidden' }} onLayout={(e) => setMidH(e.nativeEvent.layout.height)}>{renderPreview()}</View>
             {/* The last guesses: two lines, newest at the bottom */}
             <View style={[styles.gwFeed, { borderColor: trayRim + '55' }]}>
               {feed.slice(-2).map((f) => (
@@ -1081,7 +1123,7 @@ export function DrawBoard({
             {guessing ? (
               <Animated.View style={[styles.guessCard, { opacity: guessPop, transform: [{ translateY: guessPop.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: guessPop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
                 <LinearGradient colors={look.ultra != null ? ui.rim : GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessEdge}>
-                  <LinearGradient colors={look.ultra != null ? [ui.tray[0], ui.tray[1], ui.tray[1]] : ['#3B0764', '#581C87', '#701A75']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessInner}>
+                  <LinearGradient colors={look.ultra != null ? [ui.tray[0], ui.tray[1], ui.tray[1]] : [heroGradient[1], heroGradient[2], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessInner}>
                     <View style={styles.guessRow}>
                 {chatButton}
                 <Pressable onPress={openGuess} style={[styles.input, { justifyContent: 'center' }]} accessibilityLabel={t('party.draw.typeGuess')}>
@@ -1177,7 +1219,7 @@ export function DrawBoard({
       <Modal visible={g.phase === 'reveal' && revealClosed !== turnKey} transparent animationType="fade" onRequestClose={() => setRevealClosed(turnKey)} statusBarTranslucent>
         <View style={styles.chooseBack}>
           <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.revealEdge}>
-            <LinearGradient colors={['#3B0764', '#6B21A8', '#86198F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.revealCard}>
+            <LinearGradient colors={[heroGradient[2], heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.revealCard}>
               <Pressable onPress={() => setRevealClosed(turnKey)} hitSlop={10} style={styles.revealClose}>
                 <Ionicons name="close" size={18} color="#fff" />
               </Pressable>
@@ -1549,21 +1591,16 @@ function TurnChip({ mine, text, sub, accent }: { mine: boolean; text: string; su
 const TOPBAR_H = 62;
 
 /** The top card: round badge · whose turn (+ letters) · ring timer, in the board's own rim and colours. */
-function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, done }: { ui: ReturnType<typeof drawUiOf>; round: string; mine: boolean; text: string; sub?: string; seconds: number; maxSeconds: number; clockOn: boolean; done: boolean }) {
+function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, done, onBack, children }: { ui: ReturnType<typeof drawUiOf>; round: string; mine: boolean; text: string; sub?: string; seconds: number; maxSeconds: number; clockOn: boolean; done: boolean; onBack: () => void; children?: React.ReactNode }) {
   const { t } = useTranslation();
   const low = clockOn && seconds <= 10;
   const R = 19;
   return (
     <View nativeID="drawTop" style={{ paddingHorizontal: spacing.md, marginBottom: 6 }}>
       <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 18, padding: 1.5 }}>
-        <LinearGradient colors={[ui.pill[0], ui.pill[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: TOPBAR_H - 9, borderRadius: 16.5, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 8 }}>
-          {/* round badge */}
-          <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 2 * R + 3, height: 2 * R + 3, borderRadius: R + 1.5, padding: 1.5 }}>
-            <View style={{ flex: 1, borderRadius: R, backgroundColor: ui.pill[1], alignItems: 'center', justifyContent: 'center' }}>
-              <T style={{ color: ui.letter, fontFamily: fonts.bold, fontSize: 12, lineHeight: 14 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{round}</T>
-              <T style={{ color: ui.letter, opacity: 0.75, fontFamily: fonts.bold, fontSize: 6.5, lineHeight: 8, letterSpacing: 0.5 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{t('party.draw.roundShort')}</T>
-            </View>
-          </LinearGradient>
+        <LinearGradient colors={[ui.pill[0], ui.pill[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 16.5 }}>
+        <View style={{ height: TOPBAR_H - 9, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 8 }}>
+          <BackButton onPress={onBack} />
           {/* whose turn */}
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
@@ -1572,9 +1609,9 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
                 {text}
               </T>
             </View>
-            {sub ? (
-              <T style={{ color: ui.letter, opacity: 0.85, fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{sub}</T>
-            ) : null}
+            <T style={{ color: ui.letter, opacity: 0.85, fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14 }} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {`${t('party.draw.roundShort')} ${round}${sub ? ` · ${sub}` : ''}`}
+            </T>
           </View>
           {/* ring timer */}
           <View style={{ width: 2 * R + 4, height: 2 * R + 4, alignItems: 'center', justifyContent: 'center' }}>
@@ -1601,6 +1638,13 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
               <Ionicons name={done ? 'checkmark' : 'hourglass'} size={16} color={ui.rim[1]} />
             )}
           </View>
+        </View>
+        {children ? (
+          <>
+            <View style={{ height: StyleSheet.hairlineWidth * 2, marginHorizontal: 12, backgroundColor: ui.rim[1], opacity: 0.55, marginBottom: 6 }} />
+            <View style={{ paddingHorizontal: 6, paddingBottom: 7 }}>{children}</View>
+          </>
+        ) : null}
         </LinearGradient>
       </LinearGradient>
     </View>

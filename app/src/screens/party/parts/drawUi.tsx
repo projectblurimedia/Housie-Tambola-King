@@ -1,6 +1,7 @@
 import React from 'react';
 import { Image, View } from 'react-native';
 import { ULTRA_ART } from '@/theme/ultraAssets';
+import { heroGradient } from '@/theme/colors';
 import Svg, { Defs, LinearGradient as SvgLinear, Path, Stop } from 'react-native-svg';
 
 /**
@@ -31,18 +32,19 @@ export interface DrawUi {
 const GOLD: DrawUi['rim'] = ['#FFF1B8', '#D4A24C', '#8A5A1C', '#E2B65A'];
 const SILVER: DrawUi['rim'] = ['#FFFFFF', '#C8D3E0', '#6B7A8F', '#DCE4EE'];
 
+/** Ordinary papers: the bars, tray and page take the live app theme (no fixed purple). */
 export const DRAW_UI_DEFAULT: DrawUi = {
   rim: GOLD,
-  pill: ['#2A0B47', '#1A0530'],
+  get pill() { return [heroGradient[1], heroGradient[0]] as [string, string]; },
   letter: '#FDE68A',
-  arc: '#E11D48',
-  tray: ['#24121C', '#100810'],
+  arc: '#F5B700',
+  get tray() { return [heroGradient[1], heroGradient[0]] as [string, string]; },
   gem: 'round',
   coin: ['#FFF4C2', '#E2B65A', '#8A6A1C'],
   ink: '#3B2106',
-  ring: '#E11D48',
-  page: ['#1A0530', '#2E0B4F', '#12021F'],
-};
+  ring: '#F5B700',
+  get page() { return [heroGradient[2], heroGradient[1], heroGradient[0]] as [string, string, string]; },
+} as DrawUi;
 
 /** Index = ultra pack u (0 Hearts, 1 Kisses, 2 Royal Gold, 3 Frozen, 4 Galaxy, 5 Black Diamond, 6 Steel, 7 Black Rose). */
 export const DRAW_UI: DrawUi[] = [

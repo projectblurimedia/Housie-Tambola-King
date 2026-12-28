@@ -11,7 +11,7 @@ import { Avatar } from '@/components/Avatar';
 import { CoinIcon } from '@/components/CoinIcon';
 import { showToast } from '@/state/toastStore';
 import { GOLD_EDGE, PARTY_LOOK, PARTY_THEME, ShineSweep } from './Premium';
-import { Rays } from '@/components/Wordmark';
+import { Rays, ShinyCrown } from '@/components/Wordmark';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { Button, Card, Row, T } from '@/components/ui';
 import { InviteFriendsButton } from '@/components/Friends';
@@ -588,7 +588,9 @@ export function PartyFinished({
                   return (
                     <View key={p.userId} style={styles.podiumCol}>
                       {first ? (
-                        <Animated.Text style={[styles.crown, { transform: [{ translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }] }]}>👑</Animated.Text>
+                        <Animated.View style={{ marginBottom: -6, zIndex: 2, transform: [{ translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }] }}>
+                          <ShinyCrown width={46} id="podCrown" />
+                        </Animated.View>
                       ) : null}
                       <LinearGradient colors={first ? GOLD_EDGE : place === 1 ? ['#F8FAFC', '#94A3B8'] : ['#FDBA74', '#B45309']} style={styles.podRing}>
                         <Avatar avatarKey={p.avatarKey} size={first ? 64 : 50} />
@@ -616,7 +618,9 @@ export function PartyFinished({
               </View>
             ) : (
               <View style={{ alignItems: 'center', marginTop: spacing.md }}>
-                <Animated.Text style={[styles.trophy, { transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] }) }] }]}>🏆</Animated.Text>
+                <Animated.View style={{ marginBottom: -10, zIndex: 2, transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }}>
+                  <ShinyCrown width={92} id="finCrown" />
+                </Animated.View>
                 <Row gap={10} style={{ marginTop: 6 }}>
                   {champs.map((w) => (
                     <LinearGradient key={w.userId} colors={GOLD_EDGE} style={styles.podRing}>
@@ -624,6 +628,11 @@ export function PartyFinished({
                     </LinearGradient>
                   ))}
                 </Row>
+                <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.winRibbon}>
+                  <T style={styles.winRibbonText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    ★ {t('party.winnerTag').toUpperCase()} ★
+                  </T>
+                </LinearGradient>
                 <View style={styles.champPlate}>
                   <T style={styles.champName} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                     {champs.map(nameOf).join(' & ')}
@@ -732,6 +741,8 @@ export function PartyFinished({
 }
 
 const styles = StyleSheet.create({
+  winRibbon: { marginTop: 10, paddingHorizontal: 18, height: 26, borderRadius: 13, justifyContent: 'center', borderWidth: 1, borderColor: '#FFF7CC' },
+  winRibbonText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, letterSpacing: 2, color: '#3B1D00' },
   finEdge: { borderRadius: 26, shadowColor: '#F5B700', shadowOpacity: 0.45, shadowRadius: 16, elevation: 10 },
   standCard: { marginTop: spacing.md, borderRadius: 22, overflow: 'hidden' },
   standIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

@@ -1771,7 +1771,8 @@
       "evReverseBig": "REVERSE!",
       "evReverse": "Play turns the other way",
       "evWildBig": "NEW COLOUR!",
-      "cardsLeft": "{{count}} cards left"
+      "cardsLeft": "{{count}} cards left",
+      "yourCards": "Your cards"
     },
     "customPremium": "Custom · Premium",
     "standings": "Standings",
