@@ -233,11 +233,11 @@ function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked,
         colors={mine ? ['#5A3A00', '#2A1A00', '#120A00'] : [heroGradient[2], heroGradient[1], heroGradient[0]]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.seatBox, { borderColor: picker ? 'rgba(0,0,0,0.35)' : mine ? '#FDE68A' : 'rgba(255,255,255,0.35)', opacity: medal ? 0.85 : 1 }]}
+        style={[styles.seatBox, w < 150 && { paddingHorizontal: 5 }, { borderColor: picker ? 'rgba(0,0,0,0.35)' : mine ? '#FDE68A' : 'rgba(255,255,255,0.35)', opacity: medal ? 0.85 : 1 }]}
       >
         <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} style={styles.seatGloss} pointerEvents="none" />
         <View style={[styles.seatPhoto, picker && { borderColor: '#FDE047' }]}>
-          <Avatar avatarKey={avatarKey} size={36} />
+          <Avatar avatarKey={avatarKey} size={w < 150 ? 30 : 36} />
           {seconds != null ? (
             <View style={styles.seatSecs}>
               <T style={styles.seatSecsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -246,16 +246,16 @@ function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked,
             </View>
           ) : null}
         </View>
-        <View style={{ flex: 1, minWidth: 0, marginLeft: 7 }}>
-          <T style={styles.seatNameBig} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+        <View style={{ flex: 1, minWidth: 0, marginLeft: w < 150 ? 5 : 7 }}>
+          <T style={[styles.seatNameBig, w < 150 && { fontSize: 13 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {name}
           </T>
           <T style={[styles.seatStatus, picker && { color: '#FDBA74' }, picked && { color: '#86EFAC' }, medal && { color: '#FDE68A' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {medal ? `${medal} ${status}` : picker ? `✋ ${status}` : picked ? `✓ ${status}` : status}
           </T>
         </View>
-        <View style={{ marginLeft: 4, opacity: picked || picker ? 1 : 0.55, transform: [{ rotate: picked ? '8deg' : '0deg' }] }}>
-          <CardBack kind={back} width={22} />
+        <View style={{ marginLeft: 3, opacity: picked || picker ? 1 : 0.55, transform: [{ rotate: picked ? '8deg' : '0deg' }] }}>
+          <CardBack kind={back} width={w < 150 ? 16 : 22} />
         </View>
       </LinearGradient>
     </View>
@@ -406,30 +406,52 @@ export function ShowBoard({
     return at >= 0 ? [...bySeatAll.slice(at), ...bySeatAll.slice(0, at)] : bySeatAll;
   })();
   const othersN = ringIds.length - 1;
-  const seatWo = Math.round(othersN >= 7 ? Math.min(90, (boxW - 8) / 3.8) : othersN >= 5 ? Math.min(118, (boxW - 8) / 3) : Math.min(146, boxW * 0.4));
-  const seatWm = Math.round(Math.min(186, boxW * 0.54));
+  // 6+ others (owner, 2026-12-28): a fixed ring of equal name cards (three across the top, two down each
+  // side, the last ones beside me), so every name fits and no card is pushed under the table
+  const many = othersN >= 6;
+  const gridW = Math.floor((boxW - 12) / 3);
+  const seatWo = many ? gridW : Math.round(othersN >= 5 ? Math.min(124, (boxW - 8) / 3) : Math.min(146, boxW * 0.4));
+  const seatWm = many ? gridW : Math.round(Math.min(186, boxW * 0.54));
   const sW = (k: number) => (k === 0 ? seatWm : seatWo);
-  const tR = Math.round(Math.min(boxW * (othersN >= 7 ? 0.26 : 0.31), 128));
+  const tR = many ? Math.round(Math.max(54, Math.min(84, (boxW - 2 * gridW - 24) / 2))) : Math.round(Math.min(boxW * 0.31, 128));
   const SGAP = 12;
   const SANG: Record<number, number[]> = { 1: [270], 2: [228, 312], 3: [205, 270, 335], 4: [155, 230, 310, 25], 5: [155, 215, 270, 325, 25] };
-  const even = Array.from({ length: Math.max(1, othersN) }, (_, i) => (135 + (i * 270) / Math.max(1, othersN - 1)) % 360);
-  const sAngs = [90, ...(SANG[othersN] ?? even)];
-  // the others first, me last; each seat is pushed out along its direction until it clears the table and
-  // every seat already placed (never overlapping), else it goes under all of them
-  const rel: { x: number; y: number }[] = new Array(sAngs.length);
-  for (const k of [...sAngs.keys()].slice(1).concat([0])) {
-    const sw = sW(k);
-    const ux = Math.cos((sAngs[k] * Math.PI) / 180);
-    const uy = Math.sin((sAngs[k] * Math.PI) / 180);
-    let pos: { x: number; y: number } | null = null;
-    for (let r = tR + SGAP; r < tR + 900 && !pos; r += 2) {
-      const x = Math.max(-boxW / 2 + sw / 2, Math.min(boxW / 2 - sw / 2, ux * r));
-      const y = uy * r;
-      if (Math.hypot(Math.max(Math.abs(x) - sw / 2, 0), Math.max(Math.abs(y) - SEAT_H / 2, 0)) < tR + SGAP) continue;
-      if (rel.some((o, j) => o && Math.abs(o.x - x) < (sW(j) + sw) / 2 + 6 && Math.abs(o.y - y) < SEAT_H + 6)) continue;
-      pos = { x, y };
+  const sAngs = [90, ...(SANG[othersN] ?? [])];
+  const rel: { x: number; y: number }[] = new Array(othersN + 1);
+  if (many) {
+    const sx = boxW / 2 - gridW / 2;
+    const rowY = tR + SGAP + SEAT_H / 2;
+    const midY = SEAT_H / 2 + 4;
+    // clockwise from me: bottom-left, left low / high, top left / middle / right, right high / low, bottom-right
+    const SLOT: Record<string, { x: number; y: number }> = {
+      BL: { x: -sx, y: rowY }, LL: { x: -sx, y: midY }, LH: { x: -sx, y: -midY }, TL: { x: -(gridW + 6), y: -rowY }, TM: { x: 0, y: -rowY },
+      TR: { x: gridW + 6, y: -rowY }, RH: { x: sx, y: -midY }, RL: { x: sx, y: midY }, BR: { x: sx, y: rowY },
+    };
+    const ORDER: Record<number, string[]> = {
+      6: ['LL', 'LH', 'TL', 'TR', 'RH', 'RL'],
+      7: ['LL', 'LH', 'TL', 'TM', 'TR', 'RH', 'RL'],
+      8: ['BL', 'LL', 'LH', 'TL', 'TR', 'RH', 'RL', 'BR'],
+    };
+    const slots = ORDER[othersN] ?? ['BL', 'LL', 'LH', 'TL', 'TM', 'TR', 'RH', 'RL', 'BR'];
+    rel[0] = { x: 0, y: rowY };
+    for (let k = 1; k <= othersN; k++) rel[k] = SLOT[slots[(k - 1) % slots.length]];
+  } else {
+    // the others first, me last; each seat is pushed out along its direction until it clears the table and
+    // every seat already placed (never overlapping), else it goes under all of them
+    for (const k of [...sAngs.keys()].slice(1).concat([0])) {
+      const sw = sW(k);
+      const ux = Math.cos((sAngs[k] * Math.PI) / 180);
+      const uy = Math.sin((sAngs[k] * Math.PI) / 180);
+      let pos: { x: number; y: number } | null = null;
+      for (let r = tR + SGAP; r < tR + 900 && !pos; r += 2) {
+        const x = Math.max(-boxW / 2 + sw / 2, Math.min(boxW / 2 - sw / 2, ux * r));
+        const y = uy * r;
+        if (Math.hypot(Math.max(Math.abs(x) - sw / 2, 0), Math.max(Math.abs(y) - SEAT_H / 2, 0)) < tR + SGAP) continue;
+        if (rel.some((o, j) => o && Math.abs(o.x - x) < (sW(j) + sw) / 2 + 6 && Math.abs(o.y - y) < SEAT_H + 6)) continue;
+        pos = { x, y };
+      }
+      rel[k] = pos ?? { x: 0, y: Math.max(tR, ...rel.filter(Boolean).map((o) => o.y)) + SEAT_H + 8 };
     }
-    rel[k] = pos ?? { x: 0, y: Math.max(tR, ...rel.filter(Boolean).map((o) => o.y)) + SEAT_H + 8 };
   }
   const topY = Math.min(...rel.map((p) => p.y - SEAT_H / 2));
   const botY = Math.max(...rel.map((p) => p.y + SEAT_H / 2));
@@ -465,17 +487,18 @@ export function ShowBoard({
           <View style={[styles.centre, { left: tcx - tR * 0.72, width: tR * 1.44, top: tcy - tR * 0.72, height: tR * 1.44, paddingHorizontal: 0 }]} pointerEvents="none">
             {lastShowColor !== undefined && g.phase !== 'reveal' ? (
               <View style={styles.miniCard}>
-                <CardFace n={lastShowColor} options={options} small height={52} />
+                <CardFace n={lastShowColor} options={options} small height={tR < 80 ? 38 : 52} />
               </View>
-            ) : (
+            ) : tR < 80 ? null : (
               <View style={styles.centreIcon}>
                 <Ionicons name={g.phase === 'reveal' ? 'trophy' : 'sync'} size={22} color="#FDE68A" />
               </View>
             )}
-            <T style={styles.centreText} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            <T style={[styles.centreText, tR < 80 && { fontSize: 12, lineHeight: 15, marginTop: 3 }]} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
               {centre}
             </T>
-            {g.phase === 'pass' ? (
+            {/* a small table (many players) shows only the turn line; the picker's card already glows */}
+            {g.phase === 'pass' && tR >= 80 ? (
               <T variant="tiny" color="rgba(255,255,255,0.85)" center numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                 {shows.length ? `${t('party.show.playOn')} · ` : ''}
                 {picker ? (picker === me.userId ? t('party.show.yourPick') : t('party.show.isPicking', { name: nameOf(picker) })) : t('party.show.picked', { count: pickedCount, total: playing.length })}
