@@ -165,20 +165,25 @@ export const RushBack = React.memo(function RushBack({ w, deck = 0 }: { w: numbe
   );
 });
 
-/** A deck preview (pickers, Store): three faces fanned over the back. */
+/** A deck preview (pickers, Store): the deck's own card back in the middle, a face fanned out on each side. */
 export const RushDeckThumb = React.memo(function RushDeckThumb({ index, size = 78 }: { index: number; size?: number }) {
-  const w = size * 0.42;
-  const cards = [16 + 7, 64 + 1, 48 + 12];
+  const w = size * 0.4;
+  const h = w * 1.47;
+  const top = (size - h) / 2;
+  const side = [
+    { c: 16 + 7, left: size * 0.1, rot: -16, dy: size * 0.04 },
+    { c: 48 + 12, left: size * 0.9 - w, rot: 16, dy: size * 0.04 },
+  ];
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', left: size * 0.06, top: size * 0.12, transform: [{ rotate: '-14deg' }] }}>
-        <RushBack w={w} deck={index} />
-      </View>
-      {cards.map((c, i) => (
-        <View key={c} style={{ position: 'absolute', left: size * (0.24 + i * 0.13), top: size * (0.14 + Math.abs(i - 1) * 0.03), transform: [{ rotate: `${(i - 1) * 12}deg` }] }}>
-          <RushCard card={c} w={w} deck={index} />
+    <View style={{ width: size, height: size }}>
+      {side.map((p) => (
+        <View key={p.c} style={{ position: 'absolute', left: p.left, top: top + p.dy, transform: [{ rotate: `${p.rot}deg` }] }}>
+          <RushCard card={p.c} w={w * 0.92} deck={index} />
         </View>
       ))}
+      <View style={{ position: 'absolute', left: (size - w * 1.08) / 2, top: top - size * 0.03 }}>
+        <RushBack w={w * 1.08} deck={index} />
+      </View>
     </View>
   );
 });

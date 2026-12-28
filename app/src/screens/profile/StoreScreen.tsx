@@ -806,15 +806,13 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
         return (
           <View style={{ alignItems: 'center', gap: 12 }}>
             <Row style={{ justifyContent: 'center' }}>
-              {[16 + 7, 32 + 3, 64, 48 + 12, 65].map((c, k) => (
-                <View key={c} style={{ marginLeft: k ? -cw * 0.3 : 0, transform: [{ rotate: `${(k - 2) * 7}deg` }, { translateY: Math.abs(k - 2) * 5 }] }}>
-                  <RushCard card={c} w={cw} deck={d} />
+              {/* the deck's own back in the middle (it carries the theme), two faces each side */}
+              {[16 + 7, 32 + 3, -1, 48 + 12, 65].map((c, k) => (
+                <View key={c} style={{ marginLeft: k ? -cw * 0.3 : 0, zIndex: c < 0 ? 2 : 0, elevation: c < 0 ? 6 : 0, transform: [{ rotate: `${(k - 2) * 7}deg` }, { translateY: c < 0 ? -6 : Math.abs(k - 2) * 5 }] }}>
+                  {c < 0 ? <RushBack w={cw * 1.12} deck={d} /> : <RushCard card={c} w={cw} deck={d} />}
                 </View>
               ))}
             </Row>
-            <KitRow label={t('store.cardBack')}>
-              <RushBack w={cw * 0.9} deck={d} />
-            </KitRow>
           </View>
         );
       }

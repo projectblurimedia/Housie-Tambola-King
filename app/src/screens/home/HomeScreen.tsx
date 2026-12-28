@@ -512,7 +512,7 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
           <Row style={{ alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: 2 }}>
             <View style={styles.headSide}>
               <StarBox>
-                <AppIcon size={54} />
+                <AppIcon size={50} />
               </StarBox>
             </View>
             {/* Big title, same header height: the logo overlaps the header padding a little. */}
@@ -528,11 +528,11 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
                 {/* the same gold edge as the app icon on the left (owner, 2026-12-24) */}
 {splitAvatarKey(me.data?.avatarKey).frame ? (
                   // a photo ring is the edge itself, no gold circle that hides it
-                  <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={52} />
+                  <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={40} />
                 ) : (
                 <LinearGradient colors={['#FFF1B8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.photoEdge}>
                   <View style={[styles.photoInner, { backgroundColor: heroGradient[1] }]}>
-                    <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={44} />
+                    <Avatar avatarKey={me.data?.avatarKey ?? 'a1'} size={37} />
                   </View>
                 </LinearGradient>
                 )}
@@ -696,8 +696,8 @@ function compactCoins(n: number): string {
 const styles = StyleSheet.create({
   coinEdge: { borderRadius: 999, padding: 1.5 },
   coinChip: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 999, paddingLeft: 1.5, paddingRight: 6, paddingVertical: 1.5, backgroundColor: '#0B1026' },
-  photoEdge: { width: 52, height: 52, borderRadius: 26, padding: 2.2, alignItems: 'center', justifyContent: 'center' },
-  photoInner: { width: '100%', height: '100%', borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  photoEdge: { width: 44, height: 44, borderRadius: 22, padding: 2.2, alignItems: 'center', justifyContent: 'center' },
+  photoInner: { width: '100%', height: '100%', borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   qaTile: { borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   partyGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   partyGroup: { alignItems: 'center', marginBottom: spacing.sm },
