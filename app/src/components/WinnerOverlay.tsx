@@ -7,8 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useWinnerStore, PrizeWin } from '@/state/winnerStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useMe } from '@/hooks/useMe';
-import { pickSound, playCelebrationSound, playGameSound, playPrizeSound, PrizeSound, type GameSound } from '@/services/sounds';
-const PARTY_WIN_SOUND: Record<string, GameSound> = { spy: 'winSpy', show: 'winShow', ludo: 'winLudo', rush: 'winRush', draw: 'winDraw', biz: 'winBiz' };
+import { pickSound, playCelebrationSound, playPrizeSound, PrizeSound } from '@/services/sounds';
 import { currentAppTheme, fonts, goldGradient, mixHex, radius, spacing } from '@/theme';
 import { APP_THEMES, type AppTheme } from '@/theme/colors';
 import { rgba } from '@/theme/themePacks';
@@ -175,7 +174,9 @@ export function WinnerOverlay() {
       // A party game: its own winner music, unless the winner's celebration brings its own sound.
       if (soundsOn && played.current?.id !== current.id) {
         played.current = { id: current.id, rank: 9 };
-        if (!celRef.current) playGameSound(PARTY_WIN_SOUND[partyKind] ?? 'winRush');
+        // No game music on top (owner, 2026-12-28): the card plays the winner's celebration sound, else the
+        // Housie Full Housie sound, exactly like a Housie win.
+        if (!celRef.current) playPrizeSound('fullhouse', haptics);
       }
       return;
     }

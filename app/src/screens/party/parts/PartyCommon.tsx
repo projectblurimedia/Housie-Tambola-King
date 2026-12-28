@@ -564,8 +564,9 @@ export function PartyFinished({
     <View>
       {/* The hero: gold frame, the game's own colours, turning rays, trophy, the champion(s) */}
       <Animated.View style={{ opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }}>
-        <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.finEdge}>
-          <LinearGradient colors={PARTY_THEME[g.kind].page} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.finCard}>
+        <View style={styles.finEdge}>
+          <View style={styles.finCard}>
+            <GlassSheen radius={26} />
             <View style={styles.finRays} pointerEvents="none">
               <Animated.View style={{ transform: [{ rotate: turn }] }}>
                 <Rays size={760} opacity={0.12} count={22} />
@@ -642,46 +643,59 @@ export function PartyFinished({
                 </T>
               </LinearGradient>
             ) : null}
-          </LinearGradient>
-        </LinearGradient>
+          </View>
+        </View>
       </Animated.View>
 
-      {/* Everyone, best first: glass rows, mine with a gold edge */}
-      <View style={styles.finList}>
+      {/* Standings: one card in the app's look, best first, mine highlighted */}
+      <View style={styles.standCard}>
+        <GlassSheen radius={22} />
+        <Row gap={8} style={{ alignItems: 'center', paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6 }}>
+          <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.standIcon}>
+            <Ionicons name="podium" size={15} color="#3B1D00" />
+          </LinearGradient>
+          <T style={styles.standTitle} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {t('party.standings')}
+          </T>
+        </Row>
         {ranked.map((p, i) => {
           const mine = p.userId === me;
           const won = winnerIds.includes(p.userId) || (!winnerIds.length && i === 0);
+          const left = g.kind === 'rush' ? (g.state as { counts?: Record<string, number> }).counts?.[p.userId] : undefined;
           return (
             <Pressable key={p.userId} disabled={mine} onPress={withTap(() => openPlayerCard({ userId: p.userId, name: p.name, avatarKey: p.avatarKey, chips: scoreText(p) ? [scoreText(p) as string] : undefined }))}>
-            <LinearGradient
-              colors={mine ? ['rgba(253,230,138,0.24)', 'rgba(253,230,138,0.06)'] : ['rgba(255,255,255,0.11)', 'rgba(255,255,255,0.03)']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.finRow, mine && { borderColor: 'rgba(253,230,138,0.8)' }]}
-            >
-              <View style={[styles.finRank, i < 3 && { backgroundColor: ['#F5B700', '#CBD5E1', '#F97316'][i] }]}>
-                <T style={[styles.finRankText, i < 3 && { color: '#1F1300' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {i + 1}
-                </T>
-              </View>
-              <View style={[styles.finAv, { borderColor: won ? '#FDE68A' : 'rgba(255,255,255,0.4)' }]}>
-                <Avatar avatarKey={p.avatarKey} size={34} />
-              </View>
-              <T style={styles.finName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {mine ? t('party.you') : p.name}
-                {won ? '  🏆' : ''}
-              </T>
-              {scoreText(p) ? (
-                <View style={styles.finScore}>
-                  <T style={styles.finScoreText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {scoreText(p)}
+              <View style={[styles.standRow, i > 0 && styles.standLine, mine && styles.standMine]}>
+                <LinearGradient
+                  colors={i === 0 ? ['#FFF1A8', '#F5B700', '#B87400'] : i === 1 ? ['#F8FAFC', '#CBD5E1', '#64748B'] : i === 2 ? ['#FED7AA', '#F97316', '#9A3412'] : ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.08)']}
+                  style={styles.medal}
+                >
+                  <T style={[styles.medalText, i > 2 && { color: '#FFFFFF' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {i + 1}
+                  </T>
+                </LinearGradient>
+                <View style={[styles.standAv, { borderColor: won ? '#FDE68A' : 'rgba(255,255,255,0.45)' }]}>
+                  <Avatar avatarKey={p.avatarKey} size={40} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T style={styles.standName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {mine ? t('party.you') : p.name}
+                  </T>
+                  <T style={[styles.standSub, won && { color: '#FDE68A' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {won ? `🏆 ${t('party.winnerTag')}` : left != null ? t('party.rush.cardsLeft', { count: left }) : ' '}
                   </T>
                 </View>
-              ) : null}
-            </LinearGradient>
+                {scoreText(p) && !(won && board) ? (
+                  <View style={styles.finScore}>
+                    <T style={styles.finScoreText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {scoreText(p)}
+                    </T>
+                  </View>
+                ) : null}
+              </View>
             </Pressable>
           );
         })}
+        <View style={{ height: 6 }} />
       </View>
 
       {/* Play again (host) / waiting for the host, then Leave */}
@@ -718,7 +732,18 @@ export function PartyFinished({
 }
 
 const styles = StyleSheet.create({
-  finEdge: { borderRadius: 28, padding: 2.5, shadowColor: '#F5B700', shadowOpacity: 0.5, shadowRadius: 16, elevation: 10 },
+  finEdge: { borderRadius: 26, shadowColor: '#F5B700', shadowOpacity: 0.45, shadowRadius: 16, elevation: 10 },
+  standCard: { marginTop: spacing.md, borderRadius: 22, overflow: 'hidden' },
+  standIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  standTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: '#FFFFFF', letterSpacing: 0.5 },
+  standRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 14 },
+  standLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)' },
+  standMine: { backgroundColor: 'rgba(253,230,138,0.12)' },
+  medal: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
+  medalText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 16, color: '#1F1300' },
+  standAv: { borderRadius: 999, borderWidth: 2, padding: 1 },
+  standName: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: '#FFFFFF' },
+  standSub: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 15, color: 'rgba(255,255,255,0.7)' },
   finCard: { borderRadius: 26, paddingHorizontal: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.lg, alignItems: 'center', overflow: 'hidden' },
   finRays: { position: 'absolute', top: -300, left: 0, right: 0, alignItems: 'center' },
   finGlow: { position: 'absolute', top: 40, width: 220, height: 220, borderRadius: 110, opacity: 0.16 },

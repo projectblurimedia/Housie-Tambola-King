@@ -1,3 +1,4 @@
+import { useWinnerStore } from '@/state/winnerStore';
 import React, { useEffect, useRef, useState } from 'react';
 import { drawLook } from './parts/drawLooks';
 import { drawUiOf } from './parts/drawUi';
@@ -255,8 +256,11 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   if (state?.game.status === 'playing') wasPlaying.current = true;
   const lastMove = (state?.game.state as { last?: { at?: number; to?: number } } | undefined)?.last;
   const [celebratedAt, setCelebratedAt] = useState<number | undefined>(undefined);
+  const lastAct = (state?.game.state as { last?: { action?: string } } | undefined)?.last?.action;
   const holdWin =
-    state?.game.kind === 'ludo' && state.game.status === 'finished' && wasPlaying.current && lastMove?.to === 56 && celebratedAt !== lastMove?.at;
+    (state?.game.kind === 'ludo' && state.game.status === 'finished' && wasPlaying.current && lastMove?.to === 56 && celebratedAt !== lastMove?.at) ||
+    // Colour Rush: the winning card is thrown down from the winner's seat and they cheer first (RushBoard onWinShown)
+    (state?.game.kind === 'rush' && state.game.status === 'finished' && wasPlaying.current && lastAct === 'play' && celebratedAt !== lastMove?.at);
   useEffect(() => {
     if (!holdWin) return;
     // Never hold longer than the longest walk + celebration.
@@ -264,6 +268,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
     return () => clearTimeout(id);
   }, [holdWin, lastMove?.at]);
   const finished = state?.game.status === 'finished' && !holdWin;
+  const winCardUp = useWinnerStore((st) => st.queue.length > 0);
   useEffect(() => {
     if (finished) qc.invalidateQueries({ queryKey: ['myParties'] });
   }, [finished, qc]);
@@ -320,11 +325,12 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const drawPackUi = huntLive ? drawLook(dDrawer && dOpts.looks?.[dDrawer] != null ? dOpts.looks[dDrawer] : dDrawer && dDrawer === g.hostId ? (dOpts.look ?? 0) : 0) : null;
   const drawHeader = drawPackUi && drawPackUi.ultra != null ? drawUiOf(drawPackUi.ultra).page : null;
   // Business: my colour sits top-right in the header (lobby and game) while I'm in.
+  const rushLive = g.kind === 'rush' && (g.status === 'playing' || holdWin);
   const bizColor =
     g.kind === 'biz' && g.status !== 'finished' && state.players.some((p) => p.userId === state.me.userId && p.active) && !(g.state.out ?? []).includes(state.me.userId);
   return (
     <View style={{ flex: 1 }}>
-    <Screen scroll={!huntLive} padded={!huntLive} title={title} headerColors={drawHeader ?? PARTY_LOOK[g.kind].colors} backgroundColors={drawHeader ?? PARTY_THEME[g.kind].page} sideWidth={bizColor && g.status === 'playing' ? 138 : undefined} right={
+    <Screen scroll={!huntLive} padded={!huntLive} title={rushLive ? undefined : title} headerColors={drawHeader ?? PARTY_LOOK[g.kind].colors} backgroundColors={drawHeader ?? PARTY_THEME[g.kind].page} sideWidth={bizColor && g.status === 'playing' ? 138 : undefined} right={
         // One menu (owner, 2026-12-01): rules, the four sound switches, Leave game.
         <Row gap={6}>
           {bizColor ? (
@@ -371,13 +377,14 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         />
       ) : g.status === 'finished' && !holdWin ? (
         <>
-          <PartyFinished
+          {/* the result list comes once the winner card is closed, so the card plays smoothly on its own */}
+          {winCardUp ? <View style={{ height: 320 }} /> : <PartyFinished
             state={state}
             busy={busy}
             onAgain={() => act(() => partyService.playAgain(partyId))}
             onEnd={() => setConfirm('end')}
             onLeave={() => setConfirm('leave')}
-          />
+          />}
         </>
       ) : (
         <>
@@ -406,6 +413,16 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
           ) : g.kind === 'rush' ? (
             <RushBoard
               state={state}
+              onWinShown={() => setCelebratedAt(lastMove?.at)}
+              menu={
+                <PartyMenu
+                  kind={g.kind}
+                  onRules={() => setRulesOpen(true)}
+                  onLeave={g.status === 'finished' ? undefined : () => setConfirm('leave')}
+                  players={state.players.map((p) => ({ userId: p.userId, name: p.name, avatarKey: p.avatarKey, score: p.score }))}
+                  meId={state.me.userId}
+                />
+              }
               seconds={seconds}
               busy={busy}
               onPlay={(index, color, last) => {

@@ -4,13 +4,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
-import { Row, T } from '@/components/ui';
-import { fonts, spacing } from '@/theme';
+import { Button, Row, T } from '@/components/ui';
+import { GlassSheen } from '@/components/GlassSheen';
+import { GoldLine } from '@/components/HeaderStars';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fonts, heroGradient, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import type { PartyState } from '@/services/partyService';
 import { playGameSound, withTap } from '@/services/sounds';
 import { rushCanPlay, rushIsWild, rushSorted, rushValue } from '@/game/engine/rush';
-import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { CARD_RATIO, RushBack, RushCard, RushWheel } from './RushCards';
 import { rushDeck } from './rushDecks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
@@ -36,7 +39,13 @@ export function RushBoard({
   onPlay,
   onDraw,
   onPass,
+  menu,
+  onWinShown,
 }: {
+  /** the game menu (rules, sounds, players, leave) — the page has no header while Colour Rush is played */
+  menu?: React.ReactNode;
+  /** the winning card has been thrown down and the winner has cheered: the winner card can come */
+  onWinShown?: () => void;
   state: PartyState;
   seconds: number;
   busy: boolean;
@@ -114,7 +123,7 @@ export function RushBoard({
     seen.current = last.at;
     if (last.action === 'play') {
       playGameSound('rushPlace');
-      from.setValue(last.userId === me ? 1 : -1);
+      from.setValue(1);
       pop.setValue(0);
       Animated.parallel([
         Animated.spring(pop, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
@@ -168,7 +177,27 @@ export function RushBoard({
     ]).start(() => setEvent((e) => (e && e.at === event.at ? null : e)));
   }, [event, eventAnim]);
 
-  // ---------- my turn: a chime and a pop-up, so it is never missed
+  // ---------- the win: the last card flies down from the winner's seat, their seat cheers, then the winner card
+  const finishing = g.status === 'finished' && last?.action === 'play';
+  const [cheer, setCheer] = useState<string | null>(null);
+  const cheerAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!finishing || !last) return;
+    const a = setTimeout(() => {
+      setCheer(last.userId);
+      cheerAnim.setValue(0);
+      Animated.spring(cheerAnim, { toValue: 1, friction: 4, tension: 80, useNativeDriver: true }).start();
+      playGameSound('lucky');
+    }, 700);
+    const b = setTimeout(() => onWinShown?.(), 2400);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finishing]);
+
+  // ---------- my turn: a chime, so it is never missed (shown in the top bar, nothing over the table)
   const [turnPop, setTurnPop] = useState<number | null>(null);
   const turnAnim = useRef(new Animated.Value(0)).current;
   const turnKey = isMyTurn ? `${g.turnNo ?? ''}:${s.turn}` : '';
@@ -247,44 +276,44 @@ export function RushBoard({
     return () => loop.stop();
   }, [pulse]);
 
-  // ---------- the round table, sized to the real width of the page (window width minus a guessed padding made the
-  // sides uneven). The felt in the middle, every player on a seat round it at the SAME gap from the rim (me at the bottom).
+  // ---------- the ROUND table, sized to the real width of the page. Me at the bottom, the others round the top
+  // (their seats never sit straight left / right of the table, so the table can stay big), each seat pushed out
+  // until it is the SAME gap from the rim.
   const [boxW, setBoxW] = useState(width - spacing.lg * 2);
   const T_ = boxW;
   const myAt = order.indexOf(me);
   const ring = myAt >= 0 ? [...order.slice(myAt), ...order.slice(0, myAt)] : order; // me first, then play order
-  const N = Math.max(2, ring.length);
-  const seatW = Math.round(Math.min(92, T_ * 0.235));
-  const seatH = Math.round(seatW * 0.36 + 82);
-  const GAP = 12;
-  const dirs = Array.from({ length: N }, (_, k) => {
-    const a = ((90 + (360 * k) / N) * Math.PI) / 180;
-    return { ux: Math.cos(a), uy: Math.sin(a) };
-  });
-  // how far a seat's centre sits past the rim along its direction (half the box seen from that side)
-  const ext = (d: { ux: number; uy: number }) => Math.abs(d.ux) * (seatW / 2) + Math.abs(d.uy) * (seatH / 2);
+  const seatW = Math.round(Math.min(118, T_ * 0.31));
+  const seatH = 76;
+  const GAP = 14;
+  const R = Math.round(Math.min(T_ * 0.3, 128)); // table with its rim
   const rim = Math.max(10, T_ * 0.03);
-  // an oval table (taller than wide), so the side seats leave the felt big enough for real-size cards
-  let Rx = Math.min(T_ * 0.27, 120);
-  const edge = (d: { ux: number; uy: number }, rx: number) => 1 / Math.sqrt((d.ux / rx) ** 2 + (d.uy / (rx * 1.25)) ** 2);
-  for (let i = 0; i < 60; i++) {
-    const over = dirs.some((d) => Math.abs(d.ux) * (edge(d, Rx) + GAP + ext(d)) + seatW / 2 > T_ / 2 - 2);
-    if (!over) break;
-    Rx -= 2;
-  }
-  const Ry = Rx * 1.25;
-  const Dx = (Rx - rim) * 2; // the felt
-  const Dy = (Ry - rim) * 2;
-  const D = Dx;
-  const H_ = Math.ceil(2 * Math.max(...dirs.map((d) => Math.abs(d.uy) * (edge(d, Rx) + GAP + ext(d)) + seatH / 2)) + 4);
+  const D = (R - rim) * 2; // the felt
+  const ANG: Record<number, number[]> = { 1: [270], 2: [228, 312], 3: [205, 270, 335], 4: [155, 230, 310, 25], 5: [155, 215, 270, 325, 25] };
+  const angs = [90, ...(ANG[Math.min(5, Math.max(1, ring.length - 1))] ?? [270])];
+  const rel = angs.map((deg) => {
+    const ux = Math.cos((deg * Math.PI) / 180);
+    const uy = Math.sin((deg * Math.PI) / 180);
+    for (let r = R + GAP; r < R + 400; r += 2) {
+      const x = Math.max(-T_ / 2 + seatW / 2, Math.min(T_ / 2 - seatW / 2, ux * r));
+      const y = uy * r;
+      const nx = Math.max(Math.abs(x) - seatW / 2, 0);
+      const ny = Math.max(Math.abs(y) - seatH / 2, 0);
+      if (Math.hypot(nx, ny) >= R + GAP) return { x, y };
+    }
+    return { x: 0, y: uy * (R + GAP + seatH) };
+  });
+  const topY = Math.min(...rel.map((p) => p.y - seatH / 2));
+  const botY = Math.max(...rel.map((p) => p.y + seatH / 2));
+  const H_ = Math.ceil(botY - topY + 8);
   const cx = T_ / 2;
-  const cy = H_ / 2;
-  const seatAt = (k: number) => {
-    const d = dirs[k % N];
-    const r = edge(d, Rx) + GAP + ext(d);
-    return { x: cx + d.ux * r, y: cy + d.uy * r };
-  };
-  const cardW = Math.min(64, (Dx / 2 - 6) / 1.12);
+  const cy = -topY + 4;
+  const seatAt = (k: number) => ({ x: cx + (rel[k] ?? rel[0]).x, y: cy + (rel[k] ?? rel[0]).y });
+  const cardW = Math.min(62, D * 0.3);
+  // the deck on the left of the centre, the played card beside it on the right (not on the deck)
+  const deckX = cx - cardW - 5;
+  const pileX = cx + 5;
+  const cardH = cardW * CARD_RATIO;
   const handW = Math.min(84, (T_ - 10) / 4.4);
 
   // ---------- the deal: shuffle on the table, then one card at a time round the table in play order
@@ -341,86 +370,148 @@ export function RushBoard({
   const turnHint = !isMyTurn ? '' : phase === 'drawn' ? t('party.rush.drawnPlayable') : pending > 0 ? t('party.rush.turnMustDraw', { count: pending }) : fitsNow ? t('party.rush.turnFits', { count: fitsNow }) : t('party.rush.turnNone');
   const mustDraw = isMyTurn && phase === 'play' && (pending > 0 || fitsNow === 0);
 
-  const showDrawPop = mustDraw && canAct && !dealing && !turnPop && !fly;
+  const drawSheet = mustDraw && canAct && !dealing && !fly && wildIdx === null;
+  const drewSheet = !!drewShow?.fits && phase === 'drawn' && isMyTurn;
+  // where the played card flies in from: the player's seat (my hand for me)
+  const pileCx = pileX + cardW / 2;
+  const byAt = topBy.current === me ? { x: T_ / 2, y: handY } : topBy.current ? seatAt(Math.max(0, ring.indexOf(topBy.current))) : { x: pileCx, y: cy };
+  const fromDX = byAt.x - pileCx;
+  const fromDY = byAt.y - cy;
+  const turnName = s.turn ? (s.turn === me ? t('party.rush.turnBanner') : t('party.board.theirTurn', { name: firstName(nameOf(s.turn)) })) : '';
+  const turnP = state.players.find((p) => p.userId === s.turn);
+  // the info line under the top bar: a special card / last card shout, else what just happened (or my hint)
+  const info = shout
+    ? { icon: '📣', text: t('party.rush.oneLeft', { name: shout.name }), colors: ['#F5B700', '#B45309'] as [string, string] }
+    : event
+      ? { icon: event.icon, text: event.text, colors: event.colors }
+      : isMyTurn
+        ? { icon: '⭐', text: turnHint, colors: ['#F5B700', '#B45309'] as [string, string] }
+        : { icon: '🃏', text: status, colors: [deck.back[0], deck.back[1]] as [string, string] };
+
   return (
     <View onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && Math.abs(w - boxW) > 1) setBoxW(w); }}>
-      {g.rounds > 1 ? (
-        <View style={styles.seriesPill}>
-          <T variant="smallBold" color="#FDE68A" maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            🏆 {t('party.board.gameOf', { n: g.roundNo, total: g.rounds })}
-          </T>
+      {/* ===== Top bar (the page has no header): menu · whose turn + seconds · colour to match ===== */}
+      <View style={styles.topBar}>
+        <View style={styles.menuSlot}>{menu}</View>
+        <LinearGradient
+          colors={isMyTurn ? ['#FFF1A8', '#F5B700', '#D97706'] : ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.05)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.turnChip, !isMyTurn && { borderColor: 'rgba(255,255,255,0.25)' }]}
+        >
+          {turnP ? <Avatar avatarKey={turnP.avatarKey} size={28} /> : null}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T style={[styles.turnChipText, isMyTurn && { color: '#3B1D00' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {turnName || t('party.rush.start')}
+            </T>
+            {g.rounds > 1 ? (
+              <T style={[styles.turnChipSub, isMyTurn && { color: '#5A3500' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                🏆 {t('party.board.gameOf', { n: g.roundNo, total: g.rounds })}
+              </T>
+            ) : null}
+          </View>
+          {s.turn && g.status === 'playing' ? (
+            <View style={[styles.secBadge, seconds <= 5 && { backgroundColor: '#DC2626' }]}>
+              <T style={styles.secText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {seconds}
+              </T>
+            </View>
+          ) : null}
+        </LinearGradient>
+        <View style={styles.matchBox}>
+          <View style={[styles.matchDot, { backgroundColor: deck.suits[color] }]}>
+            <Ionicons name={dir > 0 ? 'refresh' : 'refresh'} size={14} color="#FFFFFF" style={{ transform: [{ scaleX: dir > 0 ? 1 : -1 }] }} />
+          </View>
+          {pending > 0 ? (
+            <View style={styles.matchPending}>
+              <T style={styles.pillText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                +{pending}
+              </T>
+            </View>
+          ) : null}
         </View>
-      ) : null}
+      </View>
+      <LinearGradient colors={['rgba(10,6,20,0.72)', 'rgba(10,6,20,0.5)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.infoBar}>
+        <LinearGradient colors={info.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.infoIcon}>
+          <T style={{ fontSize: 16, lineHeight: 20 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {info.icon}
+          </T>
+        </LinearGradient>
+        <T style={styles.infoText} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+          {info.text}
+        </T>
+      </LinearGradient>
 
       <View>
         {/* ===== The round table ===== */}
         <View style={{ width: T_, height: H_ }}>
-          {/* rim (polished wood + gold) and the felt */}
-          <LinearGradient colors={['#FDE68A', deck.edge, '#78350F', '#3B1D08']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.rim, { left: cx - Dx / 2 - rim, top: cy - Dy / 2 - rim, width: Dx + rim * 2, height: Dy + rim * 2, borderRadius: Dx / 2 + rim }]} />
-          <View style={[styles.felt, { left: cx - Dx / 2, top: cy - Dy / 2, width: Dx, height: Dy, borderRadius: Dx / 2 }]}>
-            <LinearGradient colors={[deck.felt[0], deck.felt[1]]} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={StyleSheet.absoluteFill} />
-            {deck.ultra != null ? <Image resizeMethod="scale" fadeDuration={0} source={ULTRA_ART[deck.ultra].rushFelt} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
-            <View style={[StyleSheet.absoluteFill, { borderRadius: Dx / 2, borderWidth: 2, borderColor: 'rgba(255,255,255,0.18)' }]} />
+          {/* the room round the table: a soft spotlight and a faint diamond lattice, so the page is never empty */}
+          <View pointerEvents="none" style={[styles.room, { height: H_ }]}>
+            <Svg width="100%" height="100%">
+              <Defs>
+                <RadialGradient id="rsp" cx="50%" cy="50%" r="60%">
+                  <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.16} />
+                  <Stop offset="0.55" stopColor={deck.edge} stopOpacity={0.08} />
+                  <Stop offset="1" stopColor="#000000" stopOpacity={0.35} />
+                </RadialGradient>
+                <Pattern id="rlat" width={26} height={26} patternUnits="userSpaceOnUse">
+                  <Path d="M13 0 L26 13 L13 26 L0 13 Z" fill="none" stroke="#FDE68A" strokeOpacity={0.07} strokeWidth={1} />
+                </Pattern>
+              </Defs>
+              <Rect x={0} y={0} width="100%" height="100%" fill="url(#rlat)" />
+              <Rect x={0} y={0} width="100%" height="100%" fill="url(#rsp)" />
+            </Svg>
+          </View>
+          {/* the table's shadow on the floor, the rim (polished wood + gold) and the felt */}
+          <View style={[styles.floorShadow, { left: cx - R, top: cy - R + 14, width: R * 2, height: R * 2, borderRadius: R }]} />
+          <LinearGradient colors={['#FDE68A', deck.edge, '#78350F', '#3B1D08']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.rim, { left: cx - R, top: cy - R, width: R * 2, height: R * 2, borderRadius: R }]} />
+          <View style={[styles.felt, { left: cx - D / 2, top: cy - D / 2, width: D, height: D, borderRadius: D / 2 }]}>
+            {deck.ultra != null ? (
+              <Image resizeMethod="scale" fadeDuration={0} source={ULTRA_ART[deck.ultra].rushFelt} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            ) : (
+              <Svg width={D} height={D}>
+                <Defs>
+                  <RadialGradient id="rfelt" cx="50%" cy="42%" r="62%">
+                    <Stop offset="0" stopColor={deck.felt[0]} />
+                    <Stop offset="1" stopColor={deck.felt[1]} />
+                  </RadialGradient>
+                </Defs>
+                <Circle cx={D / 2} cy={D / 2} r={D / 2} fill="url(#rfelt)" />
+              </Svg>
+            )}
+            <View style={[StyleSheet.absoluteFill, { borderRadius: D / 2, borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.55)', margin: 6 }]} />
           </View>
           {/* the order ring: three glowing arrows turning the way play goes */}
-          <Animated.View pointerEvents="none" style={{ position: 'absolute', left: cx - D * 0.46, top: cy - D * 0.46, width: D * 0.92, height: D * 0.92, transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: dir > 0 ? ['0deg', '360deg'] : ['360deg', '0deg'] }) }] }}>
-            <OrderRing size={D * 0.92} dir={dir} color={deck.edge} />
+          <Animated.View pointerEvents="none" style={{ position: 'absolute', left: cx - D * 0.43, top: cy - D * 0.43, width: D * 0.86, height: D * 0.86, transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: dir > 0 ? ['0deg', '360deg'] : ['360deg', '0deg'] }) }] }}>
+            <OrderRing size={D * 0.86} dir={dir} color={deck.edge} />
           </Animated.View>
-          {/* the open pile in the very middle */}
-          <View style={{ position: 'absolute', zIndex: 3, left: cx + cardW * 0.1, top: cy - (cardW * CARD_RATIO) / 2 - 2, width: cardW, height: cardW * CARD_RATIO }}>
+
+          {/* the draw pile: a squared-up deck left of the centre (tap to draw) */}
+          <Pressable onPress={withTap(drawCard)} disabled={!canAct || phase !== 'play'} accessibilityLabel={t('party.rush.draw')} style={{ position: 'absolute', zIndex: 2, left: deckX, top: cy - cardH / 2 - 4 }}>
+            <Animated.View style={{ transform: [{ scale: mustDraw && canAct ? pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) : 1 }] }}>
+              {[5, 4, 3, 2, 1].map((o) => (
+                <View key={o} style={[styles.deckEdge, { left: -o * 0.8, top: o * 1.2, width: cardW, height: cardH, borderRadius: cardW * 0.13 }]} />
+              ))}
+              <RushBack w={cardW} deck={deckNo} />
+              {canAct && phase === 'play' ? <View style={[styles.pileGlow, { borderRadius: cardW * 0.12 }, mustDraw && { borderColor: '#F87171' }]} /> : null}
+            </Animated.View>
+          </Pressable>
+          {/* the played card beside the deck, flying in from whoever played it */}
+          <View style={{ position: 'absolute', zIndex: 3, left: pileX, top: cy - cardH / 2 - 4, width: cardW, height: cardH }}>
             <View style={[styles.pileShadow, { borderRadius: cardW * 0.14 }]} />
             <Animated.View
               style={{
                 transform: [
-                  { translateY: from.interpolate({ inputRange: [-1, 0, 1], outputRange: [-150, 0, 220] }) },
-                  { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [1.4, 1] }) },
-                  { rotate: pop.interpolate({ inputRange: [0, 1], outputRange: ['-18deg', `${(((last?.at ?? 0) * 7) % 10) - 5}deg`] }) },
+                  { translateX: from.interpolate({ inputRange: [0, 1], outputRange: [0, fromDX] }) },
+                  { translateY: from.interpolate({ inputRange: [0, 1], outputRange: [0, fromDY] }) },
+                  { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
+                  { rotate: pop.interpolate({ inputRange: [0, 1], outputRange: ['-30deg', `${(((last?.at ?? 0) * 7) % 10) - 5}deg`] }) },
                 ],
               }}
             >
               <RushCard card={top} w={cardW} deck={topDeck} chosenColor={top >= 64 ? color : undefined} />
             </Animated.View>
           </View>
-          {/* the colour to match, under the pile */}
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: cy + (cardW * CARD_RATIO) / 2 + 2, alignItems: 'center' }}>
-            <Row gap={6} style={{ alignItems: 'center' }}>
-              <View style={[styles.colorPill, { backgroundColor: deck.suits[color] }]}>
-                <T style={styles.pillText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {t(`party.rush.colors.${COLOR_KEYS[color]}`)}
-                </T>
-              </View>
-              {pending > 0 ? (
-                <View style={styles.pendingPill}>
-                  <T style={styles.pillText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    +{pending}
-                  </T>
-                </View>
-              ) : null}
-            </Row>
-          </View>
-          {/* the draw pile beside it: tap to draw (it glows and bounces when drawing is my move) */}
-          <Pressable
-            onPress={withTap(drawCard)}
-            disabled={!canAct || phase !== 'play'}
-            accessibilityLabel={t('party.rush.draw')}
-            style={{ position: 'absolute', zIndex: 2, left: cx - cardW / 2, top: cy - (cardW * CARD_RATIO) / 2 - 6 }}
-          >
-            <Animated.View style={{ transform: [{ scale: mustDraw ? pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) : 1 }] }}>
-              {/* a squared-up deck: the card edges showing down one side, the top card on it */}
-              {[5, 4, 3, 2, 1].map((o) => (
-                <View key={o} style={[styles.deckEdge, { left: -o * 0.9, top: o * 1.3, width: cardW, height: cardW * CARD_RATIO, borderRadius: cardW * 0.13 }]} />
-              ))}
-              <RushBack w={cardW} deck={deckNo} />
-              {canAct && phase === 'play' ? <View style={[styles.pileGlow, { borderRadius: cardW * 0.12 }, mustDraw && { borderColor: '#F87171' }]} /> : null}
-              {canAct && phase === 'play' ? (
-                <View style={styles.drawTag}>
-                  <T style={styles.drawTagText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {pending > 0 ? t('party.rush.drawN', { count: pending }) : t('party.rush.draw')}
-                  </T>
-                </View>
-              ) : null}
-            </Animated.View>
-          </Pressable>
 
           {/* the seats */}
           {ring.map((uid, k) => {
@@ -438,7 +529,7 @@ export function RushBoard({
                 name={mine ? t('party.you') : firstName(p.name)}
                 avatarKey={p.avatarKey}
                 count={counts[uid] ?? 0}
-                turn={s.turn === uid}
+                turn={s.turn === uid && g.status === 'playing'}
                 seconds={seconds}
                 out={outOf(uid)}
                 mine={mine}
@@ -447,139 +538,17 @@ export function RushBoard({
                 deck={deckOf(uid)}
                 edge={deck.edge}
                 pulse={pulse}
+                cheer={cheer === uid ? cheerAnim : null}
+                cheerText={t('party.rush.iWon')}
               />
             );
           })}
-
-          {/* pop-ups on the table: special cards, last card */}
-          {event ? (
-            <View pointerEvents="none" style={styles.center}>
-              <Animated.View
-                style={{
-                  opacity: eventAnim.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }),
-                  transform: [{ scale: eventAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0.3, 1, 1.15] }) }, { rotate: eventAnim.interpolate({ inputRange: [0, 0.6, 1, 2], outputRange: ['-10deg', '4deg', '0deg', '0deg'] }) }],
-                }}
-              >
-                <LinearGradient colors={event.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.eventCard}>
-                  <T style={{ fontSize: 26, lineHeight: 32 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {event.icon}
-                  </T>
-                  <View style={{ flexShrink: 1 }}>
-                    <T style={styles.eventBig} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-                      {event.big}
-                    </T>
-                    <T style={styles.eventText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={2}>
-                      {event.text}
-                    </T>
-                  </View>
-                </LinearGradient>
-              </Animated.View>
-            </View>
-          ) : null}
-          {shout ? (
-            <View pointerEvents="none" style={styles.center}>
-              <Animated.View style={[styles.shoutRing, { opacity: shoutAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0] }), transform: [{ scale: shoutAnim.interpolate({ inputRange: [0, 1], outputRange: [0.6, 2.2] }) }] }]} />
-              <Animated.View style={{ transform: [{ scale: shoutAnim.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }, { rotate: shoutAnim.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-8deg', '4deg', '0deg'] }) }] }}>
-                <LinearGradient colors={['#FFF1A8', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.shoutInner}>
-                  <T style={{ fontSize: 30, lineHeight: 36 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    📣
-                  </T>
-                  <View style={{ flexShrink: 1 }}>
-                    <T style={styles.shoutBig} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-                      {t('party.rush.lastCard').toUpperCase()}
-                    </T>
-                    <T style={styles.shoutText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={1}>
-                      {t('party.rush.oneLeft', { name: shout.name })}
-                    </T>
-                  </View>
-                </LinearGradient>
-              </Animated.View>
-            </View>
-          ) : null}
-          {turnPop ? (
-            <View pointerEvents="none" style={styles.center}>
-              <Animated.View
-                style={{
-                  opacity: turnAnim.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }),
-                  transform: [{ scale: turnAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0.4, 1, 0.9] }) }],
-                }}
-              >
-                <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.turnCard}>
-                  <T style={styles.turnBig} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    ⭐ {t('party.rush.turnBanner')}
-                  </T>
-                  <T style={styles.turnText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={2}>
-                    {turnHint}
-                  </T>
-                </LinearGradient>
-              </Animated.View>
-            </View>
-          ) : null}
         </View>
 
-        {/* my turn and nothing fits: a pop-up on the table with the Draw button */}
-        {showDrawPop ? (
-          <View style={[styles.center, { height: H_, bottom: undefined }]} pointerEvents="box-none">
-            <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.drawPop}>
-              <T style={styles.turnBig} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                ⭐ {t('party.rush.turnBanner')}
-              </T>
-              <T style={styles.turnText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE} numberOfLines={2}>
-                {turnHint}
-              </T>
-              <Pressable onPress={withTap(drawCard)} style={({ pressed }) => [{ alignSelf: 'stretch', marginTop: 10 }, pressed && { transform: [{ scale: 0.97 }] }]}>
-                <LinearGradient colors={pending > 0 ? ['#EF4444', '#991B1B'] : [deck.back[0], deck.back[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.drawPopBtn}>
-                  <Ionicons name="layers" size={18} color="#FFFFFF" />
-                  <T style={styles.bigBtnText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {pending > 0 ? t('party.rush.drawN', { count: pending }) : t('party.rush.draw')} · {seconds}s
-                  </T>
-                </LinearGradient>
-              </Pressable>
-            </LinearGradient>
-          </View>
-        ) : null}
-
-        {/* a card flying off the deck to whoever drew */}
-        {fly ? (
-          <FlyCards
-            key={fly.at}
-            n={fly.n}
-            deck={fly.deck}
-            cardW={cardW}
-            from={{ x: cx, y: cy - 6 }}
-            to={fly.to === me ? { x: T_ / 2, y: handY, s: handW / cardW } : (() => { const at = seatAt(Math.max(0, ring.indexOf(fly.to))); return { x: at.x, y: at.y, s: 0.4 }; })()}
-            onDone={() => setFly((x) => (x && x.at === fly.at ? null : x))}
-          />
-        ) : null}
-
-        {/* status line */}
-        <View style={styles.statusRow}>
-          {isMyTurn ? (
-            <LinearGradient colors={mustDraw ? ['#EF4444', '#991B1B'] : ['#FDE047', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.myTurnBar}>
-              <T style={[styles.myTurnText, mustDraw && { color: '#fff' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {turnHint} · {seconds}s
-              </T>
-            </LinearGradient>
-          ) : (
-            <>
-              <T variant="smallBold" color="#FFFFFF" numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {s.turn ? t('party.board.theirTurn', { name: firstName(nameOf(s.turn)) }) + ` · ${seconds}s` : status}
-              </T>
-              <T variant="tiny" color="rgba(255,255,255,0.75)" numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {status}
-              </T>
-            </>
-          )}
-        </View>
-
-        {/* my actions */}
-        {isMyTurn ? (
-          <Row gap={spacing.sm} style={{ justifyContent: 'center', marginBottom: spacing.sm }}>
-            {phase === 'drawn' ? (
-              <ActionPill icon="hand-left" label={t('party.rush.keepIt')} colors={['#475569', '#1E293B']} onPress={() => decideDrawn(false)} />
-            ) : (
-              <ActionPill icon="layers" label={pending > 0 ? t('party.rush.drawN', { count: pending }) : t('party.rush.draw')} colors={pending > 0 ? ['#EF4444', '#991B1B'] : [deck.back[0], deck.back[1]]} onPress={drawCard} />
-            )}
+        {/* my actions: Last card (two cards left) and Draw when a card fits but I would rather draw */}
+        {isMyTurn && phase === 'play' && !mustDraw ? (
+          <Row gap={spacing.sm} style={{ justifyContent: 'center', marginTop: 6, marginBottom: 6 }}>
+            <ActionPill icon="layers" label={t('party.rush.draw')} colors={[deck.back[0], deck.back[1]]} onPress={drawCard} />
             {hand.length === 2 ? (
               <ActionPill
                 icon="megaphone"
@@ -593,7 +562,9 @@ export function RushBoard({
               />
             ) : null}
           </Row>
-        ) : null}
+        ) : (
+          <View style={{ height: 10 }} />
+        )}
 
         {/* my hand */}
         <View onLayout={(e) => setHandY(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2)} style={[styles.handTray, isMyTurn && styles.handTrayOn, { opacity: dealing ? 0 : 1 }]}>
@@ -637,6 +608,18 @@ export function RushBoard({
             {t('party.rush.cardsInHand', { count: hand.length })}
           </T>
         </View>
+
+        {fly ? (
+          <FlyCards
+            key={fly.at}
+            n={fly.n}
+            deck={fly.deck}
+            cardW={cardW}
+            from={{ x: deckX + cardW / 2, y: cy - 4 }}
+            to={fly.to === me ? { x: T_ / 2, y: handY, s: handW / cardW } : (() => { const at = seatAt(Math.max(0, ring.indexOf(fly.to))); return { x: at.x, y: at.y, s: 0.4 }; })()}
+            onDone={() => setFly((x) => (x && x.at === fly.at ? null : x))}
+          />
+        ) : null}
 
         {dealing ? (
           <DealOverlay
@@ -683,74 +666,111 @@ export function RushBoard({
                 </View>
               ))}
             </View>
-            {drewShow.cards.length === 1 ? (
-              <View style={[styles.drewTag, { backgroundColor: '#475569' }]}>
-                <T style={styles.drewTagText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {t('party.rush.drewNoFit')}
-                </T>
-              </View>
-            ) : null}
           </Animated.View>
         </View>
       ) : null}
 
-      {/* A drawn card that fits: a window over the whole screen — Play this card / Keep in hand */}
-      <Modal visible={!!drewShow?.fits && phase === 'drawn' && isMyTurn} transparent animationType="fade" onRequestClose={() => decideDrawn(false)} statusBarTranslucent>
-        <View style={styles.back}>
-          <Animated.View style={{ alignItems: 'center', transform: [{ scale: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0.6, 1, 1] }) }, { perspective: 700 }, { rotateY: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: ['180deg', '0deg', '0deg'] }) }] }}>
-            <LinearGradient colors={[deck.back[0], deck.back[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.drewCardBox, { borderColor: deck.edge }]}>
-              <T style={styles.drewTitle} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {t('party.rush.youDrew')}
-              </T>
-              {drewShow ? <RushCard card={drewShow.cards[0]} w={Math.min(150, width * 0.38)} deck={myDeck} /> : null}
-              <View style={[styles.drewTag, { backgroundColor: '#16A34A' }]}>
-                <T style={styles.drewTagText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {t('party.rush.drewFits')}
-                </T>
-              </View>
-              <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 14 }}>
-                {hand.length === 2 ? (
-                  <BigButton icon="megaphone" label={t('party.rush.playLast')} colors={['#FFE27A', '#D97706']} onPress={() => decideDrawn(true, true)} />
-                ) : null}
-                <BigButton icon="arrow-up-circle" label={t('party.rush.playIt')} colors={['#4ADE80', '#15803D']} onPress={() => decideDrawn(true)} />
-                <BigButton icon="hand-left" label={t('party.rush.keepIt')} colors={['#64748B', '#1E293B']} onPress={() => decideDrawn(false)} />
-              </View>
-            </LinearGradient>
-          </Animated.View>
+      {/* My turn and nothing fits: a sheet slides up from the bottom (like Housie's Choose tickets / I'm ready) */}
+      <RushSheet visible={drawSheet} icon="layers" title={t('party.rush.turnBanner')} sub={pending > 0 ? t('party.rush.turnMustDraw', { count: pending }) : t('party.rush.turnNone')}>
+        <View style={styles.sheetDeck}>
+          {[4, 3, 2, 1].map((o) => (
+            <View key={o} style={[styles.deckEdge, { left: -o, top: o * 1.4, width: 92, height: 92 * CARD_RATIO, borderRadius: 12 }]} />
+          ))}
+          <RushBack w={92} deck={deckNo} />
         </View>
-      </Modal>
+        <Button title={`${pending > 0 ? t('party.rush.drawN', { count: pending }) : t('party.rush.draw')} · ${seconds}s`} variant="gold" icon="layers" onPress={drawCard} />
+      </RushSheet>
 
-      {/* Wild: pick the colour */}
-      <Modal visible={wildIdx !== null} transparent animationType="fade" onRequestClose={() => setWildIdx(null)} statusBarTranslucent>
-        <Pressable style={styles.back} onPress={() => setWildIdx(null)}>
-          <Pressable style={[styles.picker, { borderColor: deck.edge }]} onPress={() => undefined}>
-            <LinearGradient colors={[deck.back[0], deck.back[1]]} style={styles.pickerInner}>
-              <RushWheel size={54} suits={deck.suits} />
-              <T style={styles.pickTitle} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {t('party.rush.pickColour')}
+      {/* A drawn card that fits: Play it / Keep it (and Last card! when it would leave one) */}
+      <RushSheet visible={drewSheet} icon="sparkles" title={t('party.rush.youDrew')} sub={t('party.rush.drewFits')}>
+        {drewShow ? (
+          <View style={{ alignSelf: 'center' }}>
+            <RushCard card={drewShow.cards[0]} w={Math.min(124, width * 0.32)} deck={myDeck} />
+          </View>
+        ) : null}
+        {hand.length === 2 ? (
+          <Pressable
+            onPress={withTap(() => {
+              if (!armed) playGameSound('show');
+              setArmed((a) => !a);
+            })}
+            style={[styles.lastToggle, armed && styles.lastToggleOn]}
+          >
+            <Ionicons name={armed ? 'checkmark-circle' : 'megaphone'} size={18} color={armed ? '#3B1D00' : '#FDE68A'} />
+            <T style={[styles.lastToggleText, armed && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {t('party.rush.lastCard')}
+            </T>
+          </Pressable>
+        ) : null}
+        <Button title={t('party.rush.playIt')} variant="gold" icon="arrow-up-circle" onPress={() => decideDrawn(true, armed)} />
+        <Pressable onPress={withTap(() => decideDrawn(false))} style={({ pressed }) => [styles.keepBtn, pressed && { opacity: 0.8 }]}>
+          <Ionicons name="hand-left-outline" size={17} color="#FFFFFF" />
+          <T style={styles.keepText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {t('party.rush.keepIt')}
+          </T>
+        </Pressable>
+      </RushSheet>
+
+      {/* Wild: pick the colour (same sheet) */}
+      <RushSheet visible={wildIdx !== null} icon="color-palette" title={t('party.rush.pickColour')} onClose={() => setWildIdx(null)}>
+        <View style={styles.pickGrid}>
+          {deck.suits.map((c, i) => (
+            <Pressable
+              key={i}
+              onPress={withTap(() => {
+                const idx = wildIdx;
+                setWildIdx(null);
+                if (idx !== null) play(idx, i);
+              })}
+              style={({ pressed }) => [styles.pickBtn, { backgroundColor: c }, pressed && { transform: [{ scale: 0.95 }] }]}
+            >
+              <T variant="bodyMedium" color="#FFFFFF" maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {t(`party.rush.colors.${COLOR_KEYS[i]}`)}
               </T>
-              <View style={styles.pickGrid}>
-                {deck.suits.map((c, i) => (
-                  <Pressable
-                    key={i}
-                    onPress={withTap(() => {
-                      const idx = wildIdx;
-                      setWildIdx(null);
-                      if (idx !== null) play(idx, i);
-                    })}
-                    style={({ pressed }) => [styles.pickBtn, { backgroundColor: c }, pressed && { transform: [{ scale: 0.95 }] }]}
-                  >
-                    <T variant="bodyMedium" color="#FFFFFF" maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                      {t(`party.rush.colors.${COLOR_KEYS[i]}`)}
-                    </T>
-                  </Pressable>
-                ))}
+            </Pressable>
+          ))}
+        </View>
+      </RushSheet>
+    </View>
+  );
+}
+
+/** A card that slides up from the bottom with the app theme header (Housie's step sheets). */
+function RushSheet({ visible, icon, title, sub, onClose, children }: { visible: boolean; icon: React.ComponentProps<typeof Ionicons>['name']; title: string; sub?: string; onClose?: () => void; children: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!visible) return;
+    pop.setValue(0);
+    Animated.spring(pop, { toValue: 1, friction: 7, tension: 70, useNativeDriver: true }).start();
+  }, [visible, pop]);
+  return (
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose ?? (() => undefined)} statusBarTranslucent>
+      <Pressable style={[styles.sheetBack, { paddingBottom: spacing.lg + insets.bottom }]} onPress={onClose}>
+        <Animated.View style={[styles.sheetCard, { opacity: pop, transform: [{ translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [80, 0] }) }] }]}>
+          <Pressable onPress={() => undefined}>
+            <GlassSheen radius={24} />
+            <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sheetHead}>
+              <GoldLine />
+              <View style={styles.sheetHeadIcon}>
+                <Ionicons name={icon} size={18} color="#3B1D00" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T variant="h3" color="#fff" numberOfLines={1}>
+                  {title}
+                </T>
+                {sub ? (
+                  <T variant="small" color="rgba(255,255,255,0.82)" numberOfLines={2}>
+                    {sub}
+                  </T>
+                ) : null}
               </View>
             </LinearGradient>
+            <View style={{ padding: spacing.md, gap: spacing.md }}>{children}</View>
           </Pressable>
-        </Pressable>
-      </Modal>
-    </View>
+        </Animated.View>
+      </Pressable>
+    </Modal>
   );
 }
 
@@ -793,18 +813,19 @@ function OrderRing({ size, dir, color }: { size: number; dir: number; color: str
   );
 }
 
-/** A player's seat on the table rim: a glass card in the deck's colours with the photo, name, a fan of their card
- *  backs and the count; it glows gold on their turn with the seconds left. */
-function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, mine, misses, wins, deck, edge, pulse }: { left: number; top: number; w: number; h: number; name: string; avatarKey: string; count: number; turn: boolean; seconds: number; out: boolean; mine: boolean; misses: number; wins: number | null; deck: number; edge: string; pulse: Animated.Value }) {
+/** A player's seat by the table: a wide card in their deck's colours — ringed photo on the left, name, a fan of
+ *  their card backs with the count, hearts; gold glow + seconds on their turn, a "I won!" cheer when they win. */
+function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, mine, misses, wins, deck, edge, pulse, cheer, cheerText }: { left: number; top: number; w: number; h: number; name: string; avatarKey: string; count: number; turn: boolean; seconds: number; out: boolean; mine: boolean; misses: number; wins: number | null; deck: number; edge: string; pulse: Animated.Value; cheer: Animated.Value | null; cheerText: string }) {
   const d = rushDeck(deck);
   const fan = Math.min(count, 5);
+  const av = 40;
   return (
-    <View style={{ position: 'absolute', left, top, width: w, alignItems: 'center', opacity: out ? 0.4 : 1 }}>
-      {turn ? <Animated.View pointerEvents="none" style={[styles.seatGlow, { width: w + 10, height: h + 6, borderRadius: 18, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }) }]} /> : null}
-      <LinearGradient colors={[d.back[0], d.back[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.seatCard, { width: w, height: h, borderColor: turn ? '#FDE047' : mine ? '#FFFFFF' : edge + 'AA' }]}>
-        <View style={styles.seatGloss} />
-        <View style={[styles.seatRing, turn && { borderColor: '#FDE047' }]}>
-          <Avatar avatarKey={avatarKey} size={Math.round(w * 0.36)} />
+    <View style={{ position: 'absolute', left, top, width: w, height: h, opacity: out ? 0.4 : 1, zIndex: cheer ? 20 : 1 }}>
+      {turn || cheer ? <Animated.View pointerEvents="none" style={[styles.seatGlow, { width: w + 10, height: h + 10, borderRadius: 20, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }) }]} /> : null}
+      <LinearGradient colors={[d.back[0], d.back[1], darkOf(d.back[1])]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.seatCard, { width: w, height: h, borderColor: turn || cheer ? '#FDE047' : mine ? '#FFFFFF' : edge }]}>
+        <LinearGradient colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} style={styles.seatGloss} />
+        <View style={[styles.seatRing, (turn || cheer) && { borderColor: '#FDE047' }]}>
+          <Avatar avatarKey={avatarKey} size={av} />
           {turn ? (
             <View style={styles.seatSecs}>
               <T style={styles.seatSecsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -813,30 +834,41 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
             </View>
           ) : null}
         </View>
-        <T style={styles.seatName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-          {name}
-        </T>
-        <View style={styles.miniFan}>
-          {Array.from({ length: fan }, (_, i) => (
-            <View key={i} style={{ marginLeft: i ? -12 : 0, transform: [{ rotate: `${(i - (fan - 1) / 2) * 9}deg` }, { translateY: Math.abs(i - (fan - 1) / 2) * 1.5 }] }}>
-              <RushBack w={20} deck={deck} />
+        <View style={{ flex: 1, minWidth: 0, marginLeft: 6 }}>
+          <T style={styles.seatName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {name}
+          </T>
+          <View style={styles.miniFan}>
+            {Array.from({ length: fan }, (_, i) => (
+              <View key={i} style={{ marginLeft: i ? -11 : 0, transform: [{ rotate: `${(i - (fan - 1) / 2) * 8}deg` }] }}>
+                <RushBack w={16} deck={deck} />
+              </View>
+            ))}
+            <View style={[styles.countBadge, count === 1 && { backgroundColor: '#DC2626' }]}>
+              <T style={styles.countText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {count}
+              </T>
             </View>
-          ))}
-          <View style={[styles.countBadge, count === 1 && { backgroundColor: '#DC2626' }]}>
-            <T style={styles.countText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {count}
-            </T>
           </View>
+          <Row gap={3} style={{ alignItems: 'center' }}>
+            <Chances misses={misses} />
+            {wins != null ? (
+              <T style={styles.winsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                🏆{wins}
+              </T>
+            ) : null}
+          </Row>
         </View>
-        <Row gap={3} style={{ alignItems: 'center', marginTop: 1 }}>
-          <Chances misses={misses} />
-          {wins != null ? (
-            <T style={styles.winsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              🏆{wins}
-            </T>
-          ) : null}
-        </Row>
       </LinearGradient>
+      {cheer ? (
+        <Animated.View pointerEvents="none" style={[styles.cheer, { opacity: cheer, transform: [{ translateY: cheer.interpolate({ inputRange: [0, 1], outputRange: [10, -6] }) }, { scale: cheer.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
+          <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.cheerInner}>
+            <T style={styles.cheerText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              🏆 {cheerText}
+            </T>
+          </LinearGradient>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
@@ -1000,14 +1032,42 @@ const styles = StyleSheet.create({
   center: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', zIndex: 40 },
   pileShadow: { position: 'absolute', left: 3, top: 5, right: -3, bottom: -5, backgroundColor: 'rgba(0,0,0,0.35)' },
   seatGlow: { position: 'absolute', left: -5, top: -3, backgroundColor: '#FDE047', shadowColor: '#FDE047', shadowOpacity: 1, shadowRadius: 12, elevation: 12 },
-  seatCard: { alignItems: 'center', justifyContent: 'center', paddingTop: 4, paddingBottom: 4, borderRadius: 16, borderWidth: 2, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
-  seatGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '45%', backgroundColor: 'rgba(255,255,255,0.12)' },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  menuSlot: { minWidth: 42, alignItems: 'center' },
+  turnChip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, borderRadius: 23, paddingLeft: 8, paddingRight: 6, borderWidth: 1.5, borderColor: '#FFF7D6' },
+  turnChipText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: '#FFFFFF' },
+  turnChipSub: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: 'rgba(255,255,255,0.75)' },
+  secBadge: { minWidth: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  secText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#FFFFFF' },
+  matchBox: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  matchDot: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: 2.5, borderColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 4, elevation: 6 },
+  matchPending: { position: 'absolute', right: -4, top: -6, paddingHorizontal: 5, height: 18, borderRadius: 9, justifyContent: 'center', backgroundColor: '#DC2626', borderWidth: 1.5, borderColor: '#FECACA' },
+  infoBar: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, borderRadius: 16, paddingHorizontal: 8, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)', marginBottom: 6 },
+  infoIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' },
+  infoText: { flex: 1, fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FFFFFF' },
+  room: { position: 'absolute', left: -spacing.lg, right: -spacing.lg, top: 0 },
+  floorShadow: { position: 'absolute', backgroundColor: 'rgba(0,0,0,0.45)' },
+  cheer: { position: 'absolute', left: -10, right: -10, top: -30, alignItems: 'center' },
+  cheerInner: { paddingHorizontal: 12, height: 28, borderRadius: 14, justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFF7D6' },
+  cheerText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#3B1D00' },
+  sheetBack: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: spacing.md, backgroundColor: 'rgba(0,0,0,0.55)' },
+  sheetCard: { borderRadius: 24, overflow: 'hidden', alignSelf: 'center', width: '100%', maxWidth: 400 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2 },
+  sheetHeadIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
+  sheetDeck: { alignSelf: 'center', marginVertical: 6 },
+  lastToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: '#FDE68A', backgroundColor: 'rgba(253,230,138,0.08)' },
+  lastToggleOn: { backgroundColor: '#FDE68A' },
+  lastToggleText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: '#FDE68A' },
+  keepBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 46, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', backgroundColor: 'rgba(255,255,255,0.1)' },
+  keepText: { fontFamily: fonts.semibold, fontSize: 15, color: '#FFFFFF' },
+  seatCard: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, borderRadius: 16, borderWidth: 2, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
+  seatGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
   seatRing: { borderRadius: 999, borderWidth: 2, borderColor: 'rgba(255,255,255,0.75)', padding: 1 },
-  seatName: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 16, color: '#fff', marginTop: 2, maxWidth: '92%', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
+  seatName: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#fff', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
   seatSecs: { position: 'absolute', right: -9, top: -6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
   seatSecsText: { color: '#fff', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13 },
   winsText: { color: '#FDE68A', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13 },
-  miniFan: { flexDirection: 'row', alignItems: 'center', marginTop: 2, height: 30 },
+  miniFan: { flexDirection: 'row', alignItems: 'center', marginTop: 1, height: 26 },
   countBadge: { marginLeft: 3, minWidth: 20, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
   countText: { color: '#fff', fontFamily: fonts.bold, fontSize: 11, lineHeight: 14 },
   pileGlow: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderWidth: 3, borderColor: '#FDE047' },

@@ -1756,6 +1756,7 @@
       "drewNoFit": "It does not fit — your turn passes",
       "playIt": "Play this card",
       "playLast": "Play it + Last card!",
+      "iWon": "I won!",
       "keepIt": "Keep in hand",
       "turnBanner": "YOUR TURN!",
       "turnFits_one": "{{count}} card fits — tap it to play",
@@ -1769,9 +1770,12 @@
       "evSkip": "{{name}} misses a turn",
       "evReverseBig": "REVERSE!",
       "evReverse": "Play turns the other way",
-      "evWildBig": "NEW COLOUR!"
+      "evWildBig": "NEW COLOUR!",
+      "cardsLeft": "{{count}} cards left"
     },
-    "customPremium": "Custom · Premium"
+    "customPremium": "Custom · Premium",
+    "standings": "Standings",
+    "winnerTag": "Winner"
   },
   "offline": {
     "title": "No internet connection",
