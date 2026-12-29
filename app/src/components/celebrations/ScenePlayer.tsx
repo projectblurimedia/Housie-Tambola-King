@@ -420,16 +420,18 @@ export function ScenePlayer({ code, width, height, bare, once, silent }: { code:
     const runOnce = () => {
       if (!alive) return;
       t.setValue(0);
-      // silent: the winner card already started the sound the moment it opened
+      // sound and the scene's clock start in the same frame, so every bang / pop lands on its sound
       if (!silent) playCelebrationSound(code);
       a = Animated.timing(t, { toValue: 1, duration: dur * 1000, easing: Easing.linear, useNativeDriver: true });
       a.start(({ finished }) => {
         if (finished && !once) runOnce();
       });
     };
-    runOnce();
+    // start once the scene has been drawn on screen (its first frame), not while it is still being built
+    const raf = requestAnimationFrame(() => requestAnimationFrame(runOnce));
     return () => {
       alive = false;
+      cancelAnimationFrame(raf);
       a?.stop();
       stopCelebrationSound();
     };

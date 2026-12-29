@@ -125,12 +125,14 @@ export function RushBoard({
   const from = useRef(new Animated.Value(0)).current;
   const seen = useRef(last?.at);
   const [shout, setShout] = useState<{ name: string; at: number } | null>(null);
-  const [fly, setFly] = useState<{ to: string; n: number; at: number; deck: number } | null>(null);
+  const [fly, setFly] = useState<{ to: string; n: number; real: number; at: number; deck: number } | null>(null);
   // my draw: the drawn cards show only once the card flying off the deck has landed in my hand
   const flyMe = useRef(false);
   const pendingDrew = useRef<{ cards: number[]; fits: boolean; at: number } | null>(null);
   const runDrewRef = useRef<() => void>(() => undefined);
   const [swapFly, setSwapFly] = useState<{ a: string; b: string; at: number } | null>(null);
+  const swapRef = useRef(swapFly);
+  swapRef.current = swapFly;
   const [event, setEvent] = useState<{ icon: string; big: string; text: string; colors: [string, string]; at: number } | null>(null);
   useEffect(() => {
     if (!last || last.at === seen.current) return;
@@ -160,25 +162,25 @@ export function RushBoard({
                 : v === 'wild'
                   ? { icon: '🎨', big: t('party.rush.evWildBig'), text: t('party.rush.chose', { name: firstName(nameOf(last.userId)), color: t(`party.rush.colors.${COLOR_KEYS[last.color ?? 0]}`) }), colors: [deck.suits[last.color ?? 0], darkOf(deck.suits[last.color ?? 0])] as [string, string] }
                   : v === 'swap'
-                    ? { icon: '🔀', big: t('party.rush.evSwapBig'), text: t('party.rush.evSwap', { name: firstName(nameOf(last.userId)), target: firstName(nameOf(last.target)) }), colors: ['#FDE68A', '#92400E'] as [string, string] }
+                    ? { icon: '🔀', big: t('party.rush.evSwapBig'), text: last.target === me ? t('party.rush.evSwapYou', { name: firstName(nameOf(last.userId)) }) : last.userId === me ? t('party.rush.evSwapMine', { target: firstName(nameOf(last.target)) }) : t('party.rush.evSwap', { name: firstName(nameOf(last.userId)), target: firstName(nameOf(last.target)) }), colors: ['#FDE68A', '#92400E'] as [string, string] }
                     : null;
       if (v === 'swap' && last.target) {
         setSwapFly({ a: last.userId, b: last.target, at: last.at });
-        playGameSound('rushShuffle');
+        playGameSound('rushSwap');
       }
       if (ev) {
         setEvent({ ...ev, at: last.at });
-        playGameSound('lucky');
+        if (v !== 'swap') playGameSound('lucky');
       }
       if (!last.penalty && counts[last.userId] === 1) {
-        playGameSound('show');
+        playGameSound('rushLast');
         setShout({ name: nameOf(last.userId), at: last.at });
       }
     } else if (last.action === 'draw') {
       playGameSound('rushDeal');
       if (last.userId === me) flyMe.current = true;
       // a card flies off the deck to whoever drew (my hand, or their seat)
-      setFly({ to: last.userId, n: Math.min(4, last.n ?? 1), at: last.at, deck: deckOf(last.userId) });
+      setFly({ to: last.userId, n: Math.min(4, last.n ?? 1), real: last.n ?? 1, at: last.at, deck: deckOf(last.userId) });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [last?.at]);
@@ -255,6 +257,18 @@ export function RushBoard({
   }
   if (shownRef.current > hand.length) shownRef.current = hand.length;
   const [, bump] = useState(0);
+  // the cards that just came in (index >= newFrom) flip over into their place in my hand
+  const newFrom = useRef(Infinity);
+  const newIn = useRef(new Animated.Value(1)).current;
+  const revealNew = () => {
+    newFrom.current = shownRef.current;
+    newIn.setValue(0);
+    revealAll();
+    playGameSound('rushFan');
+    Animated.timing(newIn, { toValue: 1, duration: 520, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }).start(() => {
+      newFrom.current = Infinity;
+    });
+  };
   const revealAll = () => {
     shownRef.current = handRef.current.length;
     sigRef.current = handRef.current.join(',');
@@ -262,11 +276,18 @@ export function RushBoard({
   };
   useEffect(() => {
     if (shownRef.current >= hand.length) return;
-    const id = setTimeout(revealAll, 4000); // never keep a card hidden for good
-    return () => clearTimeout(id);
+    // never keep a card hidden for good — but never while its own animation / the Play-Keep choice is still on
+    const id = setInterval(() => {
+      if (pendingDrew.current || flyMe.current || drewRef.current || swapRef.current) return;
+      clearInterval(id);
+      revealAll();
+    }, 4000);
+    return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hand.length]);
   const [drewShow, setDrewShow] = useState<{ cards: number[]; fits: boolean; at: number } | null>(null);
+  const drewRef = useRef(drewShow);
+  drewRef.current = drewShow;
   const drewAnim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const before = prevHand.current;
@@ -275,7 +296,7 @@ export function RushBoard({
     if (hand.length <= before.length) return;
     if (!last || last.userId !== me || (last.action !== 'draw' && !last.penalty)) {
       // cards came without my draw (a swap, or the state arrived before its move): shown after a short beat
-      if (!dealing) setTimeout(revealAll, 900);
+      if (!dealing) setTimeout(() => revealNew(), 900);
       return;
     }
     const got = hand.slice(before.length);
@@ -302,6 +323,9 @@ export function RushBoard({
       Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }).start();
       return;
     }
+    setDrewShow(null);
+    revealNew();
+    return;
     Animated.sequence([
       Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
       Animated.delay(1200),
@@ -321,10 +345,11 @@ export function RushBoard({
     if (!isMyTurn || busy) return;
     const idx = s.drawnIdx;
     setDrewShow(null);
-    revealAll();
+    if (playNow) revealAll();
+    else revealNew();
     if (playNow && idx != null) {
       lastCall.current = callLast;
-      if (callLast) playGameSound('show');
+      if (callLast) playGameSound('rushFan');
       if (hand[idx] === RUSH_SWAP) {
         setSwapWith(null);
         setSwapIdx(idx);
@@ -364,8 +389,8 @@ export function RushBoard({
   const others = ring.length - 1;
   const seatW = Math.round(others >= 5 ? Math.min(132, (T_ - 8) / 3) : Math.min(156, T_ * 0.41));
   // my seat as wide as its content ("You", chances, the fan) — wider left a gap in the middle (owner, 2026-12-29)
-  const myW = Math.round(Math.min(178, T_ * 0.47, seatW + 22));
-  const wOf = (k: number) => (k === 0 ? myW : seatW);
+  // every name card the same size (owner, 2026-12-29), mine included
+  const wOf = (_k: number) => seatW;
   const seatH = 84;
   const GAP = 14;
   const R = Math.round(Math.min(T_ * 0.3, 128)); // table with its rim
@@ -630,7 +655,8 @@ export function RushBoard({
                 h={seatH}
                 name={mine ? t('party.you') : firstName(p.name)}
                 avatarKey={p.avatarKey}
-                count={hideCounts ? dealt[uid] ?? 0 : counts[uid] ?? 0}
+                // the count goes up only when the flying cards land on that seat
+                count={hideCounts ? dealt[uid] ?? 0 : Math.max(0, (counts[uid] ?? 0) - (fly && fly.to === uid && uid !== me ? fly.real : 0))}
                 turn={s.turn === uid && g.status === 'playing'}
                 seconds={seconds}
                 out={outOf(uid)}
@@ -658,7 +684,7 @@ export function RushBoard({
                 colors={armed ? ['#FFF1A8', '#F5B700'] : ['#7C2D12', '#431407']}
                 dark={armed}
                 onPress={() => {
-                  if (!armed) playGameSound('show');
+                  if (!armed) playGameSound('rushFan');
                   setArmed((a) => !a);
                 }}
               />
@@ -678,6 +704,7 @@ export function RushBoard({
                 const xClosed = (contentW - closedW) / 2 + i * stepClosed;
                 const mid = (nCards - 1) / 2;
                 const a = nCards ? (i / nCards) * 0.55 : 0;
+                const fresh = index >= newFrom.current;
                 return (
                   <Animated.View
                     key={`${index}-${card}`}
@@ -686,13 +713,14 @@ export function RushBoard({
                       left: xOpen,
                       bottom: 2,
                       zIndex: can ? 100 + i : i,
-                      opacity: reveal.interpolate({ inputRange: [0, a, Math.min(1, a + 0.12), 1], outputRange: [0, 0, 1, 1] }),
+                      opacity: fresh ? newIn.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1] }) : reveal.interpolate({ inputRange: [0, a, Math.min(1, a + 0.12), 1], outputRange: [0, 0, 1, 1] }),
                       transform: [
                         { translateX: open.interpolate({ inputRange: [0, 1], outputRange: [xClosed - xOpen, 0] }) },
                         { translateY: open.interpolate({ inputRange: [0, 1], outputRange: [0, can ? -12 : 0] }) },
                         { rotate: `${(i - mid) * 0.6}deg` },
                         { perspective: 700 },
-                        { rotateY: reveal.interpolate({ inputRange: [0, a, Math.min(1, a + 0.45), 1], outputRange: ['90deg', '90deg', '0deg', '0deg'] }) },
+                        ...(fresh ? [{ translateY: newIn.interpolate({ inputRange: [0, 1], outputRange: [-34, 0] }) }] : []),
+                        { rotateY: fresh ? newIn.interpolate({ inputRange: [0, 1], outputRange: ['90deg', '0deg'] }) : reveal.interpolate({ inputRange: [0, a, Math.min(1, a + 0.45), 1], outputRange: ['90deg', '90deg', '0deg', '0deg'] }) },
                       ],
                     }}
                   >
@@ -708,7 +736,7 @@ export function RushBoard({
             </View>
           </ScrollView>
           <T variant="tiny" color="rgba(255,255,255,0.75)" style={{ textAlign: 'center', marginBottom: 6 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            {t('party.rush.cardsInHand', { count: hand.length })}
+            {t('party.rush.cardsInHand', { count: nCards })}
           </T>
         </View>
 
@@ -835,7 +863,7 @@ export function RushBoard({
         {hand.length === 2 ? (
           <Pressable
             onPress={withTap(() => {
-              if (!armed) playGameSound('show');
+              if (!armed) playGameSound('rushFan');
               setArmed((a) => !a);
             })}
             style={[styles.lastToggle, armed && styles.lastToggleOn]}
@@ -993,8 +1021,8 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
   const d = rushDeck(deck);
   const narrow = w < 165;
   const fan = Math.max(1, Math.min(count, 3));
-  const av = narrow ? 34 : 42;
-  const cw = narrow ? 13 : 16;
+  const av = narrow ? 28 : 32;
+  const cw = narrow ? 13 : 15;
   const lit = turn || !!cheer;
   const accent = d.back[0];
   // Name card (owner, 2026-12-29: more attractive): a framed glass plate — the edge in the player's deck colour
@@ -1012,21 +1040,17 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
         <LinearGradient colors={['#141022', darkOf(d.back[1]), '#07050D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.seatCard}>
           <LinearGradient colors={[accent, darkOf(accent)]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.seatStripe} />
           <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} style={styles.seatGloss} />
-          <View style={[styles.seatRing, { borderColor: lit ? '#FDE047' : accent }]}>
-            <Avatar avatarKey={avatarKey} size={av} />
-            {narrow ? (
-              // narrow seats: the card count sits on the photo, so the name and chances get the room
-              <LinearGradient colors={count === 1 ? ['#F87171', '#B91C1C'] : ['#FFF1A8', '#D97706']} style={styles.countOnPhoto}>
-                <T style={[styles.countText, count !== 1 && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {count}
-                </T>
-              </LinearGradient>
-            ) : null}
-          </View>
-          <View style={{ flex: 1, minWidth: 0, marginLeft: narrow ? 6 : 8, justifyContent: 'center', gap: 4 }}>
-            <T style={[styles.seatName, narrow && { fontSize: 13, lineHeight: 17 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {name}
-            </T>
+          <View style={{ flex: 1, justifyContent: 'center', gap: 6 }}>
+            {/* top: the ringed photo and the full name */}
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={[styles.seatRing, { borderColor: lit ? '#FDE047' : accent }]}>
+                <Avatar avatarKey={avatarKey} size={av} />
+              </View>
+              <T style={[styles.seatName, { flex: 1, marginLeft: 7 }, narrow && { fontSize: 13, lineHeight: 17 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {name}
+              </T>
+            </View>
+            {/* bottom: chances (or the seconds on their turn) · their own card backs fanned with the count */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Row gap={4} style={{ alignItems: 'center', flexShrink: 1 }}>
                 {turn ? (
@@ -1044,11 +1068,10 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
                   </T>
                 ) : null}
               </Row>
-              {narrow ? null : (
               <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
-                <View style={{ width: cw + (fan - 1) * cw * 0.35, height: cw * 1.45 }}>
+                <View style={{ width: cw + (fan - 1) * cw * 0.38, height: cw * 1.45 }}>
                   {Array.from({ length: fan }, (_, i) => (
-                    <View key={i} style={{ position: 'absolute', left: i * cw * 0.35, top: 0, opacity: count ? 1 : 0.35, transform: [{ rotate: `${(i - (fan - 1) / 2) * 9}deg` }] }}>
+                    <View key={i} style={{ position: 'absolute', left: i * cw * 0.38, top: 0, opacity: count ? 1 : 0.35, transform: [{ rotate: `${(i - (fan - 1) / 2) * 10}deg` }] }}>
                       <RushBack w={cw} deck={deck} />
                     </View>
                   ))}
@@ -1059,7 +1082,6 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
                   </T>
                 </LinearGradient>
               </View>
-              )}
             </View>
           </View>
         </LinearGradient>

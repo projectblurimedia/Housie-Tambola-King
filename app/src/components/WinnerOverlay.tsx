@@ -190,7 +190,10 @@ export function WinnerOverlay() {
   useEffect(() => {
     if (!current) return;
     const k = celRef.current;
-    if (k && isCelebrationScene(k) && celPlayed.current !== current.id) {
+    // (owner, 2026-12-29: sound and animation must match) the scene now starts its own sound on its first
+    // frame, so this early start is off; the sound file is loaded ahead when the game opens, so it is not late.
+    const EARLY_SOUND = false as boolean;
+    if (EARLY_SOUND && k && isCelebrationScene(k) && celPlayed.current !== current.id) {
       celPlayed.current = current.id;
       playCelebrationSound(k);
     }
@@ -273,7 +276,7 @@ export function WinnerOverlay() {
           ? winnerCels[0]
           : null;
   celRef.current = shownCel;
-  const silentCel = !!shownCel && isCelebrationScene(shownCel);
+  const silentCel = false;
   const hasFullHouse = current.items.some((i) => i.prize === 'full_house');
   // Everything in the chosen app theme (owner, 2026-12-11). Lines / columns / fast: the theme's own
   // metal frame and glow. Full Housie stands apart: a gold frame inside a ring of the theme's colours,

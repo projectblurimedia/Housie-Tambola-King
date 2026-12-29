@@ -150,7 +150,7 @@ function lookH(what: string, w: number): number {
   return 200;
 }
 
-export function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean; onApply: (p: ThemePack) => void }) {
+export const UltraPacks = memo(function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean; onApply: (p: ThemePack) => void }) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const [open, setOpen] = useState<ThemePack | null>(null);
@@ -240,7 +240,7 @@ export function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean;
       </Modal>
     </>
   );
-}
+});
 
 const styles = StyleSheet.create({
   art: { borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingVertical: 10 },

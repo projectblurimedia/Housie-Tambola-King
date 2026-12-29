@@ -1779,6 +1779,8 @@
       "yourCards": "Your cards",
       "evSwapBig": "SWAP!",
       "evSwap": "{{name}} swapped hands with {{target}}",
+      "evSwapYou": "{{name}} swapped hands with you!",
+      "evSwapMine": "You swapped hands with {{target}}",
       "swapTitle": "Swap hands",
       "swapSub": "Pick a player — you take their cards, they take yours. Then pick the colour."
     },

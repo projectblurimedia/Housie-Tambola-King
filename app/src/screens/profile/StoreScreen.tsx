@@ -251,47 +251,12 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   // Aurex (AX), never rupees (owner, 2026-12-12: 1 AX = ₹1).
   const priceOf = (it: StoreItem) => (it.free ? t('store.free') : String(fromPrice(it, durations)));
 
-  return (
-    <Screen
-      title={t('store.title')}
-      padded={false}
-      overlay={
-        moreBelow && list.length > 6 ? (
-          <Pressable
-            onPress={withTap(() => listRef.current?.scrollToOffset({ offset: scrollY.current + Math.round(height * 0.7), animated: true }))}
-            style={({ pressed }) => [styles.moreBtn, pressed && { transform: [{ scale: 0.92 }] }]}
-            accessibilityLabel={t('store.moreBelow')}
-            hitSlop={8}
-          >
-            <LinearGradient colors={GOLD} style={styles.moreFill}>
-              <Ionicons name="chevron-down" size={22} color="#3B1D00" />
-            </LinearGradient>
-          </Pressable>
-        ) : null
-      }
-    >
-      <FlatList
-        ref={listRef}
-        data={opened ? tileRows : []}
-        keyExtractor={(r) => r[0].code}
-        extraData={`${sAppTheme}|${sTicketSet}|${sCelebration}|${sShowBack}|${sSpyCard}|${myFrame}|${myBadge}|${ownedList.length}|${durations.length}`}
-        onScroll={onScroll}
-        scrollEventThrottle={100}
-        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl }}
-        showsVerticalScrollIndicator={false}
-        initialNumToRender={4}
-        maxToRenderPerBatch={2}
-        updateCellsBatchingPeriod={60}
-        windowSize={7}
-        removeClippedSubviews={Platform.OS === 'android'}
-        renderItem={({ item: row }) => (
-          <View style={[styles.tileRow, { gap: spacing.sm }]}>
-            {row.map((it) => (
-              <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} />
-            ))}
-          </View>
-        )}
-        ListHeaderComponent={
+  const ultraIsOn = useCallback((p: ThemePack) => sAppTheme === `pk_${p.id}`, [sAppTheme]);
+  const useRef_ = React.useRef(use);
+  useRef_.current = use;
+  const ultraApply = useCallback((p: ThemePack) => useRef_.current({ code: p.code, kind: 'bundle', key: p.id, price: 0, salePrice: null, badge: null, sort: 0 } as StoreItem), []);
+  const header = useMemo(
+    () => (
           <View>
       <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <View style={styles.heroGlow} />
@@ -339,15 +304,57 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           ? list.map((it) => <PassCard key={it.code} it={it} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={setPreview} />)
           : null}
         {kind === 'ultra' ? (
-          <UltraPacks
-            isOn={(p) => settings.appTheme === `pk_${p.id}`}
-            onApply={(p) => use({ code: p.code, kind: 'bundle', key: p.id, price: 0, salePrice: null, badge: null, sort: 0 } as StoreItem)}
-          />
+          <UltraPacks isOn={ultraIsOn} onApply={ultraApply} />
         ) : null}
       </View>
       {!opened ? <ActivityIndicator color="#F5B700" style={{ marginTop: spacing.xl }} /> : null}
           </View>
-        }
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kind, kinds, byKind, list, aurex, aurexOpen, opened, colors, ultraIsOn, ultraApply, durations, ownedList.length, sAppTheme],
+  );
+
+  return (
+    <Screen
+      title={t('store.title')}
+      padded={false}
+      overlay={
+        moreBelow && list.length > 6 ? (
+          <Pressable
+            onPress={withTap(() => listRef.current?.scrollToOffset({ offset: scrollY.current + Math.round(height * 0.7), animated: true }))}
+            style={({ pressed }) => [styles.moreBtn, pressed && { transform: [{ scale: 0.92 }] }]}
+            accessibilityLabel={t('store.moreBelow')}
+            hitSlop={8}
+          >
+            <LinearGradient colors={GOLD} style={styles.moreFill}>
+              <Ionicons name="chevron-down" size={22} color="#3B1D00" />
+            </LinearGradient>
+          </Pressable>
+        ) : null
+      }
+    >
+      <FlatList
+        ref={listRef}
+        data={opened ? tileRows : []}
+        keyExtractor={(r) => r[0].code}
+        extraData={`${sAppTheme}|${sTicketSet}|${sCelebration}|${sShowBack}|${sSpyCard}|${myFrame}|${myBadge}|${ownedList.length}|${durations.length}`}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
+        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl }}
+        showsVerticalScrollIndicator={false}
+        initialNumToRender={4}
+        maxToRenderPerBatch={3}
+        updateCellsBatchingPeriod={60}
+        windowSize={11}
+        removeClippedSubviews={Platform.OS === 'android'}
+        renderItem={({ item: row }) => (
+          <View style={[styles.tileRow, { gap: spacing.sm }]}>
+            {row.map((it) => (
+              <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} />
+            ))}
+          </View>
+        )}
+        ListHeaderComponent={header}
         ListFooterComponent={
           <View>
 
