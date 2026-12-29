@@ -29,7 +29,7 @@ import { CategoryPicker } from './parts/CategoryPicker';
 import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { PartyTopBar } from './parts/PartyTopBar';
 import { RulesModal } from './parts/RulesModal';
-import { PartyWinner } from './parts/PartyWinner';
+import { PartyWinner, partyWinShown } from './parts/PartyWinner';
 import { PartyChat } from './parts/PartyChat';
 import { JoinRequests, PartyWaiting } from './parts/PartyJoinParts';
 import { toAppError } from '@/services/errors';
@@ -379,7 +379,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
       ) : g.status === 'finished' && !holdWin ? (
         <>
           {/* the result list comes once the winner card is closed, so the card plays smoothly on its own */}
-          {winCardUp ? <View style={{ height: 320 }} /> : <PartyFinished
+          {winCardUp || (wasPlaying.current && !partyWinShown(state)) ? <View style={{ height: 320 }} /> : <PartyFinished
             state={state}
             busy={busy}
             onAgain={() => act(() => partyService.playAgain(partyId))}

@@ -551,11 +551,13 @@ export function DrawBoard({
   // Sizes: the canvas takes what is left after the fixed parts — no empty gaps around it.
   const { width: screenW } = useWindowDimensions();
   const [hostH, setHostH] = useState(0);
+  /** The space the board may use (everything else has its own fixed size). */
+  const [slotH, setSlotH] = useState(0);
   const guessing = !iDraw && g.phase === 'draw' && !iGuessed;
   const drawing = iDraw && g.phase === 'draw';
   const showLen = !iDraw && !iGuessed && g.phase === 'draw';
   const chars = Math.max(1, shownWord.length);
-  const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - (look.ultra != null ? 196 : 70) - chars * 3) / chars)));
+  const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - (look.ultra != null ? 196 : 70) - (kbOpen ? 50 : 0) - chars * 3) / chars)));
   const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22;
   // inside: page margins, the 2 px rim and the tray's 8 px padding; each gem slot is ballW + 4 with 2 px between
   const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - 4 - 16) / (COLORS.length + 1)) - 6);
@@ -574,20 +576,20 @@ export function DrawBoard({
   const fixedP = 22 + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + TOPBAR_H + (guessing ? 18 : 0);
   const wantSide = panelU
     ? Math.max(120, Math.floor(panelU.paperW * Math.min((screenW - spacing.md * 2) / panelU.W, hostH ? (hostH - fixedP) / panelU.H : 9)))
-    : Math.max(120, Math.floor(Math.min(screenW - spacing.md * 2, hostH ? hostH - fixed : screenW)));
+    : Math.max(110, Math.floor(Math.min(screenW - spacing.md * 2, slotH ? slotH - 4 : hostH ? hostH - fixed : screenW)));
   // The keyboard opening changes the space twice in a row (the keyboard event, then the screen resize):
   // the board waits until the space settles and changes size once (it used to shrink in two jumps).
   const [outerSide, setOuterSide] = useState(wantSide);
   const sideSet = useRef(false);
   useEffect(() => {
     if (!sideSet.current) {
-      sideSet.current = hostH > 0;
+      sideSet.current = slotH > 0;
       setOuterSide(wantSide);
       return;
     }
     const id = setTimeout(() => setOuterSide(wantSide), 160);
     return () => clearTimeout(id);
-  }, [wantSide, hostH]);
+  }, [wantSide, hostH, slotH]);
   // Ultra papers: the approved frame round the canvas takes a slice of the space.
   const frameT = 3;
   const side = outerSide - 2 * frameT;
@@ -855,7 +857,10 @@ export function DrawBoard({
         {g.phase === 'choose' ? null : (
         <Animated.View style={[styles.wordWrap, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
           {/* Guessing: tap the word = the guess box with the keyboard (owner, 2026-12-06). */}
-          <Pressable style={{ alignSelf: 'stretch' }} disabled={!guessing} onPress={openGuess} accessibilityLabel={t('party.draw.typeGuess')}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {/* keyboard up: the top row is hidden, so the back button sits before the word */}
+          {kbOpen ? <BackButton onPress={() => navigation.goBack()} /> : null}
+          <Pressable style={{ flex: 1 }} disabled={!guessing} onPress={openGuess} accessibilityLabel={t('party.draw.typeGuess')}>
           <View>
             <View>
               <View style={styles.wordPill}>
@@ -883,9 +888,11 @@ export function DrawBoard({
             </View>
           </View>
           </Pressable>
+          </View>
         </Animated.View>
       )}
         {/* The guesses sit right under the word: three lines, newest at the bottom (owner, 2026-12-29) */}
+        <View style={{ height: StyleSheet.hairlineWidth * 2, marginHorizontal: 6, backgroundColor: ui.rim[1], opacity: 0.55, marginTop: 2 }} />
             <ScrollView ref={feedRef} style={[styles.feed, look.ultra != null && { backgroundColor: ui.tray[1] + 'CC', borderColor: trayRim + '66' }, styles.feedTop]} contentContainerStyle={[styles.feedIn, { paddingLeft: 10, paddingVertical: 6 }]} onContentSizeChange={feedEnd} onLayout={feedEnd}>
               {feed.slice(-40).map((f) => (
                 <T
@@ -907,6 +914,7 @@ export function DrawBoard({
   
       </DrawTopBar>
 
+      <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => setSlotH(Math.round(e.nativeEvent.layout.height))}>
       <View nativeID="boardShot" style={{ alignSelf: 'center' }}>
       {/* The canvas: plain papers in their own edge; ultra packs inside the approved panel */}
       {usePanel ? (
@@ -930,6 +938,7 @@ export function DrawBoard({
       )}
       {/* "Your turn to draw!" pops over the board when my turn starts, then fades (the board stays drawable) */}
       {drawing ? <DrawTurnBanner key={turnKey} word={shownWord} accent={trayRim} /> : null}
+      </View>
       </View>
 
 
@@ -1082,7 +1091,47 @@ export function DrawBoard({
         </Animated.View>
       </Modal>
 
-      {/* Guesses: the feed fills what is left, the box at the bottom */}
+      {/* Players above the guess / chat row (owner, 2026-12-29): hidden while the keyboard is up, so the board stays big */}
+      {kbOpen || drawing ? null : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playersRow} style={{ flexGrow: 0 }}>
+          {ranked.map((p, i) => {
+            const isDrawer = p.userId === drawer;
+            const got = guessed.includes(p.userId);
+            return (
+              <LinearGradient
+                key={p.userId}
+                colors={isDrawer ? ['rgba(253,230,138,0.35)', 'rgba(253,230,138,0.12)'] : got ? ['rgba(74,222,128,0.35)', 'rgba(74,222,128,0.12)'] : ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.06)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[styles.pCard, isDrawer && { borderColor: '#FDE68A' }, got && { borderColor: '#4ADE80' }]}
+              >
+                <View>
+                  <View style={[styles.pRing, { borderColor: isDrawer ? '#FDE68A' : got ? '#4ADE80' : 'rgba(255,255,255,0.5)' }]}>
+                    <Avatar avatarKey={p.avatarKey} size={30} />
+                  </View>
+                  <View style={styles.pRankBadge}>
+                    <T style={styles.pRank} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {i + 1}
+                    </T>
+                  </View>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <T style={styles.pName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {isDrawer ? '✏️ ' : got ? '✅ ' : ''}
+                    {nameOf(p.userId)}
+                  </T>
+                  <T style={styles.pScore} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {p.score}
+                    {s.points?.[p.userId] ? <T style={styles.pPlus}>{`  +${s.points[p.userId]}`}</T> : null}
+                  </T>
+                </View>
+              </LinearGradient>
+            );
+          })}
+        </ScrollView>
+      )}
+
+      {/* The guess box + room chat: the last row, under the players (owner, 2026-12-29) */}
       {(
         <View style={styles.guessArea}>
           <View style={styles.inputRow}>
@@ -1151,46 +1200,6 @@ export function DrawBoard({
             )}
           </View>
         </View>
-      )}
-
-      {/* Players under the guesses (owner, 2026-12-28): hidden while the keyboard is up, so the board stays big */}
-      {kbOpen || drawing ? null : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playersRow} style={{ flexGrow: 0 }}>
-          {ranked.map((p, i) => {
-            const isDrawer = p.userId === drawer;
-            const got = guessed.includes(p.userId);
-            return (
-              <LinearGradient
-                key={p.userId}
-                colors={isDrawer ? ['rgba(253,230,138,0.35)', 'rgba(253,230,138,0.12)'] : got ? ['rgba(74,222,128,0.35)', 'rgba(74,222,128,0.12)'] : ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.06)']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.pCard, isDrawer && { borderColor: '#FDE68A' }, got && { borderColor: '#4ADE80' }]}
-              >
-                <View>
-                  <View style={[styles.pRing, { borderColor: isDrawer ? '#FDE68A' : got ? '#4ADE80' : 'rgba(255,255,255,0.5)' }]}>
-                    <Avatar avatarKey={p.avatarKey} size={30} />
-                  </View>
-                  <View style={styles.pRankBadge}>
-                    <T style={styles.pRank} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                      {i + 1}
-                    </T>
-                  </View>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <T style={styles.pName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {isDrawer ? '✏️ ' : got ? '✅ ' : ''}
-                    {nameOf(p.userId)}
-                  </T>
-                  <T style={styles.pScore} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {p.score}
-                    {s.points?.[p.userId] ? <T style={styles.pPlus}>{`  +${s.points[p.userId]}`}</T> : null}
-                  </T>
-                </View>
-              </LinearGradient>
-            );
-          })}
-        </ScrollView>
       )}
 
       {/* Leave game at the very bottom, like every party game (hidden while typing) */}
@@ -1386,7 +1395,9 @@ function ChoiceCard({ word, index, letters, onPress }: { word: string; index: nu
   }, [v, index]);
   return (
     <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
-      <Pressable onPress={onPress} style={({ pressed }) => [styles.choice, pressed && { transform: [{ scale: 0.97 }], borderColor: '#FFF7CC' }]}>
+      <Pressable onPress={onPress} style={({ pressed }) => [styles.choice, { backgroundColor: heroGradient[1] }, pressed && { transform: [{ scale: 0.97 }], borderColor: '#FFF7CC' }]}>
+        <LinearGradient pointerEvents="none" colors={[heroGradient[2], heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 16.5 }]} />
+        <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '50%', borderTopLeftRadius: 16.5, borderTopRightRadius: 16.5 }} />
         <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.choiceNum}>
           <T style={styles.choiceNumText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {index + 1}
@@ -1465,7 +1476,7 @@ const styles = StyleSheet.create({
   choosing: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: '#FDE68A', textAlign: 'center' },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: '#7E22CE' },
   timerText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#fff' },
-  wordWrap: { alignSelf: 'stretch', width: '100%', marginBottom: 8, paddingHorizontal: spacing.md },
+  wordWrap: { alignSelf: 'stretch', width: '100%', marginBottom: 7, justifyContent: 'center' },
   wordEdge: { borderRadius: 20, padding: 1.5 },
   wordCard: { borderRadius: 19, paddingHorizontal: 6, paddingVertical: 6, alignItems: 'stretch' },
   wordPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.16)' },
@@ -1512,8 +1523,8 @@ const styles = StyleSheet.create({
   pName: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, color: '#fff' },
   pScore: { fontFamily: fonts.display, fontSize: 13, lineHeight: 17, color: '#FDE68A' },
   pPlus: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: '#4ADE80' },
-  guessArea: { flex: 1, justifyContent: 'flex-end', marginTop: 10, paddingHorizontal: spacing.md, paddingBottom: 6 },
-  feedTop: { flex: 0, height: FEED_H, minHeight: FEED_H, marginTop: 6 },
+  guessArea: { marginTop: 6, paddingHorizontal: spacing.md, paddingBottom: 6 },
+  feedTop: { flex: 0, height: FEED_H, minHeight: FEED_H, marginTop: 7, marginBottom: 1 },
   feedOne: { flex: 0, minHeight: 26, height: 26, paddingVertical: 0 },
   feed: { flex: 1, minHeight: 56, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.25)' },
   // room on the left for the floating chat button
@@ -1581,7 +1592,7 @@ const styles = StyleSheet.create({
   glint: { position: 'absolute', top: -80, bottom: -80, width: 90 },
   chooseSub: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 17, color: 'rgba(255,255,255,0.85)', textAlign: 'center' },
   chooseTimerText: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: '#FDE68A' },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 62, paddingLeft: 10, paddingRight: 10, borderRadius: 18, backgroundColor: 'rgba(28,6,58,0.82)', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.75)' },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 62, paddingLeft: 10, paddingRight: 10, borderRadius: 18, overflow: 'hidden', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.75)' },
   choiceNum: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   choiceNumText: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: '#3B1D00' },
   choiceText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 26, color: '#fff', letterSpacing: 0.6, textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },

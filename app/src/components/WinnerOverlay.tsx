@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -199,6 +199,13 @@ export function WinnerOverlay() {
     }
   }, [current?.id, picks, celebration]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** The celebration finished: the card closes a moment later (owner, 2026-12-29: it closed mid-animation). */
+  const endTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onCelEnd = useCallback(() => {
+    if (endTimer.current) clearTimeout(endTimer.current);
+    endTimer.current = setTimeout(dismiss, 700);
+  }, [dismiss]);
+  useEffect(() => () => { if (endTimer.current) clearTimeout(endTimer.current); }, [current?.id]);
   const itemsKey = current ? current.items.map((i) => `${i.prize}:${i.winners.length}`).join('|') : '';
 
   useEffect(() => {
@@ -250,7 +257,10 @@ export function WinnerOverlay() {
     if (isCelebration(celebration)) cels.push(celebration);
     if (current.preview && isCelebration(current.preview)) cels.push(current.preview);
     const celMs = cels.reduce((m, k) => Math.max(m, celebrationMs(k) + 400), 0);
-    const timer = setTimeout(dismiss, Math.max(SHOW_MS, celMs) + (current.items.length - 1) * EXTRA_PRIZE_MS);
+    // A scene closes the card itself when it has really played to the end (onCelEnd: it may start late on a
+    // busy phone); this timer is then only a safety net.
+    const sceneLed = cels.some((k) => isCelebrationScene(k));
+    const timer = setTimeout(dismiss, Math.max(SHOW_MS, celMs) + (sceneLed ? 8000 : 0) + (current.items.length - 1) * EXTRA_PRIZE_MS);
     return () => {
       clearTimeout(timer);
       loops.forEach((l) => l.stop());
@@ -335,7 +345,7 @@ export function WinnerOverlay() {
           >
             <UltraWinCard u={ultra} items={current.items} meId={me.data?.id} iWon={iWon} onClose={dismiss} />
           </Animated.View>
-          {shownCel && celReady === current.id ? <Celebration kind={shownCel} playKey={current.id} silent={silentCel} /> : null}
+          {shownCel && celReady === current.id ? <Celebration kind={shownCel} playKey={current.id} silent={silentCel} onEnd={onCelEnd} /> : null}
         </View>
       </Modal>
     );
@@ -508,7 +518,7 @@ export function WinnerOverlay() {
           ) : null}
         </Animated.View>
         {/* My premium celebration plays over the card when I won (admin preview for now). */}
-        {shownCel && celReady === current.id ? <Celebration kind={shownCel} playKey={current.id} silent={silentCel} /> : null}
+        {shownCel && celReady === current.id ? <Celebration kind={shownCel} playKey={current.id} silent={silentCel} onEnd={onCelEnd} /> : null}
       </View>
     </Modal>
   );

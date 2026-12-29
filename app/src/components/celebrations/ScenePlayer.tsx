@@ -407,8 +407,10 @@ export const sceneMs = (code: string) => Math.round(SCENE_BY_CODE[code].dur * 10
  * native-driver clock — with the scene's own sound started at the same moment. Loops (Store preview)
  * or plays once and fades (bare = over the winner card, no background).
  */
-export function ScenePlayer({ code, width, height, bare, once, silent }: { code: string; width: number; height: number; bare?: boolean; once?: boolean; silent?: boolean }) {
+export function ScenePlayer({ code, width, height, bare, once, silent, onEnd }: { code: string; width: number; height: number; bare?: boolean; once?: boolean; silent?: boolean; /** once: called when the play has really finished */ onEnd?: () => void }) {
   const t = useRef(new Animated.Value(0)).current;
+  const endRef = useRef(onEnd);
+  endRef.current = onEnd;
   const d = SCENE_BY_CODE[code];
   const dur = d.dur;
   const ds = designSize(width, height);
@@ -425,6 +427,7 @@ export function ScenePlayer({ code, width, height, bare, once, silent }: { code:
       a = Animated.timing(t, { toValue: 1, duration: dur * 1000, easing: Easing.linear, useNativeDriver: true });
       a.start(({ finished }) => {
         if (finished && !once) runOnce();
+        else if (finished && once && alive) endRef.current?.();
       });
     };
     // start once the scene has been drawn on screen (its first frame), not while it is still being built

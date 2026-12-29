@@ -275,7 +275,7 @@ export function Chances({ misses }: { misses: number }) {
   return (
     <Row gap={1}>
       {[0, 1, 2].map((i) => (
-        <Ionicons key={i} name={i < 3 - misses ? 'heart' : 'heart-outline'} size={10} color={i < 3 - misses ? '#F43F5E' : 'rgba(255,255,255,0.35)'} />
+        <Ionicons key={i} name={i < 3 - misses ? 'heart' : 'heart-dislike'} size={10} color={i < 3 - misses ? '#F43F5E' : '#64748B'} />
       ))}
     </Row>
   );

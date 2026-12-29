@@ -96,6 +96,8 @@ export interface PartyRoundState {
     color?: number;
     n?: number;
     penalty?: boolean;
+    /** the server played / drew for them: their time ran out */
+    auto?: boolean;
     /** Colour Rush Swap card: the player whose hand was swapped. */
     target?: string | null;
   } | null;

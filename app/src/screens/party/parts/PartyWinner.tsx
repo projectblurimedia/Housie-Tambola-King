@@ -9,6 +9,14 @@ import { useSettingsStore } from '@/state/settingsStore';
 import { useWinnerStore } from '@/state/winnerStore';
 
 const shownFor = new Set<string>();
+/** The winner card key of a finished game (same as PartyWinner works out). */
+export function partyWinKey(state: PartyState): string {
+  const g = state.game;
+  const ids = g.state.winners ?? (g.state.winnerId ? [g.state.winnerId] : [...state.players].sort((a, b) => b.score - a.score).slice(0, 1).map((p) => p.userId));
+  return `${g.id}:${g.roundNo}:${ids.join(',')}`;
+}
+/** Has the winner card of this game been put up yet? (the result screen waits for it) */
+export const partyWinShown = (state: PartyState) => shownFor.has(partyWinKey(state));
 
 /**
  * The end of a party game: the same winner card as Housie (owner, 2026-12-27), pushed into the shared winner

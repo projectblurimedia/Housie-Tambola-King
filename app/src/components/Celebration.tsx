@@ -1097,12 +1097,12 @@ const isScene = (k: CelebrationKey) => k in SCENE_BY_CODE;
 export const isCelebrationScene = (k: CelebrationKey) => isScene(k);
 
 /** Plays a celebration over the whole screen (on top of the winner card), once per playKey. */
-export function Celebration({ kind, playKey, silent }: { kind: CelebrationKey; playKey: string | number; silent?: boolean }) {
+export function Celebration({ kind, playKey, silent, onEnd }: { kind: CelebrationKey; playKey: string | number; silent?: boolean; /** the scene has played to its end */ onEnd?: () => void }) {
   const { width, height } = Dimensions.get('window');
   if (!isScene(kind)) return <OldCelebration kind={kind as OldKind} playKey={playKey} />;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <ScenePlayer key={String(playKey)} code={kind} width={width} height={height} bare once silent={silent} />
+      <ScenePlayer key={String(playKey)} code={kind} width={width} height={height} bare once silent={silent} onEnd={onEnd} />
     </View>
   );
 }
