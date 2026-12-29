@@ -848,7 +848,8 @@
     "BADGE_NOT_EARNED": "Reach the goal first to wear this badge.",
     "CANT_PLAY_CARD": "That card does not match the top card.",
     "PICK_A_COLOUR": "Pick a colour for the wild card.",
-    "PREMIUM_ONLY": "This is for Premium members."
+    "PREMIUM_ONLY": "This is for Premium members.",
+    "ALREADY_VOTED": "You have already voted this round."
   },
   "update": {
     "title": "Updating app…",
@@ -1120,13 +1121,21 @@
         "fooled_other": "Fooled {{count}}"
       },
       "rules": {
-        "r1": "Vote for the spy: +100 if he is caught, +60 on a tie, +50 if he escapes.",
-        "r2": "Vote for an innocent player: −25.",
-        "r3": "No vote: −25.",
-        "r4": "Say no word on your turn: −20 (the spy too).",
-        "r5": "The spy: caught −50 · tie +50 · escaped +150.",
-        "r6": "The spy also gets +20 for every player who voted wrong, unless he is caught."
-      }
+        "notSpyTitle": "If you are not the spy",
+        "voteCaught": "You voted for the spy and he was caught",
+        "voteTie": "You voted for the spy, but the vote was a tie",
+        "voteEscaped": "You voted for the spy, but he escaped",
+        "voteWrong": "You voted for an innocent player",
+        "noVote": "You did not vote",
+        "noWord": "You said no word on your turn",
+        "spyTitle": "If you are the spy",
+        "spyCaught": "You were caught",
+        "spyTie": "The vote was a tie",
+        "spyEscaped": "You escaped",
+        "spyFooled": "For each player who voted wrong (only if you escape or tie)"
+      },
+      "voteLocked": "Your vote is in — it cannot be changed",
+      "notVotedYet": "Not voted yet ({{count}})"
     },
     "show": {
       "title": "Show",

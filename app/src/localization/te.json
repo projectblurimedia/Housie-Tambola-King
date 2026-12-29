@@ -848,7 +848,8 @@
     "BADGE_NOT_EARNED": "ఈ బ్యాడ్జ్ ధరించడానికి ముందు లక్ష్యం చేరండి.",
     "CANT_PLAY_CARD": "ఆ కార్డు పై కార్డుకు సరిపోదు.",
     "PICK_A_COLOUR": "వైల్డ్ కార్డుకు రంగు ఎంచుకోండి.",
-    "PREMIUM_ONLY": "ఇది ప్రీమియం సభ్యులకు మాత్రమే."
+    "PREMIUM_ONLY": "ఇది ప్రీమియం సభ్యులకు మాత్రమే.",
+    "ALREADY_VOTED": "ఈ రౌండ్‌లో మీరు ఇప్పటికే ఓటు వేశారు."
   },
   "update": {
     "title": "యాప్ అప్‌డేట్ అవుతోంది…",
@@ -1120,13 +1121,21 @@
         "fooled_other": "Fooled {{count}}"
       },
       "rules": {
-        "r1": "Vote for the spy: +100 if he is caught, +60 on a tie, +50 if he escapes.",
-        "r2": "Vote for an innocent player: −25.",
-        "r3": "No vote: −25.",
-        "r4": "Say no word on your turn: −20 (the spy too).",
-        "r5": "The spy: caught −50 · tie +50 · escaped +150.",
-        "r6": "The spy also gets +20 for every player who voted wrong, unless he is caught."
-      }
+        "notSpyTitle": "మీరు గూఢచారి కాకపోతే",
+        "voteCaught": "మీరు గూఢచారికి ఓటు వేశారు, అతను దొరికాడు",
+        "voteTie": "మీరు గూఢచారికి ఓటు వేశారు, కానీ ఓట్లు సమానం",
+        "voteEscaped": "మీరు గూఢచారికి ఓటు వేశారు, కానీ అతను తప్పించుకున్నాడు",
+        "voteWrong": "మీరు నిర్దోషికి ఓటు వేశారు",
+        "noVote": "మీరు ఓటు వేయలేదు",
+        "noWord": "మీ వంతులో మాట చెప్పలేదు",
+        "spyTitle": "మీరు గూఢచారి అయితే",
+        "spyCaught": "మీరు దొరికారు",
+        "spyTie": "ఓట్లు సమానం",
+        "spyEscaped": "మీరు తప్పించుకున్నారు",
+        "spyFooled": "తప్పు ఓటు వేసిన ప్రతి ఆటగాడికి (తప్పించుకుంటే లేదా సమానమైతే మాత్రమే)"
+      },
+      "voteLocked": "మీ ఓటు నమోదైంది — మార్చలేరు",
+      "notVotedYet": "ఇంకా ఓటు వేయనివారు ({{count}})"
     },
     "show": {
       "title": "షో",

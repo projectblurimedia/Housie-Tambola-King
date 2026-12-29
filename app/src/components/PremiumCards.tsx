@@ -64,8 +64,9 @@ export const SpyCard = React.memo(function SpyCard({ kind, width, word, sub }: {
       <View style={[StyleSheet.absoluteFill, { top: h * w.top - fs * (u?.spyFs ? 0.65 : 1.05), alignItems: 'center', paddingHorizontal: pad }]} pointerEvents="none">
         <T
           style={{ fontFamily: fonts.display, fontSize: fs, lineHeight: fs * 1.3, color: w.color, letterSpacing: 1, textAlign: 'center', textShadowColor: w.glow ?? 'transparent', textShadowRadius: w.glow ? 6 : 0 }}
-          numberOfLines={2}
+          numberOfLines={1}
           adjustsFontSizeToFit
+         
           maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
         >
           {word}
