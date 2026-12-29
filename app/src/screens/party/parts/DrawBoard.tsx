@@ -4,7 +4,7 @@ import { ActivityIndicator, Animated, Easing, Image, Keyboard, Modal, PanRespond
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { drawLook, glitterPath, paperDeco } from './drawLooks';
-import { UltraPaper } from './DrawPaper';
+import { DrawFrame, UltraPaper, drawFrameT } from './DrawPaper';
 import { ULTRA_ART } from '@/theme/ultraAssets';
 import { Gem, drawUiOf } from './drawUi';
 import { UltraDrawPanel, panelUnits, panelWordStyle } from './UltraDrawPanel';
@@ -594,7 +594,7 @@ export function DrawBoard({
     return () => clearTimeout(id);
   }, [wantSide, hostH, slotH]);
   // Ultra papers: the approved frame round the canvas takes a slice of the space.
-  const frameT = 2;
+  const frameT = drawFrameT(look);
   const side = outerSide - 2 * frameT;
   const k = side / UNIT;
   const panelW = look.ultra != null && DRAW_PANELS[look.ultra] ? (DRAW_PANELS[look.ultra].W * side) / DRAW_PANELS[look.ultra].paper.w : null;
@@ -670,7 +670,7 @@ export function DrawBoard({
   ) : guessOpen ? (
     <View style={{ width: pvSide, height: pvSide, alignSelf: 'center', overflow: 'hidden' }}>
       <View style={{ position: 'absolute', width: full, height: full, left: (pvSide - full) / 2, top: (pvSide - full) / 2, transform: [{ scale: pvSide / full }] }}>
-        {look.ultra != null ? <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 10 }]} /> : null}
+        <DrawFrame look={look} side={side} rim={ui.rim} band={trayBg} />
         <View style={{ width: side, height: side, position: 'absolute', left: frameT, top: frameT, borderRadius: 3, overflow: 'hidden', backgroundColor: look.paper[0] }}>
           {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
           <UltraPaper look={look} side={side} />
@@ -741,8 +741,7 @@ export function DrawBoard({
             </Svg>
           ) : null}
           {/* Each paper's own edge colour (premium papers; plain keeps the pink). */}
-          <View pointerEvents="none" style={[styles.canvasEdge, look.key !== 'plain' && { borderColor: look.edge ?? look.grad?.[1] ?? look.ink }, look.ultra != null && { borderWidth: 0 }]} />
-          {g.phase === 'choose' && !iDraw ? (
+                    {g.phase === 'choose' && !iDraw ? (
             <View style={styles.canvasNote} pointerEvents="none">
               <T style={{ fontSize: 42, lineHeight: 50 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                 🤔
@@ -939,9 +938,10 @@ export function DrawBoard({
           canvas={canvasEl}
         />
       ) : (
-        <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: frameT, borderRadius: 10 + frameT, alignSelf: 'center', shadowColor: ui.rim[1], shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 6 }}>
+        <View style={{ padding: frameT, borderRadius: 12, alignSelf: 'center', shadowColor: ui.rim[1], shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 8 }}>
+          <DrawFrame look={look} side={side} rim={ui.rim} band={trayBg} />
           {canvasEl}
-        </LinearGradient>
+        </View>
       )}
       {/* "Your turn to draw!" pops over the board when my turn starts, then fades (the board stays drawable) */}
       {drawing ? <DrawTurnBanner key={turnKey} word={shownWord} accent={trayRim} /> : null}
@@ -1494,7 +1494,7 @@ const styles = StyleSheet.create({
   letterLine: { position: 'absolute', left: 1, right: 1, bottom: 0, height: 3, borderRadius: 2, backgroundColor: '#FDE68A' },
   letter: { fontFamily: fonts.display, color: '#FDE68A', textAlign: 'center', includeFontPadding: false, marginBottom: 3 },
   wordLen: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: '#FDE68A', letterSpacing: 1, paddingTop: 5, paddingBottom: 1 },
-  canvas: { alignSelf: 'center', borderRadius: 10, overflow: 'hidden', backgroundColor: '#fff' },
+  canvas: { alignSelf: 'center', borderRadius: 3, overflow: 'hidden', backgroundColor: '#fff' },
   canvasEdge: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 10, borderWidth: 2, borderColor: '#F0ABFC' },
   canvasNote: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 6 },
   canvasNoteText: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: '#334155' },

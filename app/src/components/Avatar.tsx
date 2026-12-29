@@ -121,6 +121,9 @@ export function letterOfAvatar(avatar: string): string | null {
 }
 /** The letter disc in the app theme: the header gradient, lit a little so the white letter reads. */
 const THEME_LOOK = new Map<string, [string, string, string]>();
+function letterLookOf(h: readonly string[]): [string, string, string] {
+  return [mixHex(h[2], '#FFFFFF', 0.22), mixHex(h[2], h[1], 0.45), h[1]];
+}
 function themeLetterLook(theme: string): [string, string, string] {
   const k = theme + '|' + heroGradient.join(',');
   let v = THEME_LOOK.get(k);
@@ -140,7 +143,7 @@ const FRAMED_PHOTO = PHOTO_R / 44.2;
  * under 34 px get the ring alone.
  */
 
-export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }: { avatarKey: string; size?: number; ring?: string }) {
+export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring, hero }: { avatarKey: string; size?: number; ring?: string; /** a theme's header colours for the letter disc (Store previews of another theme) */ hero?: readonly string[] }) {
   const { avatar, frame } = splitAvatarKey(avatarKey);
   const letter = letterOfAvatar(avatar);
   const a = AVATARS[avatar] ?? AVATARS.a1;
@@ -150,7 +153,7 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
   const photo = framed ? size * FRAMED_PHOTO : size;
   // a letter avatar takes the app theme's header colours (owner, 2026-12-29), everywhere it shows
   const appTheme = useSettingsStore((x) => x.appTheme);
-  const look = letter ? themeLetterLook(appTheme) : LOOK.get(avatar) ?? LOOK.get('a1')!;
+  const look = letter ? (hero ? letterLookOf(hero) : themeLetterLook(appTheme)) : LOOK.get(avatar) ?? LOOK.get('a1')!;
   // Unframed: a jewel ball inside a thin ring of its own colour (light → deep) with a white gap.
   const rimW = framed || ring ? 0 : Math.max(1.5, photo * 0.06);
   const ball = photo - rimW * 2;

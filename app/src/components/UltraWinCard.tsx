@@ -9,6 +9,7 @@ import { splitAvatarKey } from '@/theme/premiumFrames';
 import { ULTRA_TICKET_CELLS } from '@/theme/ultraTicketCells';
 import { fastCount, type PrizeType } from '@/game/engine/ticket';
 import { Avatar } from './Avatar';
+import { APP_THEMES, type AppThemeKey } from '@/theme/colors';
 import { formatRupees } from './Money';
 import { isFreeRoom } from '@/state/stakeStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
@@ -181,6 +182,12 @@ function Band({ img, W, H, y0, y1, s }: { img: number; W: number; H: number; y0:
  * small ticket.
  */
 
+/** The pack's own header colours (a letter avatar on its card shows in them). */
+function packHero(u: number): readonly string[] | undefined {
+  const p = THEME_PACKS.find((x) => x.ultra === u);
+  return p ? APP_THEMES[`pk_${p.id}` as AppThemeKey]?.hero : undefined;
+}
+
 export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: number; items: PrizeWin[]; meId?: string; iWon: boolean; onClose: () => void; width?: number }) {
   const { t } = useTranslation();
   const c = ULTRA_WIN_CARDS[u];
@@ -250,7 +257,7 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
             <View key={winner.userId}>
               <Band img={c.img} W={c.W} H={c.H} y0={plateY0} y1={plateY0 + plateH} s={s} />
               <View style={{ position: 'absolute', left: (c.avatar.cx - c.avatar.r) * s, top: (c.avatar.cy - c.avatar.r - plateY0) * s, width: c.avatar.r * 2 * s, height: c.avatar.r * 2 * s, alignItems: 'center', justifyContent: 'center' }}>
-                <Avatar avatarKey={winner.avatarKey} size={c.avatar.r * 2 * s * 0.82} />
+                <Avatar avatarKey={winner.avatarKey} size={c.avatar.r * 2 * s * 0.82} hero={packHero(u)} />
               </View>
               <PicText spec={{ ...c.name, cy: c.name.cy - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={winner.userId === meId ? t('winner.you') : winner.name} />
               <PicText spec={{ ...c.sub, cy: c.name.cy + (c.sub.cy - c.name.cy) * 0.78 - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={sub} />

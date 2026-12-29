@@ -63,7 +63,7 @@ const Tile = memo(function Tile({ p, w, on, onPress }: { p: ThemePack; w: number
           <Deferred w={artW - 12} h={Math.round(artW * 0.7)}>
           <View style={styles.artRow} pointerEvents="none">
             <CardBack kind={key} width={Math.round(artW * 0.2)} />
-            <Avatar avatarKey={`${photo}|${packFrameCode(i)}`} size={Math.round(artW * 0.36)} />
+            <Avatar avatarKey={`${photo}|${packFrameCode(i)}`} size={Math.round(artW * 0.36)} hero={hero} />
             <SpyCard kind={key} width={Math.round(artW * 0.24)} word="MANGO" />
           </View>
           <View style={{ width: artW - 12, marginTop: 4 }} pointerEvents="none">
@@ -103,7 +103,7 @@ function LiveLook({ p, what, w, avatar, name, fallback }: { p: ThemePack; what: 
   const photo = splitAvatarKey(avatar).avatar;
   switch (what) {
     case 'ring':
-      return <Avatar avatarKey={`${photo}|${packFrameCode(i)}`} size={120} />;
+      return <Avatar avatarKey={`${photo}|${packFrameCode(i)}`} size={120} hero={(APP_THEMES[key as AppThemeKey] ?? { hero: heroGradient }).hero} />;
     case 'badge':
       return (
         <View style={{ alignItems: 'center', paddingVertical: 14 }}>
