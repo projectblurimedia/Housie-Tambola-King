@@ -1665,7 +1665,7 @@
       "tagline": "Match the colour or number, throw action cards — first to empty their hand wins!",
       "step1": "2–6 players each get a hand of cards. One card starts face up on the table.",
       "step2": "On your turn play a card with the same colour or number — or draw one.",
-      "step3": "⊘ skips the next player, ⇄ turns the direction, +2 makes them draw 2. Wild picks a colour, Wild +4 also makes them draw 4.",
+      "step3": "⊘ skips the next player, ⇄ turns the direction, +2 makes them draw 2. Wild picks a colour, Wild +4 also makes them draw 4. The one Swap card trades your whole hand with a player you pick.",
       "step4": "Going down to one card? Tap “Last card!” first or take 2 extra cards. First with no cards wins.",
       "handN_one": "{{count}} card",
       "handN_other": "{{count}} cards",
@@ -1776,11 +1776,19 @@
       "evReverse": "Play turns the other way",
       "evWildBig": "NEW COLOUR!",
       "cardsLeft": "{{count}} cards left",
-      "yourCards": "Your cards"
+      "yourCards": "Your cards",
+      "evSwapBig": "SWAP!",
+      "evSwap": "{{name}} swapped hands with {{target}}",
+      "swapTitle": "Swap hands",
+      "swapSub": "Pick a player — you take their cards, they take yours. Then pick the colour."
     },
     "customPremium": "Custom · Premium",
     "standings": "Standings",
-    "winnerTag": "Winner"
+    "winnerTag": "Winner",
+    "factPlayers": "Players",
+    "factRounds": "Rounds",
+    "factCoins": "Coins",
+    "factScore": "Score"
   },
   "offline": {
     "title": "No internet connection",

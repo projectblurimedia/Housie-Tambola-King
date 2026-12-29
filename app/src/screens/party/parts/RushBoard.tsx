@@ -12,7 +12,7 @@ import { fonts, heroGradient, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import type { PartyState } from '@/services/partyService';
 import { playGameSound, withTap } from '@/services/sounds';
-import { rushCanPlay, rushIsWild, rushSorted, rushValue } from '@/game/engine/rush';
+import { RUSH_SWAP, rushCanPlay, rushIsWild, rushSorted, rushValue } from '@/game/engine/rush';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { CARD_RATIO, RushBack, RushCard, RushWheel } from './RushCards';
 import { PartyTopBar } from './PartyTopBar';
@@ -52,7 +52,7 @@ export function RushBoard({
   state: PartyState;
   seconds: number;
   busy: boolean;
-  onPlay: (index: number, color: number | null, last: boolean) => Promise<boolean>;
+  onPlay: (index: number, color: number | null, last: boolean, target?: string | null) => Promise<boolean>;
   onDraw: () => void;
   onPass: () => void;
 }) {
@@ -85,6 +85,9 @@ export function RushBoard({
   const [sending, setSending] = useState(false);
   const [armed, setArmed] = useState(false);
   const [wildIdx, setWildIdx] = useState<number | null>(null);
+  // the Swap card: pick a player, then a colour
+  const [swapIdx, setSwapIdx] = useState<number | null>(null);
+  const [swapWith, setSwapWith] = useState<string | null>(null);
   useEffect(() => setArmed(false), [s.turn, g.turnNo]);
   // Any change on the table ends a "sending" wait (it used to wait for the next turn only, so after drawing a card
   // that fits, Play / Keep did nothing — the screen still thought the draw was being sent).
@@ -92,15 +95,18 @@ export function RushBoard({
   const canAct = isMyTurn && !sending && !busy;
   const playable = (idx: number) => isMyTurn && (phase !== 'drawn' || idx === s.drawnIdx) && rushCanPlay(table, hand[idx]);
   const lastCall = useRef(false);
-  const play = async (idx: number, col: number | null, callLast?: boolean) => {
+  const play = async (idx: number, col: number | null, callLast?: boolean, target?: string | null) => {
     setSending(true);
-    const ok = await onPlay(idx, col, (callLast ?? (armed || lastCall.current)) && hand.length === 2);
+    const ok = await onPlay(idx, col, (callLast ?? (armed || lastCall.current)) && hand.length === 2, target);
     lastCall.current = false;
     if (!ok) setSending(false);
   };
   const tapCard = (idx: number) => {
     if (!canAct || !playable(idx)) return;
-    if (rushIsWild(hand[idx])) setWildIdx(idx);
+    if (hand[idx] === RUSH_SWAP) {
+      setSwapWith(null);
+      setSwapIdx(idx);
+    } else if (rushIsWild(hand[idx])) setWildIdx(idx);
     else play(idx, null);
   };
   const drawCard = () => {
@@ -120,6 +126,7 @@ export function RushBoard({
   const seen = useRef(last?.at);
   const [shout, setShout] = useState<{ name: string; at: number } | null>(null);
   const [fly, setFly] = useState<{ to: string; n: number; at: number; deck: number } | null>(null);
+  const [swapFly, setSwapFly] = useState<{ a: string; b: string; at: number } | null>(null);
   const [event, setEvent] = useState<{ icon: string; big: string; text: string; colors: [string, string]; at: number } | null>(null);
   useEffect(() => {
     if (!last || last.at === seen.current) return;
@@ -148,7 +155,13 @@ export function RushBoard({
                 ? { icon: '🔄', big: t('party.rush.evReverseBig'), text: t('party.rush.evReverse'), colors: ['#38BDF8', '#075985'] as [string, string] }
                 : v === 'wild'
                   ? { icon: '🎨', big: t('party.rush.evWildBig'), text: t('party.rush.chose', { name: firstName(nameOf(last.userId)), color: t(`party.rush.colors.${COLOR_KEYS[last.color ?? 0]}`) }), colors: [deck.suits[last.color ?? 0], darkOf(deck.suits[last.color ?? 0])] as [string, string] }
-                  : null;
+                  : v === 'swap'
+                    ? { icon: '🔀', big: t('party.rush.evSwapBig'), text: t('party.rush.evSwap', { name: firstName(nameOf(last.userId)), target: firstName(nameOf(last.target)) }), colors: ['#FDE68A', '#92400E'] as [string, string] }
+                    : null;
+      if (v === 'swap' && last.target) {
+        setSwapFly({ a: last.userId, b: last.target, at: last.at });
+        playGameSound('rushShuffle');
+      }
       if (ev) {
         setEvent({ ...ev, at: last.at });
         playGameSound('lucky');
@@ -221,22 +234,45 @@ export function RushBoard({
 
   // ---------- a card I drew: shown big; if it fits, a window asks Play / Keep
   const prevHand = useRef<number[]>(hand);
-  const [revealLen, setRevealLen] = useState(hand.length);
-  const revealAll = () => setRevealLen(Number.MAX_SAFE_INTEGER);
+  // How many of my cards are shown: new cards are added at the end of my hand by the server, and every new card
+  // stays hidden until its own animation (the deal, the card flying off the deck, the swap) has played — so a card
+  // never pops into the hand first and then plays its animation (owner, 2026-12-29). Played cards leave at once.
+  const shownRef = useRef(hand.length);
+  const handRef = useRef(hand);
+  handRef.current = hand;
+  const handSig = hand.join(',');
+  const sigRef = useRef(handSig);
+  // a Swap involving me: my new hand stays hidden until the swap has played (cards fly across, then turn over)
+  const swapSeen = useRef<number | undefined>(s.last?.at);
+  if (s.last?.card === RUSH_SWAP && s.last.at !== swapSeen.current) {
+    swapSeen.current = s.last.at;
+    if (s.last.userId === me || s.last.target === me) shownRef.current = 0;
+  }
+  if (shownRef.current > hand.length) shownRef.current = hand.length;
+  const [, bump] = useState(0);
+  const revealAll = () => {
+    shownRef.current = handRef.current.length;
+    sigRef.current = handRef.current.join(',');
+    bump((x) => x + 1);
+  };
   useEffect(() => {
-    const id = setTimeout(revealAll, 3500); // never keep a card hidden for good
+    if (shownRef.current >= hand.length) return;
+    const id = setTimeout(revealAll, 4000); // never keep a card hidden for good
     return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hand.length]);
   const [drewShow, setDrewShow] = useState<{ cards: number[]; fits: boolean; at: number } | null>(null);
   const drewAnim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const before = prevHand.current;
     prevHand.current = hand;
-    if (hand.length <= before.length || !last || last.action !== 'draw' || last.userId !== me) {
-      setRevealLen(hand.length < before.length || hand.length > before.length ? hand.length : Number.MAX_SAFE_INTEGER);
+    if (last?.card === RUSH_SWAP && (last.userId === me || last.target === me)) return; // the swap shows them
+    if (hand.length <= before.length) return;
+    if (!last || last.userId !== me || (last.action !== 'draw' && !last.penalty)) {
+      // cards came without my draw (a swap, or the state arrived before its move): shown after a short beat
+      if (!dealing) setTimeout(revealAll, 900);
       return;
     }
-    setRevealLen(before.length);
     const got = hand.slice(before.length);
     const fits = got.length === 1 && phase === 'drawn';
     setDrewShow({ cards: got, fits, at: Date.now() });
@@ -270,7 +306,10 @@ export function RushBoard({
     if (playNow && idx != null) {
       lastCall.current = callLast;
       if (callLast) playGameSound('show');
-      if (rushIsWild(hand[idx])) setWildIdx(idx);
+      if (hand[idx] === RUSH_SWAP) {
+        setSwapWith(null);
+        setSwapIdx(idx);
+      } else if (rushIsWild(hand[idx])) setWildIdx(idx);
       else play(idx, null, callLast);
     } else {
       setSending(true);
@@ -305,7 +344,8 @@ export function RushBoard({
   const ring = myAt >= 0 ? [...order.slice(myAt), ...order.slice(0, myAt)] : order; // me first, then play order
   const others = ring.length - 1;
   const seatW = Math.round(others >= 5 ? Math.min(132, (T_ - 8) / 3) : Math.min(156, T_ * 0.41));
-  const myW = Math.round(Math.min(220, T_ * 0.6));
+  // my seat as wide as its content ("You", chances, the fan) — wider left a gap in the middle (owner, 2026-12-29)
+  const myW = Math.round(Math.min(178, T_ * 0.47, seatW + 22));
   const wOf = (k: number) => (k === 0 ? myW : seatW);
   const seatH = 84;
   const GAP = 14;
@@ -342,6 +382,7 @@ export function RushBoard({
   const cx = T_ / 2;
   const cy = -topY + 4;
   const seatAt = (k: number) => ({ x: cx + (rel[k] ?? rel[0]).x, y: cy + (rel[k] ?? rel[0]).y });
+  const posOf = (uid: string) => (uid === me ? { x: T_ / 2, y: handY } : seatAt(Math.max(0, ring.indexOf(uid))));
   const cardW = Math.min(62, D * 0.3);
   // the deck on the left of the centre, the played card beside it on the right (not on the deck)
   const deckX = cx - cardW - 5;
@@ -361,12 +402,12 @@ export function RushBoard({
     if (!fresh || DEALT.has(dealKey)) return;
     DEALT.add(dealKey);
     setDealt({});
-    const id = setTimeout(() => setDealing(true), 60);
-    return () => clearTimeout(id);
+    setDealing(true);
   }, [fresh, dealKey]);
   const reveal = useRef(new Animated.Value(1)).current;
   const dealDone = () => {
     setDealing(false);
+    revealAll();
     reveal.setValue(0);
     playGameSound('rushFan');
     Animated.timing(reveal, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
@@ -380,8 +421,7 @@ export function RushBoard({
   useEffect(() => {
     Animated.spring(open, { toValue: (isMyTurn || spread) && !dealing ? 1 : 0, friction: 7, tension: 60, useNativeDriver: true }).start();
   }, [isMyTurn, spread, dealing, open]);
-  const justDrew = !drewShow && hand.length > prevHand.current.length && last?.action === 'draw' && last.userId === me;
-  const hideFrom = dealing || preDeal ? Infinity : Math.min(revealLen, drewShow ? hand.length - drewShow.cards.length : justDrew || (fly && fly.to === me) ? Math.min(prevHand.current.length, hand.length) : Infinity);
+  const hideFrom = dealing || preDeal ? -1 : shownRef.current;
   const sorted = rushSorted(hand).filter(({ index }) => index < hideFrom);
   const nCards = sorted.length;
   const handAvail = T_ - 12;
@@ -412,7 +452,7 @@ export function RushBoard({
   // drawing is the only move: nothing in my hand fits (a +2 / +4 I could stack counts as a fit)
   const mustDraw = isMyTurn && phase === 'play' && fitsNow === 0;
 
-  const drawSheet = mustDraw && canAct && !dealing && !fly && wildIdx === null;
+  const drawSheet = mustDraw && !sending && !dealing && wildIdx === null && !(fly && fly.to === me) && swapIdx === null;
   const drewSheet = !!drewShow?.fits && phase === 'drawn' && isMyTurn;
   // where the played card flies in from: the player's seat (my hand for me)
   const pileCx = pileX + cardW / 2;
@@ -660,6 +700,30 @@ export function RushBoard({
           />
         ) : null}
 
+        {swapFly ? (
+          <>
+            <FlyCards key={`sa${swapFly.at}`} n={4} deck={deckOf(swapFly.a)} cardW={cardW * 0.8} from={posOf(swapFly.a)} to={{ ...posOf(swapFly.b), s: 0.7 }} onDone={() => undefined} />
+            <FlyCards
+              key={`sb${swapFly.at}`}
+              n={4}
+              deck={deckOf(swapFly.b)}
+              cardW={cardW * 0.8}
+              from={posOf(swapFly.b)}
+              to={{ ...posOf(swapFly.a), s: 0.7 }}
+              onDone={() => {
+                const mine = swapFly.a === me || swapFly.b === me;
+                setSwapFly((x) => (x && x.at === swapFly.at ? null : x));
+                if (mine) {
+                  revealAll();
+                  reveal.setValue(0);
+                  playGameSound('rushFan');
+                  Animated.timing(reveal, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+                }
+              }}
+            />
+          </>
+        ) : null}
+
         {dealing ? (
           <DealOverlay
             order={order}
@@ -764,6 +828,52 @@ export function RushBoard({
                 const idx = wildIdx;
                 setWildIdx(null);
                 if (idx !== null) play(idx, i);
+              })}
+              style={({ pressed }) => [styles.pickBtn, { backgroundColor: c }, pressed && { transform: [{ scale: 0.95 }] }]}
+            >
+              <T variant="bodyMedium" color="#FFFFFF" maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {t(`party.rush.colors.${COLOR_KEYS[i]}`)}
+              </T>
+            </Pressable>
+          ))}
+        </View>
+      </RushSheet>
+      {/* Swap card: pick the player to swap whole hands with, then the colour */}
+      <RushSheet visible={swapIdx !== null} icon="swap-horizontal" title={t('party.rush.swapTitle')} sub={t('party.rush.swapSub')} onClose={() => setSwapIdx(null)}>
+        <View style={styles.swapGrid}>
+          {ring.filter((uid) => uid !== me && !outOf(uid)).map((uid) => {
+            const p = state.players.find((x) => x.userId === uid);
+            if (!p) return null;
+            const on = swapWith === uid;
+            return (
+              <Pressable key={uid} onPress={withTap(() => setSwapWith(uid))} style={({ pressed }) => [styles.swapPick, on && styles.swapPickOn, pressed && { transform: [{ scale: 0.97 }] }]}>
+                <Avatar avatarKey={p.avatarKey} size={38} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T style={[styles.swapName, on && { color: '#3B1D00' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {firstName(p.name)}
+                  </T>
+                  <T style={[styles.swapCount, on && { color: '#5B3A00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {t('party.rush.cardsLeft', { count: counts[uid] ?? 0 })}
+                  </T>
+                </View>
+                {on ? <Ionicons name="checkmark-circle" size={20} color="#3B1D00" /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+        <T style={styles.myCardsLabel} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+          {t('party.rush.pickColour')}
+        </T>
+        <View style={[styles.pickGrid, !swapWith && { opacity: 0.4 }]}>
+          {deck.suits.map((c, i) => (
+            <Pressable
+              key={i}
+              disabled={!swapWith}
+              onPress={withTap(() => {
+                const idx = swapIdx;
+                const who = swapWith;
+                setSwapIdx(null);
+                if (idx !== null && who) play(idx, i, undefined, who);
               })}
               style={({ pressed }) => [styles.pickBtn, { backgroundColor: c }, pressed && { transform: [{ scale: 0.95 }] }]}
             >
@@ -1068,6 +1178,11 @@ function ActionPill({ icon, label, colors, onPress, dark }: { icon: React.Compon
 }
 
 const styles = StyleSheet.create({
+  swapGrid: { gap: 8 },
+  swapPick: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 14, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.07)' },
+  swapPickOn: { backgroundColor: '#F5B700', borderColor: '#FFF1A8' },
+  swapName: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: '#FFFFFF' },
+  swapCount: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.7)' },
   seriesPill: { alignSelf: 'center', marginBottom: spacing.sm, paddingHorizontal: 12, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.6)' },
   rim: { position: 'absolute', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
   felt: { position: 'absolute', overflow: 'hidden' },

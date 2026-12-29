@@ -444,9 +444,9 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               }
               seconds={seconds}
               busy={busy}
-              onPlay={(index, color, last) => {
+              onPlay={(index, color, last, target) => {
                 buzz('light');
-                return act(() => partyService.rushPlay(partyId, index, color, last));
+                return act(() => partyService.rushPlay(partyId, index, color, last, target));
               }}
               onDraw={() => act(() => partyService.rushDraw(partyId))}
               onPass={() => act(() => partyService.rushPass(partyId))}

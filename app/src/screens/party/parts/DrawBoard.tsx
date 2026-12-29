@@ -951,7 +951,7 @@ export function DrawBoard({
           {/* One row: pen · fill · eraser | the three sizes of the pen or eraser | undo · redo · clear */}
           <View style={styles.toolRow}>
             <ToolCoin coin={ui.coin} on={!eraser && !filling} ring={toolRing} label={t('party.draw.pen')} onPress={() => { setEraser(false); setFilling(false); }}>
-              <Ionicons name="brush" size={17} color={ui.ink} />
+              <MaterialCommunityIcons name="pencil" size={19} color={ui.ink} />
             </ToolCoin>
             <ToolCoin coin={ui.coin} on={filling} ring={toolRing} label={t('party.draw.fill')} onPress={() => { setFilling((v) => !v); setEraser(false); }}>
               <MaterialCommunityIcons name="format-color-fill" size={19} color={ui.ink} />
@@ -1398,7 +1398,7 @@ function ChoiceCard({ word, index, letters, onPress }: { word: string; index: nu
           </T>
         </View>
         <View style={styles.choiceGo}>
-          <Ionicons name="brush" size={17} color="#3B1D00" />
+          <MaterialCommunityIcons name="pencil" size={19} color="#3B1D00" />
         </View>
       </Pressable>
     </Animated.View>

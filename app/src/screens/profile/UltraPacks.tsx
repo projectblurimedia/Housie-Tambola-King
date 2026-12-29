@@ -20,7 +20,7 @@ import { splitAvatarKey } from '@/theme/premiumFrames';
 import type { TicketSetKey } from '@/theme/premiumTickets';
 import { ultraPreviews } from '@/theme/ultraAssets';
 import { APP_THEMES, type AppThemeKey } from '@/theme';
-import { ThemeMini, ThemePage } from '@/components/AppThemePicker';
+import { ThemePage } from '@/components/AppThemePicker';
 import { UltraWinCard } from '@/components/UltraWinCard';
 import { useWinnerStore } from '@/state/winnerStore';
 import { useMe } from '@/hooks/useMe';
@@ -39,16 +39,40 @@ function Pic({ uri, w, h }: { uri: string; w: number; h: number }) {
   );
 }
 
+/** An ultra pack tile like the theme pack tiles: the pack's header colours with its card back, photo ring,
+ *  spy card and the pack's own ticket on top (owner, 2026-12-29: the app-theme picture alone said too little). */
+const TICKET_SAMPLE = [4, 0, 21, 0, 45, 0, 63, 0, 85, 0, 12, 0, 33, 0, 57, 0, 71, 88, 7, 18, 0, 39, 48, 0, 66, 0, 0];
+const TICKET_STRUCK = new Set([4, 33, 57, 18, 66]);
+
 const Tile = memo(function Tile({ p, w, on, onPress }: { p: ThemePack; w: number; on: boolean; onPress: (p: ThemePack) => void }) {
   const { t } = useTranslation();
-  const h = Math.round(w * 1.25);
+  const me = useMe();
+  const i = THEME_PACKS.indexOf(p);
+  const key = `pk_${p.id}`;
+  const hero = (APP_THEMES[key as AppThemeKey] ?? { hero: heroGradient }).hero;
+  const photo = splitAvatarKey(me.data?.avatarKey).avatar;
+  const artW = w - 12;
   return (
     <Pressable onPress={withTap(() => onPress(p))} style={({ pressed }) => [{ width: w, borderRadius: 16, overflow: 'hidden' }, pressed && { transform: [{ scale: 0.97 }] }]}>
       <GlassSheen radius={16} />
       <View style={{ padding: 6 }}>
-        <View style={{ borderRadius: 12, overflow: 'hidden' }}>
-          <ThemeMini k={`pk_${p.id}` as AppThemeKey} w={w - 12} h={h} />
-        </View>
+        <LinearGradient colors={hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.art, { width: artW }]}>
+          <View style={[styles.artGlow, { backgroundColor: p.acc }]} />
+          <View style={styles.artRow} pointerEvents="none">
+            <CardBack kind={key} width={Math.round(artW * 0.2)} />
+            <Avatar avatarKey={`${photo}|${packFrameCode(i)}`} size={Math.round(artW * 0.36)} />
+            <SpyCard kind={key} width={Math.round(artW * 0.24)} word="MANGO" />
+          </View>
+          <View style={{ width: artW - 12, marginTop: 4 }} pointerEvents="none">
+            <TicketView cells={TICKET_SAMPLE} marked={TICKET_STRUCK} compact look={{ set: key as TicketSetKey }} />
+          </View>
+          <View style={styles.count}>
+            <T style={styles.countText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              11
+            </T>
+            <Ionicons name="layers" size={10} color="#3B1D00" />
+          </View>
+        </LinearGradient>
         <T style={styles.name} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
           {t(`store.ultra.names.${p.id}`)}
         </T>
@@ -67,8 +91,6 @@ const Tile = memo(function Tile({ p, w, on, onPress }: { p: ThemePack; w: number
  * Ultra packs (admin / premium preview only): the owner's approved redesigned packs. A tile opens
  * every approved look (11 pictures) with Apply (theme, ticket, celebration, ring, badge, card backs).
  */
-const TICKET_SAMPLE = [4, 0, 21, 0, 45, 0, 63, 0, 85, 0, 12, 0, 33, 0, 57, 0, 71, 88, 7, 18, 0, 39, 48, 0, 66, 0, 0];
-const TICKET_STRUCK = new Set([4, 33, 57, 18, 66]);
 
 /** One look of an ultra pack, drawn with the game's own components. */
 function LiveLook({ p, what, w, avatar, name, fallback }: { p: ThemePack; what: string; w: number; avatar: string; name: string; fallback: React.ReactNode }) {
@@ -197,6 +219,11 @@ export function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean;
 }
 
 const styles = StyleSheet.create({
+  art: { borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingVertical: 10 },
+  artGlow: { position: 'absolute', width: 140, height: 140, borderRadius: 70, opacity: 0.22 },
+  artRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  count: { position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#FDE68A', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
+  countText: { fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 13, color: '#3B1D00' },
   name: { fontFamily: fonts.semibold, fontSize: 14, color: '#fff', textAlign: 'center', marginTop: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 6, paddingVertical: 6, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.5)' },
   chipOn: { backgroundColor: '#F5B700', borderColor: '#FFF1A8' },

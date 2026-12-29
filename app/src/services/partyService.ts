@@ -96,6 +96,8 @@ export interface PartyRoundState {
     color?: number;
     n?: number;
     penalty?: boolean;
+    /** Colour Rush Swap card: the player whose hand was swapped. */
+    target?: string | null;
   } | null;
   /** Colour Rush: face-up card, current colour, direction (1 / -1), +2 / +4 waiting, cards per player,
    *  the index of a just-drawn playable card, stacking on. */
@@ -387,8 +389,8 @@ export const partyService = {
     unwrap(await supabase.rpc('ludo_move', { p_game: id, p_token: token }));
   },
   /** Colour Rush: play card n of my hand (a wild takes a colour 0–3; last = I called "Last card!"). */
-  async rushPlay(id: string, index: number, color: number | null, last: boolean): Promise<void> {
-    unwrap(await supabase.rpc('rush_play', { p_game: id, p_index: index, p_color: color, p_last: last }));
+  async rushPlay(id: string, index: number, color: number | null, last: boolean, target?: string | null): Promise<void> {
+    unwrap(await supabase.rpc('rush_play', { p_game: id, p_index: index, p_color: color, p_last: last, ...(target ? { p_target: target } : {}) }));
   },
   async rushDraw(id: string): Promise<void> {
     unwrap(await supabase.rpc('rush_draw', { p_game: id }));

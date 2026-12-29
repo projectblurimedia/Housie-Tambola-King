@@ -119,6 +119,7 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `ludo_roll` | `p_game` | – (Home Run, your turn; die 1–6; a 6 brings a token out and rolls again, three 6s lose the turn; one legal move = played at once) | `NOT_YOUR_TURN`, `NOT_NOW` |
 | `ludo_move` | `p_game, p_token (0–3)` | – (capture / home = roll again) | `INVALID_MOVE`, `NOT_YOUR_TURN`, `NOT_NOW` |
 | `rush_play` | `p_game, p_index (card in my hand), p_color (0–3, wild cards), p_last (say "Last card!" when going to 1)` | – (Colour Rush; same colour / number, skip, reverse, +2, wild, wild +4; forgetting Last card = +2) | `INVALID_CARD`, `CANT_PLAY_CARD`, `PICK_A_COLOUR`, `NOT_YOUR_TURN`, `NOT_NOW` |
+- `rush_play(p_game, p_index, p_color, p_last, p_target uuid default null)`: card 66 = Swap — swaps hands with p_target (else the player with the fewest cards); last.target is set.
 | `rush_draw` | `p_game` | – (draw 1, or the +2 / +4 pile) | `NOT_YOUR_TURN`, `NOT_NOW` |
 | `rush_pass` | `p_game` | – (keep the card just drawn) | `NOT_YOUR_TURN`, `NOT_NOW` |
 | `send_party_chat` / `get_party_chat` | `p_game` (+ `p_body` 1–200, `p_reply?` a message of this game) — messages carry `replyTo` | message / last 80 since I joined (broadcast `chat` on party:<id>) | `INVALID_MESSAGE`, `CHAT_TOO_FAST`, `NOT_A_MEMBER` |

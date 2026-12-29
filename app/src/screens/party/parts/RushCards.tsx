@@ -31,6 +31,7 @@ function Face({ card, size, color }: { card: number; size: number; color: string
   if (v === 'reverse') return <Ionicons name="repeat" size={size} color={color} />;
   if (v === 'draw2') return txt('+2', 0.82);
   if (v === 'wild4') return txt('+4', 0.82);
+  if (v === 'swap') return <Ionicons name="swap-horizontal" size={size} color={color} />;
   return <Ionicons name="color-wand" size={size * 0.9} color={color} />;
 }
 
@@ -75,7 +76,7 @@ export const RushCard = React.memo(function RushCard({ card, w, deck = 0, dim, c
     const k = w / 76;
     const v = rushValue(card);
     const label = typeof v === 'number' ? String(v) : v === 'draw2' ? '+2' : v === 'wild4' ? '+4' : v === 'wild' ? 'W' : '';
-    const icon = v === 'skip' ? 'ban' : v === 'reverse' ? 'repeat' : null;
+    const icon = v === 'skip' ? 'ban' : v === 'reverse' ? 'repeat' : v === 'swap' ? 'swap-horizontal' : null;
     const slots = label.length > 1 ? F.two : F.one;
     return (
       <View style={[{ width: w, height: h }, dim && { opacity: 0.45 }]}>
