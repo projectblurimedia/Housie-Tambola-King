@@ -1,4 +1,5 @@
 import React, { useEffect, memo, useState } from 'react';
+import { Deferred } from '@/components/Deferred';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -56,8 +57,10 @@ const Tile = memo(function Tile({ p, w, on, onPress }: { p: ThemePack; w: number
     <Pressable onPress={withTap(() => onPress(p))} style={({ pressed }) => [{ width: w, borderRadius: 16, overflow: 'hidden' }, pressed && { transform: [{ scale: 0.97 }] }]}>
       <GlassSheen radius={16} />
       <View style={{ padding: 6 }}>
-        <LinearGradient colors={hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.art, { width: artW }]}>
+        <LinearGradient colors={hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.art, { width: artW, minHeight: Math.round(artW * 0.86) }]} renderToHardwareTextureAndroid shouldRasterizeIOS>
           <View style={[styles.artGlow, { backgroundColor: p.acc }]} />
+          {/* drawn one tile a frame (no hang when the tab opens) */}
+          <Deferred w={artW - 12} h={Math.round(artW * 0.7)}>
           <View style={styles.artRow} pointerEvents="none">
             <CardBack kind={key} width={Math.round(artW * 0.2)} />
             <Avatar avatarKey={`${photo}|${packFrameCode(i)}`} size={Math.round(artW * 0.36)} />
@@ -66,6 +69,7 @@ const Tile = memo(function Tile({ p, w, on, onPress }: { p: ThemePack; w: number
           <View style={{ width: artW - 12, marginTop: 4 }} pointerEvents="none">
             <TicketView cells={TICKET_SAMPLE} marked={TICKET_STRUCK} compact look={{ set: key as TicketSetKey }} />
           </View>
+          </Deferred>
           <View style={styles.count}>
             <T style={styles.countText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
               11
@@ -129,6 +133,23 @@ function LiveLook({ p, what, w, avatar, name, fallback }: { p: ThemePack; what: 
   }
 }
 
+/** The height a look takes, so its place is kept while it waits to be drawn (nothing jumps while scrolling). */
+function lookH(what: string, w: number): number {
+  const m = Math.min(w, 300);
+  if (what === 'theme') return Math.round(m * 1.9);
+  if (what === 'winner') return Math.round(m * 1.62) + 44;
+  if (what === 'ring') return 150;
+  if (what === 'badge') return 60;
+  if (what === 'ticket') return Math.round(Math.min(w, 340) * 0.42);
+  if (what === 'ludo') return Math.min(w, 320);
+  if (what === 'rush') return Math.round(Math.min(w, 240) * 0.8);
+  if (what === 'biz') return Math.min(w, 340);
+  if (what === 'draw') return Math.round(m * 1.55);
+  if (what === 'show') return 170;
+  if (what === 'spy') return 140;
+  return 200;
+}
+
 export function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean; onApply: (p: ThemePack) => void }) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
@@ -165,10 +186,12 @@ export function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean;
                   <Ionicons name="close" size={20} color="#fff" />
                 </Pressable>
               </View>
-              <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
+              <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} showsVerticalScrollIndicator={false} removeClippedSubviews>
                 {ultraPreviews(open.ultra!).map((uri, k) => (
-                  <View key={uri}>
+                  // each look waits its turn to be drawn, then scrolls as one picture (no lag)
+                  <View key={uri} renderToHardwareTextureAndroid shouldRasterizeIOS>
                     <T style={styles.label}>{t(`store.ultra.looks.${labels[k]}`)}</T>
+                    <Deferred w={picW} h={lookH(labels[k], picW)}>
                     {labels[k] === 'theme' ? (
                       // the app as it really looks in this theme (header + page), not a picture
                       <View style={{ alignItems: 'center' }}>
@@ -196,6 +219,7 @@ export function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean;
                         <LiveLook p={open} what={labels[k]} w={picW} avatar={me.data?.avatarKey ?? ''} name={me.data?.displayName || 'Manasa'} fallback={<Pic uri={uri} w={picW} h={Math.round(picW * 0.75)} />} />
                       </View>
                     )}
+                    </Deferred>
                   </View>
                 ))}
               </ScrollView>

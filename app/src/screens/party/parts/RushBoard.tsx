@@ -126,6 +126,10 @@ export function RushBoard({
   const seen = useRef(last?.at);
   const [shout, setShout] = useState<{ name: string; at: number } | null>(null);
   const [fly, setFly] = useState<{ to: string; n: number; at: number; deck: number } | null>(null);
+  // my draw: the drawn cards show only once the card flying off the deck has landed in my hand
+  const flyMe = useRef(false);
+  const pendingDrew = useRef<{ cards: number[]; fits: boolean; at: number } | null>(null);
+  const runDrewRef = useRef<() => void>(() => undefined);
   const [swapFly, setSwapFly] = useState<{ a: string; b: string; at: number } | null>(null);
   const [event, setEvent] = useState<{ icon: string; big: string; text: string; colors: [string, string]; at: number } | null>(null);
   useEffect(() => {
@@ -172,6 +176,7 @@ export function RushBoard({
       }
     } else if (last.action === 'draw') {
       playGameSound('rushDeal');
+      if (last.userId === me) flyMe.current = true;
       // a card flies off the deck to whoever drew (my hand, or their seat)
       setFly({ to: last.userId, n: Math.min(4, last.n ?? 1), at: last.at, deck: deckOf(last.userId) });
     }
@@ -275,14 +280,29 @@ export function RushBoard({
     }
     const got = hand.slice(before.length);
     const fits = got.length === 1 && phase === 'drawn';
-    setDrewShow({ cards: got, fits, at: Date.now() });
+    const show = { cards: got, fits, at: Date.now() };
+    pendingDrew.current = show;
+    if (!flyMe.current) runDrewRef.current();
+    else
+      setTimeout(() => {
+        if (pendingDrew.current === show) {
+          flyMe.current = false;
+          runDrewRef.current();
+        }
+      }, 1800); // the flying card never landed: show them anyway
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hand.length]);
+  runDrewRef.current = () => {
+    const show = pendingDrew.current;
+    pendingDrew.current = null;
+    if (!show) return;
+    setDrewShow(show);
     drewAnim.setValue(0);
-    if (fits) {
-      Animated.sequence([Animated.delay(420), Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true })]).start();
+    if (show.fits) {
+      Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }).start();
       return;
     }
     Animated.sequence([
-      Animated.delay(420),
       Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
       Animated.delay(1200),
       Animated.timing(drewAnim, { toValue: 2, duration: 380, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
@@ -290,8 +310,7 @@ export function RushBoard({
       setDrewShow(null);
       revealAll();
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hand.length]);
+  };
   useEffect(() => {
     if (drewShow?.fits && phase !== 'drawn') {
       setDrewShow(null);
@@ -438,6 +457,11 @@ export function RushBoard({
   const closedW = nCards ? handW + stepClosed * (nCards - 1) : 0;
   const contentW = Math.max(openW, handAvail);
   const handH = handW * CARD_RATIO + 20;
+  // the hand never stays scrolled off to one side when it closes / opens / changes size
+  const handScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    handScroll.current?.scrollTo({ x: 0, animated: true });
+  }, [isMyTurn, spread, nCards, contentW]);
 
   const status = useMemo(() => {
     if (!last) return t('party.rush.start');
@@ -646,7 +670,7 @@ export function RushBoard({
 
         {/* my hand */}
         <View onLayout={(e) => setHandY(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2)} style={[styles.handTray, isMyTurn && styles.handTrayOn, { opacity: hideCounts ? 0 : 1 }]}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEnabled={openW > handAvail}>
+          <ScrollView ref={handScroll} horizontal showsHorizontalScrollIndicator={false} scrollEnabled={openW > handAvail}>
             <View style={{ width: contentW, height: handH }}>
               {sorted.map(({ card, index }, i) => {
                 const can = playable(index);
@@ -696,7 +720,13 @@ export function RushBoard({
             cardW={cardW}
             from={{ x: deckX + cardW / 2, y: cy - 4 }}
             to={fly.to === me ? { x: T_ / 2, y: handY, s: handW / cardW } : (() => { const at = seatAt(Math.max(0, ring.indexOf(fly.to))); return { x: at.x, y: at.y, s: 0.4 }; })()}
-            onDone={() => setFly((x) => (x && x.at === fly.at ? null : x))}
+            onDone={() => {
+              setFly((x) => (x && x.at === fly.at ? null : x));
+              if (fly.to === me) {
+                flyMe.current = false;
+                runDrewRef.current();
+              }
+            }}
           />
         ) : null}
 
@@ -763,13 +793,21 @@ export function RushBoard({
             <T style={styles.drewTitle} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
               {drewShow.cards.length > 1 ? t('party.rush.youDrewN', { count: drewShow.cards.length }) : t('party.rush.youDrew')}
             </T>
-            <View style={{ flexDirection: 'row' }}>
-              {drewShow.cards.slice(0, 6).map((c, i) => (
-                <View key={i} style={{ marginLeft: i ? -handW * 0.55 : 0, transform: [{ rotate: `${(i - (Math.min(6, drewShow.cards.length) - 1) / 2) * 7}deg` }] }}>
-                  <RushCard card={c} w={handW * 1.5} deck={myDeck} />
+            {(() => {
+              // any number of cards fits the screen: one or two big, more get smaller and overlap more
+              const n = drewShow.cards.length;
+              const dw = Math.max(40, Math.min(handW * 1.5, (width - 48) / (1 + (n - 1) * 0.5)));
+              const tilt = Math.min(7, 28 / Math.max(1, n));
+              return (
+                <View style={{ flexDirection: 'row' }}>
+                  {drewShow.cards.map((c, i) => (
+                    <View key={i} style={{ marginLeft: i ? -dw * 0.5 : 0, transform: [{ rotate: `${(i - (n - 1) / 2) * tilt}deg` }] }}>
+                      <RushCard card={c} w={dw} deck={myDeck} />
+                    </View>
+                  ))}
                 </View>
-              ))}
-            </View>
+              );
+            })()}
           </Animated.View>
         </View>
       ) : null}
@@ -953,59 +991,78 @@ function MyCards({ cards, deck, label, width }: { cards: number[]; deck: number;
 
 function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, mine, misses, wins, deck, edge, pulse, cheer, cheerText }: { left: number; top: number; w: number; h: number; name: string; avatarKey: string; count: number; turn: boolean; seconds: number; out: boolean; mine: boolean; misses: number; wins: number | null; deck: number; edge: string; pulse: Animated.Value; cheer: Animated.Value | null; cheerText: string }) {
   const d = rushDeck(deck);
-  const narrow = w < 140;
-  const fan = Math.min(count, 3);
-  const av = narrow ? 34 : 44;
-  const cw = narrow ? 18 : 22;
+  const narrow = w < 165;
+  const fan = Math.max(1, Math.min(count, 3));
+  const av = narrow ? 34 : 42;
+  const cw = narrow ? 13 : 16;
+  const lit = turn || !!cheer;
+  const accent = d.back[0];
+  // Name card (owner, 2026-12-29: more attractive): a framed glass plate — the edge in the player's deck colour
+  // (white for me, gold on their turn), a lit accent stripe, a ringed photo, the full name, and under it their
+  // chances (seconds on their turn) with their own card backs + the count on the right.
   return (
     <View style={{ position: 'absolute', left, top, width: w, height: h, opacity: out ? 0.4 : 1, zIndex: cheer ? 20 : 1 }}>
-      {turn || cheer ? (
-        <Animated.View
-          pointerEvents="none"
-          style={{ position: 'absolute', left: -2.5, top: -2.5, width: w + 5, height: h + 5, borderRadius: 18.5, overflow: 'hidden', opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) }}
-        >
-          <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309', '#FDE68A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        </Animated.View>
-      ) : null}
-      <LinearGradient colors={[d.back[0], d.back[1], darkOf(d.back[1])]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.seatCard, { width: w, height: h, borderColor: turn || cheer ? 'rgba(0,0,0,0.35)' : mine ? '#FFFFFF' : edge }]}>
-        <LinearGradient colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} style={styles.seatGloss} />
-        <View style={[styles.seatRing, (turn || cheer) && { borderColor: '#FDE047' }]}>
-          <Avatar avatarKey={avatarKey} size={av} />
-          {turn ? (
-            <View style={styles.seatSecs}>
-              <T style={styles.seatSecsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {seconds}
-              </T>
-            </View>
-          ) : null}
-        </View>
-        {/* name, then chances / wins */}
-        <View style={{ flex: 1, minWidth: 0, marginLeft: narrow ? 6 : 8, justifyContent: 'center', gap: 3 }}>
-          <T style={[styles.seatName, narrow && { fontSize: 13, lineHeight: 17 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            {name}
-          </T>
-          <Row gap={4} style={{ alignItems: 'center' }}>
-            <Chances misses={misses} />
-            {wins != null ? (
-              <T style={styles.winsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                🏆{wins}
-              </T>
+      {lit ? <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -4, top: -4, width: w + 8, height: h + 8, borderRadius: 20, backgroundColor: 'rgba(253,224,71,0.22)', opacity: pulse }} /> : null}
+      <LinearGradient
+        colors={lit ? ['#FFF7CC', '#F5B700', '#B45309', '#FDE68A'] : mine ? ['#FFFFFF', 'rgba(255,255,255,0.45)', '#FFFFFF'] : [accent, 'rgba(255,255,255,0.18)', edge]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.seatFrame, { width: w, height: h }]}
+      >
+        <LinearGradient colors={['#141022', darkOf(d.back[1]), '#07050D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.seatCard}>
+          <LinearGradient colors={[accent, darkOf(accent)]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.seatStripe} />
+          <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} style={styles.seatGloss} />
+          <View style={[styles.seatRing, { borderColor: lit ? '#FDE047' : accent }]}>
+            <Avatar avatarKey={avatarKey} size={av} />
+            {narrow ? (
+              // narrow seats: the card count sits on the photo, so the name and chances get the room
+              <LinearGradient colors={count === 1 ? ['#F87171', '#B91C1C'] : ['#FFF1A8', '#D97706']} style={styles.countOnPhoto}>
+                <T style={[styles.countText, count !== 1 && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {count}
+                </T>
+              </LinearGradient>
             ) : null}
-          </Row>
-        </View>
-        {/* their hand on the right: a small fan of their own card backs with the count on it */}
-        <View style={[styles.seatHand, { width: cw + 2 * cw * 0.42 + 8 }]}>
-          {Array.from({ length: Math.max(1, fan) }, (_, i) => (
-            <View key={i} style={{ position: 'absolute', left: 4 + i * cw * 0.42, top: 4, opacity: count ? 1 : 0.35, transform: [{ rotate: `${(i - (Math.max(1, fan) - 1) / 2) * 9}deg` }] }}>
-              <RushBack w={cw} deck={deck} />
-            </View>
-          ))}
-          <View style={[styles.countBadge, count === 1 && { backgroundColor: '#DC2626', borderColor: '#FECACA' }]}>
-            <T style={styles.countText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {count}
-            </T>
           </View>
-        </View>
+          <View style={{ flex: 1, minWidth: 0, marginLeft: narrow ? 6 : 8, justifyContent: 'center', gap: 4 }}>
+            <T style={[styles.seatName, narrow && { fontSize: 13, lineHeight: 17 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {name}
+            </T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Row gap={4} style={{ alignItems: 'center', flexShrink: 1 }}>
+                {turn ? (
+                  <View style={styles.seatTurn}>
+                    <T style={styles.seatTurnText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      ⏱ {seconds}s
+                    </T>
+                  </View>
+                ) : (
+                  <Chances misses={misses} />
+                )}
+                {wins ? (
+                  <T style={styles.winsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    🏆{wins}
+                  </T>
+                ) : null}
+              </Row>
+              {narrow ? null : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
+                <View style={{ width: cw + (fan - 1) * cw * 0.35, height: cw * 1.45 }}>
+                  {Array.from({ length: fan }, (_, i) => (
+                    <View key={i} style={{ position: 'absolute', left: i * cw * 0.35, top: 0, opacity: count ? 1 : 0.35, transform: [{ rotate: `${(i - (fan - 1) / 2) * 9}deg` }] }}>
+                      <RushBack w={cw} deck={deck} />
+                    </View>
+                  ))}
+                </View>
+                <LinearGradient colors={count === 1 ? ['#F87171', '#B91C1C'] : ['#FFF1A8', '#D97706']} style={styles.countPill}>
+                  <T style={[styles.countText, count !== 1 && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {count}
+                  </T>
+                </LinearGradient>
+              </View>
+              )}
+            </View>
+          </View>
+        </LinearGradient>
       </LinearGradient>
       {cheer ? (
         <Animated.View pointerEvents="none" style={[styles.cheer, { opacity: cheer, transform: [{ translateY: cheer.interpolate({ inputRange: [0, 1], outputRange: [10, -6] }) }, { scale: cheer.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
@@ -1219,10 +1276,16 @@ const styles = StyleSheet.create({
   lastToggleText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: '#FDE68A' },
   keepBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 46, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', backgroundColor: 'rgba(255,255,255,0.1)' },
   keepText: { fontFamily: fonts.semibold, fontSize: 15, color: '#FFFFFF' },
-  seatCard: { flexDirection: 'row', alignItems: 'center', paddingLeft: 7, paddingRight: 6, borderRadius: 16, borderWidth: 1.5, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
+  seatFrame: { borderRadius: 16, padding: 1.6, shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 9 },
+  seatStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
+  seatTurn: { borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, backgroundColor: 'rgba(245,183,0,0.22)', borderWidth: 1, borderColor: 'rgba(253,224,71,0.7)' },
+  seatTurnText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: '#FDE68A' },
+  countOnPhoto: { position: 'absolute', right: -6, bottom: -4, minWidth: 20, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.2, borderColor: '#fff' },
+  countPill: { minWidth: 20, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, marginLeft: 3, borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
+  seatCard: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 9, paddingRight: 7, borderRadius: 14.5, overflow: 'hidden' },
   seatHand: { height: 46, justifyContent: 'center' },
   seatGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
-  seatRing: { borderRadius: 999, borderWidth: 2, borderColor: 'rgba(255,255,255,0.75)', padding: 1 },
+  seatRing: { borderRadius: 999, borderWidth: 2, padding: 1.5, backgroundColor: 'rgba(0,0,0,0.35)' },
   seatName: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 19, color: '#fff', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
   seatSecs: { position: 'absolute', right: -9, top: -6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
   seatSecsText: { color: '#fff', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13 },

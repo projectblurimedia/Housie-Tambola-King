@@ -640,7 +640,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             <OptionSection icon="dice" title={t('party.ludo.optGame')} accent={secAccent} />
             <OptionGrid>
               <StepCard icon="people" colors={['#FCA5A5', '#DC2626']} title={t('party.draw.optPlayers')} value={Math.min(ludoOpts.maxPlayers, capP(4))} min={2} max={capP(4)} onChange={(v) => setLudoOpts({ ...ludoOpts, maxPlayers: v })} />
-              <StepCard icon="trophy" colors={['#FDE68A', '#F59E0B']} title={t('party.board.optGames')} value={boardGames} min={1} max={10} show={(v) => (v === 1 ? t('party.board.oneGame') : String(v))} onChange={setBoardGames} />
+              <StepCard icon="trophy" colors={['#FDE68A', '#F59E0B']} title={t('party.board.optGames')} value={boardGames} min={1} max={10} onChange={setBoardGames} />
               <RuleCard icon="star" colors={['#FDE68A', '#D97706']} title={t('party.ludo.optStars')} desc={t('party.ludo.optStarsDesc')} value={ludoOpts.stars} onChange={(v) => setLudoOpts({ ...ludoOpts, stars: v })} />
             </OptionGrid>
             <OptionSection icon="color-palette" title={t('party.ludo.optLook')} accent={secAccent} />
@@ -654,7 +654,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             <OptionSection icon="flash" title={t('party.rush.optGame')} accent={secAccent} />
             <OptionGrid>
               <StepCard icon="people" colors={['#FCA5A5', '#DC2626']} title={t('party.draw.optPlayers')} value={Math.min(rushOpts.maxPlayers, capP(6))} min={2} max={capP(6)} onChange={(v) => setRushOpts({ ...rushOpts, maxPlayers: v })} />
-              <StepCard icon="trophy" colors={['#FDE68A', '#F59E0B']} title={t('party.board.optGames')} value={boardGames} min={1} max={10} show={(v) => (v === 1 ? t('party.board.oneGame') : String(v))} onChange={setBoardGames} />
+              <StepCard icon="trophy" colors={['#FDE68A', '#F59E0B']} title={t('party.board.optGames')} value={boardGames} min={1} max={10} onChange={setBoardGames} />
               <ChoiceCard icon="albums" colors={['#93C5FD', '#2563EB']} title={t('party.rush.optHand')} options={[7, 5]} value={rushOpts.hand} show={(v) => t('party.rush.handN', { count: v })} onChange={(v) => setRushOpts({ ...rushOpts, hand: v })} />
               <RuleCard icon="layers" colors={['#86EFAC', '#16A34A']} title={t('party.rush.optStack')} desc={t('party.rush.optStackDesc')} value={rushOpts.stack} onChange={(v) => setRushOpts({ ...rushOpts, stack: v })} />
             </OptionGrid>
