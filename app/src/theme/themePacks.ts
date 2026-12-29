@@ -318,12 +318,12 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
   }],
   // Masquerade (gallery 18, approved 2026-12-24)
   ['galaxy', 'umasq', {
-    dark: true, hero: ["#120518","#2E1065","#581C87"], acc: '#E9D5FF', acc2: '#F5D0FE', ink: '#FAF5FF',
-    metal: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8', '#432D00'], paper: ['#0A0310', '#140620'],
-    app: { primary: '#A855F7', primaryDark: '#2E1065', primaryLight: '#E9D5FF', page: '#FCF9FF', pageAlt: '#F8F2FF', pageBorder: '#F4EAFF', dark: { bg: '#0A0310', surface: '#1A0B2A', surfaceAlt: '#281A37', border: '#58390F' } },
-    ticket: { frame: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8'], paper: '#1A0B2A', cell: '#1A0B2A', cellBorder: '#1A0B2A', ink: '#FAF5FF', blankCell: '#1A0B2A', line: '#FAF5FF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
-    draw: { paper: ['#F6EEFF'], ink: '#3B0764' },
-    cards: { create: ['#6B21A8', '#A855F7'], join: ['#2E1065', '#581C87'] },
+    dark: true, hero: ["#051811","#0E6746","#1A8960"], acc: '#D5F4FF', acc2: '#CFF2FF', ink: '#F5FCFF',
+    metal: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8', '#432D00'], paper: ['#03100B', '#052117'],
+    app: { primary: '#52E8FA', primaryDark: '#0E6746', primaryLight: '#D5F4FF', page: '#F9FDFF', pageAlt: '#F2FCFF', pageBorder: '#EAF9FF', dark: { bg: '#03100B', surface: '#0A2B1F', surfaceAlt: '#19382D', border: '#58390F' } },
+    ticket: { frame: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8'], paper: '#0A2B1F', cell: '#0A2B1F', cellBorder: '#0A2B1F', ink: '#F5FCFF', blankCell: '#0A2B1F', line: '#F5FCFF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#EEFAFF'], ink: '#056642' },
+    cards: { create: ['#1EAB77', '#52E8FA'], join: ['#0E6746', '#1A8960'] },
   }],
   // Sakura Night (gallery 14, approved 2026-12-24)
   ['butterfly', 'usakura', {

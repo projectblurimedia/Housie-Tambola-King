@@ -50,6 +50,7 @@ export class Sys {
   nextId = 0;
   /** Called with each new particle (recording). */
   onAdd?: (p: P) => void;
+  tint?: (c: string) => string;
   /** Flash / shake moments (seconds, peak, colour). */
   flashes: { t: number; a: number; c: string }[] = [];
   shakes: { t: number; a: number }[] = [];
@@ -62,6 +63,7 @@ export class Sys {
     p.id = this.nextId++;
     p.age = 0; p.a = p.a ?? 1; p.rot = p.rot ?? 0; p.vr = p.vr ?? 0; p.drag = p.drag ?? 1;
     p.ax = p.ax ?? 0; p.ay = p.ay ?? 0; p.vx = p.vx ?? 0; p.vy = p.vy ?? 0; p.c = p.c ?? '#ffffff';
+    if (this.tint) { p.c = this.tint(p.c); if (p.tc) p.tc = this.tint(p.tc); }
     this.ps.push(p);
     this.onAdd?.(p);
     return p;
@@ -70,7 +72,7 @@ export class Sys {
     this.acc[key] = (this.acc[key] || 0) + rate * dt;
     while (this.acc[key] >= 1) { this.acc[key]--; fn(); }
   }
-  setFlash(a: number, c = '#ffffff') { this.flash = a; this.flashC = c; this.flashes.push({ t: this.t, a, c }); }
+  setFlash(a: number, c = '#ffffff') { if (this.tint) c = this.tint(c); this.flash = a; this.flashC = c; this.flashes.push({ t: this.t, a, c }); }
   setShake(a: number) { this.shk = a; this.shakes.push({ t: this.t, a }); }
   step(dt: number, d: Scene, ev: { i: number }) {
     this.t += dt;
@@ -127,6 +129,8 @@ export interface Scene {
   poster: number;
   ev: Ev[];
   loop?: (S: Sys, t: number, dt: number) => void;
+  /** Recolours every piece (an ultra pack playing its base pack's scene in its own colours). */
+  tint?: (c: string) => string;
 }
 
 /* ── gallery helpers ── */
@@ -618,10 +622,25 @@ def('PK-udiamond', 5, ['#050506', '#2a2a30'], '#f8fafc', 1.7, (ev, d) => {
   d.loop = (S, _t, dt) => S.emit('g', 22, dt, () => S.add({ k: 'star5', x: S.R() * S.W, y: S.R() * S.H, s: (1.6 + S.R() * 2) * S.u, c: S.R() < 0.7 ? '#ffffff' : '#d1d5db', life: 0.9, tw: 12, vr: 1 }));
 });
 
+
+/* purple → peacock green (the same shift as Ultra Masquerade's pictures) */
+function peacock(c: string): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return c;
+  const n = parseInt(m[1], 16); let r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b); const l = (mx + mn) / 2; if (mx === mn) return c;
+  const d = mx - mn; const sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+  let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60;
+  if (sat < 0.1 || h < 245 || h > 315) return c;
+  const nh = (l < 0.42 ? 158 : Math.min(196, 176 + (l - 0.42) * 45)) / 360, s2 = Math.min(1, sat * 1.04);
+  const q = l < 0.5 ? l * (1 + s2) : l + s2 - l * s2, p = 2 * l - q;
+  const f = (t: number) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+  return '#' + [f(nh + 1 / 3), f(nh), f(nh - 1 / 3)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+}
+
 // Ultra packs play their base pack's scene (with their own sound).
 for (const [u, base] of [['uhearts', 'hearts'], ['ukisses', 'kisses'], ['uroyal', 'royal'], ['uice', 'ice'], ['ugalaxy', 'galaxy'], ['umasq', 'galaxy'], ['ulava', 'phoenix'], ['udeep', 'ice'], ['uneon', 'neon']]) {
   const s = SCENES.find((x) => x.code === `PK-${base}`);
-  if (s) SCENES.push({ ...s, code: `PK-${u}` });
+  if (s) SCENES.push(u === 'umasq' ? { ...s, code: `PK-${u}`, bg: [peacock(s.bg[0]), peacock(s.bg[1])], glow: peacock(s.glow), tint: peacock } : { ...s, code: `PK-${u}` });
 }
 export const SCENE_BY_CODE: Record<string, Scene> = Object.fromEntries(SCENES.map((s) => [s.code, s]));
 export const SCENE_CODES = SCENES.map((s) => s.code);
@@ -650,6 +669,7 @@ function hashCode(s: string) {
 /** Runs the scene once at 30 steps a second, recording every particle (15 frames a second). */
 function run(d: Scene, W: number, H: number) {
   const S = new Sys(W, H, hashCode(d.code));
+  S.tint = d.tint;
   const recs = new Map<number, Rec & { life: number }>();
   S.onAdd = (p) => {
     recs.set(p.id, { k: p.k, c: p.c, s: p.s, t0: -1, f: [], fl: p.fl, ph: p.ph, pts: p.pts, life: p.life });

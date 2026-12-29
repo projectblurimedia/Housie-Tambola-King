@@ -1,3 +1,4 @@
+import { GlassSheen } from '@/components/GlassSheen';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LeaveRoomButton } from '@/components/LeaveRoomButton';
 import { ActivityIndicator, Animated, Easing, Image, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
@@ -1644,7 +1645,9 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
   return (
     <View nativeID="drawTop" style={{ paddingHorizontal: spacing.md, marginBottom: 6 }}>
       <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 18, padding: 1.5 }}>
-        <LinearGradient colors={[ui.pill[0], ui.pill[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 16.5 }}>
+        {/* the app theme's card look, the same as every party game's top bar (owner, 2026-12-29) */}
+        <View style={{ borderRadius: 16.5, overflow: 'hidden' }}>
+        <GlassSheen radius={16.5} />
         {compact ? null : (
         <View style={{ height: TOPBAR_H - 9, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 8 }}>
           <BackButton onPress={onBack} />
@@ -1652,7 +1655,7 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
               <T style={{ fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{mine ? '✏️' : '👀'}</T>
-              <T style={{ flexShrink: 1, color: parseInt(ui.pill[0].slice(1, 3), 16) > 180 ? ui.letter : mine ? '#FDE68A' : '#FFFFFF', fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              <T style={{ flexShrink: 1, color: mine ? '#FDE68A' : '#FFFFFF', fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                 {text}
               </T>
             </View>
@@ -1669,7 +1672,7 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
             <View style={{ paddingHorizontal: 6, paddingBottom: 7, paddingTop: compact ? 7 : 0 }}>{children}</View>
           </>
         ) : null}
-        </LinearGradient>
+        </View>
       </LinearGradient>
     </View>
   );
