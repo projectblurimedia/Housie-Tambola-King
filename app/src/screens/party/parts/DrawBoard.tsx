@@ -130,12 +130,15 @@ export function DrawBoard({
   const palette = look.key === 'plain' ? COLORS : [look.ink, ...COLORS.filter((c) => c.toUpperCase() !== look.ink.toUpperCase())].slice(0, COLORS.length);
   // The drawer's tools sit in one framed tray (approved design): the pack's rim colour on ultra papers.
   // Every colour round the board from the pack's approved design (drawUi.tsx).
-  const ui = drawUiOf(look.ultra);
-  const trayRim = ui.rim[1];
-  const trayBg = ui.tray;
+  // Owner, 2026-12-29: another player's ultra pack changes only the board (frame + paper) and their own
+  // tools; the bars, guesses and boxes round it stay in my app theme.
+  const boardUi = drawUiOf(look.ultra);
+  const ui = drawUiOf(undefined);
+  const trayRim = boardUi.rim[1];
+  const trayBg = boardUi.tray;
   // Colour gems = the pack's own symbol on pack papers; the active tool's ring in the pack's colour.
   const gemSym = look.ultra != null ? ULTRA_ART[look.ultra].strike : null;
-  const toolRing = ui.ring;
+  const toolRing = boardUi.ring;
   const players = useMemo(() => state.players.filter((p) => p.active).sort((a, b) => a.seat - b.seat), [state.players]);
   const nameOf = (id?: string) => (id === me ? t('party.you') : players.find((p) => p.userId === id)?.name.split(' ')[0] ?? '');
   const role = state.me.role ?? '';
@@ -538,8 +541,8 @@ export function DrawBoard({
   // Room chat button: inside the guess card with the box and send (owner, 2026-12-23), else beside the note.
   const chatButton = (
     <Pressable onPress={openChat} accessibilityLabel={t('chat.title')} style={({ pressed }) => [styles.chatBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
-      <LinearGradient colors={look.ultra != null ? ui.coin : ['#C084FC', '#7E22CE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chatFill}>
-        <Ionicons name="chatbubbles" size={19} color={look.ultra != null ? ui.ink : '#fff'} />
+      <LinearGradient colors={['#C084FC', '#7E22CE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chatFill}>
+        <Ionicons name="chatbubbles" size={19} color="#fff" />
       </LinearGradient>
       {chatUnread > 0 ? (
         <View style={styles.unread} pointerEvents="none">
@@ -670,7 +673,7 @@ export function DrawBoard({
   ) : guessOpen ? (
     <View style={{ width: pvSide, height: pvSide, alignSelf: 'center', overflow: 'hidden' }}>
       <View style={{ position: 'absolute', width: full, height: full, left: (pvSide - full) / 2, top: (pvSide - full) / 2, transform: [{ scale: pvSide / full }] }}>
-        <DrawFrame look={look} side={side} rim={ui.rim} band={trayBg} />
+        <DrawFrame look={look} side={side} rim={boardUi.rim} band={trayBg} />
         <View style={{ width: side, height: side, position: 'absolute', left: frameT, top: frameT, borderRadius: 3, overflow: 'hidden', backgroundColor: look.paper[0] }}>
           {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
           <UltraPaper look={look} side={side} />
@@ -899,7 +902,7 @@ export function DrawBoard({
       )}
         {/* The guesses sit right under the word: three lines, newest at the bottom (owner, 2026-12-29) */}
         <View style={{ height: StyleSheet.hairlineWidth * 2, marginHorizontal: 6, backgroundColor: ui.rim[1], opacity: 0.55, marginTop: 2 }} />
-            <ScrollView ref={feedRef} style={[styles.feed, look.ultra != null && { backgroundColor: ui.tray[1] + 'CC', borderColor: trayRim + '66' }, styles.feedTop]} contentContainerStyle={[styles.feedIn, { paddingLeft: 10, paddingVertical: 6 }]} onContentSizeChange={feedEnd} onLayout={feedEnd}>
+            <ScrollView ref={feedRef} style={[styles.feed, styles.feedTop]} contentContainerStyle={[styles.feedIn, { paddingLeft: 10, paddingVertical: 6 }]} onContentSizeChange={feedEnd} onLayout={feedEnd}>
               {feed.slice(-40).map((f) => (
                 <T
                   key={f.key}
@@ -938,8 +941,8 @@ export function DrawBoard({
           canvas={canvasEl}
         />
       ) : (
-        <View style={{ padding: frameT, borderRadius: 12, alignSelf: 'center', shadowColor: ui.rim[1], shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 8 }}>
-          <DrawFrame look={look} side={side} rim={ui.rim} band={trayBg} />
+        <View style={{ padding: frameT, borderRadius: 12, alignSelf: 'center', shadowColor: boardUi.rim[1], shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 8 }}>
+          <DrawFrame look={look} side={side} rim={boardUi.rim} band={trayBg} />
           {canvasEl}
         </View>
       )}
@@ -954,7 +957,7 @@ export function DrawBoard({
       {drawing ? (
         // The tray like the approved design (owner, 2026-12-23): a dark pill in a polished rim, the colours
         // as glossy gems (the pack's own symbol on pack papers), the tools as gold coins, a ring on the one in use.
-        <LinearGradient colors={ui.rim} locations={[0, 0.3, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.trayRim, usePanel && styles.trayRimUltra]}>
+        <LinearGradient colors={boardUi.rim} locations={[0, 0.3, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.trayRim, usePanel && styles.trayRimUltra]}>
         <LinearGradient colors={trayBg} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.tray, { borderColor: trayRim + '55' }]}>
           {usePanel ? <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} style={styles.trayGloss} /> : null}
           <View style={styles.ballRow}>
@@ -970,7 +973,7 @@ export function DrawBoard({
                   style={[styles.gemSlot, { width: ballW + 4, height: ballW + 4 }, on && { borderColor: '#FFFFFF' }]}
                 >
                   {look.ultra != null ? (
-                    <Gem shape={ui.gem} pic={ui.gemPic} color={c} size={ballW * 0.84} id={`gm${c.slice(1)}`} />
+                    <Gem shape={boardUi.gem} pic={boardUi.gemPic} color={c} size={ballW * 0.84} id={`gm${c.slice(1)}`} />
                   ) : (
                     <View style={{ width: ballW * 0.82, height: ballW * 0.82, borderRadius: ballW, backgroundColor: c, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', overflow: 'hidden' }}>
                       <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.6)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '55%' }} />
@@ -987,33 +990,33 @@ export function DrawBoard({
           </View>
           {/* One row: pen · fill · eraser | the three sizes of the pen or eraser | undo · redo · clear */}
           <View style={styles.toolRow}>
-            <ToolCoin coin={ui.coin} on={!eraser && !filling} ring={toolRing} label={t('party.draw.pen')} onPress={() => { setEraser(false); setFilling(false); }}>
-              <MaterialCommunityIcons name="pencil" size={19} color={ui.ink} />
+            <ToolCoin coin={boardUi.coin} on={!eraser && !filling} ring={toolRing} label={t('party.draw.pen')} onPress={() => { setEraser(false); setFilling(false); }}>
+              <MaterialCommunityIcons name="pencil" size={19} color={boardUi.ink} />
             </ToolCoin>
-            <ToolCoin coin={ui.coin} on={filling} ring={toolRing} label={t('party.draw.fill')} onPress={() => { setFilling((v) => !v); setEraser(false); }}>
-              <MaterialCommunityIcons name="format-color-fill" size={19} color={ui.ink} />
+            <ToolCoin coin={boardUi.coin} on={filling} ring={toolRing} label={t('party.draw.fill')} onPress={() => { setFilling((v) => !v); setEraser(false); }}>
+              <MaterialCommunityIcons name="format-color-fill" size={19} color={boardUi.ink} />
             </ToolCoin>
-            <ToolCoin coin={ui.coin} on={eraser} ring={toolRing} label={t('party.draw.eraser')} onPress={() => { setEraser((e) => !e); setFilling(false); }}>
-              <MaterialCommunityIcons name="eraser" size={19} color={ui.ink} />
+            <ToolCoin coin={boardUi.coin} on={eraser} ring={toolRing} label={t('party.draw.eraser')} onPress={() => { setEraser((e) => !e); setFilling(false); }}>
+              <MaterialCommunityIcons name="eraser" size={19} color={boardUi.ink} />
             </ToolCoin>
             <View style={[styles.toolSplit, { backgroundColor: trayRim + '55' }]} />
             {(eraser ? ERASER_SIZES : SIZES).map((sz, i) => {
               const on = eraser ? eraserSize === sz : size === sz && !filling;
               const dot = 5 + i * 5;
               return (
-                <ToolCoin coin={ui.coin} key={sz} on={on} ring={toolRing} label={String(sz)} onPress={() => { if (eraser) setEraserSize(sz); else { setSize(sz); setFilling(false); } }}>
-                  <View style={{ width: dot, height: dot, borderRadius: dot, backgroundColor: eraser ? '#FFFFFF' : color === '#FFFFFF' ? '#9CA3AF' : color, borderWidth: 1, borderColor: ui.ink }} />
+                <ToolCoin coin={boardUi.coin} key={sz} on={on} ring={toolRing} label={String(sz)} onPress={() => { if (eraser) setEraserSize(sz); else { setSize(sz); setFilling(false); } }}>
+                  <View style={{ width: dot, height: dot, borderRadius: dot, backgroundColor: eraser ? '#FFFFFF' : color === '#FFFFFF' ? '#9CA3AF' : color, borderWidth: 1, borderColor: boardUi.ink }} />
                 </ToolCoin>
               );
             })}
             <View style={[styles.toolSplit, { backgroundColor: trayRim + '55' }]} />
-            <ToolCoin coin={ui.coin} ring={toolRing} label={t('party.draw.undo')} onPress={undo}>
-              <Ionicons name="arrow-undo" size={17} color={ui.ink} />
+            <ToolCoin coin={boardUi.coin} ring={toolRing} label={t('party.draw.undo')} onPress={undo}>
+              <Ionicons name="arrow-undo" size={17} color={boardUi.ink} />
             </ToolCoin>
-            <ToolCoin coin={ui.coin} ring={toolRing} label={t('party.draw.redo')} onPress={redo}>
-              <Ionicons name="arrow-redo" size={17} color={ui.ink} />
+            <ToolCoin coin={boardUi.coin} ring={toolRing} label={t('party.draw.redo')} onPress={redo}>
+              <Ionicons name="arrow-redo" size={17} color={boardUi.ink} />
             </ToolCoin>
-            <ToolCoin coin={ui.coin} ring={toolRing} danger label={t('party.draw.clear')} onPress={clear}>
+            <ToolCoin coin={boardUi.coin} ring={toolRing} danger label={t('party.draw.clear')} onPress={clear}>
               <Ionicons name="trash" size={16} color="#fff" />
             </ToolCoin>
           </View>
@@ -1151,8 +1154,8 @@ export function DrawBoard({
             {guessing ? null : chatButton}
             {guessing ? (
               <Animated.View style={[styles.guessCard, { opacity: guessPop, transform: [{ translateY: guessPop.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: guessPop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
-                <LinearGradient colors={look.ultra != null ? ui.rim : GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessEdge}>
-                  <LinearGradient colors={look.ultra != null ? [ui.tray[0], ui.tray[1], ui.tray[1]] : [heroGradient[1], heroGradient[2], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessInner}>
+                <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessEdge}>
+                  <LinearGradient colors={[heroGradient[1], heroGradient[2], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessInner}>
                     <View style={styles.guessRow}>
                 {chatButton}
                 <TextInput
@@ -1202,7 +1205,7 @@ export function DrawBoard({
               </LinearGradient>
             ) : (
               // A status, not a box to type in (owner: it looked like an input).
-              <View style={[styles.rowNote, look.ultra != null && { backgroundColor: ui.tray[1] + 'CC', borderWidth: 1, borderColor: trayRim + '55' }]}>
+              <View style={styles.rowNote}>
                 <T style={styles.rowNoteIcon} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {drawing ? '✏️' : '👀'}
                 </T>
