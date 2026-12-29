@@ -328,6 +328,9 @@ const RecPiece = memo(function RecPiece({ r, t, sx0, sy0, dur }: { r: Rec; t: An
   return (
     <Animated.View
       pointerEvents="none"
+      // a ready-made picture of the piece: moving / fading it then costs nothing (no vector redraw each frame)
+      renderToHardwareTextureAndroid
+      shouldRasterizeIOS
       style={{ position: 'absolute', left: 0, top: 0, width: bw, height: bh, opacity: a.op, transform: [{ translateX: a.x }, { translateY: a.y }, { rotate: a.rot }, { scale: a.sc }, { scaleX: a.sx }] }}
     >
       {r.k === 'fly' ? <Animated.View style={{ width: bw, height: bh, transform: [{ scaleX: a.flap }] }}>{el}</Animated.View> : el}
@@ -341,7 +344,7 @@ const BoltPiece = memo(function BoltPiece({ r, t, sx0, sy0, dur }: { r: Rec; t: 
   const op = useMemo(() => interp(t, T.times, T.a, true), [T, t]);
   const pts = (r.pts ?? []).map(([x, y]) => `${(x * sx0).toFixed(1)},${(y * sy0).toFixed(1)}`).join(' ');
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: op }]}>
+    <Animated.View pointerEvents="none" renderToHardwareTextureAndroid shouldRasterizeIOS style={[StyleSheet.absoluteFill, { opacity: op }]}>
       <Svg style={StyleSheet.absoluteFill}>
         <Path d={`M${pts.replace(/ /g, 'L')}`} stroke={r.c} strokeOpacity={0.25} strokeWidth={10} fill="none" strokeLinejoin="round" />
         <Path d={`M${pts.replace(/ /g, 'L')}`} stroke={r.c} strokeOpacity={0.6} strokeWidth={4} fill="none" strokeLinejoin="round" />

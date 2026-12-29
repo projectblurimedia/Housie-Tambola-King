@@ -642,7 +642,7 @@ export const BackPiece = memo(function BackPiece({ s, t, dur }: { s: BSpec; t: A
     };
   }, [s, t, dur]);
   return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: s.w, height: s.h, opacity: a.op, transform: [{ translateX: a.x }, { translateY: a.y }, { rotate: a.rot }, { scale: a.sc }, { scaleX: a.sx }] }}>
+    <Animated.View pointerEvents="none" renderToHardwareTextureAndroid shouldRasterizeIOS style={{ position: 'absolute', left: 0, top: 0, width: s.w, height: s.h, opacity: a.op, transform: [{ translateX: a.x }, { translateY: a.y }, { rotate: a.rot }, { scale: a.sc }, { scaleX: a.sx }] }}>
       <Svg width={s.w} height={s.h} viewBox={s.vb.join(' ')}>
         {s.el}
       </Svg>

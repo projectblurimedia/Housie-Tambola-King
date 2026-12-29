@@ -13,9 +13,41 @@ import { APP_THEMES, type AppThemeKey } from '@/theme/colors';
 import { formatRupees } from './Money';
 import { isFreeRoom } from '@/state/stakeStore';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
-import Svg, { Defs, Path, Text as SvgText, TextPath } from 'react-native-svg';
+import Svg, { Defs, Path, Rect, Stop, LinearGradient as SvgGradient, Text as SvgText, TextPath } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PartyWinArt, packIndexOfUltra } from '@/components/PartyWinArt';
+
+
+/** The box the picture's own label (ribbon / plate) takes, in card units — covered by a plain rounded label. */
+const labelBox = (u: number) => (u <= 5 ? { x: 82, y: 57, w: 256, h: 45 } : u === 6 ? { x: 92, y: 55, w: 236, h: 48 } : { x: 86, y: 52, w: 248, h: 52 });
+
+/** The prize label on top of an ultra card: a plain rounded box in the pack's metal (owner, 2026-12-29). */
+function LabelPlate({ u, s, metal, ink, dark }: { u: number; s: number; metal: string[]; ink: string; dark: string }) {
+  const b = labelBox(u);
+  const lumH = (h: string) => { const n = parseInt(h.slice(1, 7).padEnd(6, h.slice(1, 4)), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  const inkHex = ink.length === 4 ? '#' + ink.slice(1).split('').map((x) => x + x).join('') : ink;
+  const metalBody = lumH(inkHex) < 0.5; // dark letters sit on polished metal, light letters on the pack's dark
+  const W = b.w * s, H = b.h * s, r = 12 * s, sw = 2.2 * s;
+  return (
+    <Svg pointerEvents="none" width={W} height={H} style={{ position: 'absolute', left: b.x * s, top: b.y * s }}>
+      <Defs>
+        <SvgGradient id={`lr${u}`} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={metal[0]} />
+          <Stop offset="0.45" stopColor={metal[1]} />
+          <Stop offset="0.7" stopColor={metal[3] ?? metal[0]} />
+          <Stop offset="1" stopColor={metal[2]} />
+        </SvgGradient>
+        <SvgGradient id={`lb${u}`} x1="0" y1="0" x2="0" y2="1">
+          {(metalBody ? [[0, metal[0]], [0.5, metal[1]], [1, metal[2]]] : [[0, metal[2]], [0.18, dark], [1, dark]]).map(([o, c]) => (
+            <Stop key={String(o)} offset={String(o)} stopColor={String(c)} />
+          ))}
+        </SvgGradient>
+      </Defs>
+      <Rect x={sw / 2} y={sw / 2} width={W - sw} height={H - sw} rx={r} fill={`url(#lb${u})`} stroke={`url(#lr${u})`} strokeWidth={sw} />
+      <Rect x={sw * 2} y={sw * 1.6} width={W - sw * 4} height={H * 0.32} rx={r * 0.7} fill="#FFFFFF" opacity={metalBody ? 0.28 : 0.08} />
+    </Svg>
+  );
+}
 
 /** The ultra pack of an app theme key ("pk_uhearts" → 0), else null. */
 export const ultraOfTheme = (appTheme: string | undefined): number | null =>
@@ -229,6 +261,7 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
       {/* top: ribbon, emblem, title */}
       <View>
         <Band img={c.img} W={c.W} H={c.H} y0={0} y1={plateY0} s={s} />
+        {metal ? <LabelPlate u={u} s={s} metal={metal} ink={c.ribbon.fill} dark={c.title.stroke ?? '#0A0A0E'} /> : null}
         <PicText spec={c.ribbon} s={s} text={prizeNames.toUpperCase()} width={200} />
         <ArcTitle u={u} spec={c.title} s={s} h={plateY0} text={(iWon ? t('winner.congrats') : t('winner.title')).toUpperCase()} />
         <Pressable
