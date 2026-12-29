@@ -337,16 +337,15 @@ export function RushBoard({
       Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }).start();
       return;
     }
-    setDrewShow(null);
-    revealNew();
-    return;
+    // a card that does not fit (owner, 2026-12-29): it turns over big above the hand, stays a moment, then drops
+    // down into my hand, where it flips into its place (it used to just appear in the hand)
     Animated.sequence([
       Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
-      Animated.delay(1200),
+      Animated.delay(900),
       Animated.timing(drewAnim, { toValue: 2, duration: 380, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
     ]).start(() => {
       setDrewShow(null);
-      revealAll();
+      revealNew();
     });
   };
   useEffect(() => {
@@ -604,7 +603,7 @@ export function RushBoard({
             </Svg>
           </View>
           {/* the order ring: three glowing arrows turning the way play goes */}
-          <Animated.View pointerEvents="none" style={{ position: 'absolute', left: cx - D * 0.43, top: cy - D * 0.43, width: D * 0.86, height: D * 0.86, transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: dir > 0 ? ['0deg', '360deg'] : ['360deg', '0deg'] }) }] }}>
+          <Animated.View key={`dir${dir}`} pointerEvents="none" style={{ position: 'absolute', left: cx - D * 0.43, top: cy - D * 0.43, width: D * 0.86, height: D * 0.86, transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: dir > 0 ? ['0deg', '360deg'] : ['360deg', '0deg'] }) }] }}>
             <OrderRing size={D * 0.86} dir={dir} color={deck.edge} />
           </Animated.View>
 
@@ -772,6 +771,18 @@ export function RushBoard({
           />
         ) : null}
 
+        {/* a big banner in the middle of the table: who swapped with whom (owner, 2026-12-29) */}
+        {swapFly ? (
+          <SwapBanner
+            key={`sw${swapFly.at}`}
+            x={cx}
+            y={cy}
+            a={state.players.find((p) => p.userId === swapFly.a)}
+            b={state.players.find((p) => p.userId === swapFly.b)}
+            aName={swapFly.a === me ? t('common.you') : firstName(nameOf(swapFly.a))}
+            bName={swapFly.b === me ? t('common.you') : firstName(nameOf(swapFly.b))}
+          />
+        ) : null}
         {swapFly ? (
           <>
             <FlyCards key={`sa${swapFly.at}`} n={4} deck={deckOf(swapFly.a)} cardW={cardW * 0.8} from={posOf(swapFly.a)} to={{ ...posOf(swapFly.b), s: 0.7 }} onDone={() => undefined} />
@@ -969,6 +980,48 @@ export function RushBoard({
 }
 
 /** A card that slides up from the bottom with the app theme header (Housie's step sheets). */
+/** The swap in the middle of the table: both photos, arrows going round between them, the names. */
+function SwapBanner({ x, y, a, b, aName, bName }: { x: number; y: number; a?: { avatarKey: string }; b?: { avatarKey: string }; aName: string; bName: string }) {
+  const v = useRef(new Animated.Value(0)).current;
+  const turn = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(v, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }),
+      Animated.delay(1700),
+      Animated.timing(v, { toValue: 2, duration: 320, useNativeDriver: true }),
+    ]).start();
+    Animated.timing(turn, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
+  }, [v, turn]);
+  const W = 230;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{ position: 'absolute', left: x - W / 2, top: y - 62, width: W, zIndex: 40, opacity: v.interpolate({ inputRange: [0, 0.4, 1, 2], outputRange: [0, 1, 1, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0.5, 1, 0.9] }) }] }}
+    >
+      <LinearGradient colors={['#FFF1A8', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 20, padding: 2 }}>
+        <LinearGradient colors={[heroGradient[2], heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 18, paddingVertical: 10, paddingHorizontal: 12, alignItems: 'center', gap: 6 }}>
+          <T style={{ fontFamily: fonts.bold, fontSize: 18, lineHeight: 22, color: '#FDE68A', letterSpacing: 1 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            🔀 SWAP!
+          </T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ alignItems: 'center', width: 70 }}>
+              <Avatar avatarKey={a?.avatarKey ?? ''} size={40} />
+              <T style={{ fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: '#fff' }} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{aName}</T>
+            </View>
+            <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
+              <Ionicons name="swap-horizontal" size={30} color="#FDE68A" />
+            </Animated.View>
+            <View style={{ alignItems: 'center', width: 70 }}>
+              <Avatar avatarKey={b?.avatarKey ?? ''} size={40} />
+              <T style={{ fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: '#fff' }} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{bName}</T>
+            </View>
+          </View>
+        </LinearGradient>
+      </LinearGradient>
+    </Animated.View>
+  );
+}
+
 /** Three glowing arrows on a faint ring round the pile, pointing the way play goes. */
 function OrderRing({ size, dir, color }: { size: number; dir: number; color: string }) {
   const r = size / 2 - 6;

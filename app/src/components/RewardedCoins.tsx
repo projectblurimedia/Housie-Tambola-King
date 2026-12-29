@@ -196,18 +196,21 @@ export function RewardedCoins({ fallback }: { fallback: React.ReactNode }) {
       {pending ? (
         <ClaimButton coins={pending.coins} busy={busy} onPress={claim} height={48} />
       ) : left > 0 ? (
-        <Pressable onPress={watch} disabled={busy} style={({ pressed }) => [styles.btn, { opacity: pressed || busy ? 0.8 : 1 }]}>
-          {busy ? (
-            <ActivityIndicator color="#3B1D00" />
-          ) : (
-            <Row gap={6}>
-              <Row gap={2}>
-                <T style={styles.btnText}>{t('ads.get')} {r.next ?? 0}</T>
-                <CoinIcon size={16} />
+        // the same gold button as the Daily bonus card (owner, 2026-12-29)
+        <Pressable onPress={watch} disabled={busy} style={({ pressed }) => [{ alignSelf: 'stretch', opacity: pressed || busy ? 0.85 : 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+          <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={bonus.btn}>
+            {busy ? (
+              <ActivityIndicator color="#3B1D00" />
+            ) : (
+              <Row gap={6}>
+                <Row gap={2}>
+                  <T style={bonus.btnText}>{t('ads.get')} {r.next ?? 0}</T>
+                  <CoinIcon size={15} />
+                </Row>
+                <AdTag dark inRow />
               </Row>
-              <AdTag inRow />
-            </Row>
-          )}
+            )}
+          </LinearGradient>
         </Pressable>
       ) : (
         <T variant="small" color="rgba(255,255,255,0.85)" center>

@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useRef } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet , Dimensions } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { playCelebrationSound, stopCelebrationSound } from '@/services/sounds';
@@ -416,12 +416,23 @@ export function ScenePlayer({ code, width, height, bare, once, silent, onEnd }: 
   const ds = designSize(width, height);
   const rec = useMemo(() => recorded(code, ds.W, ds.H), [code, ds.W, ds.H]);
   const backs = useMemo(() => backSpecs(code, width, height), [code, width, height]);
+  // Only the pieces of the first moment are built before the start (building all of them first made the
+  // winner card wait a second or more); the rest join the running clock a little before their own time.
+  const [upTo, setUpTo] = useState(0.7);
   useEffect(() => {
     let alive = true;
     let a: Animated.CompositeAnimation | null = null;
+    let feed: ReturnType<typeof setInterval> | null = null;
     const runOnce = () => {
       if (!alive) return;
       t.setValue(0);
+      const st = Date.now();
+      if (feed) clearInterval(feed);
+      feed = setInterval(() => {
+        const ahead = (Date.now() - st) / 1000 + 1.2;
+        setUpTo((u) => (ahead > u ? ahead : u));
+        if (ahead >= dur && feed) clearInterval(feed);
+      }, 180);
       // sound and the scene's clock start in the same frame, so every bang / pop lands on its sound
       if (!silent) playCelebrationSound(code);
       a = Animated.timing(t, { toValue: 1, duration: dur * 1000, easing: Easing.linear, useNativeDriver: true });
@@ -431,10 +442,11 @@ export function ScenePlayer({ code, width, height, bare, once, silent, onEnd }: 
       });
     };
     // start once the scene has been drawn on screen (its first frame), not while it is still being built
-    const raf = requestAnimationFrame(() => requestAnimationFrame(runOnce));
+    const raf = requestAnimationFrame(runOnce);
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      if (feed) clearInterval(feed);
       a?.stop();
       stopCelebrationSound();
     };
@@ -474,7 +486,7 @@ export function ScenePlayer({ code, width, height, bare, once, silent, onEnd }: 
           <BackPiece key={`k${i}`} s={s} t={t} dur={dur} />
         ))}
         {rec.recs.map((r, i) =>
-          r.k === 'bolt' ? <BoltPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} /> : <RecPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} />,
+          r.t0 > upTo ? null : r.k === 'bolt' ? <BoltPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} /> : <RecPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} />,
         )}
       </Animated.View>
       {rec.flashes.map((f, i) => {

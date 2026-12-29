@@ -249,8 +249,8 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
           return (
             <View key={winner.userId}>
               <Band img={c.img} W={c.W} H={c.H} y0={plateY0} y1={plateY0 + plateH} s={s} />
-              <View style={{ position: 'absolute', left: (c.avatar.cx - c.avatar.r) * s, top: (c.avatar.cy - c.avatar.r - plateY0) * s }}>
-                <Avatar avatarKey={winner.avatarKey} size={c.avatar.r * 2 * s} />
+              <View style={{ position: 'absolute', left: (c.avatar.cx - c.avatar.r) * s, top: (c.avatar.cy - c.avatar.r - plateY0) * s, width: c.avatar.r * 2 * s, height: c.avatar.r * 2 * s, alignItems: 'center', justifyContent: 'center' }}>
+                <Avatar avatarKey={winner.avatarKey} size={c.avatar.r * 2 * s * 0.82} />
               </View>
               <PicText spec={{ ...c.name, cy: c.name.cy - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={winner.userId === meId ? t('winner.you') : winner.name} />
               <PicText spec={{ ...c.sub, cy: c.sub.cy - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={sub} />

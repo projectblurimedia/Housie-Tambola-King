@@ -76,7 +76,10 @@ function WinnersList({ items, meId, plate, edge }: { items: PrizeWin[]; meId?: s
       {[...people.values()].map(({ winner, prizes, total, shared, pill, party }, i) => (
         <PopIn key={winner.userId} delay={150 + i * 120}>
           <View style={[styles.winnerRow, { backgroundColor: plate, borderColor: edge }]}>
-            <Avatar avatarKey={winner.avatarKey} size={46} ring="#FDE68A" />
+            {/* room round the photo, so a profile ring never touches the row's edge (owner, 2026-12-29) */}
+            <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
+              <Avatar avatarKey={winner.avatarKey} size={46} ring="#FDE68A" />
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.name} numberOfLines={1}>
                 {winner.userId === meId ? t('winner.you') : winner.name}
@@ -179,7 +182,7 @@ export function WinnerOverlay() {
   const [celReady, setCelReady] = useState<string | null>(null);
   useEffect(() => {
     if (!current) return;
-    const id = setTimeout(() => setCelReady(current.id), 140);
+    const id = setTimeout(() => setCelReady(current.id), 40);
     return () => clearTimeout(id);
   }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -598,7 +601,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1.5,
     borderColor: 'rgba(253,230,138,0.75)',
-    padding: spacing.sm + 2,
+    paddingVertical: spacing.sm + 4,
+    paddingHorizontal: spacing.sm + 2,
   },
   name: {
     fontFamily: fonts.bold,
