@@ -16,7 +16,6 @@ import { useSettingsStore } from '@/state/settingsStore';
 import { cardBackKey, isCardBack } from '@/theme/premiumCards';
 import { splitAvatarKey } from '@/theme/premiumFrames';
 import { showItem } from './CategoryPicker';
-import { PartySheet } from './PartySheet';
 import { GoldFrame, ShineSweep } from './Premium';
 import { playGameSound } from '@/services/sounds';
 
@@ -149,6 +148,89 @@ function FoldedHand({ hand, options, pick, onOpen }: { hand: number[]; options: 
         </T>
       </Row>
     </Pressable>
+  );
+}
+
+/**
+ * My turn (owner, 2026-12-29): a centred window in the app theme — gold edge, glowing hand badge, the seconds
+ * in a ring, my cards dealt in one by one; tap the card to pass (it lifts), SHOW when I hold a full set.
+ */
+function ShowTurnPop({ visible, seconds, nextName, hand, options, pick, canShow, onPick, onShow, onClose }: { visible: boolean; seconds: number; nextName: string; hand: number[]; options: PartyOptions; pick: number | null; canShow: boolean; onPick: (i: number) => void; onShow: () => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const pop = useRef(new Animated.Value(0)).current;
+  const glow = useRef(new Animated.Value(0)).current;
+  const cards = useRef([0, 1, 2, 3, 4].map(() => new Animated.Value(0))).current;
+  useEffect(() => {
+    if (!visible) return;
+    pop.setValue(0);
+    cards.forEach((v) => v.setValue(0));
+    Animated.parallel([
+      Animated.spring(pop, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }),
+      Animated.stagger(90, cards.map((v) => Animated.spring(v, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }))),
+    ]).start();
+    const loop = Animated.loop(Animated.sequence([Animated.timing(glow, { toValue: 1, duration: 800, useNativeDriver: true }), Animated.timing(glow, { toValue: 0, duration: 800, useNativeDriver: true })]));
+    loop.start();
+    return () => loop.stop();
+  }, [visible, pop, glow, cards]);
+  const low = seconds <= 5;
+  return (
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable style={styles.popBack} onPress={onClose}>
+        <Animated.View style={{ width: '100%', maxWidth: 420, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }) }] }}>
+          <Pressable onPress={() => undefined}>
+            <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309', '#FDE68A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.popEdge}>
+              <LinearGradient colors={[mixHex(heroGradient[2], '#FFFFFF', 0.12), heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.popCard}>
+                <ShineSweep every={2600} />
+                <Row gap={12} style={{ alignSelf: 'stretch' }}>
+                  <View>
+                    <Animated.View style={[styles.popHalo, { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.85] }), transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] }) }] }]} />
+                    <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.popBadge}>
+                      <Ionicons name="hand-left" size={24} color="#3B1D00" />
+                    </LinearGradient>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <T style={styles.popTitle} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {t('party.board.yourTurn')}
+                    </T>
+                    <T variant="small" color="rgba(255,255,255,0.88)" numberOfLines={2}>
+                      {canShow ? t('party.show.youHaveShow') : t('party.show.pickOne', { name: nextName })}
+                    </T>
+                  </View>
+                  <View style={[styles.popSecs, low && { backgroundColor: '#DC2626', borderColor: '#FECACA' }]}>
+                    <T style={styles.popSecsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {seconds}
+                    </T>
+                  </View>
+                </Row>
+                <View style={styles.popLine} />
+                <Row gap={spacing.sm} style={{ alignSelf: 'stretch' }}>
+                  {hand.map((c, i) => {
+                    const v = cards[i] ?? pop;
+                    return (
+                      <Animated.View key={i} style={{ flex: 1, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }, { rotate: v.interpolate({ inputRange: [0, 1], outputRange: [`${(i - (hand.length - 1) / 2) * 10}deg`, '0deg'] }) }] }}>
+                        <HandCard n={c} options={options} selected={pick === i} fresh={false} disabled={false} onPress={() => onPick(i)} />
+                      </Animated.View>
+                    );
+                  })}
+                </Row>
+                <T variant="tiny" color="rgba(255,255,255,0.75)" center style={{ marginTop: 4 }}>
+                  {pick !== null ? t('party.show.cardSent', { name: nextName }) : t('party.show.tapToPass')}
+                </T>
+                {canShow ? (
+                  <Pressable onPress={onShow} style={({ pressed }) => [{ alignSelf: 'stretch', borderRadius: 18, overflow: 'hidden', marginTop: 4 }, pressed && { transform: [{ scale: 0.97 }] }]}>
+                    <LinearGradient colors={['#FF5F6D', '#F97316', '#FACC15']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 54, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+                      <ShineSweep every={900} />
+                      <Ionicons name="megaphone" size={20} color="#fff" />
+                      <T style={[styles.showText, styles.showTextOn, { fontSize: 22, color: '#fff' }]}>{t('party.show.button')}</T>
+                    </LinearGradient>
+                  </Pressable>
+                ) : null}
+              </LinearGradient>
+            </LinearGradient>
+          </Pressable>
+        </Animated.View>
+      </Pressable>
+    </Modal>
   );
 }
 
@@ -309,19 +391,32 @@ export function ShowBoard({
     openAnim.setValue(0);
     Animated.spring(openAnim, { toValue: 1, friction: 7, tension: 55, useNativeDriver: true }).start();
   }, [folded, openAnim]);
-  // A new round deals my cards in one by one from the top.
+  // A new round deals my cards in one by one from the top; so does a re-deal after someone left mid-round
+  // (the server starts the passing again at turn 1, owner 2026-12-29).
   const dealVals = useRef([0, 1, 2, 3, 4, 5].map(() => new Animated.Value(1))).current;
   const dealtRound = useRef<string | null>(null);
+  const lastTurn = useRef({ round: g.roundNo, turn: g.turnNo });
+  const [redealt, setRedealt] = useState(false);
   useEffect(() => {
-    const k = `${g.id}:${g.roundNo}`;
+    const lt = lastTurn.current;
+    const again = g.phase === 'pass' && lt.round === g.roundNo && g.turnNo < lt.turn;
+    lastTurn.current = { round: g.roundNo, turn: g.turnNo };
+    if (!again) return;
+    setRedealt(true);
+    dealtRound.current = null;
+    const id = setTimeout(() => setRedealt(false), 3200);
+    return () => clearTimeout(id);
+  }, [g.roundNo, g.turnNo, g.phase]);
+  useEffect(() => {
+    const k = `${g.id}:${g.roundNo}:${redealt ? 'again' : ''}`;
     if (g.phase !== 'pass' || dealtRound.current === k) return;
-    const first = dealtRound.current === null;
+    const first = dealtRound.current === null && !redealt;
     dealtRound.current = k;
     if (first && g.turnNo > 1) return;
     dealVals.forEach((v) => v.setValue(0));
     playGameSound('deal');
     Animated.stagger(150, dealVals.map((v) => Animated.spring(v, { toValue: 1, friction: 7, tension: 70, useNativeDriver: true }))).start();
-  }, [g.id, g.roundNo, g.phase, g.turnNo, dealVals]);
+  }, [g.id, g.roundNo, g.phase, g.turnNo, dealVals, redealt]);
   const turnPop = useRef(new Animated.Value(0)).current;
   const [popOn, setPopOn] = useState(false);
   const [sheetOff, setSheetOff] = useState(false);
@@ -332,7 +427,7 @@ export function ShowBoard({
       return;
     }
     setPopOn(true);
-    playGameSound('deal');
+    playGameSound('rushTurn');
     turnPop.setValue(0);
     Animated.sequence([
       Animated.spring(turnPop, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }),
@@ -466,9 +561,35 @@ export function ShowBoard({
     return () => loop.stop();
   }, [seatGlow]);
 
+  // The pass (owner, 2026-12-29): when every card moves on, a card back flies from each player still
+  // passing to the next one round the table, in an arc, with the swish.
+  const fly = useRef(new Animated.Value(1)).current;
+  const [flights, setFlights] = useState<{ key: string; items: { from: { x: number; y: number }; to: { x: number; y: number }; back: string }[] } | null>(null);
+  const passSeen = useRef({ round: g.roundNo, turn: g.turnNo });
+  useEffect(() => {
+    const ps = passSeen.current;
+    const passed = g.phase === 'pass' && ps.round === g.roundNo && g.turnNo === ps.turn + 1;
+    passSeen.current = { round: g.roundNo, turn: g.turnNo };
+    if (!passed) return;
+    const idx = ringIds.map((uid, k) => ({ uid, k })).filter(({ uid }) => playing.some((p) => p.userId === uid));
+    if (idx.length < 2) return;
+    const items = idx.map(({ uid, k }, i) => {
+      const to = idx[(i + 1) % idx.length].k;
+      const p = active.find((x) => x.userId === uid);
+      const back = uid === me.userId ? cardBack : cardBackKey(splitAvatarKey(p?.avatarKey).back);
+      return { from: seatAt(k), to: seatAt(to), back: back ?? '' };
+    });
+    setFlights({ key: `${g.roundNo}:${g.turnNo}`, items });
+    fly.setValue(0);
+    Animated.timing(fly, { toValue: 1, duration: 780, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(({ finished }) => finished && setFlights(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g.roundNo, g.turnNo, g.phase]);
+
   const centre =
     g.phase === 'reveal'
       ? t('party.show.roundOver')
+      : redealt
+        ? t('party.show.redealt')
       : lastShow
         ? t('party.show.someoneShowed', { name: nameOf(lastShow), place: shows.length })
         : t('party.show.turn', { n: g.turnNo });
@@ -542,45 +663,53 @@ export function ShowBoard({
               />
             );
           })}
+          {flights
+            ? flights.items.map((it, i) => (
+                <Animated.View
+                  key={`${flights.key}:${i}`}
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: it.from.x - 15,
+                    top: it.from.y - 22,
+                    zIndex: 30,
+                    opacity: fly.interpolate({ inputRange: [0, 0.08, 0.9, 1], outputRange: [0, 1, 1, 0] }),
+                    transform: [
+                      { translateX: fly.interpolate({ inputRange: [0, 1], outputRange: [0, it.to.x - it.from.x] }) },
+                      { translateY: fly.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, (it.to.y - it.from.y) / 2 - 34, it.to.y - it.from.y] }) },
+                      { rotate: fly.interpolate({ inputRange: [0, 1], outputRange: ['-12deg', '348deg'] }) },
+                      { scale: fly.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.8, 1.25, 0.8] }) },
+                    ],
+                  }}
+                >
+                  <CardBack kind={it.back} width={30} />
+                </Animated.View>
+              ))
+            : null}
         </View>
       </View>
 
-      <PartySheet visible={myPickTurn && !sheetOff} icon="hand-left" title={`${t('party.board.yourTurn')} · ${seconds}s`} sub={t('party.show.pickOne', { name: next?.name ?? '' })} onClose={() => setSheetOff(true)}>
-        <Row gap={spacing.sm}>
-          {hand.map((c, i) => (
-            <View key={i} style={{ flex: 1 }}>
-              <HandCard
-                n={c}
-                options={options}
-                selected={me.pick === i}
-                fresh={false}
-                disabled={!myPickTurn}
-                onPress={() => {
-                  playGameSound('pick');
-                  onPick(i);
-                }}
-              />
-            </View>
-          ))}
-        </Row>
-        {canShow ? (
-          <Pressable
-            onPress={() => {
-              playGameSound('show');
-              onShow();
-            }}
-            style={({ pressed }) => [{ borderRadius: 18, overflow: 'hidden' }, pressed && { transform: [{ scale: 0.97 }] }]}
-          >
-            <LinearGradient colors={['#EF4444', '#F59E0B', '#FDE047']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 52, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-              <Ionicons name="megaphone" size={20} color="#fff" />
-              <T style={[styles.showText, { fontSize: 22 }]}>{t('party.show.button')}</T>
-            </LinearGradient>
-          </Pressable>
-        ) : null}
-      </PartySheet>
+      <ShowTurnPop
+        visible={myPickTurn && !sheetOff}
+        seconds={seconds}
+        nextName={next?.name ?? ''}
+        hand={hand}
+        options={options}
+        pick={me.pick}
+        canShow={canShow}
+        onPick={(i) => {
+          playGameSound('pick');
+          onPick(i);
+        }}
+        onShow={() => {
+          playGameSound('show');
+          onShow();
+        }}
+        onClose={() => setSheetOff(true)}
+      />
 
       {g.phase === 'reveal' ? (
-        <GoldFrame radius={18} style={{ marginTop: spacing.md }} innerStyle={{ padding: spacing.md }}>
+        <GoldFrame radius={18} colors={[heroGradient[2], heroGradient[1], heroGradient[0]]} style={{ marginTop: spacing.md }} innerStyle={{ padding: spacing.md }}>
           {[...(g.state.results ?? [])]
             .sort((a, b) => (a.place ?? 99) - (b.place ?? 99))
             .map((r) => {
@@ -616,7 +745,7 @@ export function ShowBoard({
           </T>
 
           {/* My hand: big on my turn, folded once my card is sent (tap to see). */}
-          <GoldFrame radius={20} style={{ marginTop: spacing.md }} innerStyle={{ paddingHorizontal: spacing.sm, paddingTop: folded ? spacing.md : spacing.lg, paddingBottom: spacing.sm }}>
+          <GoldFrame radius={20} colors={[mixHex(heroGradient[2], '#FFFFFF', 0.08), heroGradient[1], heroGradient[0]]} style={{ marginTop: spacing.md }} innerStyle={{ paddingHorizontal: spacing.sm, paddingTop: folded ? spacing.md : spacing.lg, paddingBottom: spacing.sm }}>
             {folded ? (
               <FoldedHand key={`${g.roundNo}:${g.turnNo}`} hand={hand} options={options} pick={me.pick} onOpen={() => setPeek(true)} />
             ) : (
@@ -768,7 +897,16 @@ const styles = StyleSheet.create({
   cornerBR: { position: 'absolute', right: 6, bottom: 6, transform: [{ rotate: '180deg' }] },
   fan: { height: 92, width: 200, alignItems: 'center', justifyContent: 'center' },
   fanCard: { position: 'absolute', width: 56 },
-  peekBackdrop: { flex: 1, backgroundColor: 'rgba(5,3,15,0.82)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.lg },
+  popBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md },
+  popEdge: { borderRadius: 26, padding: 2, shadowColor: '#F5B700', shadowOpacity: 0.5, shadowRadius: 18, elevation: 14 },
+  popCard: { borderRadius: 24, padding: spacing.md, gap: spacing.sm, overflow: 'hidden', alignItems: 'center' },
+  popHalo: { position: 'absolute', left: -8, top: -8, width: 64, height: 64, borderRadius: 32, backgroundColor: '#FDE68A' },
+  popBadge: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFF7D6' },
+  popTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: '#FDE68A', letterSpacing: 1 },
+  popSecs: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 2, borderColor: '#FDE68A' },
+  popSecsText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: '#fff' },
+  popLine: { alignSelf: 'stretch', height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(253,230,138,0.5)', marginVertical: 2 },
+  peekBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.78)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.lg },
   showBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, height: 68, borderRadius: 34, borderWidth: 2.5, overflow: 'hidden' },
   placedBtn: { marginTop: spacing.lg, borderColor: '#FFF1A8' },
   showRing: { position: 'absolute', left: 0, right: 0, top: 0, height: 68, borderRadius: 34, borderWidth: 3, borderColor: '#FACC15' },

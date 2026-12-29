@@ -9,6 +9,7 @@ import { GlassSheen } from '@/components/GlassSheen';
 import { fonts } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { GOLD_EDGE } from './Premium';
+import { PartyTabSwitch } from './PartyTabs';
 
 export type TopInfo = { icon: string; text: string; colors: [string, string] };
 
@@ -113,6 +114,7 @@ export function PartyTopBar({
           </View>
         ) : null}
         {children ? <View style={styles.extra}>{children}</View> : null}
+        <PartyTabSwitch padded />
       </View>
     </LinearGradient>
   );

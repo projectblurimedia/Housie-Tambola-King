@@ -298,7 +298,10 @@ try {
   check(state.previousGameId === game1, 'game 1 results linked from game 2 lobby');
 
   const standings = await friend.rpc('get_room_standings', { p_room: room.roomId });
-  check(standings.length === 2 && standings.every((s) => s.games === 1 && s.isMember), 'standings list both players');
+  // real players may join this public test room too: look only at the two test players
+  const hostUid = (await host.rpc('get_me')).id;
+  const ours = standings.filter((s) => s.userId === friendId || s.userId === hostUid);
+  check(ours.length === 2 && ours.every((s) => s.games === 1 && s.isMember), 'standings list both players');
   const ledger = await host.rpc('get_room_ledger', { p_room: room.roomId });
   check(ledger.length === 1 && ledger[0].rows.length === 2, 'game-by-game ledger has game 1 for both players');
   const won = standings.reduce((s, r) => s + Number(r.won), 0);
@@ -551,10 +554,12 @@ try {
           'places by SHOW order: 200 / 100 / 0 (the last one left gets nothing)');
       }
     }
-    // Leaving mid-game below 3 players ends it.
+    // Show plays on with 2 (2026-12-29): one leaving keeps the game going, the last but one leaving ends it.
     await third.rpc('leave_party', { p_game: show.id });
+    check((await stateOf(host, show.id)).game.status === 'playing', 'Show plays on with 2 players after one leaves');
+    await friend.rpc('leave_party', { p_game: show.id });
     const fin = await stateOf(host, show.id);
-    check(fin.game.status === 'finished', 'fewer than 3 players ends the game');
+    check(fin.game.status === 'finished', 'one player left ends the game');
     check((fin.game.state.final ?? []).length === 3, 'the finished game keeps all 3 players in its final standings');
     await host.rpc('play_party_again', { p_game: show.id });
     check((await stateOf(host, show.id)).game.status === 'lobby', 'host can play again');
@@ -579,6 +584,13 @@ try {
       await host.rpc('start_party', { p_game: s5.id });
       const st5 = await stateOf(host, s5.id);
       check(st5.game.options.cards === 5 && (st5.me.hand ?? []).length === 5, 'Show with 5 cards deals 5 cards each');
+      // a player still passing leaves mid-round: the round is dealt again to the two left (full sets again)
+      await third.rpc('leave_party', { p_game: s5.id });
+      const rd = await Promise.all([stateOf(host, s5.id), stateOf(friend, s5.id)]);
+      const kinds = {};
+      for (const x of rd) for (const c of x.me.hand ?? []) kinds[c] = (kinds[c] ?? 0) + 1;
+      check(rd[0].game.status === 'playing' && rd[0].game.phase === 'pass' && Object.values(kinds).length === 2 && Object.values(kinds).every((n) => n === 5),
+        'a player leaving mid-round: the cards are dealt again as full sets to the rest');
       await host.rpc('end_party', { p_game: s5.id });
     }
 

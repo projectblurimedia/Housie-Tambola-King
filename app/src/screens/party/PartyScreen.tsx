@@ -18,7 +18,8 @@ import { SPY_CARDS } from '@/theme/premiumCards';
 import { showToast } from '@/state/toastStore';
 import { spacing, ThemeOverride } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
-import { PartyFinished, PartyLobby, ScoreStrip, useNow } from './parts/PartyCommon';
+import { PartyFinished, PartyLobby, useNow } from './parts/PartyCommon';
+import { PartyScoresPage, PartyTabsProvider, type PartyTab } from './parts/PartyTabs';
 import { SpyBoard } from './parts/SpyBoard';
 import { ShowBoard } from './parts/ShowBoard';
 import { LudoBoard } from './parts/LudoBoard';
@@ -64,6 +65,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<'leave' | 'end' | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
+  // Game / Scores while a game is played (owner, 2026-12-29); Find the Spy has its own tabs.
+  const [ptab, setPtab] = useState<PartyTab>('game');
   const soundsOn = useSettingsStore((x) => x.sounds);
   const setSettings = useSettingsStore((x) => x.set);
   /** Chat panel open / closed (PartyChat reports it; nothing floats over the game any more). */
@@ -389,7 +392,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
           />}
         </>
       ) : (
-        <>
+        <PartyTabsProvider value={{ tab: ptab, setTab: setPtab, off: g.kind === 'spy' }}>
           {/* Business, Show and Home Run have no top bar of their own: one shared card (back · whose turn · timer) */}
           {g.kind === 'biz' || g.kind === 'show' || g.kind === 'ludo' ? (() => {
             const st = g.state as { turn?: string; picker?: string };
@@ -530,14 +533,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               }}
             />
           )}
-          {isBoardGame(g.kind) || huntLive || g.kind === 'biz' || g.kind === 'spy' ? null : (
-            <ScoreStrip
-              players={state.players}
-              meId={state.me.userId}
-
-            />
-          )}
-        </>
+          <PartyScoresPage state={state} visible={ptab === 'scores' && g.kind !== 'spy'} onGame={() => setPtab('game')} />
+        </PartyTabsProvider>
       )}
       {/* Leave game at the bottom of the page, like a Housie room (Draw & Guess: in the ☰ menu). */}
       {g.status === 'playing' && !huntLive && !bizColor ? <LeaveRoomButton label={t('party.leaveGame')} onPress={() => setConfirm('leave')} /> : null}

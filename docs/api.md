@@ -272,3 +272,4 @@ Colour Rush (`p_kind` 'rush', value = my deck number) or Find the Spy ('spy', va
 
 - `spy_vote(p_game, p_target)` — one vote per round; a second vote raises `ALREADY_VOTED` (2026-12-29). Each clue turn's deadline is 3 s + clue time.
 - `avatar_key` may carry `|T<app theme>` right after a letter avatar (kept by trigger from `profiles.app_theme`), so others draw that letter in the owner's theme.
+- Show: plays on with 2 players; a player still passing who leaves mid-round → `_show_redeal` deals the round again (broadcast `redeal`) (2026-12-29).

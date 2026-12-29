@@ -1146,8 +1146,8 @@
       "step3": "Got 4 of one kind? Tap SHOW! You take the next place and the rest play on.",
       "step4": "Points by place: 1st gets the most; the last one left gets nothing.",
       "turn": "Turn {{n}}",
-      "picked": "{{count}} / {{total}} picked",
-      "pickOne": "Tap a card to pass to {{name}}",
+      "picked": "{{count}} / {{total}} passed",
+      "pickOne": "Choose a card to pass to {{name}}",
       "waitingOthers": "Card chosen — waiting for the others… (tap another to change)",
       "youHaveShow": "Four of a kind! Tap SHOW now!",
       "someoneShowed": "{{name}} showed — #{{place}}!",
@@ -1165,13 +1165,15 @@
       "cardsN_other": "{{count}} cards each",
       "optCards": "Cards in hand",
       "optCardsDesc": "Collect all of one kind to SHOW — 4 or 5 of a kind.",
-      "yourPick": "Your turn to pick",
-      "isPicking": "{{name}} is picking…",
-      "waitPick": "Wait — {{name}} is picking a card",
-      "seatPicking": "Picking…",
-      "seatPicked": "Passed a card",
+      "yourPick": "Your turn to pass a card",
+      "isPicking": "{{name}} is choosing a card to pass…",
+      "waitPick": "Wait — {{name}} is choosing a card to pass",
+      "seatPicking": "Choosing…",
+      "seatPicked": "Card passed",
       "seatWaiting": "Waiting",
-      "seatShowed": "Showed"
+      "seatShowed": "Showed",
+      "tapToPass": "Tap the card you want to give away",
+      "redealt": "A player left — the cards were dealt again"
     },
     "cards": "Cards",
     "newCategory": "New category",
@@ -1805,7 +1807,18 @@
     "factPlayers": "Players",
     "factRounds": "Rounds",
     "factCoins": "Coins",
-    "factScore": "Score"
+    "factScore": "Score",
+    "scoresHow": {
+      "show": "Every round: the first to SHOW gets 100 points for each player still behind them, the next a little less, and the last one left gets 0. Most points after the last round wins.",
+      "rush": "The first to play every card wins the game. In a series, the most game wins takes it.",
+      "ludo": "All 4 tokens home first wins the game. In a series, the most game wins takes it.",
+      "biz": "Your score is your worth: cash + places + houses. The last one left — or the richest when the game ends — wins.",
+      "draw": "Guess fast: the first right guess gets the most points, later guesses fewer. The drawer earns points for every player who guesses. Most points after the last round wins.",
+      "spy": "See the Scores tab in the game."
+    },
+    "scoresWins_one": "{{count}} win",
+    "scoresWins_other": "{{count}} wins",
+    "scoresLeft": "Left the game"
   },
   "offline": {
     "title": "No internet connection",
