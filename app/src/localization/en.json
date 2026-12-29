@@ -1336,6 +1336,7 @@
         "pk_uneon": "Ultra Neon Cyber",
         "pk_ustorm": "Ultra Thunder Storm"
       },
+      "gameOverSoon": "Game over! The results are coming…",
       "nextSoon": "Next turn is starting…",
       "guessWhat": "Guess what {{name}} is drawing",
       "yourWord": "YOUR WORD TO DRAW",

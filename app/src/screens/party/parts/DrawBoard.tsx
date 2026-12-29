@@ -167,6 +167,8 @@ export function DrawBoard({
   //  • a batch for a newer turn than mine reloads the game at once (it used to be thrown away).
   const qc = useQueryClient();
   const turnNo = Number(s.turn ?? 0);
+  /** The game's very last turn (its reveal is followed by the results, not a next turn). */
+  const lastTurn = s.turns != null && turnNo + 1 >= s.turns;
   const live = useRef({ iDraw, turnKey, turn: turnNo, phase: g.phase });
   live.current = { iDraw, turnKey, turn: turnNo, phase: g.phase };
   const gen = useRef(0);
@@ -557,7 +559,7 @@ export function DrawBoard({
   const drawing = iDraw && g.phase === 'draw';
   const showLen = !iDraw && !iGuessed && g.phase === 'draw';
   const chars = Math.max(1, shownWord.length);
-  const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - (look.ultra != null ? 196 : 70) - (kbOpen ? 50 : 0) - chars * 3) / chars)));
+  const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - (look.ultra != null ? 196 : 70) - (kbOpen ? 100 : 0) - chars * 3) / chars)));
   const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22;
   // inside: page margins, the 2 px rim and the tray's 8 px padding; each gem slot is ballW + 4 with 2 px between
   const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - 4 - 16) / (COLORS.length + 1)) - 6);
@@ -863,7 +865,7 @@ export function DrawBoard({
           <Pressable style={{ flex: 1 }} disabled={!guessing} onPress={openGuess} accessibilityLabel={t('party.draw.typeGuess')}>
           <View>
             <View>
-              <View style={styles.wordPill}>
+              <View style={[styles.wordPill, kbOpen && { minHeight: 52 }]}>
                 {!shownWord.includes('_') ? (
                   <T style={styles.plainWord} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                     {shownWord.toUpperCase()}
@@ -888,6 +890,7 @@ export function DrawBoard({
             </View>
           </View>
           </Pressable>
+          {kbOpen ? <RingTimer ui={ui} seconds={seconds} maxSeconds={turnFull.current.max} clockOn={clockOn} done={g.phase === 'reveal'} /> : null}
           </View>
         </Animated.View>
       )}
@@ -1133,8 +1136,8 @@ export function DrawBoard({
 
       {/* The guess box + room chat: the last row, under the players (owner, 2026-12-29) */}
       {(
-        <View style={styles.guessArea}>
-          <View style={styles.inputRow}>
+        <View style={[styles.guessArea, kbOpen && { marginTop: 2, paddingBottom: 2 }]}>
+          <View style={[styles.inputRow, kbOpen && { marginTop: 2 }]}>
             {guessing ? null : chatButton}
             {guessing ? (
               <Animated.View style={[styles.guessCard, { opacity: guessPop, transform: [{ translateY: guessPop.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: guessPop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
@@ -1182,9 +1185,9 @@ export function DrawBoard({
             ) : g.phase === 'reveal' ? (
               // Between turns: a loading note like the word-picking one.
               <LinearGradient colors={['rgba(253,230,138,0.22)', 'rgba(245,158,11,0.12)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.rowNote, styles.rowNoteChoose]}>
-                <ActivityIndicator size="small" color="#FDE68A" />
+                {lastTurn ? <T style={styles.rowNoteIcon} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>🏆</T> : <ActivityIndicator size="small" color="#FDE68A" />}
                 <T style={[styles.rowNoteText, styles.rowNoteChooseText]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                  {t('party.draw.nextSoon')}
+                  {lastTurn ? t('party.draw.gameOverSoon') : t('party.draw.nextSoon')}
                 </T>
               </LinearGradient>
             ) : (
@@ -1650,31 +1653,7 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
               {`${t('party.draw.roundShort')} ${round}${sub ? ` · ${sub}` : ''}`}
             </T>
           </View>
-          {/* ring timer */}
-          <View style={{ width: 2 * R + 4, height: 2 * R + 4, alignItems: 'center', justifyContent: 'center' }}>
-            <Svg width={2 * R + 4} height={2 * R + 4} style={StyleSheet.absoluteFill}>
-              <Circle cx={R + 2} cy={R + 2} r={R} fill={ui.pill[1]} stroke={ui.rim[1]} strokeWidth={1.5} />
-              <Circle cx={R + 2} cy={R + 2} r={R - 4} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={3} />
-              {clockOn ? (
-                <Circle
-                  cx={R + 2}
-                  cy={R + 2}
-                  r={R - 4}
-                  fill="none"
-                  stroke={low ? '#EF4444' : ui.arc}
-                  strokeWidth={3}
-                  strokeLinecap="round"
-                  strokeDasharray={[2 * Math.PI * (R - 4) * Math.max(0, Math.min(1, seconds / Math.max(1, maxSeconds))), 999]}
-                  transform={`rotate(-90 ${R + 2} ${R + 2})`}
-                />
-              ) : null}
-            </Svg>
-            {clockOn ? (
-              <T style={{ color: low ? '#FCA5A5' : ui.letter, fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
-            ) : (
-              <Ionicons name={done ? 'checkmark' : 'hourglass'} size={16} color={ui.rim[1]} />
-            )}
-          </View>
+          <RingTimer ui={ui} seconds={seconds} maxSeconds={maxSeconds} clockOn={clockOn} done={done} />
         </View>
         )}
         {children ? (
@@ -1686,6 +1665,38 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
         </LinearGradient>
       </LinearGradient>
     </View>
+  );
+}
+
+/** The round timer: a ring that empties in the board's colours (red in the last 10 s). */
+function RingTimer({ ui, seconds, maxSeconds, clockOn, done }: { ui: ReturnType<typeof drawUiOf>; seconds: number; maxSeconds: number; clockOn: boolean; done: boolean }) {
+  const low = clockOn && seconds <= 10;
+  const R = 19;
+  return (
+        <View style={{ width: 2 * R + 4, height: 2 * R + 4, alignItems: 'center', justifyContent: 'center' }}>
+          <Svg width={2 * R + 4} height={2 * R + 4} style={StyleSheet.absoluteFill}>
+            <Circle cx={R + 2} cy={R + 2} r={R} fill={ui.pill[1]} stroke={ui.rim[1]} strokeWidth={1.5} />
+            <Circle cx={R + 2} cy={R + 2} r={R - 4} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={3} />
+            {clockOn ? (
+              <Circle
+                cx={R + 2}
+                cy={R + 2}
+                r={R - 4}
+                fill="none"
+                stroke={low ? '#EF4444' : ui.arc}
+                strokeWidth={3}
+                strokeLinecap="round"
+                strokeDasharray={[2 * Math.PI * (R - 4) * Math.max(0, Math.min(1, seconds / Math.max(1, maxSeconds))), 999]}
+                transform={`rotate(-90 ${R + 2} ${R + 2})`}
+              />
+            ) : null}
+          </Svg>
+          {clockOn ? (
+            <T style={{ color: low ? '#FCA5A5' : ui.letter, fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
+          ) : (
+            <Ionicons name={done ? 'checkmark' : 'hourglass'} size={16} color={ui.rim[1]} />
+          )}
+        </View>
   );
 }
 

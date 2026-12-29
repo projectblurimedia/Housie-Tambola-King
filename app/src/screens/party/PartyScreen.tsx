@@ -324,7 +324,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const dOpts = g.options as { looks?: Record<string, number>; look?: number };
   const dDrawer = (g.state as { drawer?: string }).drawer;
   const drawPackUi = huntLive ? drawLook(dDrawer && dOpts.looks?.[dDrawer] != null ? dOpts.looks[dDrawer] : dDrawer && dDrawer === g.hostId ? (dOpts.look ?? 0) : 0) : null;
-  const drawHeader = drawPackUi && drawPackUi.ultra != null ? drawUiOf(drawPackUi.ultra).page : null;
+  // The page keeps the app theme (owner, 2026-12-29): only the board and its tray change with the drawer's paper.
+  const drawHeader = null as readonly [string, string, ...string[]] | null;
   // Business: my colour sits top-right in the header (lobby and game) while I'm in.
   const rushLive = g.kind === 'rush' && (g.status === 'playing' || holdWin);
   const bizColor =
