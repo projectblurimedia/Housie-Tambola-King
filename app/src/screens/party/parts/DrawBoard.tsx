@@ -4,6 +4,7 @@ import { ActivityIndicator, Animated, Easing, Image, Keyboard, Modal, PanRespond
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { drawLook, glitterPath, paperDeco } from './drawLooks';
+import { UltraPaper } from './DrawPaper';
 import { ULTRA_ART } from '@/theme/ultraAssets';
 import { Gem, drawUiOf } from './drawUi';
 import { UltraDrawPanel, panelUnits, panelWordStyle } from './UltraDrawPanel';
@@ -593,7 +594,7 @@ export function DrawBoard({
     return () => clearTimeout(id);
   }, [wantSide, hostH, slotH]);
   // Ultra papers: the approved frame round the canvas takes a slice of the space.
-  const frameT = 3;
+  const frameT = 2;
   const side = outerSide - 2 * frameT;
   const k = side / UNIT;
   const panelW = look.ultra != null && DRAW_PANELS[look.ultra] ? (DRAW_PANELS[look.ultra].W * side) / DRAW_PANELS[look.ultra].paper.w : null;
@@ -637,7 +638,8 @@ export function DrawBoard({
   // The board fits the space left between the word and the guesses (never over them).
   const pvSide = Math.max(120, Math.min(Math.round(screenW * 0.72), 360, midH ? midH - 16 : 260));
   const pvCanvas = (
-    <View style={{ width: side, height: side, overflow: 'hidden' }}>
+    <View style={{ width: side, height: side, overflow: 'hidden', backgroundColor: look.paper[0] }}>
+      <UltraPaper look={look} side={side} />
       <Svg width={side} height={side}>
         {look.grad ? (
           <Defs>
@@ -671,6 +673,7 @@ export function DrawBoard({
         {look.ultra != null ? <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 10 }]} /> : null}
         <View style={{ width: side, height: side, position: 'absolute', left: frameT, top: frameT, borderRadius: 3, overflow: 'hidden', backgroundColor: look.paper[0] }}>
           {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
+          <UltraPaper look={look} side={side} />
           <Svg width={side} height={side}>
             <Defs>
               {look.paper.length > 1 ? (
@@ -687,7 +690,7 @@ export function DrawBoard({
                 </SvgLinear>
               ) : null}
             </Defs>
-            {look.pic == null ? <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} /> : null}
+            {look.pic == null && look.ultra == null ? <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} /> : null}
             {look.deco ? <Path d={paperDeco(look, side)} {...(look.deco === 'grid' ? { stroke: look.decoColor, strokeWidth: 0.6, strokeOpacity: 0.45, fill: 'none' } : { fill: look.decoColor, fillOpacity: look.deco === 'dust' ? 0.12 : 0.7 })} /> : null}
             {baseLayer}
             {liveLine ? line(liveLine, liveLine.c, liveLine.id) : null}
@@ -701,6 +704,7 @@ export function DrawBoard({
   const canvasEl = (
         <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }, usePanel ? { borderRadius: 0, backgroundColor: 'transparent' } : null]} onLayout={measure} {...pan.panHandlers}>
           {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
+          <UltraPaper look={look} side={side} />
           <Svg width={side} height={side} pointerEvents="none">
             <Defs>
               {look.paper.length > 1 ? (
@@ -717,7 +721,7 @@ export function DrawBoard({
                 </SvgLinear>
               ) : null}
             </Defs>
-            {look.pic == null && !usePanel ? <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} /> : null}
+            {look.pic == null && look.ultra == null && !usePanel ? <Rect x={0} y={0} width={side} height={side} fill={look.paper.length > 1 ? 'url(#paperg)' : look.paper[0]} /> : null}
             {look.deco ? <Path d={paperDeco(look, side)} {...(look.deco === 'grid' ? { stroke: look.decoColor, strokeWidth: 0.6, strokeOpacity: 0.45, fill: 'none' } : { fill: look.decoColor, fillOpacity: look.deco === 'dust' ? 0.12 : 0.7 })} /> : null}
             {baseLayer}
           </Svg>
@@ -935,7 +939,7 @@ export function DrawBoard({
           canvas={canvasEl}
         />
       ) : (
-        <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: frameT, borderRadius: 10 + frameT, alignSelf: 'center' }}>
+        <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: frameT, borderRadius: 10 + frameT, alignSelf: 'center', shadowColor: ui.rim[1], shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 6 }}>
           {canvasEl}
         </LinearGradient>
       )}
@@ -1491,7 +1495,7 @@ const styles = StyleSheet.create({
   letter: { fontFamily: fonts.display, color: '#FDE68A', textAlign: 'center', includeFontPadding: false, marginBottom: 3 },
   wordLen: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: '#FDE68A', letterSpacing: 1, paddingTop: 5, paddingBottom: 1 },
   canvas: { alignSelf: 'center', borderRadius: 10, overflow: 'hidden', backgroundColor: '#fff' },
-  canvasEdge: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 10, borderWidth: 3, borderColor: '#F0ABFC' },
+  canvasEdge: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 10, borderWidth: 2, borderColor: '#F0ABFC' },
   canvasNote: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 6 },
   canvasNoteText: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: '#334155' },
   revealEdge: { borderRadius: 28, padding: 2.5 },
@@ -1645,7 +1649,7 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
               <T style={{ fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{mine ? '✏️' : '👀'}</T>
-              <T style={{ flexShrink: 1, color: mine ? '#FDE68A' : '#FFFFFF', fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              <T style={{ flexShrink: 1, color: parseInt(ui.pill[0].slice(1, 3), 16) > 180 ? ui.letter : mine ? '#FDE68A' : '#FFFFFF', fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                 {text}
               </T>
             </View>
