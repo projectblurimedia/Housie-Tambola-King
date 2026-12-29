@@ -557,15 +557,16 @@ export function DrawBoard({
   const chars = Math.max(1, shownWord.length);
   const cellW = Math.max(13, Math.min(26, Math.floor((screenW - spacing.md * 2 - (look.ultra != null ? 196 : 70) - chars * 3) / chars)));
   const wordH = g.phase === 'choose' ? 0 : cellW * 1.25 + 22;
-  const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - COLORS.length * 6) / (COLORS.length + 1)));
+  // inside: page margins, the 2 px rim and the tray's 8 px padding; each gem slot is ballW + 4 with 2 px between
+  const ballW = Math.min(36, Math.floor((screenW - spacing.md * 2 - 4 - 16) / (COLORS.length + 1)) - 6);
   // Typing a guess: the players hide and the guess list shrinks to one line, so the board stays big.
   // Pack papers: one row like the approved design (round badge · symbol · word pill · symbol · ring timer) + a small line.
   // Ultra packs: the approved Draw & Guess panel (top bar, framed paper, tray) round the canvas.
   const usePanel = false; // every board in one simple metal frame (owner, 2026-12-28: no gap, no reversed bottom edge)
   const ultraTop = false;
   const uRowH = Math.max(62, cellW * 1.25 + 30);
-  const topH = ultraTop ? uRowH + 6 + 18 + 8 : TOPBAR_H + wordH + 8;
-  const fixed = topH + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + (kbOpen ? 28 : 60) + 54 + (ultraTop ? 38 : 16) + (guessing ? 18 : 0) + (kbOpen ? 0 : 70);
+  const topH = ultraTop ? uRowH + 6 + 18 + 8 : (kbOpen ? 14 : TOPBAR_H) + wordH + 8 + FEED_H + 6;
+  const fixed = topH + (drawing ? ballW + 8 + 38 + 16 + 13 : kbOpen ? 0 : 66) + 54 + (ultraTop ? 38 : 16) + (guessing ? 18 : 0) + (kbOpen ? 0 : 70);
   // The colours and the tools live together in one framed tray under the panel (owner, 2026-12-27), so the
   // panel is drawn without its own tray.
   const panelU = usePanel ? panelUnits(look.ultra!, false) : null;
@@ -848,6 +849,7 @@ export function DrawBoard({
         clockOn={clockOn}
         done={g.phase === 'reveal'}
         onBack={() => navigation.goBack()}
+        compact={kbOpen}
       >
       {/* The word: a card like the room code — gold edge, dark pill, big gold letters; "N letters" under it */}
         {g.phase === 'choose' ? null : (
@@ -883,7 +885,26 @@ export function DrawBoard({
           </Pressable>
         </Animated.View>
       )}
-
+        {/* The guesses sit right under the word: three lines, newest at the bottom (owner, 2026-12-29) */}
+            <ScrollView ref={feedRef} style={[styles.feed, look.ultra != null && { backgroundColor: ui.tray[1] + 'CC', borderColor: trayRim + '66' }, styles.feedTop]} contentContainerStyle={[styles.feedIn, { paddingLeft: 10, paddingVertical: 6 }]} onContentSizeChange={feedEnd} onLayout={feedEnd}>
+              {feed.slice(-40).map((f) => (
+                <T
+                  key={f.key}
+                  style={[styles.feedLine, f.kind === 'guessed' && styles.feedGood, (f.kind === 'close' || f.kind === 'nearly') && styles.feedClose]}
+                  numberOfLines={2}
+                  maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
+                >
+                  {f.kind === 'guessed'
+                    ? t('party.draw.gotIt', { name: nameOf(f.userId), points: f.points ?? 0 })
+                    : f.kind === 'close'
+                      ? t('party.draw.close', { text: f.text })
+                      : f.kind === 'nearly'
+                        ? t('party.draw.nearly', { name: nameOf(f.userId) })
+                        : `${nameOf(f.userId)}: ${f.text}`}
+                </T>
+              ))}
+            </ScrollView>
+  
       </DrawTopBar>
 
       <View nativeID="boardShot" style={{ alignSelf: 'center' }}>
@@ -917,7 +938,7 @@ export function DrawBoard({
       {drawing ? (
         // The tray like the approved design (owner, 2026-12-23): a dark pill in a polished rim, the colours
         // as glossy gems (the pack's own symbol on pack papers), the tools as gold coins, a ring on the one in use.
-        <LinearGradient colors={ui.rim} locations={[0, 0.3, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.trayRim, usePanel && styles.trayRimUltra, panelW ? { width: panelW, alignSelf: 'center', marginHorizontal: 0 } : null]}>
+        <LinearGradient colors={ui.rim} locations={[0, 0.3, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.trayRim, usePanel && styles.trayRimUltra]}>
         <LinearGradient colors={trayBg} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.tray, { borderColor: trayRim + '55' }]}>
           {usePanel ? <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} style={styles.trayGloss} /> : null}
           <View style={styles.ballRow}>
@@ -1064,24 +1085,6 @@ export function DrawBoard({
       {/* Guesses: the feed fills what is left, the box at the bottom */}
       {(
         <View style={styles.guessArea}>
-          <ScrollView ref={feedRef} style={[styles.feed, look.ultra != null && { backgroundColor: ui.tray[1] + 'CC', borderColor: trayRim + '66' }, kbOpen && styles.feedOne]} contentContainerStyle={styles.feedIn} onContentSizeChange={feedEnd} onLayout={feedEnd}>
-            {feed.slice(-40).map((f) => (
-              <T
-                key={f.key}
-                style={[styles.feedLine, f.kind === 'guessed' && styles.feedGood, (f.kind === 'close' || f.kind === 'nearly') && styles.feedClose]}
-                numberOfLines={2}
-                maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
-              >
-                {f.kind === 'guessed'
-                  ? t('party.draw.gotIt', { name: nameOf(f.userId), points: f.points ?? 0 })
-                  : f.kind === 'close'
-                    ? t('party.draw.close', { text: f.text })
-                    : f.kind === 'nearly'
-                      ? t('party.draw.nearly', { name: nameOf(f.userId) })
-                      : `${nameOf(f.userId)}: ${f.text}`}
-              </T>
-            ))}
-          </ScrollView>
           <View style={styles.inputRow}>
             {guessing ? null : chatButton}
             {guessing ? (
@@ -1438,6 +1441,8 @@ function ToolCoin({ on, ring, danger, label, onPress, children, coin }: { on?: b
   );
 }
 
+/** The guesses list in the header: three lines of 18 + padding. */
+const FEED_H = 3 * 18 + 16;
 const styles = StyleSheet.create({
   panelExtra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 6, height: 40 },
   uRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md },
@@ -1507,7 +1512,8 @@ const styles = StyleSheet.create({
   pName: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, color: '#fff' },
   pScore: { fontFamily: fonts.display, fontSize: 13, lineHeight: 17, color: '#FDE68A' },
   pPlus: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: '#4ADE80' },
-  guessArea: { flex: 1, marginTop: 10, paddingHorizontal: spacing.md, paddingBottom: 6 },
+  guessArea: { flex: 1, justifyContent: 'flex-end', marginTop: 10, paddingHorizontal: spacing.md, paddingBottom: 6 },
+  feedTop: { flex: 0, height: FEED_H, minHeight: FEED_H, marginTop: 6 },
   feedOne: { flex: 0, minHeight: 26, height: 26, paddingVertical: 0 },
   feed: { flex: 1, minHeight: 56, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.25)' },
   // room on the left for the floating chat button
@@ -1610,7 +1616,7 @@ function TurnChip({ mine, text, sub, accent }: { mine: boolean; text: string; su
 const TOPBAR_H = 62;
 
 /** The top card: round badge · whose turn (+ letters) · ring timer, in the board's own rim and colours. */
-function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, done, onBack, children }: { ui: ReturnType<typeof drawUiOf>; round: string; mine: boolean; text: string; sub?: string; seconds: number; maxSeconds: number; clockOn: boolean; done: boolean; onBack: () => void; children?: React.ReactNode }) {
+function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, done, onBack, children, compact }: { ui: ReturnType<typeof drawUiOf>; round: string; mine: boolean; text: string; sub?: string; seconds: number; maxSeconds: number; clockOn: boolean; done: boolean; onBack: () => void; children?: React.ReactNode; /** keyboard up: only the word + guesses */ compact?: boolean }) {
   const { t } = useTranslation();
   const low = clockOn && seconds <= 10;
   const R = 19;
@@ -1618,6 +1624,7 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
     <View nativeID="drawTop" style={{ paddingHorizontal: spacing.md, marginBottom: 6 }}>
       <LinearGradient colors={ui.rim} locations={[0, 0.35, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 18, padding: 1.5 }}>
         <LinearGradient colors={[ui.pill[0], ui.pill[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 16.5 }}>
+        {compact ? null : (
         <View style={{ height: TOPBAR_H - 9, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 8 }}>
           <BackButton onPress={onBack} />
           {/* whose turn */}
@@ -1658,10 +1665,11 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
             )}
           </View>
         </View>
+        )}
         {children ? (
           <>
-            <View style={{ height: StyleSheet.hairlineWidth * 2, marginHorizontal: 12, backgroundColor: ui.rim[1], opacity: 0.55, marginBottom: 6 }} />
-            <View style={{ paddingHorizontal: 6, paddingBottom: 7 }}>{children}</View>
+            {compact ? null : <View style={{ height: StyleSheet.hairlineWidth * 2, marginHorizontal: 12, backgroundColor: ui.rim[1], opacity: 0.55, marginBottom: 6 }} />}
+            <View style={{ paddingHorizontal: 6, paddingBottom: 7, paddingTop: compact ? 7 : 0 }}>{children}</View>
           </>
         ) : null}
         </LinearGradient>

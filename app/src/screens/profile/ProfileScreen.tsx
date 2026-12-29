@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
   avatarWrap: { alignSelf: 'center', marginTop: -54 },
   ring: { padding: 3, borderRadius: 60 },
   ringGap: { padding: 3, borderRadius: 56 },
-  name: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 30, marginTop: spacing.sm },
+  name: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 30, marginTop: spacing.lg + 4 },
   editBtn: {
     position: 'absolute',
     top: 10,

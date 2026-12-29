@@ -11,6 +11,7 @@ import type { BizLogEntry, PartyPlayer, PartyState } from '@/services/partyServi
 import { playGameSound } from '@/services/sounds';
 import { showToast } from '@/state/toastStore';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { LeaveRoomButton } from '@/components/LeaveRoomButton';
 import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { ShineSweep } from './Premium';
@@ -276,10 +277,13 @@ export function BizBoard({
   seconds,
   busy,
   act,
+  onLeave,
 }: {
   state: PartyState;
   seconds: number;
   busy: boolean;
+  /** Leave game, drawn beside Bankrupt. */
+  onLeave?: () => void;
   act: {
     roll: () => void;
     buy: (yes: boolean) => void;
@@ -302,6 +306,8 @@ export function BizBoard({
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const G = useGeometry(width);
+  // Name cards line up with the buttons (page padding 16 each side), not the full-width board.
+  const cardsW = Math.min(width - 32, G.size);
   const g = state.game;
   const s = g.state;
   const me = state.me.userId;
@@ -764,17 +770,7 @@ export function BizBoard({
         ) : (
           <View />
         )}
-        {/* The clock waits while the dice roll and the token walks (it starts when the next step starts). */}
-        {moving ? (
-          <View />
-        ) : (
-        <View style={[styles.timer, seconds <= 5 && { backgroundColor: '#DC2626' }]}>
-          <Ionicons name="time" size={12} color="#fff" />
-          <T style={styles.timerText} maxFontSizeMultiplier={F}>
-            {seconds}
-          </T>
-        </View>
-        )}
+        {/* The clock is only in the header now (owner, 2026-12-29: it showed twice). */}
       </View>
 
       {/* The board */}
@@ -885,7 +881,7 @@ export function BizBoard({
         <View style={styles.actionBar}>
           {g.phase === 'roll' ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              {inJail ? <GlowButton colors={['#94A3B8', '#475569', '#1E293B']} icon="key" label={t('party.biz.bail')} onPress={act.bail} disabled={busy} style={{ paddingHorizontal: 4 }} /> : null}
+              {inJail ? <GlowButton colors={['#94A3B8', '#475569', '#1E293B']} icon="key" label={t('party.biz.bail')} onPress={act.bail} disabled={busy} style={{ flex: 1 }} /> : null}
               <GlowButton shine colors={['#FBCFE8', '#F472B6', '#C026D3', '#6D28D9']} icon="dice" label={inJail ? t('party.biz.rollDouble') : t('party.biz.roll')} onPress={act.roll} disabled={busy} style={{ flex: 1 }} />
             </View>
           ) : g.phase === 'buy' ? (
@@ -972,12 +968,12 @@ export function BizBoard({
 
       {/* Players: cash with money floating up; tap one for trade / vote out */}
       {/* Up to 4 players: 2 a row (2 × 2); more: 3 a row, each card standing up (owner, 2026-12-27). */}
-      <View style={[styles.players, { width: G.size, alignSelf: 'center' }]}>
+      <View style={[styles.players, { width: cardsW, alignSelf: 'center' }]}>
         {[...players.filter((p) => p.userId === me), ...players.filter((p) => p.userId !== me)].map((p) => {
           const isOut = out.includes(p.userId);
           const three = players.length > 4;
           // Width from the board itself (onLayout gave 0 on the first frame and the % widths wrapped one a row).
-          const cardW = Math.floor((G.size - 6 * (three ? 2 : 1)) / (three ? 3 : 2));
+          const cardW = Math.floor((cardsW - 6 * (three ? 2 : 1)) / (three ? 3 : 2));
           return (
             <Pressable key={p.userId} onPress={() => setWho(p.userId)} style={({ pressed }) => [styles.pCard, three && styles.pCard3, { width: cardW }, isOut && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.97 }] }]}>
               <LinearGradient
@@ -1027,13 +1023,12 @@ export function BizBoard({
       </View>
 
       {/* Bankrupt sits at the bottom, just above Leave game (owner, 2026-12-23). */}
-      {g.status === 'playing' && players.some((p) => p.userId === me) && !out.includes(me) && (cash[me] ?? 0) >= 0 ? (
-        <Pressable onPress={() => setAsk({ kind: 'broke' })} disabled={busy} style={({ pressed }) => [styles.giveUp, pressed && { opacity: 0.7 }]}>
-          <Ionicons name="flag" size={14} color="#FCA5A5" />
-          <T style={styles.giveUpText} maxFontSizeMultiplier={F}>
-            {t('party.biz.bankrupt')}
-          </T>
-        </Pressable>
+      {/* Bankrupt and Leave game side by side (owner, 2026-12-29). */}
+      {g.status === 'playing' && players.some((p) => p.userId === me) && !out.includes(me) ? (
+        <View style={styles.bottomRow}>
+          {(cash[me] ?? 0) >= 0 ? <LeaveRoomButton compact icon="flag" label={t('party.biz.bankrupt')} onPress={() => !busy && setAsk({ kind: 'broke' })} /> : null}
+          {onLeave ? <LeaveRoomButton compact label={t('party.leaveGame')} onPress={onLeave} /> : null}
+        </View>
       ) : null}
 
       {/* A player's card */}
@@ -1773,6 +1768,7 @@ const styles = StyleSheet.create({
   offerClose: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   offerStale: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14, backgroundColor: 'rgba(220,38,38,0.2)', borderWidth: 1, borderColor: '#F87171' },
   offerStaleText: { flex: 1, fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, color: '#FECACA' },
+  bottomRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
   giveUp: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 16, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(248,113,113,0.55)', backgroundColor: 'rgba(127,29,29,0.35)' },
   giveUpText: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 19, color: '#FCA5A5' },
   watchBar: { marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center' },

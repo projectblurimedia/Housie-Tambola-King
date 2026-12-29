@@ -150,27 +150,41 @@ function lookH(what: string, w: number): number {
   return 200;
 }
 
-export const UltraPacks = memo(function UltraPacks({ isOn, onApply }: { isOn: (p: ThemePack) => boolean; onApply: (p: ThemePack) => void }) {
+/** Two ultra pack tiles side by side: one row of the Store's virtualised list (only rows on screen are drawn). */
+export const UltraTileRow = memo(function UltraTileRow({ packs, isOn, onOpen }: { packs: ThemePack[]; isOn: (p: ThemePack) => boolean; onOpen: (p: ThemePack) => void }) {
+  const { width } = useWindowDimensions();
+  const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm) / 2);
+  return (
+    <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
+      {packs.map((p) => (
+        <Tile key={p.id} p={p} w={tileW} on={isOn(p)} onPress={onOpen} />
+      ))}
+    </View>
+  );
+});
+
+/** The ultra packs in rows of two. */
+export function ultraRows(): ThemePack[][] {
+  const all = ULTRA_PACKS();
+  const out: ThemePack[][] = [];
+  for (let i = 0; i < all.length; i += 2) out.push(all.slice(i, i + 2));
+  return out;
+}
+
+/** The pack's preview window (opened from a tile). */
+export const UltraPreview = memo(function UltraPreview({ open, setOpen, isOn, onApply }: { open: ThemePack | null; setOpen: (p: ThemePack | null) => void; isOn: (p: ThemePack) => boolean; onApply: (p: ThemePack) => void }) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
-  const [open, setOpen] = useState<ThemePack | null>(null);
   // the pack's winner sound is loaded as soon as its preview opens, so Play starts it at once
   useEffect(() => {
     if (open) warmCelebrationSound(`PK-${open.id}`);
   }, [open]);
   const me = useMe();
   const sample = { userId: me.data?.id ?? 'me', name: me.data?.displayName || 'Manasa', avatarKey: me.data?.avatarKey ?? '', ticketSerial: 1, numbers: [] };
-  const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm) / 2);
   const picW = Math.min(width - 48, 460);
   const labels = ['theme', 'ring', 'badge', 'winner', 'ticket', 'ludo', 'rush', 'biz', 'draw', 'show', 'spy'];
   return (
     <>
-      <T variant="tiny" style={{ width: '100%', marginBottom: spacing.sm, opacity: 0.85 }}>
-        {t('store.ultra.note')}
-      </T>
-      {ULTRA_PACKS().map((p) => (
-        <Tile key={p.id} p={p} w={tileW} on={isOn(p)} onPress={setOpen} />
-      ))}
       <Modal visible={!!open} transparent animationType="fade" onRequestClose={() => setOpen(null)} statusBarTranslucent>
         <View style={styles.back}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(null)} />

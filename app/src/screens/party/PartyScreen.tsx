@@ -402,7 +402,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 sub={g.rounds > 1 ? t('party.roundOf', { n: g.roundNo, total: g.rounds }) : t(`party.${g.kind}.title`)}
                 avatarKey={p?.avatarKey}
                 mine={mine}
-                seconds={g.deadline ? seconds : null}
+                seconds={g.deadline && !(g.kind === 'biz' && (g.state as { autoEnd?: number }).autoEnd === g.turnNo) ? seconds : null}
                 turnKey={`${g.turnNo ?? ''}:${uid ?? ''}`}
               />
             );
@@ -480,6 +480,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
             <BizBoard
               state={state}
               seconds={seconds}
+              onLeave={() => setConfirm('leave')}
               busy={busy}
               act={{
                 roll: () => {
@@ -538,7 +539,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         </>
       )}
       {/* Leave game at the bottom of the page, like a Housie room (Draw & Guess: in the ☰ menu). */}
-      {g.status === 'playing' && !huntLive ? <LeaveRoomButton label={t('party.leaveGame')} onPress={() => setConfirm('leave')} /> : null}
+      {g.status === 'playing' && !huntLive && !bizColor ? <LeaveRoomButton label={t('party.leaveGame')} onPress={() => setConfirm('leave')} /> : null}
       {/* Room for the floating chat button below the last item. */}
       {huntLive ? null : <View style={{ height: 96 }} />}
       <RulesModal kind={g.kind} visible={rulesOpen} onClose={() => setRulesOpen(false)} />

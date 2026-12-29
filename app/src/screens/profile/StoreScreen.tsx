@@ -56,7 +56,7 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { THEME_PACKS, packCelebration, packFrameCode, packKey, type ThemePack } from '@/theme/themePacks';
 import type { ScreenProps } from '@/navigation/types';
 import { useIsAdmin, useIsRealAdmin } from '@/hooks/useIsAdmin';
-import { UltraPacks } from './UltraPacks';
+import { UltraPreview, UltraTileRow, ultraRows } from './UltraPacks';
 
 const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']> = {
   pass: 'key',
@@ -109,7 +109,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const realAdmin = useIsRealAdmin();
   const [preview, setPreview] = useState<StoreItem | null>(null);
   // "More below" arrow (owner, 2026-12-14): shows while there is more list under the screen; a tap scrolls one screen down.
-  const listRef = React.useRef<FlatList<StoreItem[]>>(null);
+  const listRef = React.useRef<FlatList<(StoreItem | ThemePack)[]>>(null);
   const scrollY = React.useRef(0);
   const [moreBelow, setMoreBelow] = useState(true);
   const onScroll = useCallback((e: { nativeEvent: { contentOffset: { y: number }; contentSize: { height: number }; layoutMeasurement: { height: number } } }) => {
@@ -161,10 +161,16 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     m.set('theme', [...free, ...(m.get('theme') ?? [])]);
     return m;
   }, [data.items, autoPaid]);
-  const kinds: (StoreKind | 'ultra')[] = STORE_KINDS.filter((k) => (byKind.get(k) ?? []).length);
-  // Ultra packs: admin / premium preview only, right after Theme packs (owner, 2026-12-20).
-  if (realAdmin) kinds.splice(Math.max(0, kinds.indexOf('bundle')) + 1, 0, 'ultra');
-  const list = kind === 'ultra' ? [] : (byKind.get(kind) ?? []);
+  // Kept stable between renders, so the header (tabs) is not rebuilt on every render (it lagged).
+  const kinds = useMemo(() => {
+    const k: (StoreKind | 'ultra')[] = STORE_KINDS.filter((x) => (byKind.get(x) ?? []).length);
+    // Ultra packs: admin / premium preview only, right after Theme packs (owner, 2026-12-20).
+    if (realAdmin) k.splice(Math.max(0, k.indexOf('bundle')) + 1, 0, 'ultra');
+    return k;
+  }, [byKind, realAdmin]);
+  const list = useMemo(() => (kind === 'ultra' ? [] : (byKind.get(kind) ?? [])), [kind, byKind]);
+  const [ultraOpen, setUltraOpen] = useState<ThemePack | null>(null);
+  const ultraList = useMemo(() => ultraRows(), []);
   const wide = kind !== 'ultra' && WIDE.includes(kind);
   const cols = wide ? 2 : 3;
   const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm * (cols - 1)) / cols);
@@ -304,7 +310,9 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           ? list.map((it) => <PassCard key={it.code} it={it} name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={setPreview} />)
           : null}
         {kind === 'ultra' ? (
-          <UltraPacks isOn={ultraIsOn} onApply={ultraApply} />
+          <T variant="tiny" style={{ width: '100%', opacity: 0.85 }}>
+            {t('store.ultra.note')}
+          </T>
         ) : null}
       </View>
       {!opened ? <ActivityIndicator color="#F5B700" style={{ marginTop: spacing.xl }} /> : null}
@@ -335,8 +343,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     >
       <FlatList
         ref={listRef}
-        data={opened ? tileRows : []}
-        keyExtractor={(r) => r[0].code}
+        data={(opened ? (kind === 'ultra' ? ultraList : tileRows) : []) as (StoreItem | ThemePack)[][]}
+        keyExtractor={(r) => ('code' in r[0] && kind !== 'ultra' ? (r[0] as StoreItem).code : `u-${(r[0] as ThemePack).id}`)}
         extraData={`${sAppTheme}|${sTicketSet}|${sCelebration}|${sShowBack}|${sSpyCard}|${myFrame}|${myBadge}|${ownedList.length}|${durations.length}`}
         onScroll={onScroll}
         scrollEventThrottle={100}
@@ -347,9 +355,11 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         updateCellsBatchingPeriod={60}
         windowSize={11}
         removeClippedSubviews={Platform.OS === 'android'}
-        renderItem={({ item: row }) => (
+        renderItem={({ item: anyRow }) => kind === 'ultra' ? (
+          <UltraTileRow packs={anyRow as ThemePack[]} isOn={ultraIsOn} onOpen={setUltraOpen} />
+        ) : (
           <View style={[styles.tileRow, { gap: spacing.sm }]}>
-            {row.map((it) => (
+            {(anyRow as StoreItem[]).map((it) => (
               <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} />
             ))}
           </View>
@@ -378,6 +388,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           </View>
         }
       />
+      {realAdmin ? <UltraPreview open={ultraOpen} setOpen={setUltraOpen} isOn={ultraIsOn} onApply={ultraApply} /> : null}
 
       <PreviewModal
         it={preview}

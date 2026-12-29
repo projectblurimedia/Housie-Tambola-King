@@ -1020,9 +1020,9 @@ function MyCards({ cards, deck, label, width }: { cards: number[]; deck: number;
 function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, mine, misses, wins, deck, edge, pulse, cheer, cheerText }: { left: number; top: number; w: number; h: number; name: string; avatarKey: string; count: number; turn: boolean; seconds: number; out: boolean; mine: boolean; misses: number; wins: number | null; deck: number; edge: string; pulse: Animated.Value; cheer: Animated.Value | null; cheerText: string }) {
   const d = rushDeck(deck);
   const narrow = w < 165;
-  const fan = Math.max(1, Math.min(count, 3));
+  const fan = Math.max(1, Math.min(count, 4));
   const av = narrow ? 28 : 32;
-  const cw = narrow ? 13 : 15;
+  const cw = narrow ? 18 : 20;
   const lit = turn || !!cheer;
   const accent = d.back[0];
   // Name card (owner, 2026-12-29: more attractive): a framed glass plate — the edge in the player's deck colour
@@ -1041,47 +1041,39 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
           <LinearGradient colors={[accent, darkOf(accent)]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.seatStripe} />
           <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} style={styles.seatGloss} />
           <View style={{ flex: 1, justifyContent: 'center', gap: 6 }}>
-            {/* top: the ringed photo and the full name */}
+            {/* top: the ringed photo, the full name and the chances under it (no timer: the header has it) */}
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View style={[styles.seatRing, { borderColor: lit ? '#FDE047' : accent }]}>
                 <Avatar avatarKey={avatarKey} size={av} />
               </View>
-              <T style={[styles.seatName, { flex: 1, marginLeft: 7 }, narrow && { fontSize: 13, lineHeight: 17 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {name}
-              </T>
-            </View>
-            {/* bottom: chances (or the seconds on their turn) · their own card backs fanned with the count */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Row gap={4} style={{ alignItems: 'center', flexShrink: 1 }}>
-                {turn ? (
-                  <View style={styles.seatTurn}>
-                    <T style={styles.seatTurnText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                      ⏱ {seconds}s
-                    </T>
-                  </View>
-                ) : (
+              <View style={{ flex: 1, marginLeft: 7, minWidth: 0 }}>
+                <T style={[styles.seatName, narrow && { fontSize: 13, lineHeight: 17 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {name}
+                </T>
+                <Row gap={4} style={{ alignItems: 'center' }}>
                   <Chances misses={misses} />
-                )}
-                {wins ? (
-                  <T style={styles.winsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    🏆{wins}
-                  </T>
-                ) : null}
-              </Row>
-              <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
-                <View style={{ width: cw + (fan - 1) * cw * 0.38, height: cw * 1.45 }}>
-                  {Array.from({ length: fan }, (_, i) => (
-                    <View key={i} style={{ position: 'absolute', left: i * cw * 0.38, top: 0, opacity: count ? 1 : 0.35, transform: [{ rotate: `${(i - (fan - 1) / 2) * 10}deg` }] }}>
-                      <RushBack w={cw} deck={deck} />
-                    </View>
-                  ))}
-                </View>
-                <LinearGradient colors={count === 1 ? ['#F87171', '#B91C1C'] : ['#FFF1A8', '#D97706']} style={styles.countPill}>
-                  <T style={[styles.countText, count !== 1 && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {count}
-                  </T>
-                </LinearGradient>
+                  {wins ? (
+                    <T style={styles.winsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      🏆{wins}
+                    </T>
+                  ) : null}
+                </Row>
               </View>
+            </View>
+            {/* below the name: their own card backs, fanned and bigger, with the count */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <View style={{ width: cw + (fan - 1) * cw * 0.5, height: cw * 1.45 }}>
+                {Array.from({ length: fan }, (_, i) => (
+                  <View key={i} style={{ position: 'absolute', left: i * cw * 0.5, top: 0, opacity: count ? 1 : 0.35, transform: [{ rotate: `${(i - (fan - 1) / 2) * 8}deg` }] }}>
+                    <RushBack w={cw} deck={deck} />
+                  </View>
+                ))}
+              </View>
+              <LinearGradient colors={count === 1 ? ['#F87171', '#B91C1C'] : ['#FFF1A8', '#D97706']} style={styles.countPill}>
+                <T style={[styles.countText, count !== 1 && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {count}
+                </T>
+              </LinearGradient>
             </View>
           </View>
         </LinearGradient>
