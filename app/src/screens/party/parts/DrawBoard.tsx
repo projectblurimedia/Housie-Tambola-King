@@ -1134,7 +1134,13 @@ export function DrawBoard({
         </ScrollView>
       )}
 
-      {/* The guess box + room chat: the last row, under the players (owner, 2026-12-29) */}
+      {/* Leave game above the guess row (owner, 2026-12-29), like every party game (hidden while typing) */}
+      {onLeave && !kbOpen ? (
+        <View style={{ paddingHorizontal: spacing.md, paddingBottom: 6 }}>
+          <LeaveRoomButton label={t('party.leaveGame')} onPress={onLeave} />
+        </View>
+      ) : null}
+      {/* The guess box + room chat: the last row, under the players and Leave game (owner, 2026-12-29) */}
       {(
         <View style={[styles.guessArea, kbOpen && { marginTop: 2, paddingBottom: 2 }]}>
           <View style={[styles.inputRow, kbOpen && { marginTop: 2 }]}>
@@ -1205,12 +1211,6 @@ export function DrawBoard({
         </View>
       )}
 
-      {/* Leave game at the very bottom, like every party game (hidden while typing) */}
-      {onLeave && !kbOpen ? (
-        <View style={{ paddingHorizontal: spacing.md, paddingBottom: 6 }}>
-          <LeaveRoomButton label={t('party.leaveGame')} onPress={onLeave} />
-        </View>
-      ) : null}
       {/* The colour picker */}
       <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)} statusBarTranslucent>
         <Pressable style={styles.chooseBack} onPress={() => setPickerOpen(false)}>

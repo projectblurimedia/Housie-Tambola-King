@@ -229,7 +229,7 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel={t('common.close')}
-          style={{ position: 'absolute', left: ((c.close?.cx ?? 360) - 40) * s, top: ((c.close?.cy ?? 106) - 40) * s, width: 80 * s, height: 80 * s, alignItems: 'center', justifyContent: 'center' }}
+          style={{ position: 'absolute', left: ((c.close?.draw ? 390 - ((c.close.cy ?? 106) - 70) : c.close?.cx ?? 360) - 40) * s, top: ((c.close?.cy ?? 106) - 40) * s, width: 80 * s, height: 80 * s, alignItems: 'center', justifyContent: 'center' }}
         >
           {c.close?.draw ? (
             <View style={{ width: 30 * s, height: 30 * s, borderRadius: 15 * s, borderWidth: Math.max(1, 2 * s), borderColor: c.title.fill, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
@@ -253,7 +253,7 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
                 <Avatar avatarKey={winner.avatarKey} size={c.avatar.r * 2 * s * 0.82} />
               </View>
               <PicText spec={{ ...c.name, cy: c.name.cy - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={winner.userId === meId ? t('winner.you') : winner.name} />
-              <PicText spec={{ ...c.sub, cy: c.sub.cy - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={sub} />
+              <PicText spec={{ ...c.sub, cy: c.name.cy + (c.sub.cy - c.name.cy) * 0.78 - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={sub} />
               {c.amountPill && c.amount && pillShown ? (
                 <PicText
                   spec={{ ...c.amount, cx: c.amountPill.x + c.amountPill.w / 2, cy: c.amount.cy - plateY0 }}

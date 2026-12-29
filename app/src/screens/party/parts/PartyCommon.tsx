@@ -457,7 +457,8 @@ export function PlayerChip({
   const { colors } = useThemeColors();
   return (
     <Pressable style={styles.chip} disabled={me} onPress={withTap(() => openPlayerCard({ userId: player.userId, name: player.name, avatarKey: player.avatarKey }))}>
-      <View>
+      {/* room above and below the photo, so a profile ring never touches the title or the name (owner, 2026-12-29) */}
+      <View style={{ marginTop: 12, marginBottom: 8 }}>
         <Avatar avatarKey={player.avatarKey} size={52} ring={me ? '#FDE68A' : undefined} />
         {host ? (
           <View style={styles.hostBadge}>
@@ -466,7 +467,7 @@ export function PlayerChip({
         ) : null}
         {children}
       </View>
-      <T variant="tiny" numberOfLines={1} color={me ? colors.primary : undefined} style={{ marginTop: 4, maxWidth: 70 }}>
+      <T variant="tiny" numberOfLines={1} color={me ? colors.primary : undefined} style={{ marginTop: 2, maxWidth: 70 }}>
         {me ? t('party.you') : player.name}
       </T>
     </Pressable>

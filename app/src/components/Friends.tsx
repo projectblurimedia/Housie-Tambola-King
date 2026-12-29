@@ -348,7 +348,8 @@ function InviteFriendsSheet({ visible, kind, targetId, memberIds, onClose }: { v
               <Pressable
                 onPress={withTap(() => {
                   onClose();
-                  navigation.navigate('Friends');
+                  // the full list keeps the Invite buttons for this game (owner, 2026-12-29)
+                  navigation.navigate('Friends', { invite: { kind, targetId, memberIds } });
                 })}
                 style={styles.manageLink}
               >

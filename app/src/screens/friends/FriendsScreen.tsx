@@ -11,12 +11,12 @@ import { Avatar } from '@/components/Avatar';
 import { NameBadge } from '@/components/NameBadge';
 import { EmptyCard } from '@/components/EmptyCard';
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
-import { BackButton, T } from '@/components/ui';
+import { BackButton, Button, T } from '@/components/ui';
 import { FriendProfileModal, InviteCard, RequestRow, useFriendActions, useFriends, useJoinInvite } from '@/components/Friends';
 import { SectionHeading } from '@/screens/home/HomeScreen';
 import { withTap } from '@/services/sounds';
 import { friendService, friendsKey, type Friend, type FriendRequest, type FriendsData } from '@/services/friendService';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { showToast } from '@/state/toastStore';
 import { errorMessage } from '@/localization/errorMessages';
@@ -24,7 +24,8 @@ import { heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
 
 /** Friends: invites to games, requests to answer, my sent requests and every friend (tap = profile). */
-export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
+export function FriendsScreen({ navigation, route }: ScreenProps<'Friends'>) {
+  const inviteTo = route.params?.invite;
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -57,6 +58,26 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
     }, [refetch]),
   );
   const d = friends.data;
+  // opened from a game's Invite friends: each friend not in the game gets an Invite button
+  const sent = useQuery({ queryKey: ['sentInvites', inviteTo?.targetId], queryFn: () => friendService.sentInvites(inviteTo!.targetId), enabled: !!inviteTo });
+  const [invited, setInvited] = useState<Record<string, boolean>>({});
+  const [inviting, setInviting] = useState<string | null>(null);
+  React.useEffect(() => {
+    if (sent.data) setInvited((m) => ({ ...Object.fromEntries(sent.data.map((id) => [id, true])), ...m }));
+  }, [sent.data]);
+  const inviteFriend = async (fr: Friend) => {
+    if (!inviteTo) return;
+    setInviting(fr.id);
+    try {
+      await friendService.invite(fr.id, inviteTo.kind, inviteTo.targetId);
+      setInvited((m) => ({ ...m, [fr.id]: true }));
+      showToast({ variant: 'success', title: t('friends.invited', { name: fr.name }) });
+    } catch (e) {
+      showToast({ variant: 'error', title: errorMessage(e) });
+    } finally {
+      setInviting(null);
+    }
+  };
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <PageBackground />
@@ -119,13 +140,28 @@ export function FriendsScreen({ navigation }: ScreenProps<'Friends'>) {
               </T>
               <NameBadge avatarKey={f.avatarKey} size="sm" />
             </View>
-            <View style={[styles.state, { borderColor: f.playing ? colors.success : colors.border }]}>
-              {f.playing ? <View style={[styles.stateDot, { backgroundColor: colors.success }]} /> : null}
-              <T variant="tiny" color={f.playing ? colors.success : colors.textMuted} numberOfLines={1}>
-                {f.playing ? t('friends.playingNow') : t('friends.notPlaying')}
-              </T>
-            </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+            {inviteTo && !inviteTo.memberIds.includes(f.id) ? (
+              invited[f.id] ? (
+                <View style={[styles.state, { borderColor: colors.success }]}>
+                  <Ionicons name="checkmark" size={14} color={colors.success} />
+                  <T variant="tiny" color={colors.success} numberOfLines={1}>
+                    {t('friends.invitedShort')}
+                  </T>
+                </View>
+              ) : (
+                <Button small title={t('friends.invite')} icon="paper-plane" loading={inviting === f.id} onPress={() => inviteFriend(f)} />
+              )
+            ) : (
+              <>
+                <View style={[styles.state, { borderColor: f.playing ? colors.success : colors.border }]}>
+                  {f.playing ? <View style={[styles.stateDot, { backgroundColor: colors.success }]} /> : null}
+                  <T variant="tiny" color={f.playing ? colors.success : colors.textMuted} numberOfLines={1}>
+                    {f.playing ? t('friends.playingNow') : t('friends.notPlaying')}
+                  </T>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+              </>
+            )}
           </Pressable>
         ))}
         {d?.outgoing.length ? (

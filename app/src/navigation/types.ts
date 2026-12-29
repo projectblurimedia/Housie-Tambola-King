@@ -10,7 +10,8 @@ export type RootStackParamList = {
   Room: { roomId: string };
   /** Every room I am in or was in (Home → My rooms → See all). A screen, so Back from a room returns here. */
   MyRooms: undefined;
-  Friends: undefined;
+  /** invite: opened from a room / party game's Invite friends → each friend gets an Invite button */
+  Friends: { invite?: { kind: 'room' | 'party'; targetId: string; memberIds: string[] } } | undefined;
   /** A room this player left: standings + game-by-game, read only. */
   RoomHistory: { roomId: string; title: string; stakeMode?: 'free' | 'coins' | 'amount' };
   Caller: undefined;
