@@ -15,6 +15,8 @@ const astOf = (xml: string) => {
 };
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { fonts } from '@/theme/typography';
+import { heroGradient, mixHex } from '@/theme/colors';
+import { useSettingsStore } from '@/state/settingsStore';
 import { frameXml, splitAvatarKey } from '@/theme/premiumFrames';
 import { THEME_PACKS, packFrameCode } from '@/theme/themePacks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
@@ -113,18 +115,18 @@ for (const [k, v] of Object.entries(AVATARS)) {
  */
 /** Letter avatars (owner, 2026-12-27): the key's photo part is 'L' + the first letter of the name (the server
  *  keeps it in step with the name). Each letter gets its own rich jewel colour so the white letter reads. */
-const LETTER_HUES = [350, 18, 38, 142, 168, 196, 218, 252, 278, 318];
-const LETTER_LOOK = new Map<string, [string, string, string]>();
 export function letterOfAvatar(avatar: string): string | null {
   if (avatar === 'a0') return '?';
   return /^L./u.test(avatar) ? avatar.slice(1) : null;
 }
-function letterLook(ch: string): [string, string, string] {
-  let v = LETTER_LOOK.get(ch);
+/** The letter disc in the app theme: the header gradient, lit a little so the white letter reads. */
+const THEME_LOOK = new Map<string, [string, string, string]>();
+function themeLetterLook(theme: string): [string, string, string] {
+  const k = theme + '|' + heroGradient.join(',');
+  let v = THEME_LOOK.get(k);
   if (!v) {
-    const h = LETTER_HUES[(ch.codePointAt(0) ?? 0) % LETTER_HUES.length];
-    v = [css(h, 0.78, 0.6), css(h, 0.72, 0.46), css(h, 0.78, 0.3)];
-    LETTER_LOOK.set(ch, v);
+    v = [mixHex(heroGradient[2], '#FFFFFF', 0.22), mixHex(heroGradient[2], heroGradient[1], 0.45), heroGradient[1]];
+    THEME_LOOK.set(k, v);
   }
   return v;
 }
@@ -146,7 +148,9 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring }:
   const xml = ultraRing ? null : frame ? frameXml(frame, size < 34) : null;
   const framed = !!xml || !!ultraRing;
   const photo = framed ? size * FRAMED_PHOTO : size;
-  const look = letter ? letterLook(letter) : LOOK.get(avatar) ?? LOOK.get('a1')!;
+  // a letter avatar takes the app theme's header colours (owner, 2026-12-29), everywhere it shows
+  const appTheme = useSettingsStore((x) => x.appTheme);
+  const look = letter ? themeLetterLook(appTheme) : LOOK.get(avatar) ?? LOOK.get('a1')!;
   // Unframed: a jewel ball inside a thin ring of its own colour (light → deep) with a white gap.
   const rimW = framed || ring ? 0 : Math.max(1.5, photo * 0.06);
   const ball = photo - rimW * 2;
