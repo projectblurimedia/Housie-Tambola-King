@@ -10,6 +10,16 @@ import { fonts } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { GOLD_EDGE } from './Premium';
 import { PartyTabSwitch } from './PartyTabs';
+import { useSettingsStore } from '@/state/settingsStore';
+import { THEME_PACKS } from '@/theme/themePacks';
+
+/** The top bar's edge + accent: my ultra pack's metal (owner, 2026-12-30), else gold. */
+function useBarMetal(): { edge: readonly string[]; acc: string } {
+  const th = useSettingsStore((x) => x.appTheme);
+  const p = THEME_PACKS.find((q) => `pk_${q.id}` === th);
+  if (!p || p.ultra == null) return { edge: GOLD_EDGE, acc: '#FDE68A' };
+  return { edge: [p.metal[0], p.metal[1], p.metal[2], p.metal[3]], acc: p.metal[0] };
+}
 
 export type TopInfo = { icon: string; text: string; colors: [string, string] };
 
@@ -48,23 +58,25 @@ export function PartyTopBar({
     if (full.current.key !== (turnKey ?? '')) full.current = { key: turnKey ?? '', max: Math.max(1, seconds) };
     else if (seconds > full.current.max) full.current.max = seconds;
   }
+  const bar = useBarMetal();
+  const A = bar.acc;
   const R = 20;
   const low = seconds != null && seconds <= 5;
   const frac = seconds != null ? Math.max(0, Math.min(1, seconds / full.current.max)) : 0;
   return (
-    <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.edge}>
+    <LinearGradient colors={bar.edge as unknown as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.edge}>
       <View style={styles.card}>
         <GlassSheen radius={18} />
         <View style={styles.row}>
           <BackButton onPress={onBack} />
           <View style={styles.mid}>
             {avatarKey ? (
-              <View style={[styles.av, mine && { borderColor: '#FDE68A' }]}>
+              <View style={[styles.av, mine && { borderColor: A }]}>
                 <Avatar avatarKey={avatarKey} size={28} />
               </View>
             ) : null}
             <View style={{ flexShrink: 1, alignItems: avatarKey ? 'flex-start' : 'center' }}>
-              <T style={[styles.title, mine && { color: '#FDE68A' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              <T style={[styles.title, mine && { color: A }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                 {title}
               </T>
               {sub ? (
@@ -76,14 +88,14 @@ export function PartyTopBar({
           </View>
           <View style={styles.clock}>
             <Svg width={2 * R + 4} height={2 * R + 4} style={StyleSheet.absoluteFill}>
-              <Circle cx={R + 2} cy={R + 2} r={R} fill="rgba(0,0,0,0.45)" stroke="rgba(253,230,138,0.7)" strokeWidth={1.5} />
+              <Circle cx={R + 2} cy={R + 2} r={R} fill="rgba(0,0,0,0.45)" stroke={A} strokeOpacity={0.7} strokeWidth={1.5} />
               {seconds != null ? (
                 <Circle
                   cx={R + 2}
                   cy={R + 2}
                   r={R - 4}
                   fill="none"
-                  stroke={low ? '#EF4444' : '#FDE68A'}
+                  stroke={low ? '#EF4444' : A}
                   strokeWidth={3}
                   strokeLinecap="round"
                   strokeDasharray={[2 * Math.PI * (R - 4) * frac, 999]}
@@ -96,11 +108,11 @@ export function PartyTopBar({
                 {seconds}
               </T>
             ) : (
-              <Ionicons name="hourglass" size={16} color="#FDE68A" />
+              <Ionicons name="hourglass" size={16} color={A} />
             )}
           </View>
         </View>
-        {info || children ? <View style={styles.line} /> : null}
+        {info || children ? <View style={[styles.line, { backgroundColor: A, opacity: 0.45 }]} /> : null}
         {info ? (
           <View style={styles.infoRow}>
             <LinearGradient colors={info.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.infoIcon}>

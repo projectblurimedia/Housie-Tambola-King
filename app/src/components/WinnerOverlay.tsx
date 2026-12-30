@@ -553,7 +553,7 @@ const styles = StyleSheet.create({
   ringWrap: { borderRadius: radius.xl + 8 },
   frame: { borderRadius: radius.xl + 4, padding: 4, overflow: 'hidden' },
   ribbonWrap: { position: 'absolute', top: -16, left: 0, right: 0, alignItems: 'center' },
-  ribbon: { paddingHorizontal: 22, paddingVertical: 6, borderRadius: 10, borderWidth: 1.5, borderColor: '#FFF7CC', elevation: 8 },
+  ribbon: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 18, borderWidth: 1.5, borderColor: '#FFF7CC', elevation: 8 },
   ribbonText: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 18, letterSpacing: 2, includeFontPadding: false },
   titleFull: { fontSize: 42 },
   inner: { borderRadius: radius.xl, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,248,204,0.7)' },

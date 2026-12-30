@@ -47,8 +47,8 @@ export function BadgePicker() {
     const owned = ALL_BADGES.map((b) => b.code).filter((c) => !isAchievementBadge(c) && can('badge', c));
     return [
       { tier: 'free', items: [NONE] },
-      { tier: 'premium', items: owned.filter((c) => !isUltraBadge(c)) },
-      { tier: 'ultra', items: realAdmin ? owned.filter(isUltraBadge) : [] },
+      { tier: 'premium', items: [] }, // Premium looks retired (owner, 2026-12-30): Ultra took their place
+      { tier: 'ultra', items: owned.filter(isUltraBadge) },
     ];
   }, [can, realAdmin]);
   const pending = save.isPending;

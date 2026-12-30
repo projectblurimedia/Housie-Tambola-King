@@ -26,8 +26,12 @@ import { UltraWinCard } from '@/components/UltraWinCard';
 import { useWinnerStore } from '@/state/winnerStore';
 import { useMe } from '@/hooks/useMe';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
+import { RETIRED_ULTRA } from '@/services/lookAccess';
+import { BuyPanel } from '@/components/store/BuyPanel';
+import type { StoreItem } from '@/services/storeService';
+import { AurexIcon } from '@/components/AurexIcon';
 
-export const ULTRA_PACKS = (): ThemePack[] => THEME_PACKS.filter((p) => p.ultra != null);
+export const ULTRA_PACKS = (): ThemePack[] => THEME_PACKS.filter((p) => p.ultra != null && !RETIRED_ULTRA.has(p.ultra));
 
 /** A remote picture with a spinner until it loads. */
 function Pic({ uri, w, h }: { uri: string; w: number; h: number }) {
@@ -45,7 +49,7 @@ function Pic({ uri, w, h }: { uri: string; w: number; h: number }) {
 const TICKET_SAMPLE = [4, 0, 21, 0, 45, 0, 63, 0, 85, 0, 12, 0, 33, 0, 57, 0, 71, 88, 7, 18, 0, 39, 48, 0, 66, 0, 0];
 const TICKET_STRUCK = new Set([4, 33, 57, 18, 66]);
 
-const Tile = memo(function Tile({ p, w, on, onPress }: { p: ThemePack; w: number; on: boolean; onPress: (p: ThemePack) => void }) {
+const Tile = memo(function Tile({ p, w, on, label, onPress }: { p: ThemePack; w: number; on: boolean; label: string; onPress: (p: ThemePack) => void }) {
   const { t } = useTranslation();
   const me = useMe();
   const i = THEME_PACKS.indexOf(p);
@@ -81,9 +85,9 @@ const Tile = memo(function Tile({ p, w, on, onPress }: { p: ThemePack; w: number
           {t(`store.ultra.names.${p.id}`)}
         </T>
         <View style={[styles.chip, on && styles.chipOn]}>
-          <Ionicons name={on ? 'checkmark-circle' : 'sparkles'} size={13} color={on ? '#3B1D00' : '#FDE68A'} />
+          {on ? <Ionicons name="checkmark-circle" size={13} color="#3B1D00" /> : /^[0-9]+$/.test(label) ? <AurexIcon size={13} /> : <Ionicons name="sparkles" size={13} color="#FDE68A" />}
           <T style={[styles.chipText, on && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            {on ? t('store.inUse') : t('store.ultra.adminOnly')}
+            {on ? t('store.inUse') : /^[0-9]+$/.test(label) ? `${t('store.buyShort')} · ${label}` : label}
           </T>
         </View>
       </View>
@@ -151,13 +155,13 @@ function lookH(what: string, w: number): number {
 }
 
 /** Two ultra pack tiles side by side: one row of the Store's virtualised list (only rows on screen are drawn). */
-export const UltraTileRow = memo(function UltraTileRow({ packs, isOn, onOpen }: { packs: ThemePack[]; isOn: (p: ThemePack) => boolean; onOpen: (p: ThemePack) => void }) {
+export const UltraTileRow = memo(function UltraTileRow({ packs, isOn, labelOf, onOpen }: { packs: ThemePack[]; isOn: (p: ThemePack) => boolean; labelOf: (p: ThemePack) => string; onOpen: (p: ThemePack) => void }) {
   const { width } = useWindowDimensions();
   const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm) / 2);
   return (
     <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
       {packs.map((p) => (
-        <Tile key={p.id} p={p} w={tileW} on={isOn(p)} onPress={onOpen} />
+        <Tile key={p.id} p={p} w={tileW} on={isOn(p)} label={labelOf(p)} onPress={onOpen} />
       ))}
     </View>
   );
@@ -172,7 +176,7 @@ export function ultraRows(): ThemePack[][] {
 }
 
 /** The pack's preview window (opened from a tile). */
-export const UltraPreview = memo(function UltraPreview({ open, setOpen, isOn, onApply }: { open: ThemePack | null; setOpen: (p: ThemePack | null) => void; isOn: (p: ThemePack) => boolean; onApply: (p: ThemePack) => void }) {
+export const UltraPreview = memo(function UltraPreview({ open, setOpen, isOn, onApply, canUse, itemOf, onNeedAurex }: { open: ThemePack | null; setOpen: (p: ThemePack | null) => void; isOn: (p: ThemePack) => boolean; onApply: (p: ThemePack) => void; canUse: (p: ThemePack) => boolean; itemOf: (p: ThemePack) => StoreItem | null; onNeedAurex: () => void }) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   // the pack's winner sound is loaded as soon as its preview opens, so Play starts it at once
@@ -237,17 +241,23 @@ export const UltraPreview = memo(function UltraPreview({ open, setOpen, isOn, on
                   </View>
                 ))}
               </ScrollView>
-              <Button
-                title={isOn(open) ? t('store.inUse') : t('store.applyPack')}
-                icon={isOn(open) ? 'checkmark-circle' : 'sparkles'}
-                variant="gold"
-                onPress={() => {
-                  const p = open;
-                  setOpen(null);
-                  onApply(p);
-                }}
-                style={{ marginTop: 10 }}
-              />
+              {canUse(open) ? (
+                <Button
+                  title={isOn(open) ? t('store.inUse') : t('store.applyPack')}
+                  icon={isOn(open) ? 'checkmark-circle' : 'sparkles'}
+                  variant="gold"
+                  onPress={() => {
+                    const p = open;
+                    setOpen(null);
+                    onApply(p);
+                  }}
+                  style={{ marginTop: 10 }}
+                />
+              ) : itemOf(open) ? (
+                <View style={{ marginTop: 10 }}>
+                  <BuyPanel it={itemOf(open)!} name={t(`store.ultra.names.${open.id}`)} onNeedAurex={onNeedAurex} />
+                </View>
+              ) : null}
             </View>
           ) : null}
         </View>

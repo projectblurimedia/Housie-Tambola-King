@@ -39,8 +39,8 @@ export function FramePicker() {
     const owned = PHOTO_FRAMES.map((f) => f.code).filter((c) => can('frame', c));
     return [
       { tier: 'free', items: [NONE] },
-      { tier: 'premium', items: owned.filter((c) => !isUltraFrame(c)) },
-      { tier: 'ultra', items: realAdmin ? owned.filter(isUltraFrame) : [] },
+      { tier: 'premium', items: [] }, // Premium looks retired (owner, 2026-12-30): Ultra took their place
+      { tier: 'ultra', items: owned.filter(isUltraFrame) },
     ];
   }, [can, realAdmin]);
   const pending = save.isPending;

@@ -13,6 +13,7 @@ import { withTap } from '@/services/sounds';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import { THEME_PACKS } from '@/theme/themePacks';
+import { RETIRED_ULTRA } from '@/services/lookAccess';
 import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
 import { CrownIcon } from '@/components/PremiumIcons';
@@ -119,7 +120,7 @@ export function PremiumScreen(_: ScreenProps<'Premium'>) {
             {t('subscription.choosePackHint')}
           </T>
           <View style={styles.packs}>
-            {THEME_PACKS.filter((x) => x.ultra == null).map((pk) => {
+            {THEME_PACKS.filter((x) => x.ultra != null && !RETIRED_ULTRA.has(x.ultra)).map((pk) => {
               const on = d.pack === pk.code;
               return (
                 <Pressable
@@ -130,7 +131,7 @@ export function PremiumScreen(_: ScreenProps<'Premium'>) {
                 >
                   <LinearGradient colors={[pk.hero[1], pk.hero[2]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.packFill}>
                     <T style={styles.packName} numberOfLines={2}>
-                      {t(`appTheme.pk_${pk.id}`)}
+                      {t(`store.ultra.names.${pk.id}`)}
                     </T>
                     {on ? (
                       <View style={styles.packTick}>

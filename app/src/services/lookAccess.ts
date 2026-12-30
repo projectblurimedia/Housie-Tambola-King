@@ -53,6 +53,9 @@ export function isFreeLook(kind: LookKind, key: string | null | undefined): bool
 
 const live = (o: OwnedLook, now: number) => !o.expiresAt || new Date(o.expiresAt).getTime() > now;
 
+/** Ultra packs taken out of the app (owner, 2026-12-30): White Diamond (5) and Copper Steel (6). */
+export const RETIRED_ULTRA = new Set<number>([5, 6]);
+
 /** The store code of a pack (PK01 …) by its 0-based index. */
 export const packCode = (i: number) => `PK${String(i + 1).padStart(2, '0')}`;
 
@@ -66,12 +69,18 @@ interface Who {
 
 function canWith(w: Who, kind: LookKind, key: string | null | undefined): boolean {
   if (isFreeLook(kind, key)) return true;
-  // Ultra packs: the admin only (owner, 2026-12-23) — same rule as the server's _look_ok.
-  const ui = packIndexOf(kind, String(key));
-  if (ui >= 0 && THEME_PACKS[ui]?.ultra != null) return w.realAdmin;
-  if (w.admin) return true;
   const now = Date.now();
   const has = (code: string) => w.owned.some((o) => o.code === code && live(o, now));
+  // Ultra packs (owner, 2026-12-30: they replace Premium) — same rule as the server's _look_ok:
+  // ultra-access accounts, the pack bought (or the All-in-one pass), or Premium's chosen pack.
+  const ui = packIndexOf(kind, String(key));
+  if (ui >= 0 && THEME_PACKS[ui]?.ultra != null) {
+    if (RETIRED_ULTRA.has(THEME_PACKS[ui].ultra!)) return false;
+    if (w.realAdmin) return true;
+    const pk = packCode(ui);
+    return has(pk) || has('ALL') || w.premiumPack === pk;
+  }
+  if (w.admin) return true;
   if (has('ALL')) return true;
   const own = codeOf.get(`${kind}:${key}`);
   if (own && has(own)) return true;
@@ -110,7 +119,13 @@ const isUltraPack = (code: string) => {
 
 export function canUsePack(code: string): boolean {
   const w = who();
-  if (isUltraPack(code)) return w.realAdmin;
+  if (isUltraPack(code)) {
+    const u = THEME_PACKS[Number(code.slice(2)) - 1].ultra!;
+    if (RETIRED_ULTRA.has(u)) return false;
+    if (w.realAdmin) return true;
+    const now = Date.now();
+    return w.owned.some((o) => (o.code === code || o.code === 'ALL') && live(o, now)) || w.premiumPack === code;
+  }
   if (w.admin) return true;
   const now = Date.now();
   return w.owned.some((o) => (o.code === code || o.code === 'ALL') && live(o, now)) || w.premiumPack === code;

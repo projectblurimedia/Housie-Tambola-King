@@ -5,9 +5,11 @@ import { ActivityIndicator, Animated, Easing, Image, Keyboard, Modal, PanRespond
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { drawLook, glitterPath, paperDeco } from './drawLooks';
-import { DrawFrame, UltraPaper, drawFrameT } from './DrawPaper';
+import { DRAW_R, DrawFrame, DrawFrameEdge, UltraPaper, drawFrameT } from './DrawPaper';
 import { ULTRA_ART } from '@/theme/ultraAssets';
 import { Gem, drawUiOf } from './drawUi';
+import { useSettingsStore } from '@/state/settingsStore';
+import { THEME_PACKS } from '@/theme/themePacks';
 import { UltraDrawPanel, panelUnits, panelWordStyle } from './UltraDrawPanel';
 import { DRAW_PANELS } from '@/theme/ultraDrawPanels';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -136,7 +138,9 @@ export function DrawBoard({
   // Owner, 2026-12-29: another player's ultra pack changes only the board (frame + paper) and their own
   // tools; the bars, guesses and boxes round it stay in my app theme.
   const boardUi = drawUiOf(look.ultra);
-  const ui = drawUiOf(undefined);
+  // the bars round the board: my own app theme's pack (owner, 2026-12-30), else the gold default
+  const myTheme = useSettingsStore((x) => x.appTheme);
+  const ui = drawUiOf(THEME_PACKS.find((p) => `pk_${p.id}` === myTheme)?.ultra);
   const trayRim = boardUi.rim[1];
   const trayBg = boardUi.tray;
   // Colour gems = the pack's own symbol on pack papers; the active tool's ring in the pack's colour.
@@ -686,8 +690,8 @@ export function DrawBoard({
   ) : guessOpen ? (
     <View style={{ width: pvSide, height: pvSide, alignSelf: 'center', overflow: 'hidden' }}>
       <View style={{ position: 'absolute', width: full, height: full, left: (pvSide - full) / 2, top: (pvSide - full) / 2, transform: [{ scale: pvSide / full }] }}>
-        <DrawFrame look={look} side={side} rim={boardUi.rim} band={trayBg} />
-        <View style={{ width: side, height: side, position: 'absolute', left: frameT, top: frameT, borderRadius: 3, overflow: 'hidden', backgroundColor: look.paper[0] }}>
+        <DrawFrame look={look} side={side} rim={boardUi.rim} glow={boardUi.ring} />
+        <View style={{ width: side, height: side, position: 'absolute', left: frameT, top: frameT, borderRadius: DRAW_R - frameT, overflow: 'hidden', backgroundColor: look.paper[0] }}>
           {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
           <UltraPaper look={look} side={side} />
           <Svg width={side} height={side}>
@@ -896,10 +900,10 @@ export function DrawBoard({
                       <View key={i} style={{ width: cellW * 0.45 }} />
                     ) : (
                       <View key={i} style={[styles.letterBox, { width: cellW, height: cellW * 1.25 }]}>
-                        <T style={[styles.letter, { fontSize: cellW * 0.86, lineHeight: cellW * 1.05 }, (iGuessed || iDraw) && ch !== '_' && { color: '#86EFAC' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                        <T style={[styles.letter, { color: ui.letter, fontSize: cellW * 0.86, lineHeight: cellW * 1.05 }, (iGuessed || iDraw) && ch !== '_' && { color: '#86EFAC' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                           {ch === '_' ? '' : ch.toUpperCase()}
                         </T>
-                        <View style={[styles.letterLine, ch !== '_' && { opacity: 0.35 }]} />
+                        <View style={[styles.letterLine, { backgroundColor: ui.letter }, ch !== '_' && { opacity: 0.35 }]} />
                       </View>
                     ),
                   )}
@@ -954,9 +958,10 @@ export function DrawBoard({
           canvas={canvasEl}
         />
       ) : (
-        <View style={{ padding: frameT, borderRadius: look.key === 'plain' ? 8 : 12, alignSelf: 'center', shadowColor: look.key === 'plain' ? '#000' : boardUi.rim[1], shadowOpacity: look.key === 'plain' ? 0.25 : 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 8 }}>
-          <DrawFrame look={look} side={side} rim={boardUi.rim} band={trayBg} />
+        <View style={{ padding: frameT, borderRadius: DRAW_R, alignSelf: 'center' }}>
+          <DrawFrame look={look} side={side} rim={boardUi.rim} glow={boardUi.ring} />
           {canvasEl}
+          <DrawFrameEdge look={look} />
         </View>
       )}
       {/* "Your turn to draw!" pops over the board when my turn starts, then fades (the board stays drawable) */}
@@ -1519,7 +1524,7 @@ const styles = StyleSheet.create({
   letterLine: { position: 'absolute', left: 1, right: 1, bottom: 0, height: 3, borderRadius: 2, backgroundColor: '#FDE68A' },
   letter: { fontFamily: fonts.display, color: '#FDE68A', textAlign: 'center', includeFontPadding: false, marginBottom: 3 },
   wordLen: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: '#FDE68A', letterSpacing: 1, paddingTop: 5, paddingBottom: 1 },
-  canvas: { alignSelf: 'center', borderRadius: 3, overflow: 'hidden', backgroundColor: '#fff' },
+  canvas: { alignSelf: 'center', borderRadius: 11, overflow: 'hidden', backgroundColor: '#fff' },
   canvasEdge: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 10, borderWidth: 2, borderColor: '#F0ABFC' },
   canvasNote: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 6 },
   canvasNoteText: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: '#334155' },
@@ -1678,7 +1683,7 @@ function DrawTopBar({ ui, round, mine, text, sub, seconds, maxSeconds, clockOn, 
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
               <T style={{ fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{mine ? '✏️' : '👀'}</T>
-              <T style={{ flexShrink: 1, color: mine ? '#FDE68A' : '#FFFFFF', fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              <T style={{ flexShrink: 1, color: mine ? ui.letter : '#FFFFFF', fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                 {text}
               </T>
             </View>

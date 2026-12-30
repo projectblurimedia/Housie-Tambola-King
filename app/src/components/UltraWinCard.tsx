@@ -22,12 +22,20 @@ import { PartyWinArt, packIndexOfUltra } from '@/components/PartyWinArt';
 const labelBox = (u: number) => (u <= 5 ? { x: 82, y: 57, w: 256, h: 45 } : u === 6 ? { x: 92, y: 55, w: 236, h: 48 } : { x: 86, y: 52, w: 248, h: 52 });
 
 /** The prize label on top of an ultra card: a plain rounded box in the pack's metal (owner, 2026-12-29). */
-function LabelPlate({ u, s, metal, ink, dark }: { u: number; s: number; metal: string[]; ink: string; dark: string }) {
-  const b = labelBox(u);
+/** The label fits its text (owner, 2026-12-30): the picture's own ribbon is painted out (u5 / u6 keep the old cover). */
+const RIBBON_OUT = (u: number) => u !== 5 && u !== 6;
+export function labelFit(u: number, spec: WinText, text: string): { x: number; y: number; w: number; h: number } {
+  const b0 = labelBox(u);
+  if (!RIBBON_OUT(u)) return b0;
+  const h = 34;
+  const w = Math.min(b0.w, Math.max(120, text.length * (spec.fs * 0.7 + (spec.ls ?? 0)) + 34));
+  return { x: spec.cx - w / 2, y: spec.cy - h / 2, w, h };
+}
+function LabelPlate({ u, s, metal, ink, dark, b }: { u: number; s: number; metal: string[]; ink: string; dark: string; b: { x: number; y: number; w: number; h: number } }) {
   const lumH = (h: string) => { const n = parseInt(h.slice(1, 7).padEnd(6, h.slice(1, 4)), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
   const inkHex = ink.length === 4 ? '#' + ink.slice(1).split('').map((x) => x + x).join('') : ink;
   const metalBody = lumH(inkHex) < 0.5; // dark letters sit on polished metal, light letters on the pack's dark
-  const W = b.w * s, H = b.h * s, r = 12 * s, sw = 2.2 * s;
+  const W = b.w * s, H = b.h * s, r = RIBBON_OUT(u) ? H / 2 : 12 * s, sw = 2.2 * s;
   return (
     <Svg pointerEvents="none" width={W} height={H} style={{ position: 'absolute', left: b.x * s, top: b.y * s }}>
       <Defs>
@@ -261,8 +269,8 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
       {/* top: ribbon, emblem, title */}
       <View>
         <Band img={c.img} W={c.W} H={c.H} y0={0} y1={plateY0} s={s} />
-        {metal ? <LabelPlate u={u} s={s} metal={metal} ink={c.ribbon.fill} dark={c.title.stroke ?? '#0A0A0E'} /> : null}
-        <PicText spec={c.ribbon} s={s} text={prizeNames.toUpperCase()} width={200} />
+        {metal ? <LabelPlate u={u} s={s} metal={metal} ink={c.ribbon.fill} dark={c.title.stroke ?? '#0A0A0E'} b={labelFit(u, c.ribbon, prizeNames.toUpperCase())} /> : null}
+        <PicText spec={c.ribbon} s={s} text={prizeNames.toUpperCase()} width={Math.max(90, labelFit(u, c.ribbon, prizeNames.toUpperCase()).w - 22)} />
         <ArcTitle u={u} spec={c.title} s={s} h={plateY0} text={(iWon ? t('winner.congrats') : t('winner.title')).toUpperCase()} />
         <Pressable
           onPress={onClose}

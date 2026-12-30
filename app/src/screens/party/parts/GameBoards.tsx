@@ -97,8 +97,8 @@ export function GameBoardsPicker({ only, top }: { only: GameBoardKind; top?: Rea
       const name = t(sec.title);
       void name;
       out.push({ tier: 'free', items: ok.filter((i) => i < sec.premiumFrom).map(key) });
-      out.push({ tier: 'premium', items: ok.filter((i) => i >= sec.premiumFrom && !ultra(i)).map(key) });
-      if (realAdmin) out.push({ tier: 'ultra', items: ok.filter(ultra).map(key) });
+      // Premium boards retired (owner, 2026-12-30): Ultra took their place
+      out.push({ tier: 'ultra', items: ok.filter(ultra).map(key) });
     }
     return out;
   }, [game, can, realAdmin, t]);

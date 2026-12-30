@@ -272,8 +272,8 @@ export function TicketStylePicker() {
     const owned = TICKET_SET_KEYS.filter((k) => can('ticket', k));
     return [
       { tier: 'free', items: [], content: <FreeLooks /> },
-      { tier: 'premium', items: owned.filter((k) => TICKET_SETS[k].ultra == null) },
-      { tier: 'ultra', items: realAdmin ? owned.filter((k) => TICKET_SETS[k].ultra != null) : [] },
+      { tier: 'premium', items: [] }, // Premium looks retired (owner, 2026-12-30): Ultra took their place
+      { tier: 'ultra', items: owned.filter((k) => TICKET_SETS[k].ultra != null) },
     ];
   }, [can, realAdmin]);
   const renderTile = useCallback(

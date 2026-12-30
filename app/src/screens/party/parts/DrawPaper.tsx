@@ -50,110 +50,40 @@ export const UltraPaper = memo(function UltraPaper({ look, side }: { look: DrawL
   );
 });
 
-/** How wide the frame round the paper is (rim + band + inner rim). */
-export function drawFrameT(look: DrawLook): number {
-  // the free board is a plain whiteboard: a thin grey border only (owner, 2026-12-30)
-  if (look.key === 'plain') return 3;
-  return look.ultra != null ? 16 : 12;
+/** How wide the frame round the paper is (Glow slate, owner 2026-12-30: a little wider than the gallery's hairline). */
+export function drawFrameT(_look: DrawLook): number {
+  return 5;
 }
+/** Outer corner radius of the board frame; the paper inside uses DRAW_R - drawFrameT. */
+export const DRAW_R = 16;
+const INDIGO = ['#FFFFFF', '#C7D2FE', '#4338CA', '#EEF2FF'] as const;
 
 type G = [string, string, ...string[]];
 
-/** A small metal diamond (between the symbols, on the free board as the mark itself). */
-function Diamond({ x, y, s, rim }: { x: number; y: number; s: number; rim: readonly string[] }) {
-  return (
-    <LinearGradient
-      colors={[rim[0], rim[1], rim[2]] as G}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={{ position: 'absolute', left: x - s / 2, top: y - s / 2, width: s, height: s, borderRadius: s * 0.15, transform: [{ rotate: '45deg' }] }}
-    />
-  );
-}
-
-/** A round jewelled medallion: soft halo, metal ring, the band colour inside, the symbol (or a gem). */
-function Medallion({ x, y, d, rim, band, sym }: { x: number; y: number; d: number; rim: readonly string[]; band: readonly string[]; sym: ImageSourcePropType | null }) {
-  return (
-    <View style={{ position: 'absolute', left: x - d / 2, top: y - d / 2, width: d, height: d, zIndex: 3 }}>
-      <View style={{ position: 'absolute', left: -4, top: -4, width: d + 8, height: d + 8, borderRadius: (d + 8) / 2, backgroundColor: rim[1], opacity: 0.28 }} />
-      <LinearGradient colors={[rim[0], rim[1], rim[2], rim[3]] as G} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: d / 2, padding: 2, shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 3, elevation: 5 }}>
-        <LinearGradient colors={band as G} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: d / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 0.8, borderColor: rim[0] + '88' }}>
-          {sym ? <Image source={sym} resizeMethod="scale" fadeDuration={0} style={{ width: d * 0.64, height: d * 0.64 }} /> : <Diamond x={(d - 4) / 2} y={(d - 4) / 2} s={d * 0.34} rim={rim} />}
-        </LinearGradient>
-      </LinearGradient>
-    </View>
-  );
-}
-
 /**
- * The frame round the board (owner, 2026-12-29: "more attractive, with symbols, not too wide"): a
- * polished rim, a glossy band in the pack colours with two engraved lines, the pack symbol all the
- * way round with small metal diamonds between, a jewelled medallion in each corner and a cartouche
- * in the middle of the top and bottom edges, then a fine metal rim the paper sits in. Ordinary
- * papers: the same in gold with diamonds. Drawn once (memo); nothing covers the paper.
+ * Glow slate (owner's pick, 2026-12-30): no heavy frame — a polished metal edge in the pack metal
+ * (the free whiteboard: white → indigo), a soft halo in the pack colour round it, and rounded paper.
+ * Nothing sits on the paper, so the whole board stays drawable. Drawn once (memo).
  */
-export const DrawFrame = memo(function DrawFrame({ look, side, rim, band }: { look: DrawLook; side: number; rim: readonly string[]; band: readonly string[] }) {
+export const DrawFrame = memo(function DrawFrame({ look, rim, glow }: { look: DrawLook; side: number; rim: readonly string[]; band?: readonly string[]; glow?: string }) {
   const T = drawFrameT(look);
-  if (look.key === 'plain') return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 8, backgroundColor: '#CBD5E1' }]} />;
-  const full = side + 2 * T;
-  const sym = look.ultra != null ? ULTRA_ART[look.ultra].strike : null;
-  const mid = T / 2;
-  const sz = sym ? 11 : 4.5;
-  const cd = T + 14; // corner medallion
-  const cartW = Math.min(64, full * 0.2);
-  const cartH = T + 6;
-  const from = cd / 2 + 8;
-  const span = full - 2 * from;
-  const n = Math.max(4, Math.round(span / 26) & ~1); // even: the middle mark sits under the cartouche
-  const marks: { x: number; y: number; r: number; d: boolean }[] = [];
-  for (let i = 0; i <= n * 2; i++) {
-    const p = from + (span * i) / (n * 2);
-    const dia = i % 2 === 1; // symbol, diamond, symbol …
-    const nearMid = Math.abs(p - full / 2) < cartW / 2 + 6;
-    if (!nearMid) marks.push({ x: p, y: mid, r: 0, d: dia }, { x: p, y: full - mid, r: 180, d: dia });
-    marks.push({ x: mid, y: p, r: -90, d: dia }, { x: full - mid, y: p, r: 90, d: dia });
-  }
+  const plain = look.key === 'plain';
+  const m = plain ? INDIGO : rim;
+  const halo = plain ? '#818CF8' : glow ?? rim[1];
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 14 }]}>
-      {/* polished outer rim */}
-      <LinearGradient colors={[rim[0], rim[1], rim[2], rim[3], rim[1]] as G} locations={[0, 0.3, 0.55, 0.8, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 14 }]} />
-      {/* the band, lit from the top */}
-      <LinearGradient colors={band as G} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', left: 2, top: 2, right: 2, bottom: 2, borderRadius: 12 }} />
-      <LinearGradient colors={['rgba(255,255,255,0.18)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.28)']} locations={[0, 0.45, 1]} style={{ position: 'absolute', left: 2, top: 2, right: 2, bottom: 2, borderRadius: 12 }} />
-      {/* two engraved lines along the band */}
-      <View style={{ position: 'absolute', left: 4, top: 4, right: 4, bottom: 4, borderRadius: 10, borderWidth: 0.8, borderColor: rim[0], opacity: 0.45 }} />
-      <View style={{ position: 'absolute', left: T - 4, top: T - 4, width: side + 8, height: side + 8, borderRadius: 6, borderWidth: 0.8, borderColor: rim[0], opacity: 0.45 }} />
-      {marks.map((m, i) =>
-        m.d ? (
-          <Diamond key={i} x={m.x} y={m.y} s={sym ? 3.6 : 3} rim={rim} />
-        ) : sym ? (
-          <Image key={i} source={sym} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: m.x - sz / 2, top: m.y - sz / 2, width: sz, height: sz, transform: [{ rotate: `${m.r}deg` }] }} />
-        ) : (
-          <Diamond key={i} x={m.x} y={m.y} s={sz} rim={rim} />
-        ),
-      )}
-      {/* the metal rim the paper sits in */}
-      <LinearGradient colors={[rim[2], rim[1], rim[0], rim[1]] as G} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', left: T - 2, top: T - 2, width: side + 4, height: side + 4, borderRadius: 5 }} />
-      {/* cartouches in the middle of the top and bottom edges */}
-      {[mid, full - mid].map((cy, i) => (
-        <View key={'k' + i} style={{ position: 'absolute', left: full / 2 - cartW / 2, top: cy - cartH / 2, width: cartW, height: cartH, zIndex: 2 }}>
-          <LinearGradient colors={[rim[0], rim[1], rim[2], rim[3]] as G} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: cartH / 2, padding: 1.5, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 3, elevation: 4 }}>
-            <LinearGradient colors={band as G} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: cartH / 2, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5 }}>
-              <View style={{ width: 3.5, height: 3.5, borderRadius: 1, backgroundColor: rim[0], transform: [{ rotate: '45deg' }] }} />
-              {sym ? <Image source={sym} resizeMethod="scale" fadeDuration={0} style={{ width: cartH * 0.72, height: cartH * 0.72 }} /> : <View style={{ width: 7, height: 7, borderRadius: 1.5, backgroundColor: rim[0], transform: [{ rotate: '45deg' }] }} />}
-              <View style={{ width: 3.5, height: 3.5, borderRadius: 1, backgroundColor: rim[0], transform: [{ rotate: '45deg' }] }} />
-            </LinearGradient>
-          </LinearGradient>
-        </View>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {[12, 7, 3].map((g, i) => (
+        <View key={g} style={{ position: 'absolute', left: -g, top: -g, right: -g, bottom: -g, borderRadius: DRAW_R + g, backgroundColor: halo, opacity: [0.07, 0.11, 0.18][i] }} />
       ))}
-      {[
-        [mid + 1, mid + 1],
-        [full - mid - 1, mid + 1],
-        [mid + 1, full - mid - 1],
-        [full - mid - 1, full - mid - 1],
-      ].map(([x, y], i) => (
-        <Medallion key={'c' + i} x={x} y={y} d={cd} rim={rim} band={band} sym={sym} />
-      ))}
+      <LinearGradient colors={[m[0], m[1], m[3], m[2], m[1]] as G} locations={[0, 0.3, 0.5, 0.75, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: DRAW_R }]} />
+      <View style={{ position: 'absolute', left: 1, top: 1, right: 1, bottom: 1, borderRadius: DRAW_R - 1, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }} />
+      <View style={{ position: 'absolute', left: T - 1, top: T - 1, right: T - 1, bottom: T - 1, borderRadius: DRAW_R - T + 1, borderWidth: 1, borderColor: 'rgba(0,0,0,0.35)' }} />
     </View>
   );
+});
+
+/** The thin light line and soft top sheen over the paper's edge (touches pass through). */
+export const DrawFrameEdge = memo(function DrawFrameEdge({ look }: { look: DrawLook }) {
+  const T = drawFrameT(look);
+  return <View pointerEvents="none" style={{ position: 'absolute', left: T, top: T, right: T, bottom: T, borderRadius: DRAW_R - T, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' }} />;
 });

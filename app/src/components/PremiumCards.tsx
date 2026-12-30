@@ -107,8 +107,8 @@ export function PremiumCardsPicker({ which, top }: { which: 'showBack' | 'spyCar
     const owned = (which === 'showBack' ? CARD_BACKS : SPY_CARDS).map((c) => c.key).filter((k) => can(which, k));
     return [
       { tier: 'free', items: [NONE] },
-      { tier: 'premium', items: owned.filter((k) => !isUltraKey(k)) },
-      { tier: 'ultra', items: realAdmin ? owned.filter((k) => isUltraKey(k)) : [] },
+      { tier: 'premium', items: [] }, // Premium looks retired (owner, 2026-12-30): Ultra took their place
+      { tier: 'ultra', items: owned.filter((k) => isUltraKey(k)) },
     ];
   }, [can, realAdmin, which]);
   const renderTile = useCallback(

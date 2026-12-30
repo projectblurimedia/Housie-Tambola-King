@@ -143,8 +143,8 @@ export function AppThemePicker() {
     const packs = (PACK_THEME_KEYS as AppThemeKey[]).filter((k) => can('theme', k));
     return [
       { tier: 'free', items: [...FREE_THEMES] },
-      { tier: 'premium', items: [...(PREMIUM_THEMES as readonly AppThemeKey[]).filter((k) => can('theme', k)), ...packs.filter((k) => !isUltraKey(k))] },
-      { tier: 'ultra', items: realAdmin ? packs.filter((k) => isUltraKey(k)) : [] },
+      { tier: 'premium', items: [] }, // Premium looks retired (owner, 2026-12-30): Ultra took their place
+      { tier: 'ultra', items: packs.filter((k) => isUltraKey(k)) },
     ];
   }, [can, realAdmin]);
   const pick = useCallback(

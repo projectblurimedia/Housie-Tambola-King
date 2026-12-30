@@ -104,7 +104,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     refreshWallet().catch(() => undefined);
   }, []);
   const data = store.data ?? storeService.defaults();
-  const [kind, setKind] = useState<StoreKind | 'ultra'>('pass');
+  const [kind, setKind] = useState<StoreKind | 'ultra'>('ultra');
   const isAdmin = useIsAdmin();
   const realAdmin = useIsRealAdmin();
   const [preview, setPreview] = useState<StoreItem | null>(null);
@@ -155,7 +155,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const byKind = useMemo(() => {
     const m = new Map<StoreKind, StoreItem[]>();
     // the Auto strike pass only while it is sold, so the tab count matches the cards (owner, 2026-12-26)
-    for (const it of data.items) if (it.code !== 'AUTO' || autoPaid) m.set(it.kind, [...(m.get(it.kind) ?? []), it]);
+    // Only the passes are sold one by one now; the looks come in the Ultra packs (owner, 2026-12-30: Premium retired).
+    for (const it of data.items) if (it.kind === 'pass' && (it.code !== 'AUTO' || autoPaid)) m.set(it.kind, [...(m.get(it.kind) ?? []), it]);
     // The free themes too, so the theme in use is always shown (owner, 2026-12-14).
     const free: StoreItem[] = FREE_THEMES.map((k, i) => ({ code: `FREE_${k}`, kind: 'theme', key: k, price: 0, salePrice: null, badge: null, free: true, sort: -100 + i }));
     m.set('theme', [...free, ...(m.get('theme') ?? [])]);
@@ -164,10 +165,10 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   // Kept stable between renders, so the header (tabs) is not rebuilt on every render (it lagged).
   const kinds = useMemo(() => {
     const k: (StoreKind | 'ultra')[] = STORE_KINDS.filter((x) => (byKind.get(x) ?? []).length);
-    // Ultra packs: admin / premium preview only, right after Theme packs (owner, 2026-12-20).
-    if (realAdmin) k.splice(Math.max(0, k.indexOf('bundle')) + 1, 0, 'ultra');
+    // Ultra packs for everyone, right after the passes (owner, 2026-12-30: they replace Premium).
+    k.splice(k.indexOf('pass') + 1, 0, 'ultra');
     return k;
-  }, [byKind, realAdmin]);
+  }, [byKind]);
   const list = useMemo(() => (kind === 'ultra' ? [] : (byKind.get(kind) ?? [])), [kind, byKind]);
   const [ultraOpen, setUltraOpen] = useState<ThemePack | null>(null);
   const ultraList = useMemo(() => ultraRows(), []);
@@ -258,6 +259,12 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const priceOf = (it: StoreItem) => (it.free ? t('store.free') : String(fromPrice(it, durations)));
 
   const ultraIsOn = useCallback((p: ThemePack) => sAppTheme === `pk_${p.id}`, [sAppTheme]);
+  const ultraItem = useCallback((p: ThemePack) => data.items.find((x) => x.code === p.code) ?? null, [data.items]);
+  const ultraCan = useCallback((p: ThemePack) => access.canPack(p.code), [access]);
+  const ultraLabel = useCallback(
+    (p: ThemePack) => (access.canPack(p.code) ? t('store.useThis') : (() => { const it = data.items.find((x) => x.code === p.code); return it ? String(fromPrice(it, durations)) : t('store.ultra.adminOnly'); })()),
+    [access, data.items, durations, t],
+  );
   const useRef_ = React.useRef(use);
   useRef_.current = use;
   const ultraApply = useCallback((p: ThemePack) => useRef_.current({ code: p.code, kind: 'bundle', key: p.id, price: 0, salePrice: null, badge: null, sort: 0 } as StoreItem), []);
@@ -356,7 +363,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         windowSize={11}
         removeClippedSubviews={Platform.OS === 'android'}
         renderItem={({ item: anyRow }) => kind === 'ultra' ? (
-          <UltraTileRow packs={anyRow as ThemePack[]} isOn={ultraIsOn} onOpen={setUltraOpen} />
+          <UltraTileRow packs={anyRow as ThemePack[]} isOn={ultraIsOn} labelOf={ultraLabel} onOpen={setUltraOpen} />
         ) : (
           <View style={[styles.tileRow, { gap: spacing.sm }]}>
             {(anyRow as StoreItem[]).map((it) => (
@@ -388,7 +395,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           </View>
         }
       />
-      {realAdmin ? <UltraPreview open={ultraOpen} setOpen={setUltraOpen} isOn={ultraIsOn} onApply={ultraApply} /> : null}
+      <UltraPreview open={ultraOpen} setOpen={setUltraOpen} isOn={ultraIsOn} onApply={ultraApply} canUse={ultraCan} itemOf={ultraItem} onNeedAurex={() => setAurexOpen(true)} />
 
       <PreviewModal
         it={preview}

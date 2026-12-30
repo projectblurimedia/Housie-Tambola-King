@@ -275,3 +275,5 @@ Colour Rush (`p_kind` 'rush', value = my deck number) or Find the Spy ('spy', va
 - Show: plays on with 2 players; a player still passing who leaves mid-round → `_show_redeal` deals the round again (broadcast `redeal`) (2026-12-29).
 
 - 2026-12-30: `create_party` (show) accepts `category` colors | symbols | custom (Premium; `items` 3–10 names, `catTitle`) and `maxPlayers` 3–10 (custom: = names). `set_party_options` with custom sets `maxPlayers` to the names count and raises `NOT_ENOUGH_ITEMS` when fewer names than active players.
+
+- 2026-12-30: `_look_ok` — Ultra looks (F54–F68, G81–G95, PK15–PK29) are allowed for admin / ultra-access, the owner of that Ultra pack, the ALL pass, or a Premium member whose premium_pack it is; PK20 / PK21 only for admin / ultra-access. New internal `_ultra_pack_of(code)`.
