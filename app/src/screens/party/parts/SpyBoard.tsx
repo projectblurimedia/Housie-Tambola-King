@@ -13,6 +13,7 @@ import { fonts, spacing } from '@/theme';
 import { APP_THEMES, currentAppTheme, mixHex, type AppThemeKey } from '@/theme/colors';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { spyBus, spyTypingBus } from '@/state/spyBus';
+import { roundBannerUntil } from './RoundBanner';
 import { partyService } from '@/services/partyService';
 import { TypingDots } from '@/screens/room/parts/RoomChat';
 import { PartyTopBar } from './PartyTopBar';
@@ -92,6 +93,9 @@ export function SpyBoard({
   const [tab, setTab] = useState<'game' | 'scores'>('game');
   const clueTime = Math.min(60, Math.max(10, Number((g.options as { clueTime?: number } | undefined)?.clueTime ?? 25)));
   const shownSecs = g.phase === 'clue' ? Math.min(seconds, clueTime) : seconds;
+  // The server gives every turn a few seconds first (last word shown, the box opening): that time is
+  // "Getting ready" on every phone and the clock starts only after it (owner, 2026-12-30).
+  const holding = g.phase === 'clue' && seconds > clueTime;
   const theme = myTheme();
   const navigation = useNavigation();
   const topBar = (title: string, sub: string, avatarKey?: string, mine?: boolean, info?: { icon?: string; text: string } | null) => (
@@ -101,7 +105,7 @@ export function SpyBoard({
       sub={sub}
       avatarKey={avatarKey}
       mine={!!mine}
-      seconds={g.deadline ? shownSecs : null}
+      seconds={g.deadline && g.phase !== 'reveal' ? shownSecs : null}
       turnKey={`${g.roundNo}:${g.phase}:${turnId ?? ''}`}
       info={info ? { icon: info.icon ?? 'ℹ️', text: info.text, colors: [theme.pill[1], theme.deep[1]] } : undefined}
     />
@@ -150,12 +154,18 @@ export function SpyBoard({
     if (popped.current.has(key)) return;
     if (g.phase === 'clue' && iPlay) {
       popped.current.add(key);
-      setPopup('word');
+      // after the "Round N" banner, never on top of it
+      const wait = Math.max(0, roundBannerUntil() - Date.now());
+      if (!wait) setPopup('word');
+      else {
+        const id = setTimeout(() => setPopup('word'), wait + 120);
+        return () => clearTimeout(id);
+      }
     }
   }, [g.roundNo, g.phase, iPlay]);
   useEffect(() => {
     if (!popup) return;
-    const id = setTimeout(() => setPopup(null), popup === 'word' ? 4200 : 3200);
+    const id = setTimeout(() => setPopup(null), popup === 'word' ? 3400 : 3200);
     return () => clearTimeout(id);
   }, [popup]);
   useEffect(() => {
@@ -165,6 +175,7 @@ export function SpyBoard({
   // "Manasa said — BANANA" for everyone, 2.6 s, with a sound (once per round + speaker).
   const [shown, setShown] = useState<{ userId: string; text: string } | null>(null);
   const pop = useRef(new Animated.Value(0)).current;
+  const bar = useRef(new Animated.Value(0)).current;
   const seenKeys = useRef<Set<string> | null>(null);
   if (seenKeys.current === null) seenKeys.current = new Set(clues.map((c) => `${g.roundNo}:${c.userId}`));
   const showSaid = useRef<(c: { userId: string; text: string }) => void>(() => undefined);
@@ -173,8 +184,10 @@ export function SpyBoard({
     if (seenKeys.current!.has(key)) return;
     seenKeys.current!.add(key);
     setShown(c);
-    playGameSound('pass');
+    playGameSound(c.text ? 'spyWord' : 'pass');
     pop.setValue(0);
+    bar.setValue(0);
+    Animated.timing(bar, { toValue: 1, duration: 3000, easing: Easing.linear, useNativeDriver: true }).start();
     Animated.sequence([
       Animated.spring(pop, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),
       Animated.delay(2700),
@@ -188,7 +201,7 @@ export function SpyBoard({
   }, [clues, g.phase]);
   const announce = shown && !popup ? (
     <View style={styles.announceOver} pointerEvents="none">
-      <SaidAnnounce shown={shown} pop={pop} player={playerOf(shown.userId)} label={t('party.spy.said', { name: nameOf(shown.userId) })} passed={t('party.spy.passed')} />
+      <SaidAnnounce shown={shown} pop={pop} bar={bar} player={playerOf(shown.userId)} label={t('party.spy.said', { name: nameOf(shown.userId) })} passed={t('party.spy.passed')} />
     </View>
   ) : null;
 
@@ -224,13 +237,11 @@ export function SpyBoard({
   };
 
   const [sheetReady, setSheetReady] = useState(false);
+  useEffect(() => setSheetReady(false), [myTurn, turnId, g.roundNo]);
   useEffect(() => {
-    setSheetReady(false);
-    if (!myTurn) return;
-    const id = setTimeout(() => setSheetReady(true), clues.length ? 3000 : 700);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myTurn, turnId, g.roundNo]);
+    if (sheetReady || !myTurn || popup || shown) return;
+    if (seconds <= clueTime + 2) setSheetReady(true);
+  }, [sheetReady, myTurn, popup, shown, seconds, clueTime]);
 
   const active = state.players.filter((p) => p.active);
   const [voteOff, setVoteOff] = useState(false);
@@ -334,12 +345,13 @@ export function SpyBoard({
     const speaker = playerOf(turnId);
     return (
       <View>
-        {topBar(speaker ? (myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)) : roundTxt, `${roundTxt} · ${t('party.spy.turnOf', { n: Math.max(1, turnIdx + 1), total: order.length })}`, speaker?.avatarKey, myTurn, myTurn ? { icon: '🎤', text: t('party.spy.yourTurnHint') } : speaker ? { icon: speakerTyping ? '✍️' : '💭', text: speakerTyping ? t('party.spy.typingNow') : t('party.spy.thinkingNow') } : null)}
+        {topBar(speaker ? (myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)) : roundTxt, `${roundTxt} · ${t('party.spy.turnOf', { n: Math.max(1, turnIdx + 1), total: order.length })}`, speaker?.avatarKey, myTurn, holding ? { icon: '⏳', text: t('party.spy.gettingReady') } : myTurn ? { icon: '🎤', text: t('party.spy.yourTurnHint') } : speaker ? { icon: speakerTyping ? '✍️' : '💭', text: speakerTyping ? t('party.spy.typingNow') : t('party.spy.thinkingNow') } : null)}
         {tabs}
         {cardView}
-        {speaker ? <SpeakerCard player={speaker} name={myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)} status={myTurn ? 'mine' : speakerTyping ? 'typing' : 'thinking'} seconds={shownSecs} /> : null}
+        {speaker ? <SpeakerCard player={speaker} name={myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)} status={holding ? 'ready' : myTurn ? 'mine' : speakerTyping ? 'typing' : 'thinking'} seconds={shownSecs} /> : null}
         <ClueSheet
-          visible={myTurn && sheetReady && !shown}
+          visible={myTurn && sheetReady && !shown && !popup}
+          said={clues.map((c) => ({ name: nameOf(c.userId), text: c.text, avatarKey: playerOf(c.userId)?.avatarKey ?? 'a1' }))}
           card={card}
           premiumCard={premiumCard}
           seconds={shownSecs}
@@ -556,7 +568,7 @@ function VotePopup({ visible, onClose, theme }: { visible: boolean; onClose: () 
 }
 
 /** Who is speaking: photo · name / "typing…" or "Thinking…" (two lines) · timer the size of the photo. */
-function SpeakerCard({ player, name, status, seconds }: { player: PartyPlayer; name: string; status: 'mine' | 'typing' | 'thinking'; seconds: number }) {
+function SpeakerCard({ player, name, status, seconds }: { player: PartyPlayer; name: string; status: 'mine' | 'typing' | 'thinking' | 'ready'; seconds: number }) {
   const { t } = useTranslation();
   const urgent = seconds <= 5;
   const color = status === 'typing' ? RIGHT : status === 'mine' ? '#FDE68A' : 'rgba(255,255,255,0.72)';
@@ -570,9 +582,9 @@ function SpeakerCard({ player, name, status, seconds }: { player: PartyPlayer; n
           {name}
         </T>
         <Row gap={6} style={{ marginTop: 2 }}>
-          <Ionicons name={status === 'typing' ? 'create' : status === 'mine' ? 'mic' : 'bulb-outline'} size={14} color={color} />
+          <Ionicons name={status === 'typing' ? 'create' : status === 'mine' ? 'mic' : status === 'ready' ? 'hourglass-outline' : 'bulb-outline'} size={14} color={color} />
           <T variant="smallBold" color={color}>
-            {status === 'typing' ? t('party.spy.typingNow') : status === 'mine' ? t('party.spy.sayAWord') : t('party.spy.thinkingNow')}
+            {status === 'typing' ? t('party.spy.typingNow') : status === 'mine' ? t('party.spy.sayAWord') : status === 'ready' ? t('party.spy.gettingReady') : t('party.spy.thinkingNow')}
           </T>
           {status === 'typing' ? <TypingDots color={RIGHT} /> : null}
         </Row>
@@ -587,7 +599,7 @@ function SpeakerCard({ player, name, status, seconds }: { player: PartyPlayer; n
 }
 
 /** My turn: a sheet slides up with my card, the word box (keyboard opens) and the seconds left. */
-function ClueSheet({ visible, card, premiumCard, seconds, text, onText, onSend, sending, theme }: { visible: boolean; card: ReturnType<typeof spyCard>; premiumCard: string | null; seconds: number; text: string; onText: (v: string) => void; onSend: () => void; sending: boolean; theme: ReturnType<typeof myTheme> }) {
+function ClueSheet({ visible, said, card, premiumCard, seconds, text, onText, onSend, sending, theme }: { visible: boolean; said: { name: string; text: string; avatarKey: string }[]; card: ReturnType<typeof spyCard>; premiumCard: string | null; seconds: number; text: string; onText: (v: string) => void; onSend: () => void; sending: boolean; theme: ReturnType<typeof myTheme> }) {
   const { t } = useTranslation();
   const urgent = seconds <= 5;
   const input = React.useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -632,6 +644,31 @@ function ClueSheet({ visible, card, premiumCard, seconds, text, onText, onSend, 
               <SpyCard kind={premiumCard ?? ''} width={cardW(card.spy ? '' : card.word, 110)} word={card.spy ? '???' : card.word} />
             </View>
           ) : null}
+          {/* who said what so far, so I can pick a word that fits (owner, 2026-12-30) */}
+          <View style={styles.saidBox}>
+            <T variant="tiny" color="#FDE68A" style={{ marginBottom: 6, letterSpacing: 1 }}>
+              {t('party.spy.saidSoFar').toUpperCase()}
+            </T>
+            {said.length ? (
+              <View style={styles.saidWrap}>
+                {said.map((w, i) => (
+                  <View key={i} style={styles.saidPill}>
+                    <Avatar avatarKey={w.avatarKey} size={20} />
+                    <T variant="tiny" color="rgba(255,255,255,0.8)" numberOfLines={1} style={{ maxWidth: 70 }}>
+                      {w.name}
+                    </T>
+                    <T variant="smallBold" color="#fff" numberOfLines={1}>
+                      {w.text || '—'}
+                    </T>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <T variant="small" color="rgba(255,255,255,0.7)">
+                {t('party.spy.noWordsYet')}
+              </T>
+            )}
+          </View>
           <Row gap={8} style={{ alignSelf: 'stretch' }}>
             <TextInput
               ref={input}
@@ -659,7 +696,7 @@ function ClueSheet({ visible, card, premiumCard, seconds, text, onText, onSend, 
 }
 
 /** "Manasa said — BANANA" plate. */
-function SaidAnnounce({ shown, pop, player, label, passed }: { shown: { userId: string; text: string }; pop: Animated.Value; player?: PartyPlayer; label: string; passed: string }) {
+function SaidAnnounce({ shown, pop, bar, player, label, passed }: { shown: { userId: string; text: string }; pop: Animated.Value; bar: Animated.Value; player?: PartyPlayer; label: string; passed: string }) {
   return (
     <Animated.View style={{ alignSelf: 'stretch', opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
       <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.announceCard}>
@@ -673,6 +710,10 @@ function SaidAnnounce({ shown, pop, player, label, passed }: { shown: { userId: 
         <T style={styles.announceWord} center numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
           {shown.text ? shown.text.toUpperCase() : passed}
         </T>
+        {/* how long it stays: the next speaker's box opens when the bar runs out */}
+        <View style={styles.saidTrack}>
+          <Animated.View style={[styles.saidBar, { transform: [{ scaleX: bar.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }] }]} />
+        </View>
       </LinearGradient>
     </Animated.View>
   );
@@ -1053,6 +1094,11 @@ const styles = StyleSheet.create({
   voteTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: '#FDE68A' },
   announceOver: { position: 'absolute', left: spacing.sm, right: spacing.sm, top: 70, alignItems: 'center', zIndex: 20, elevation: 20 },
   announceCard: { alignSelf: 'stretch', paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: 20, borderWidth: 2, borderColor: '#FFF7CC', overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 12 },
+  saidBox: { alignSelf: 'stretch', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 14, padding: 10, marginBottom: spacing.sm, borderWidth: 1, borderColor: 'rgba(253,230,138,0.25)' },
+  saidWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  saidPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 14, paddingVertical: 3, paddingLeft: 3, paddingRight: 9, maxWidth: '100%' },
+  saidTrack: { alignSelf: 'stretch', height: 6, borderRadius: 3, backgroundColor: 'rgba(59,29,0,0.25)', marginTop: 8, overflow: 'hidden' },
+  saidBar: { ...StyleSheet.absoluteFill, borderRadius: 3, backgroundColor: '#3B1D00', transformOrigin: 'left' },
   announceWord: { fontFamily: fonts.display, fontSize: 34, lineHeight: 42, color: '#3B0A22', marginTop: 4, letterSpacing: 1 },
   myTurnBox: { marginTop: spacing.md, padding: spacing.md, borderRadius: 18, backgroundColor: 'rgba(245,183,0,0.12)', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.75)' },
   input: { flex: 1, height: 50, borderRadius: 25, paddingHorizontal: 18, paddingVertical: 0, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'rgba(251,113,133,0.6)', color: '#fff', fontFamily: fonts.medium, fontSize: 16, includeFontPadding: false, textAlignVertical: 'center' },

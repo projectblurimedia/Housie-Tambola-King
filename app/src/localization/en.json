@@ -1135,7 +1135,10 @@
         "spyFooled": "For each player who voted wrong (only if you escape or tie)"
       },
       "voteLocked": "Your vote is in — it cannot be changed",
-      "notVotedYet": "Not voted yet ({{count}})"
+      "notVotedYet": "Not voted yet ({{count}})",
+      "gettingReady": "Getting ready…",
+      "saidSoFar": "Words said so far",
+      "noWordsYet": "You speak first — no words yet"
     },
     "show": {
       "title": "Show",
@@ -1173,7 +1176,8 @@
       "seatWaiting": "Waiting",
       "seatShowed": "Showed",
       "tapToPass": "Tap the card you want to give away",
-      "redealt": "A player left — the cards were dealt again"
+      "redealt": "A player left — the cards were dealt again",
+      "placeOf": "{{place}} place"
     },
     "cards": "Cards",
     "newCategory": "New category",
@@ -1818,7 +1822,8 @@
     },
     "scoresWins_one": "{{count}} win",
     "scoresWins_other": "{{count}} wins",
-    "scoresLeft": "Left the game"
+    "scoresLeft": "Left the game",
+    "roundBig": "ROUND {{n}}"
   },
   "offline": {
     "title": "No internet connection",

@@ -377,12 +377,17 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
   }],
   // Deep Glow (gallery 9, approved 2026-12-24)
   ['ice', 'udeep', {
-    dark: true, hero: ["#020617","#082F49","#1E3A8A"], acc: '#7DF9FF', acc2: '#E0F2FE', ink: '#F0F9FF',
-    metal: ['#E0F2FE', '#38BDF8', '#1E40AF', '#E0F2FE', '#112360'], paper: ['#01040F', '#03112A'],
-    app: { primary: '#06B6D4', primaryDark: '#082F49', primaryLight: '#7DF9FF', page: '#ECFEFF', pageAlt: '#D8FDFF', pageBorder: '#BEFCFF', dark: { bg: '#01040F', surface: '#071530', surfaceAlt: '#16233C', border: '#163183' } },
-    ticket: { frame: ['#E0F2FE', '#38BDF8', '#1E40AF', '#E0F2FE'], paper: '#071530', cell: '#071530', cellBorder: '#071530', ink: '#F0F9FF', blankCell: '#071530', line: '#F0F9FF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
-    draw: { paper: ['#0B1B3A'], ink: '#7DF9FF' },
-    cards: { create: ['#1D4ED8', '#06B6D4'], join: ['#082F49', '#1E3A8A'] },
+    // recoloured from the ice pack (the normal pack keeps its own colours)
+    snakes: { tiles: ['#9DB4FF', '#89A5FF', '#85A1FF', '#94ADFF', '#8DA7FC'], grout: '#3665FF', numC: '#011B72', top: '#698CFF', topIcon: '❄️', icons: ['❄️', '⛄', '🐧', '🐻‍❄️', '🏔️', '🧊', '☃️', '🌨️', '🦌', '⛸️', '🦊', '🎿', '🌟', '🦭'], snake: 'bands', ladder: 'white' },
+    pawns: ['#1037B9', '#7C3AED', '#DB2777', '#081E65', '#EA580C', '#0B1124'],
+    die: { face: ['#FFFFFF', '#89A5FF'], edge: '#698CFF', border: '#003AF9', pip: 'diamond', pipColor: '#0026A5' },
+    chammaDeco: 'dots',
+    dark: true, hero: ["#010514","#04123F","#142B76"], acc: '#3967FF', acc2: '#89A5FF', ink: '#97AFFF',
+    metal: ['#89A5FF', '#003AF9', '#133195', '#89A5FF', '#0B1B52'], paper: ['#00030D', '#010924'],
+    app: { primary: '#002AB3', primaryDark: '#04123F', primaryLight: '#3967FF', page: '#94ADFF', pageAlt: '#83A0FF', pageBorder: '#6E90FF', dark: { bg: '#00030D', surface: '#040D29', surfaceAlt: '#101833', border: '#0E2570' } },
+    ticket: { frame: ['#89A5FF', '#003AF9', '#133195', '#89A5FF'], paper: '#040D29', cell: '#040D29', cellBorder: '#040D29', ink: '#97AFFF', blankCell: '#040D29', line: '#97AFFF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#071131'], ink: '#3967FF' },
+    cards: { create: ['#1037B9', '#002AB3'], join: ['#04123F', '#142B76'] },
   }],
   // Neon Cyber (gallery 6, approved 2026-12-24)
   ['neon', 'uneon', {
@@ -395,12 +400,17 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
   }],
   // Thunder Storm (gallery 16, approved 2026-12-24)
   ['neon', 'ustorm', {
-    dark: true, hero: ["#0B1120","#111827","#1E293B"], acc: '#7DD3FC', acc2: '#F0F9FF', ink: '#F0F9FF',
-    metal: ['#E0F2FE', '#60A5FA', '#1E3A8A', '#E0F2FE', '#11204C'], paper: ['#060912', '#0B1020'],
-    app: { primary: '#38BDF8', primaryDark: '#111827', primaryLight: '#7DD3FC', page: '#ECF8FF', pageAlt: '#D8F2FE', pageBorder: '#BEE9FE', dark: { bg: '#060912', surface: '#0F172A', surfaceAlt: '#1D2537', border: '#192E68' } },
-    ticket: { frame: ['#E0F2FE', '#60A5FA', '#1E3A8A', '#E0F2FE'], paper: '#0F172A', cell: '#0F172A', cellBorder: '#0F172A', ink: '#F0F9FF', blankCell: '#0F172A', line: '#F0F9FF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
-    draw: { paper: ['#111827'], ink: '#7DD3FC' },
-    cards: { create: ['#1D4ED8', '#38BDF8'], join: ['#111827', '#1E293B'] },
+    // recoloured from the neon pack (the normal pack keeps its own colours)
+    snakes: { tiles: ['#1E1B0A', '#302D15', '#2C280F', '#272305'], grout: '#FFE121', numC: '#FFED76', top: '#FFF7C1', topIcon: '⚡', icons: ['⚡', '🎮', '🕹️', '💿', '🎧', '👾', '🛸', '🎵', '🪩', '🎯', '💫', '🔮', '🌃', '🏎️'], snake: 'neon', ladder: 'white' },
+    pawns: ['#FFE121', '#FFEE7C', '#A3E635', '#FACC15', '#FFF29D', '#FB923C'],
+    die: { face: ['#302D15', '#1E1B0A'], edge: '#0E0C04', border: '#FFE121', pip: 'glow', pipColor: '#FFF7C1' },
+    chammaDeco: 'dots',
+    dark: true, hero: ["#252109","#2C280F","#423D1C"], acc: '#FFF091', acc2: '#FFFFFF', ink: '#FFFFFF',
+    metal: ['#FFFFFC', '#FFEC70', '#A18E11', '#FFFFFC', '#584E0A'], paper: ['#151305', '#252109'],
+    app: { primary: '#FFE643', primaryDark: '#2C280F', primaryLight: '#FFF091', page: '#FFFFFF', pageAlt: '#FFFDF3', pageBorder: '#FFFAD8', dark: { bg: '#151305', surface: '#302B0C', surfaceAlt: '#3E391B', border: '#796B10' } },
+    ticket: { frame: ['#FFFFFC', '#FFEC70', '#A18E11', '#FFFFFC'], paper: '#302B0C', cell: '#302B0C', cellBorder: '#302B0C', ink: '#FFFFFF', blankCell: '#302B0C', line: '#FFFFFF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#2C280F'], ink: '#FFF091' },
+    cards: { create: ['#F9D90A', '#FFE643'], join: ['#2C280F', '#423D1C'] },
   }],
 ];
 ULTRA_BASE.forEach(([base, id, over], u) => {

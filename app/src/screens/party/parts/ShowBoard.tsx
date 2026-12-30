@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, G, LinearGradient as SvgGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -18,6 +18,8 @@ import { splitAvatarKey } from '@/theme/premiumFrames';
 import { showItem } from './CategoryPicker';
 import { GoldFrame, ShineSweep } from './Premium';
 import { playGameSound } from '@/services/sounds';
+import { ULTRA_ART } from '@/theme/ultraAssets';
+import { THEME_PACKS, ULTRA_FROM } from '@/theme/themePacks';
 
 const SEAT = 64;
 const MEDALS = ['🥇', '🥈', '🥉'];
@@ -37,13 +39,24 @@ function CardFace({ n, options, small, height = 100 }: { n: number; options: Par
   const c = showColor(n);
   const cat = options.category ?? 'colors';
   const item = showItem(options, n, t);
-  const icon = cat === 'symbols' ? SYMBOL_ICONS[n % SYMBOL_ICONS.length] : null;
+  // Symbols (owner 2026-12-30): each kind is one ultra pack's own symbol on that pack's own colours
+  const ultra = cat === 'symbols' ? n % ULTRA_ART.length : -1;
+  const pack = ultra >= 0 ? THEME_PACKS[ULTRA_FROM + ultra] : null;
+  const icon = cat === 'symbols' && !pack ? SYMBOL_ICONS[n % SYMBOL_ICONS.length] : null;
   const big = small ? 24 : 40;
+  const bg: [string, string, string] = pack ? [mixHex(pack.hero[2], '#FFFFFF', 0.12), pack.hero[1], pack.hero[0]] : [mixHex(heroGradient[2], '#FFFFFF', 0.1), heroGradient[1], heroGradient[0]];
   return (
     <LinearGradient colors={['#FFF1A8', '#D4A017', '#7A5200', '#F5D77A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.face, { height, padding: small ? 1.5 : 2 }]}>
-      <LinearGradient colors={[mixHex(heroGradient[2], '#FFFFFF', 0.1), heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.faceIn}>
+      <LinearGradient colors={bg} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.faceIn}>
         <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.3, y: 0.6 }} style={StyleSheet.absoluteFill} />
-        {icon ? (
+        {pack ? (
+          <>
+            <Image source={ULTRA_ART[ultra].strike} style={[styles.cornerTL, { width: small ? 9 : 13, height: small ? 9 : 13 }]} resizeMode="contain" resizeMethod="scale" />
+            <View style={[styles.faceHalo, { width: big + 22, height: big + 22, borderRadius: (big + 22) / 2, backgroundColor: 'rgba(255,255,255,0.12)' }]} />
+            <Image source={ULTRA_ART[ultra].strike} style={{ width: big + 14, height: big + 14 }} resizeMode="contain" resizeMethod="scale" />
+            <Image source={ULTRA_ART[ultra].strike} style={[styles.cornerBR, { width: small ? 9 : 13, height: small ? 9 : 13 }]} resizeMode="contain" resizeMethod="scale" />
+          </>
+        ) : icon ? (
           <>
             <MaterialCommunityIcons name={icon} size={small ? 8 : 11} color="rgba(253,230,138,0.85)" style={styles.cornerTL} />
             <View style={[styles.faceHalo, { width: big + 18, height: big + 18, borderRadius: (big + 18) / 2 }]} />
@@ -106,8 +119,9 @@ function HandCard({
           opacity: enter,
           transform: [
             { translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -18] }) },
-            { translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [-60, 0] }) },
-            { rotate: enter.interpolate({ inputRange: [0, 1], outputRange: ['-14deg', '0deg'] }) },
+            { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [-120, 0] }) },
+            { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
+            { rotate: enter.interpolate({ inputRange: [0, 1], outputRange: ['-18deg', '0deg'] }) },
           ],
         }}
       >
@@ -123,12 +137,13 @@ function HandCard({
  * My cards folded into a small fan (owner, 2026-12-01: like iPhone notifications, sideways) once
  * my card is sent or I have shown. Tap to see them big; tap anywhere to close.
  */
-function FoldedHand({ hand, options, pick, onOpen }: { hand: number[]; options: PartyOptions; pick: number | null; onOpen: () => void }) {
+function FoldedHand({ hand, options, pick, onOpen, still }: { hand: number[]; options: PartyOptions; pick: number | null; onOpen: () => void; still?: boolean }) {
   const { t } = useTranslation();
-  const fold = useRef(new Animated.Value(0)).current;
+  const fold = useRef(new Animated.Value(still ? 1 : 0)).current;
   useEffect(() => {
+    if (still) return;
     Animated.spring(fold, { toValue: 1, friction: 7, tension: 60, useNativeDriver: true }).start();
-  }, [fold]);
+  }, [fold, still]);
   const n = hand.length;
   return (
     <Pressable onPress={onOpen} style={({ pressed }) => [{ alignItems: 'center' }, pressed && { opacity: 0.85 }]}>
@@ -171,9 +186,9 @@ function FoldedHand({ hand, options, pick, onOpen }: { hand: number[]; options: 
 /** The first SHOW of a round (owner 2026-12-30): a burst on the winner's name card — turning gold rays, medal, "SHOW!". */
 function ShowBurst({ x, y, medal, name, onDone }: { x: number; y: number; medal: string; name: string; onDone: () => void }) {
   const v = useRef(new Animated.Value(0)).current;
-  const spin = useRef(new Animated.Value(0)).current;
+  const wave = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.loop(Animated.timing(spin, { toValue: 1, duration: 3000, easing: Easing.linear, useNativeDriver: true })).start();
+    Animated.timing(wave, { toValue: 1, duration: 1300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     Animated.sequence([
       Animated.spring(v, { toValue: 1, friction: 5, tension: 70, useNativeDriver: true }),
       Animated.delay(2200),
@@ -184,22 +199,20 @@ function ShowBurst({ x, y, medal, name, onDone }: { x: number; y: number; medal:
   const R = 74;
   return (
     <Animated.View pointerEvents="none" style={{ position: 'absolute', left: x - R, top: y - R, width: R * 2, height: R * 2, zIndex: 40, alignItems: 'center', justifyContent: 'center', opacity: v.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0.3, 1, 1.15] }) }] }}>
-      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
-        <Svg width={R * 2} height={R * 2} viewBox="-50 -50 100 100">
-          <Defs>
-            <RadialGradient id="sbg" cx="0" cy="0" r="50" gradientUnits="userSpaceOnUse">
-              <Stop offset="0" stopColor="#FFF1A8" stopOpacity="0.95" />
-              <Stop offset="0.45" stopColor="#F5B700" stopOpacity="0.45" />
-              <Stop offset="1" stopColor="#F5B700" stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
-          {Array.from({ length: 12 }, (_, i) => (
-            <Path key={i} d="M0 0 L-4 -50 L4 -50 Z" fill="url(#sbg)" transform={`rotate(${i * 30})`} />
-          ))}
-          <Circle r="22" fill="url(#sbg)" />
-        </Svg>
-      </Animated.View>
-      <T style={{ fontSize: 38, lineHeight: 46 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{medal}</T>
+      {/* two light rings racing out and gold sparks flying off the name card */}
+      {[0, 1].map((k) => (
+        <Animated.View key={k} style={[styles.burstRing, { opacity: wave.interpolate({ inputRange: [0, 0.15 + k * 0.2, 1], outputRange: [0, 0.9, 0] }), transform: [{ scale: wave.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.25 - k * 0.25] }) }] }]} />
+      ))}
+      {Array.from({ length: 14 }, (_, i) => {
+        const a = (i / 14) * Math.PI * 2;
+        const d = R * (0.72 + (i % 3) * 0.12);
+        return (
+          <Animated.View key={`s${i}`} style={[styles.burstSpark, { backgroundColor: i % 2 ? '#FFF7CC' : '#F5B700', opacity: wave.interpolate({ inputRange: [0, 0.1, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateX: wave.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos(a) * d] }) }, { translateY: wave.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin(a) * d] }) }, { scale: wave.interpolate({ inputRange: [0, 1], outputRange: [1.4, 0.4] }) }] }]} />
+        );
+      })}
+      <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.burstMedal}>
+      <T style={{ fontSize: 34, lineHeight: 42 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{medal}</T>
+      </LinearGradient>
       <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.burstTag}>
         <T style={styles.burstText} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{name} · SHOW!</T>
       </LinearGradient>
@@ -288,7 +301,7 @@ function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked,
         colors={mine ? ['#5A3A00', '#2A1A00', '#120A00'] : [heroGradient[2], heroGradient[1], heroGradient[0]]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.seatBox, w < 150 && { paddingHorizontal: 5 }, { borderColor: picker ? 'rgba(0,0,0,0.35)' : mine ? '#FDE68A' : 'rgba(255,255,255,0.35)', opacity: medal ? 0.85 : 1 }]}
+        style={[styles.seatBox, w < 150 && { paddingHorizontal: 5 }, { borderColor: medal ? '#FDE68A' : picker ? 'rgba(0,0,0,0.35)' : mine ? '#FDE68A' : 'rgba(255,255,255,0.35)' }]}
       >
         <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} style={styles.seatGloss} pointerEvents="none" />
         <View style={[styles.seatPhoto, picker && { borderColor: '#FDE047' }]}>
@@ -309,10 +322,20 @@ function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked,
             {medal ? `${medal} ${status}` : picker ? `✋ ${status}` : picked ? `✓ ${status}` : status}
           </T>
         </View>
-        <View style={{ marginLeft: 3, opacity: picked || picker ? 1 : 0.55, transform: [{ rotate: picked ? '8deg' : '0deg' }] }}>
-          <CardBack kind={back} width={w < 150 ? 16 : 22} />
-        </View>
+        {medal ? (
+          // finished: a polished gold medal disc with the place (owner 2026-12-30: no big #1 button)
+          <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.placeDisc, w < 150 && { width: 28, height: 28, borderRadius: 14 }]}>
+            <T style={{ fontSize: w < 150 ? 15 : 18, lineHeight: w < 150 ? 19 : 23 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {medal}
+            </T>
+          </LinearGradient>
+        ) : (
+          <View style={{ marginLeft: 3, opacity: picked || picker ? 1 : 0.55, transform: [{ rotate: picked ? '8deg' : '0deg' }] }}>
+            <CardBack kind={back} width={w < 150 ? 16 : 22} />
+          </View>
+        )}
       </LinearGradient>
+      {medal ? <View pointerEvents="none" style={styles.placeGlow} /> : null}
     </View>
   );
 }
@@ -421,9 +444,16 @@ export function ShowBoard({
   const [freshSlots, setFreshSlots] = useState<number[]>([]);
   useEffect(() => {
     const prev = prevHand.current;
-    const changed = hand.map((c, i) => (prev[i] !== c ? i : -1)).filter((i) => i >= 0);
+    // only the card that really arrived (a card I gave away only closes the gap — no animation)
+    const left = [...prev];
+    const changed: number[] = [];
+    hand.forEach((c, i) => {
+      const k = left.indexOf(c);
+      if (k >= 0) left.splice(k, 1);
+      else changed.push(i);
+    });
     prevHand.current = hand;
-    if (changed.length && changed.length < hand.length) setFreshSlots(changed);
+    setFreshSlots(changed.length && changed.length < hand.length ? changed : []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.turnNo, g.roundNo, hand.join(',')]);
 
@@ -485,7 +515,7 @@ export function ShowBoard({
   const seatWo = many ? gridW : Math.round(othersN >= 5 ? Math.min(124, (boxW - 8) / 3) : Math.min(146, boxW * 0.4));
   const seatWm = many ? gridW : Math.round(Math.min(186, boxW * 0.54));
   const sW = (k: number) => (k === 0 ? seatWm : seatWo);
-  const tR = many ? Math.round(Math.max(54, Math.min(84, (boxW - 2 * gridW - 24) / 2))) : Math.round(Math.min(boxW * 0.31, 128));
+  const tR = many ? Math.round(Math.max(50, Math.min(74, (boxW - 2 * gridW - 24) / 2))) : Math.round(Math.min(boxW * 0.24, 98));
   const SGAP = 12;
   const SANG: Record<number, number[]> = { 1: [270], 2: [228, 312], 3: [205, 270, 335], 4: [155, 230, 310, 25], 5: [155, 215, 270, 325, 25] };
   const sAngs = [90, ...(SANG[othersN] ?? [])];
@@ -548,6 +578,7 @@ export function ShowBoard({
     const key = `${g.roundNo}:${lp.turn}`;
     if (passSeen.current === key) return;
     passSeen.current = key;
+    if (lp.from === me.userId || lp.to === me.userId) return;
     const kf = ringIds.indexOf(lp.from);
     const kt = ringIds.indexOf(lp.to);
     if (kf < 0 || kt < 0) return;
@@ -620,7 +651,7 @@ export function ShowBoard({
             const isPicker = p.userId === picker && !out;
             const back = isMe ? cardBack : cardBackKey(splitAvatarKey(p.avatarKey).back);
             const status = out
-              ? t('party.show.seatShowed')
+              ? t('party.show.placeOf', { place: ord(place + 1) })
               : g.phase !== 'pass'
                 ? ' '
                 : isPicker
@@ -640,7 +671,7 @@ export function ShowBoard({
                 status={status}
                 picker={isPicker}
                 picked={g.phase === 'pass' && !out && !!p.picked}
-                medal={out ? MEDALS[place] ?? ord(place + 1) : null}
+                medal={out ? MEDALS[place] ?? '🏅' : null}
                 mine={isMe}
                 seconds={isPicker ? seconds : null}
                 glow={seatGlow}
@@ -749,7 +780,7 @@ export function ShowBoard({
               </Animated.View>
             ) : null}
             {folded ? (
-              <FoldedHand key={`${g.roundNo}:${g.turnNo}`} hand={hand} options={options} pick={me.pick} onOpen={() => setPeek(true)} />
+              <FoldedHand key={iShowed ? `done:${g.roundNo}` : `${g.roundNo}`} still={iShowed} hand={hand} options={options} pick={me.pick} onOpen={() => setPeek(true)} />
             ) : (
               <Row gap={spacing.sm}>
                 {hand.map((c, i) => {
@@ -788,14 +819,7 @@ export function ShowBoard({
           </Animated.View>
 
           {/* SHOW (or my place once I have shown) */}
-          {iShowed ? (
-            <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.showBtn, styles.placedBtn]}>
-              <T style={{ fontSize: 26, lineHeight: 32 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {MEDALS[myPlace - 1] ?? '🏅'}
-              </T>
-              <T style={[styles.showText, { color: '#3B1D00', fontSize: 22 }]}>{ord(myPlace)}</T>
-            </LinearGradient>
-          ) : (
+          {iShowed ? null : (
             <Animated.View style={{ marginTop: spacing.lg, transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
               {/* A glowing ring spreads out from the button while SHOW can be pressed. */}
               {canShow ? (
@@ -816,16 +840,22 @@ export function ShowBoard({
                 disabled={!canShow}
               >
                 <LinearGradient
-                  colors={canShow ? ['#FF5F6D', '#F97316', '#FACC15'] : [colors.surfaceAlt, colors.surfaceAlt]}
+                  colors={canShow ? [mixHex(colors.primaryLight, '#FFFFFF', 0.15), heroGradient[2], heroGradient[1]] : [colors.surfaceAlt, colors.surfaceAlt]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
-                  style={[styles.showBtn, { borderColor: canShow ? '#FFF1A8' : colors.border }]}
+                  style={[styles.showBtn, { borderColor: canShow ? '#FDE68A' : colors.border }]}
                 >
                   {canShow ? <ShineSweep every={900} /> : null}
-                  <View style={[styles.showIcon, { backgroundColor: canShow ? 'rgba(255,255,255,0.25)' : 'transparent' }]}>
-                    <Ionicons name="megaphone" size={22} color={canShow ? '#FFFFFF' : colors.textMuted} />
-                  </View>
-                  <T style={[styles.showText, { color: canShow ? '#FFFFFF' : colors.textMuted }, canShow && styles.showTextOn]}>{t('party.show.button')}</T>
+                  {canShow ? (
+                    <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309']} style={styles.showIcon}>
+                      <Ionicons name="megaphone" size={21} color="#3B1D00" />
+                    </LinearGradient>
+                  ) : (
+                    <View style={styles.showIcon}>
+                      <Ionicons name="megaphone" size={22} color={colors.textMuted} />
+                    </View>
+                  )}
+                  <T style={[styles.showText, { color: canShow ? '#FDE68A' : colors.textMuted }, canShow && styles.showTextOn]}>{t('party.show.button')}</T>
                 </LinearGradient>
               </Pressable>
             </Animated.View>
@@ -897,7 +927,12 @@ const styles = StyleSheet.create({
   faceIn: { flex: 1, alignSelf: 'stretch', borderRadius: radius.md - 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   faceHalo: { position: 'absolute', backgroundColor: 'rgba(253,230,138,0.16)' },
   faceIcon: { textShadowColor: 'rgba(0,0,0,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
-  burstTag: { marginTop: -2, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: '#FFF7CC' },
+  burstRing: { position: 'absolute', width: 148, height: 148, borderRadius: 74, borderWidth: 3, borderColor: '#FDE68A' },
+  burstSpark: { position: 'absolute', width: 7, height: 7, borderRadius: 3.5 },
+  burstMedal: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFF7CC', shadowColor: '#F5B700', shadowOpacity: 0.9, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 10 },
+  placeDisc: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginLeft: 3, borderWidth: 1.5, borderColor: '#FFF7CC' },
+  placeGlow: { position: 'absolute', left: -1, top: -1, right: -1, bottom: -1, borderRadius: 17, borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.6)' },
+  burstTag: { marginTop: 6, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: '#FFF7CC' },
   burstText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 15, color: '#3B1D00' },
   handGlow: { position: 'absolute', left: -4, right: -4, top: 6, bottom: -4, borderRadius: 24, borderWidth: 2, borderColor: '#FDE68A', backgroundColor: 'rgba(245,183,0,0.10)' },
   turnBadge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FFF7CC' },
@@ -922,6 +957,6 @@ const styles = StyleSheet.create({
   placedBtn: { marginTop: spacing.lg, borderColor: '#FFF1A8' },
   showRing: { position: 'absolute', left: 0, right: 0, top: 0, height: 68, borderRadius: 34, borderWidth: 3, borderColor: '#FACC15' },
   showIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  showTextOn: { textShadowColor: 'rgba(124,45,18,0.6)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 2 }, letterSpacing: 3 },
+  showTextOn: { textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 2 }, letterSpacing: 3 },
   showText: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: 3 },
 });

@@ -31,6 +31,7 @@ import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { PartyTopBar } from './parts/PartyTopBar';
 import { RulesModal } from './parts/RulesModal';
 import { PartyWinner, partyWinShown } from './parts/PartyWinner';
+import { RoundBanner } from './parts/RoundBanner';
 import { PartyChat } from './parts/PartyChat';
 import { JoinRequests, PartyWaiting } from './parts/PartyJoinParts';
 import { toAppError } from '@/services/errors';
@@ -406,7 +407,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 sub={g.rounds > 1 ? t('party.roundOf', { n: g.roundNo, total: g.rounds }) : t(`party.${g.kind}.title`)}
                 avatarKey={p?.avatarKey}
                 mine={mine}
-                seconds={g.deadline && !(g.kind === 'biz' && (g.state as { autoEnd?: number }).autoEnd === g.turnNo) ? seconds : null}
+                seconds={g.deadline && g.phase !== 'reveal' && !(g.kind === 'biz' && (g.state as { autoEnd?: number }).autoEnd === g.turnNo) ? seconds : null}
                 turnKey={`${g.turnNo ?? ''}:${uid ?? ''}`}
               />
             );
@@ -542,6 +543,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
       {huntLive ? null : <View style={{ height: 96 }} />}
       <RulesModal kind={g.kind} visible={rulesOpen} onClose={() => setRulesOpen(false)} />
       {holdWin ? null : <PartyWinner state={state} />}
+      {/* "Round N" with a fanfare when a round starts, in every party game (owner, 2026-12-30) */}
+      <RoundBanner gameId={g.id} roundNo={g.roundNo} rounds={g.rounds} turnNo={g.turnNo} active={g.status === 'playing'} />
 
       <ConfirmModal
         visible={confirm !== null}

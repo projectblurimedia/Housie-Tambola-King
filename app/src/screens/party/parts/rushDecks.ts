@@ -50,6 +50,8 @@ const BASE: Record<number, RushDeck> = {
 /** Packs whose Colour Rush table has its own felt / wood / metal (owner, 2026-12-30: Copper Steel). */
 const PACK_TABLES: Partial<Record<string, Pick<RushDeck, 'felt' | 'wood' | 'band'>>> = {
   usteel: { felt: ['#B8693E', '#3A1A0A'], wood: ['#6E3519', '#4A2210', '#1A0A03'], band: ['#FFE2C6', '#D98B54', '#8F4F28', '#F6B27A'] },
+  udeep: { felt: ['#1D4ED8', '#071338'], wood: ['#1E3A8A', '#0F1F5C', '#050C26'], band: ['#FFFFFF', '#CBD5E1', '#64748B', '#E2E8F0'] },
+  ustorm: { felt: ['#CA8A04', '#2A1F02'], wood: ['#2E2A1E', '#1C190F', '#0A0904'], band: ['#FEF9C3', '#FACC15', '#A16207', '#FDE047'] },
 };
 
 THEME_PACKS.forEach((p, i) => {
