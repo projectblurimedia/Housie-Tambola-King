@@ -94,6 +94,15 @@ export interface AdSettings {
 }
 
 const LOOKS = new Map((catalog as { items: Look[] }).items.map((l) => [l.code, l]));
+/** Premium packs on sale (owner, 2026-12-30): store PK15…PK29 without White Diamond PK20 / Copper Steel PK21. */
+const premiumPackNo = (code: string) => {
+  const m = /^PK(\d{2})$/.exec(code);
+  const n = m ? Number(m[1]) : 0;
+  return n >= 15 && n <= 29 && n !== 20 && n !== 21 ? n - 15 : -1;
+};
+/** What the Store page lists: the passes and the Premium packs (the older premium looks are retired). */
+const isListed = (i: { kind: string; code: string }) => i.kind === 'pass' || (i.kind === 'bundle' && premiumPackNo(i.code) >= 0);
+
 const KINDS: { kind: string; title: string; where: string }[] = [
   { kind: 'pass', title: 'Passes', where: 'All-in-one (every look while it lasts) and Remove ads — always timed, never for good' },
   { kind: 'theme', title: 'App themes', where: 'Changes the whole app: headers, Create / Join cards, lists' },
@@ -107,7 +116,7 @@ const KINDS: { kind: string; title: string; where: string }[] = [
   { kind: 'draw', title: 'Draw & Guess paper & brushes', where: 'The canvas and how lines look, chosen on Create game' },
   { kind: 'frame', title: 'Profile rings', where: 'Around the player\'s photo everywhere (rooms, chat, players, winner cards); Profile → Profile ring' },
   { kind: 'badge', title: 'Name badges', where: 'Beside the player\'s name: players list, chat, Profile' },
-  { kind: 'bundle', title: 'Packs', where: 'Bundles of looks' },
+  { kind: 'bundle', title: 'Premium packs', where: 'Every look of one theme at once: app theme, ticket, ring, badge, winner card and every game board / card (the older premium looks are retired)' },
 ];
 
 export const useStore = () => useAsync(() => rpc<StoreData>('admin_get_store'));
@@ -128,6 +137,14 @@ export function NotReady({ error }: { error: unknown }) {
 const svgHtml = (svg: string) => ({ __html: svg.replace('<svg ', '<svg width="100%" height="100%" preserveAspectRatio="xMidYMid meet" ') });
 
 function Preview({ item }: { item: StoreItem }) {
+  const u = premiumPackNo(item.code);
+  if (u >= 0) {
+    return (
+      <div className="pv pv-center">
+        <img src={`/ultra/u${u}_p01.jpg`} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+      </div>
+    );
+  }
   const look = LOOKS.get(item.code);
   if (look?.theme) {
     const t = look.theme;
@@ -684,12 +701,12 @@ export function PremiumPage() {
     if (!data) return [];
     const needle = q.trim().toLowerCase();
     return KINDS.filter((k) => kind === 'all' || k.kind === kind)
-      .map((k) => ({ ...k, items: data.items.filter((i) => i.kind === k.kind && (!needle || `${i.code} ${i.name}`.toLowerCase().includes(needle))) }))
+      .map((k) => ({ ...k, items: data.items.filter((i) => isListed(i) && i.kind === k.kind && (!needle || `${i.code} ${i.name}`.toLowerCase().includes(needle))) }))
       .filter((g) => g.items.length);
   }, [data, kind, q]);
   const counts = useMemo(() => {
     const m = new Map<string, number>();
-    for (const i of data?.items ?? []) m.set(i.kind, (m.get(i.kind) ?? 0) + 1);
+    for (const i of data?.items ?? []) if (isListed(i)) m.set(i.kind, (m.get(i.kind) ?? 0) + 1);
     return m;
   }, [data]);
   const closeEdit = useCallback(() => setEditing(null), []);
@@ -746,9 +763,9 @@ export function PremiumPage() {
       toast(errorText(err), true);
     }
   };
-  const built = data.items.filter((i) => i.built).length;
-  const hidden = data.items.filter((i) => !i.active).length;
-  const onSale = data.items.filter((i) => i.salePrice != null).length;
+  const built = data.items.filter((i) => isListed(i) && i.built).length;
+  const hidden = data.items.filter((i) => isListed(i) && !i.active).length;
+  const onSale = data.items.filter((i) => isListed(i) && i.salePrice != null).length;
   const editItem = editing ? data.items.find((i) => i.code === editing) : undefined;
 
   return (
@@ -761,7 +778,7 @@ export function PremiumPage() {
         </div>
         <div className="store-stats">
           <div>
-            <b>{data.items.length}</b>
+            <b>{data.items.filter(isListed).length}</b>
             <span>Looks</span>
           </div>
           <div>

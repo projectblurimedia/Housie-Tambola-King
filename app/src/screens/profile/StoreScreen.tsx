@@ -22,7 +22,7 @@ import { LUDO_LOOKS, sideColors } from '@/screens/party/parts/ludoLooks';
 import { ludoDie } from '@/screens/party/parts/LudoBoard';
 import { RUSH_DECKS } from '@/screens/party/parts/rushDecks';
 import { RushBack, RushCard, RushDeckThumb } from '@/screens/party/parts/RushCards';
-import { PACK_LUDO_FROM, PACK_RUSH_FROM } from '@/theme/themePacks';
+import { PACK_BIZ_FROM, PACK_DRAW_FROM, PACK_LUDO_FROM, PACK_RUSH_FROM } from '@/theme/themePacks';
 import { StillDie } from '@/screens/party/parts/Die3D';
 import { Pawn, Token } from '@/screens/party/parts/BoardBits';
 import { BizMapPreview } from '@/screens/party/parts/BizBoard';
@@ -56,7 +56,7 @@ import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { THEME_PACKS, packCelebration, packFrameCode, packKey, type ThemePack } from '@/theme/themePacks';
 import type { ScreenProps } from '@/navigation/types';
 import { useIsAdmin, useIsRealAdmin } from '@/hooks/useIsAdmin';
-import { UltraPreview, UltraTileRow, ultraRows } from './UltraPacks';
+import { ULTRA_PACKS, UltraPreview, UltraTileRow, ultraRows } from './UltraPacks';
 
 const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']> = {
   pass: 'key',
@@ -155,13 +155,27 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const byKind = useMemo(() => {
     const m = new Map<StoreKind, StoreItem[]>();
     // the Auto strike pass only while it is sold, so the tab count matches the cards (owner, 2026-12-26)
-    // Only the passes are sold one by one now; the looks come in the Ultra packs (owner, 2026-12-30: Premium retired).
+    // Passes one by one; every other tab shows the Premium (ultra) packs' looks, each bought with its pack
+    // (owner, 2026-12-30: the old premium looks are retired, the tabs stay as before).
     for (const it of data.items) if (it.kind === 'pass' && (it.code !== 'AUTO' || autoPaid)) m.set(it.kind, [...(m.get(it.kind) ?? []), it]);
+    for (const p of ULTRA_PACKS()) {
+      const pk = data.items.find((x) => x.code === p.code);
+      if (!pk) continue;
+      const i = THEME_PACKS.indexOf(p);
+      const looks: [StoreKind, string][] = [
+        ['theme', `pk_${p.id}`], ['frame', packFrameCode(i)], ['badge', packBadgeCode(i)], ['ticket', `pk_${p.id}`], ['celebration', `PK-${p.id}`],
+        ['showBack', `pk_${p.id}`], ['spyCard', `pk_${p.id}`], ['rush', String(PACK_RUSH_FROM + i)], ['ludo', String(PACK_LUDO_FROM + i)], ['biz', String(PACK_BIZ_FROM + i)], ['draw', String(PACK_DRAW_FROM + i)],
+      ];
+      for (const [k, key] of looks) {
+        const it: StoreItem = { ...pk, code: `${p.code}~${k}`, kind: k, key, name: t(`store.ultra.names.${p.id}`), nameTe: null, pack: p.code };
+        m.set(k, [...(m.get(k) ?? []), it]);
+      }
+    }
     // The free themes too, so the theme in use is always shown (owner, 2026-12-14).
     const free: StoreItem[] = FREE_THEMES.map((k, i) => ({ code: `FREE_${k}`, kind: 'theme', key: k, price: 0, salePrice: null, badge: null, free: true, sort: -100 + i }));
     m.set('theme', [...free, ...(m.get('theme') ?? [])]);
     return m;
-  }, [data.items, autoPaid]);
+  }, [data.items, autoPaid, t]);
   // Kept stable between renders, so the header (tabs) is not rebuilt on every render (it lagged).
   const kinds = useMemo(() => {
     const k: (StoreKind | 'ultra')[] = STORE_KINDS.filter((x) => (byKind.get(x) ?? []).length);
@@ -303,7 +317,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
                 </T>
                 <View style={[styles.tabCount, { backgroundColor: on ? 'rgba(59,29,0,0.18)' : colors.border }]}>
                   <T style={[styles.tabCountText, { color: on ? '#3B1D00' : colors.text }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {k === 'ultra' ? THEME_PACKS.filter((p) => p.ultra != null).length : (byKind.get(k) ?? []).length}
+                    {k === 'ultra' ? ULTRA_PACKS().length : (byKind.get(k) ?? []).length}
                   </T>
                 </View>
               </LinearGradient>
@@ -399,6 +413,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
 
       <PreviewModal
         it={preview}
+        buyIt={preview?.pack ? data.items.find((x) => x.code === preview.pack) ?? null : preview}
         name={preview ? nameOf(preview) : ''}
         price={preview ? priceOf(preview) : ''}
         inUse={!!preview && canItem(preview) && inUse(preview)}
@@ -784,7 +799,7 @@ function TicketArt({ k, w, h }: { k: string; w: number; h: number; scale?: numbe
 }
 
 /** Full-size look at one item; celebrations play over a winner card (Replay plays again). */
-function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, onUseOne, onNeedAurex }: { it: StoreItem | null; name: string; price: string; inUse: boolean; canUse: boolean; onUse: () => void; onClose: () => void; isOn: (it: StoreItem) => boolean; onUseOne: (it: StoreItem) => void; onNeedAurex: () => void }) {
+function PreviewModal({ it, buyIt, name, price, inUse, canUse, onUse, onClose, isOn, onUseOne, onNeedAurex }: { it: StoreItem | null; buyIt?: StoreItem | null; name: string; price: string; inUse: boolean; canUse: boolean; onUse: () => void; onClose: () => void; isOn: (it: StoreItem) => boolean; onUseOne: (it: StoreItem) => void; onNeedAurex: () => void }) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const [play, setPlay] = useState(0);
@@ -853,7 +868,7 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
       case 'biz':
         return hasBoardShot('biz', Number(it.key)) ? <BoardShot kind="biz" look={Number(it.key)} size={big} /> : <BizMapPreview id="world" size={big} lookNo={Number(it.key)} dice />;
       case 'draw':
-        return hasBoardShot('draw', Number(it.key)) ? <BoardShot kind="draw" look={Number(it.key)} w={big} h={Math.round(big * 1.4)} /> : <DrawLookThumb index={Number(it.key)} size={Math.min(big, 320)} />;
+        return hasBoardShot('draw', Number(it.key)) ? <BoardShot kind="draw" look={Number(it.key)} size={Math.min(big, 320)} /> : <DrawLookThumb index={Number(it.key)} size={Math.min(big, 320)} />;
       case 'theme':
         return (
           <View style={{ transform: [{ scale: 1.45 }], marginVertical: 26 }}>
@@ -910,7 +925,12 @@ function PreviewModal({ it, name, price, inUse, canUse, onUse, onClose, isOn, on
             ) : null}
             {it && !it.free && !canUse ? (
               <View style={{ marginTop: 12 }}>
-                <BuyPanel it={it} name={name} onNeedAurex={onNeedAurex} />
+                {it.pack ? (
+                  <T variant="tiny" color="rgba(255,255,255,0.8)" center style={{ marginBottom: 8 }}>
+                    {t('store.inPack', { name })}
+                  </T>
+                ) : null}
+                <BuyPanel it={buyIt ?? it} name={name} onNeedAurex={onNeedAurex} />
               </View>
             ) : null}
           </LinearGradient>

@@ -27,7 +27,7 @@ export const isUltraPackIndex = (i: number) => ULTRA_IDX.has(i);
 const TIER: Record<Tier, { icon: keyof typeof Ionicons.glyphMap; disc: [string, string, string]; ink: string; label: string; edge: [string, string] }> = {
   free: { icon: 'gift', disc: ['#6EE7B7', '#10B981', '#047857'], ink: '#6EE7B7', label: 'looks.free', edge: ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.08)'] },
   premium: { icon: 'diamond', disc: ['#FFF1A8', '#F5B700', '#B45309'], ink: '#FDE68A', label: 'looks.premium', edge: ['rgba(253,230,138,0.55)', 'rgba(180,116,0,0.25)'] },
-  ultra: { icon: 'sparkles', disc: ['#F0ABFC', '#A855F7', '#4C1D95'], ink: '#F0ABFC', label: 'looks.ultra', edge: ['rgba(240,171,252,0.7)', 'rgba(253,230,138,0.45)'] },
+  ultra: { icon: 'diamond', disc: ['#FFF1A8', '#F5B700', '#B45309'], ink: '#FDE68A', label: 'looks.ultra', edge: ['rgba(253,230,138,0.55)', 'rgba(180,116,0,0.25)'] },
 };
 
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];

@@ -127,7 +127,7 @@ function LiveLook({ p, what, w, avatar, name, fallback }: { p: ThemePack; what: 
     case 'biz':
       return <BoardShot kind="biz" look={PACK_BIZ_FROM + i} size={Math.min(w, 340)} />;
     case 'draw':
-      return <BoardShot kind="draw" look={PACK_DRAW_FROM + i} w={Math.min(w, 300)} h={Math.round(Math.min(w, 300) * 1.55)} />;
+      return <BoardShot kind="draw" look={PACK_DRAW_FROM + i} size={Math.min(w, 300)} />;
     case 'show':
       return <CardBack kind={key} width={120} />;
     case 'spy':
@@ -148,7 +148,7 @@ function lookH(what: string, w: number): number {
   if (what === 'ludo') return Math.min(w, 320);
   if (what === 'rush') return Math.round(Math.min(w, 240) * 0.8);
   if (what === 'biz') return Math.min(w, 340);
-  if (what === 'draw') return Math.round(m * 1.55);
+  if (what === 'draw') return m;
   if (what === 'show') return 170;
   if (what === 'spy') return 140;
   return 200;

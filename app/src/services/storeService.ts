@@ -11,6 +11,8 @@ export interface StoreItem {
   badge: 'new' | 'hot' | 'sale' | null;
   /** The admin's names (else the app's own translations). */
   name?: string | null;
+  /** A look that comes in a Premium (ultra) pack: buying gets that pack (its store code). */
+  pack?: string;
   nameTe?: string | null;
   sort?: number;
   /** Aurex price per duration set by the admin (else permanent price × the duration factor). */
