@@ -6,7 +6,10 @@ import { useReveal } from '@/hooks/useReveal';
 import { ActivityIndicator, Animated, Easing, FlatList, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Deferred } from '@/components/Deferred';
 import { DiamondArt } from '@/components/PremiumIcons';
-import { tileGrad } from '@/components/LookGrid';
+import { TierDrop, tileGrad, type Tier } from '@/components/LookGrid';
+import { ThemeMini } from '@/components/AppThemePicker';
+import type { TicketSetKey } from '@/theme/premiumTickets';
+import { TicketView } from '@/components/TicketView';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AurexIcon } from '@/components/AurexIcon';
 import { Ionicons } from '@expo/vector-icons';
@@ -75,7 +78,7 @@ const KIND_ICON: Record<StoreKind, React.ComponentProps<typeof Ionicons>['name']
 };
 const packOf = (key: string) => THEME_PACKS.findIndex((p) => p.id === key);
 /** Big drawings get two tiles a row; the rest three. */
-const WIDE: StoreKind[] = ['bundle', 'badge', 'rush', 'ludo', 'biz', 'draw'];
+const WIDE: StoreKind[] = ['bundle', 'badge', 'rush', 'ludo', 'biz', 'draw', 'theme', 'ticket'];
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
 /** Looks you use from your Profile (the rest are picked when creating a game). */
 const PERSONAL: StoreKind[] = ['bundle', 'theme', 'frame', 'badge', 'ticket', 'celebration', 'showBack', 'spyCard'];
@@ -104,7 +107,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     refreshWallet().catch(() => undefined);
   }, []);
   const data = store.data ?? storeService.defaults();
-  const [kind, setKind] = useState<StoreKind | 'ultra'>('ultra');
+  const [kind, setKind] = useState<StoreKind | 'ultra' | 'mine'>('ultra');
   const isAdmin = useIsAdmin();
   const realAdmin = useIsRealAdmin();
   const [preview, setPreview] = useState<StoreItem | null>(null);
@@ -125,7 +128,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   );
   /** Owned with an end date → "until …"; for good → ∞; a pass on → active. */
   const tagOf = (it: StoreItem): string | null => {
-    const o = ownedList.find((x) => x.code === it.code && (!x.expiresAt || new Date(x.expiresAt).getTime() > Date.now()));
+    const o = ownedList.find((x) => (x.code === (it.pack ?? it.code) || x.code === 'ALL') && (!x.expiresAt || new Date(x.expiresAt).getTime() > Date.now()));
     if (!o) return it.free ? null : canItem(it) ? t('store.unlocked') : null;
     return o.expiresAt ? untilText(o.expiresAt) : t('store.owned');
   };
@@ -174,27 +177,54 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     // The free themes too, so the theme in use is always shown (owner, 2026-12-14).
     const free: StoreItem[] = FREE_THEMES.map((k, i) => ({ code: `FREE_${k}`, kind: 'theme', key: k, price: 0, salePrice: null, badge: null, free: true, sort: -100 + i }));
     m.set('theme', [...free, ...(m.get('theme') ?? [])]);
+    for (const k of ['rush', 'ludo', 'biz', 'draw'] as StoreKind[]) m.set(k, [{ code: `FREE_${k}_0`, kind: k, key: '0', price: 0, salePrice: null, badge: null, free: true, sort: -100 }, ...(m.get(k) ?? [])]);
     return m;
   }, [data.items, autoPaid, t]);
+  const mineCount = useMemo(() => STORE_KINDS.filter((k) => k !== 'pass' && k !== 'bundle').reduce((n, k) => n + (byKind.get(k) ?? []).filter((x) => canItem(x)).length, 0), [byKind, canItem]);
   // Kept stable between renders, so the header (tabs) is not rebuilt on every render (it lagged).
   const kinds = useMemo(() => {
-    const k: (StoreKind | 'ultra')[] = STORE_KINDS.filter((x) => (byKind.get(x) ?? []).length);
+    const k: (StoreKind | 'ultra' | 'mine')[] = STORE_KINDS.filter((x) => (byKind.get(x) ?? []).length);
+    k.unshift('mine'); // My looks: everything that is mine, free ones too, with the time left (owner, 2026-12-30)
     // Ultra packs for everyone, right after the passes (owner, 2026-12-30: they replace Premium).
     k.splice(k.indexOf('pass') + 1, 0, 'ultra');
     return k;
   }, [byKind]);
-  const list = useMemo(() => (kind === 'ultra' ? [] : (byKind.get(kind) ?? [])), [kind, byKind]);
+  const list = useMemo(() => (kind === 'ultra' || kind === 'mine' ? [] : (byKind.get(kind) ?? [])), [kind, byKind]);
   const [ultraOpen, setUltraOpen] = useState<ThemePack | null>(null);
   const ultraList = useMemo(() => ultraRows(), []);
-  const wide = kind !== 'ultra' && WIDE.includes(kind);
+  const wide = kind !== 'ultra' && kind !== 'mine' && WIDE.includes(kind);
   const cols = wide ? 2 : 3;
   const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm * (cols - 1)) / cols);
+  // Each tab = Free / Premium dropdowns like Profile → Looks; My looks = one dropdown per kind (owner, 2026-12-30).
+  const [openSec, setOpenSec] = useState<Set<string>>(() => new Set(['premium', 'free']));
+  const toggleSec = useCallback((k: string) => setOpenSec((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n; }), []);
   const tileRows = useMemo(() => {
-    const out: StoreItem[][] = [];
+    const out: (StoreItem[] | { head: string; tier: Tier; title?: string; count: number })[] = [];
     if (kind === 'pass' || kind === 'ultra') return out;
-    for (let i = 0; i < list.length; i += cols) out.push(list.slice(i, i + cols));
+    const push = (sk: string, tier: Tier, items: StoreItem[], title?: string, c = cols) => {
+      if (!items.length) return;
+      out.push({ head: sk, tier, title, count: items.length });
+      if (!openSec.has(sk)) return;
+      for (let i = 0; i < items.length; i += c) out.push(items.slice(i, i + c));
+    };
+    if (kind === 'mine') {
+      for (const k of STORE_KINDS) {
+        if (k === 'pass' || k === 'bundle') continue;
+        const mine = (byKind.get(k) ?? []).filter((x) => canItem(x));
+        const n = WIDE.includes(k) ? 2 : 3;
+        push(`mine-${k}`, mine.some((x) => !x.free) ? 'premium' : 'free', mine, t(`store.kinds.${k}`), n);
+      }
+      return out;
+    }
+    push('free', 'free', list.filter((x) => x.free));
+    push('premium', 'ultra', list.filter((x) => !x.free));
     return out;
-  }, [list, cols, kind]);
+  }, [list, cols, kind, openSec, byKind, canItem, t]);
+  // My looks starts with every kind open
+  useEffect(() => {
+    if (kind === 'mine') setOpenSec(new Set(STORE_KINDS.map((k) => `mine-${k}`)));
+    else setOpenSec(new Set(['premium', 'free']));
+  }, [kind]);
 
   const inUse = (it: StoreItem) =>
     (it.kind === 'theme' && settings.appTheme === it.key) ||
@@ -311,13 +341,13 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           return (
             <Pressable key={k} onPress={withTap(() => setKind(k))} accessibilityRole="tab" accessibilityState={{ selected: on }}>
               <LinearGradient colors={on ? GOLD : [colors.surface, colors.surface]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tab, !on && { borderColor: colors.border }]}>
-                <Ionicons name={k === 'ultra' ? 'diamond' : KIND_ICON[k]} size={15} color={on ? '#3B1D00' : colors.text} />
+                <Ionicons name={k === 'ultra' ? 'diamond' : k === 'mine' ? 'person-circle' : KIND_ICON[k]} size={15} color={on ? '#3B1D00' : colors.text} />
                 <T style={[styles.tabText, { color: on ? '#3B1D00' : colors.text }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {t(`store.kinds.${k}`)}
                 </T>
                 <View style={[styles.tabCount, { backgroundColor: on ? 'rgba(59,29,0,0.18)' : colors.border }]}>
                   <T style={[styles.tabCountText, { color: on ? '#3B1D00' : colors.text }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {k === 'ultra' ? ULTRA_PACKS().length : (byKind.get(k) ?? []).length}
+                    {k === 'ultra' ? ULTRA_PACKS().length : k === 'mine' ? mineCount : (byKind.get(k) ?? []).length}
                   </T>
                 </View>
               </LinearGradient>
@@ -340,7 +370,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
           </View>
     ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kind, kinds, byKind, list, aurex, aurexOpen, opened, colors, ultraIsOn, ultraApply, durations, ownedList.length, sAppTheme],
+    [kind, kinds, byKind, list, aurex, aurexOpen, opened, colors, ultraIsOn, ultraApply, durations, ownedList.length, sAppTheme, mineCount],
   );
 
   return (
@@ -364,9 +394,9 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     >
       <FlatList
         ref={listRef}
-        data={(opened ? (kind === 'ultra' ? ultraList : tileRows) : []) as (StoreItem | ThemePack)[][]}
-        keyExtractor={(r) => ('code' in r[0] && kind !== 'ultra' ? (r[0] as StoreItem).code : `u-${(r[0] as ThemePack).id}`)}
-        extraData={`${sAppTheme}|${sTicketSet}|${sCelebration}|${sShowBack}|${sSpyCard}|${myFrame}|${myBadge}|${ownedList.length}|${durations.length}`}
+        data={(opened ? (kind === 'ultra' ? ultraList : tileRows) : []) as any[]}
+        keyExtractor={(r: any) => (!Array.isArray(r) ? `h-${r.head}` : 'code' in r[0] && kind !== 'ultra' ? (r[0] as StoreItem).code : `u-${(r[0] as ThemePack).id}`)}
+        extraData={`${[...openSec].join(',')}|${sAppTheme}|${sTicketSet}|${sCelebration}|${sShowBack}|${sSpyCard}|${myFrame}|${myBadge}|${ownedList.length}|${durations.length}`}
         onScroll={onScroll}
         scrollEventThrottle={100}
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl }}
@@ -376,12 +406,16 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         updateCellsBatchingPeriod={60}
         windowSize={11}
         removeClippedSubviews={Platform.OS === 'android'}
-        renderItem={({ item: anyRow }) => kind === 'ultra' ? (
+        renderItem={({ item: anyRow }) => !Array.isArray(anyRow) ? (
+          <View style={{ marginBottom: spacing.sm }}>
+            <TierDrop tier={anyRow.tier} title={anyRow.title} count={anyRow.count} open={openSec.has(anyRow.head)} onPress={() => toggleSec(anyRow.head)} />
+          </View>
+        ) : kind === 'ultra' ? (
           <UltraTileRow packs={anyRow as ThemePack[]} isOn={ultraIsOn} labelOf={ultraLabel} onOpen={setUltraOpen} />
         ) : (
           <View style={[styles.tileRow, { gap: spacing.sm }]}>
             {(anyRow as StoreItem[]).map((it) => (
-              <Tile key={it.code} it={it} w={tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} />
+              <Tile key={it.code} it={it} w={kind === 'mine' ? (WIDE.includes(it.kind) ? Math.floor((width - spacing.lg * 2 - spacing.sm) / 2) : Math.floor((width - spacing.lg * 2 - spacing.sm * 2) / 3)) : tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} />
             ))}
           </View>
         )}
@@ -508,7 +542,9 @@ const Tile = React.memo(function Tile({ it, w, on, can, ready, name, price, tag,
   );
 });
 
-const artHeight = (k: StoreKind, w: number) => (k === 'rush' ? Math.round(w * 0.72) + 14 : k === 'ludo' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? Math.round(w * 1.15) : k === 'bundle' ? PACK_H : 96);
+const STORE_TICKET = [4, 0, 21, 0, 45, 0, 63, 0, 85, 0, 12, 0, 33, 0, 57, 0, 71, 88, 7, 18, 0, 39, 48, 0, 66, 0, 0];
+const STORE_STRUCK = new Set([4, 33, 57, 18, 66]);
+const artHeight = (k: StoreKind, w: number) => (k === 'theme' ? Math.round(w * 1.25) : k === 'ticket' ? Math.round(w * 0.42) + 8 : k === 'rush' ? Math.round(w * 0.72) + 14 : k === 'ludo' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? Math.round(w * 1.15) : k === 'bundle' ? PACK_H : 96);
 
 function itemName(t: (k: string) => string, it: StoreItem): string {
   switch (it.kind) {
@@ -565,6 +601,7 @@ export const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w
     case 'theme': {
       const th = APP_THEMES[it.key as AppThemeKey];
       if (!th) return null;
+      return <ThemeMini k={it.key as AppThemeKey} w={w} h={Math.round(w * 1.25)} />;
       return (
         <View style={{ width: w, height: h, backgroundColor: th.page }}>
           <LinearGradient colors={th.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 38, alignItems: 'center', justifyContent: 'center' }}>
@@ -580,7 +617,11 @@ export const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w
       );
     }
     case 'ticket':
-      return <TicketArt k={it.key} w={w} h={h} />;
+      return (
+        <View style={{ width: w, padding: 4 }} pointerEvents="none">
+          <TicketView cells={STORE_TICKET} marked={STORE_STRUCK} compact look={{ set: it.key as TicketSetKey }} />
+        </View>
+      );
     case 'celebration':
       return isCelebration(it.key) ? <SnapSvg id={`cel-${it.key}-${w}`} w={w} h={Math.round(w * 1.15)} render={(ref) => <CelebrationPoster kind={it.key as CelebrationKey} width={w} height={Math.round(w * 1.15)} svgRef={ref} />} /> : null;
     case 'rush':

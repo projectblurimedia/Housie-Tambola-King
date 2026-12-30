@@ -170,7 +170,7 @@ type Row<K> =
  * icon, name and a line with the count, a round chevron that turns gold — and the looks open INSIDE the
  * same card (the rows below are drawn as the card's middle / bottom pieces).
  */
-function TierDrop({ tier, count, title, open, onPress }: { tier: Tier; count?: number; title?: string; open: boolean; onPress: () => void }) {
+export function TierDrop({ tier, count, title, open, onPress }: { tier: Tier; count?: number; title?: string; open: boolean; onPress: () => void }) {
   const { t } = useTranslation();
   const s = TIER[tier];
   return (
