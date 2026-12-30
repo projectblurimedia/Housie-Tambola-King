@@ -137,6 +137,16 @@ function themeLetterLook(theme: string, own?: string | null): [string, string, s
   return v;
 }
 
+const WHITE_LOOK: [string, string, string] = ['#FFFFFF', '#F3F4F8', '#D9DDE6'];
+const WHITE_THEME = 'pk_udiamond';
+function isWhiteDiamond(hero: readonly string[] | undefined, theme: string | null | undefined): boolean {
+  if (hero) {
+    const h = (APP_THEMES as Record<string, { hero: readonly string[] } | undefined>)[WHITE_THEME]?.hero;
+    return !!h && h[0] === hero[0] && h[2] === hero[2];
+  }
+  return theme === WHITE_THEME;
+}
+
 const PHOTO_R = 36;
 const FRAMED_PHOTO = PHOTO_R / 44.2;
 
@@ -156,7 +166,9 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring, h
   const photo = framed ? size * FRAMED_PHOTO : size;
   // a letter avatar takes the app theme's header colours (owner, 2026-12-29), everywhere it shows
   const appTheme = useSettingsStore((x) => x.appTheme);
-  const look = letter ? (hero ? letterLookOf(hero) : themeLetterLook(appTheme, ownTheme)) : LOOK.get(avatar) ?? LOOK.get('a1')!;
+  // White Diamond (owner, 2026-12-30): a white disc with a black letter
+  const white = !!letter && isWhiteDiamond(hero, ownTheme ?? appTheme);
+  const look = letter ? (white ? WHITE_LOOK : hero ? letterLookOf(hero) : themeLetterLook(appTheme, ownTheme)) : LOOK.get(avatar) ?? LOOK.get('a1')!;
   // Unframed: a jewel ball inside a thin ring of its own colour (light → deep) with a white gap.
   const rimW = framed || ring ? 0 : Math.max(1.5, photo * 0.06);
   const ball = photo - rimW * 2;
@@ -185,7 +197,7 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring, h
         <Text
           maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
           allowFontScaling={false}
-          style={{ fontSize: ball * 0.5, lineHeight: ball * 0.62, fontFamily: fonts.bold, color: '#FFFFFF', includeFontPadding: false, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: ball * 0.03 }, textShadowRadius: ball * 0.05 }}
+          style={{ fontSize: ball * 0.5, lineHeight: ball * 0.62, fontFamily: fonts.bold, color: white ? '#0B0B10' : '#FFFFFF', includeFontPadding: false, textAlign: 'center', textShadowColor: white ? 'transparent' : 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: ball * 0.03 }, textShadowRadius: ball * 0.05 }}
         >
           {letter}
         </Text>

@@ -20,8 +20,28 @@ const setUp = (v: boolean) => {
   up = v;
   subs.forEach((fn) => fn());
 };
-/** Time (Date.now) until which a "Round N" banner is on screen, so a round's pop-ups come after it. */
-export const roundBannerUntil = () => until;
+/** Quiet time after the banner before a turn opens (owner 2026-12-30: round first, then my turn). */
+export const ROUND_GAP_MS = 700;
+let lastKey: string | null = null;
+let holdTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * Called by the party screen while it renders, before the boards: a new round puts the hold up at once
+ * (so a board never opens my turn in the same frame), for the banner plus a short gap.
+ */
+export function noteRound(gameId: string, roundNo: number, rounds: number, turnNo: number, active: boolean) {
+  if (!active || rounds < 2 || roundNo < 1) return;
+  const key = `${gameId}:${roundNo}`;
+  if (lastKey === key) return;
+  const first = lastKey === null || !lastKey.startsWith(`${gameId}:`);
+  lastKey = key;
+  if (first && turnNo > 1) return; // opened mid-round
+  until = Date.now() + ROUND_BANNER_MS;
+  up = true;
+  if (holdTimer) clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => setUp(false), ROUND_BANNER_MS + ROUND_GAP_MS);
+}
+/** Time (Date.now) until which a "Round N" banner (and its gap) holds a round's pop-ups back. */
+export const roundBannerUntil = () => until + ROUND_GAP_MS;
 /** True while the "Round N" banner is up: every other pop-up / info card of a game waits (owner, 2026-12-30). */
 export function useRoundBannerUp() {
   return useSyncExternalStore(
@@ -52,8 +72,6 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active }: { gameI
     seen.current = key;
     // opening the screen mid-round shows nothing; a fresh round (or the very start) does
     if (first && turnNo > 1) return;
-    until = Date.now() + ROUND_BANNER_MS;
-    setUp(true);
     setShown(roundNo);
     playGameSound('roundStart');
     v.setValue(0);
@@ -61,10 +79,7 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active }: { gameI
       Animated.spring(v, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
       Animated.delay(ROUND_BANNER_MS - 700),
       Animated.timing(v, { toValue: 2, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-    ]).start(() => {
-      setShown(null);
-      setUp(false);
-    });
+    ]).start(() => setShown(null));
   }, [active, gameId, roundNo, rounds, turnNo, v]);
   useEffect(() => () => setUp(false), []);
   if (shown == null) return null;

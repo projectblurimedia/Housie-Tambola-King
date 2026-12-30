@@ -16,6 +16,7 @@ import { useSettingsStore } from '@/state/settingsStore';
 import { cardBackKey, isCardBack } from '@/theme/premiumCards';
 import { splitAvatarKey } from '@/theme/premiumFrames';
 import { ShowCard, useShowLook } from './ShowCard';
+import { useRoundBannerUp } from './RoundBanner';
 import { GoldFrame, ShineSweep } from './Premium';
 import { playGameSound } from '@/services/sounds';
 import { packIndexOfTheme } from '@/components/PartyWinArt';
@@ -329,7 +330,9 @@ export function ShowBoard({
   // starting one seat further each pass (the same rule as the server, before its first pick).
   const bySeat = [...playing].sort((a, b) => a.seat - b.seat);
   const picker = g.phase !== 'pass' ? null : (g.state.picker ?? (bySeat.length ? bySeat[(Math.max(1, g.roundNo) - 1) % bySeat.length]?.userId : null));
-  const myPickTurn = picker === me.userId && !iShowed && me.pick === null;
+  const bannerUp = useRoundBannerUp();
+  // a new round: the "Round N" banner first, a short gap, then my turn opens
+  const myPickTurn = picker === me.userId && !iShowed && me.pick === null && !bannerUp;
   // My hand opens big only on my turn to pick and closes into a small fan otherwise (owner, 2026-12-27).
   const folded = g.phase === 'pass' && (iShowed || me.pick !== null || !myPickTurn);
   const openAnim = useRef(new Animated.Value(1)).current;

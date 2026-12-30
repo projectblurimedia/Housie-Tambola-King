@@ -31,7 +31,7 @@ import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { PartyTopBar } from './parts/PartyTopBar';
 import { RulesModal } from './parts/RulesModal';
 import { PartyWinner, partyWinShown } from './parts/PartyWinner';
-import { NextRoundBar, RoundBanner } from './parts/RoundBanner';
+import { NextRoundBar, RoundBanner, noteRound } from './parts/RoundBanner';
 import { PartyChat } from './parts/PartyChat';
 import { JoinRequests, PartyWaiting } from './parts/PartyJoinParts';
 import { toAppError } from '@/services/errors';
@@ -321,6 +321,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   }
 
   const g = state.game;
+  // the round banner's hold goes up before the boards render (no turn opens in the same frame)
+  noteRound(g.id, g.roundNo, g.rounds, g.turnNo, g.status === 'playing');
   // Hide & Hunt is played full screen (move pad + fire button), not in a scrolling page.
   // Draw & Guess is played full screen (the canvas takes touches), not in a scrolling page.
   const huntLive = g.kind === 'draw' && g.status === 'playing';

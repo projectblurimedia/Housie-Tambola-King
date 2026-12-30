@@ -239,7 +239,7 @@ export function RushBoard({
   // ---------- my turn: a chime, so it is never missed (shown in the top bar, nothing over the table)
   const [turnPop, setTurnPop] = useState<number | null>(null);
   const turnAnim = useRef(new Animated.Value(0)).current;
-  const turnKey = isMyTurn ? `${g.turnNo ?? ''}:${s.turn}` : '';
+  const turnKey = isMyTurn && !bannerUp ? `${g.turnNo ?? ''}:${s.turn}` : '';
   const lastTurnKey = useRef('');
   useEffect(() => {
     if (!turnKey || turnKey === lastTurnKey.current) return;
@@ -478,8 +478,8 @@ export function RushBoard({
   useEffect(() => setSpread(false), [isMyTurn]);
   const open = useRef(new Animated.Value(isMyTurn ? 1 : 0)).current;
   useEffect(() => {
-    Animated.spring(open, { toValue: (isMyTurn || spread) && !dealing ? 1 : 0, friction: 7, tension: 60, useNativeDriver: true }).start();
-  }, [isMyTurn, spread, dealing, open]);
+    Animated.spring(open, { toValue: ((isMyTurn && !bannerUp) || spread) && !dealing ? 1 : 0, friction: 7, tension: 60, useNativeDriver: true }).start();
+  }, [isMyTurn, spread, dealing, open, bannerUp]);
   const hideFrom = dealing || preDeal ? -1 : shownRef.current;
   const sorted = rushSorted(hand).filter(({ index }) => index < hideFrom);
   const nCards = sorted.length;
