@@ -18,6 +18,7 @@ import { splitAvatarKey } from '@/theme/premiumFrames';
 import { showItem } from './CategoryPicker';
 import { GoldFrame, ShineSweep } from './Premium';
 import { playGameSound } from '@/services/sounds';
+import { packIndexOfTheme } from '@/components/PartyWinArt';
 import { ULTRA_ART } from '@/theme/ultraAssets';
 import { THEME_PACKS, ULTRA_FROM } from '@/theme/themePacks';
 
@@ -26,60 +27,64 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 /** Place in the SHOW order, e.g. "#1" (same in every language). */
 const ord = (n: number) => `#${n}`;
 
-/** Built-in symbols drawn as icons, so they take the theme's colours (owner 2026-12-30: no colourful emoji). */
-const SYMBOL_ICONS = ['star', 'heart', 'diamond-stone', 'clover', 'moon-waning-crescent', 'white-balance-sunny', 'lightning-bolt', 'fire', 'music', 'crown'] as const;
+
+/** Each ultra pack's symbol name (same order as ULTRA_ART), for the Symbols set. */
+const ULTRA_SYMBOL_KEYS = ['heart', 'kiss', 'coin', 'snowman', 'eclipse', 'diamond', 'nut', 'mask', 'blossom', 'butterfly', 'rose', 'flame', 'dolphin', 'chip', 'bolt'] as const;
+const lumOf = (hex: string) => {
+  const h = hex.replace('#', '');
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
 
 /**
- * The face of card n in MY app theme (owner 2026-12-30): every card is the theme's own card — the header
- * colours with a gold edge — and the kind is shown on it: the symbol in polished gold for Symbols, a glowing
- * gem in the colour for Colours (the colour is what you collect), the emoji + name for own cards.
+ * A Show card (owner's pick 2026-12-30, "Show cards by theme"): the free Original card is clean indigo with a
+ * white border; an ultra pack's card has that pack's metal frame, its colours and its symbol, with the name on a
+ * metal plate. Symbols: every kind is one ultra pack's own card. Colours: a gem in MY theme's card (Original when
+ * I have no ultra theme). Own categories: the emoji on my theme's card.
  */
 function CardFace({ n, options, small, height = 100 }: { n: number; options: PartyOptions; small?: boolean; height?: number }) {
   const { t } = useTranslation();
+  const appTheme = useSettingsStore((st) => st.appTheme);
   const c = showColor(n);
   const cat = options.category ?? 'colors';
   const item = showItem(options, n, t);
-  // Symbols (owner 2026-12-30): each kind is one ultra pack's own symbol on that pack's own colours
-  const ultra = cat === 'symbols' ? n % ULTRA_ART.length : -1;
-  const pack = ultra >= 0 ? THEME_PACKS[ULTRA_FROM + ultra] : null;
-  const icon = cat === 'symbols' && !pack ? SYMBOL_ICONS[n % SYMBOL_ICONS.length] : null;
-  const big = small ? 24 : 40;
-  const bg: [string, string, string] = pack ? [mixHex(pack.hero[2], '#FFFFFF', 0.12), pack.hero[1], pack.hero[0]] : [mixHex(heroGradient[2], '#FFFFFF', 0.1), heroGradient[1], heroGradient[0]];
+  const u = cat === 'symbols' ? n % ULTRA_ART.length : -1;
+  const mineIdx = packIndexOfTheme(appTheme);
+  const minePack = mineIdx != null && THEME_PACKS[mineIdx].ultra != null ? THEME_PACKS[mineIdx] : null;
+  const pack = u >= 0 ? THEME_PACKS[ULTRA_FROM + u] : minePack;
+  const sym = u >= 0 ? ULTRA_ART[u].strike : pack?.ultra != null ? ULTRA_ART[pack.ultra].strike : null;
+  const name = u >= 0 ? t(`party.show.sym.${ULTRA_SYMBOL_KEYS[u]}`) : item.n;
+  const big = small ? 26 : 46;
+  const frame: [string, string, string, string] = pack ? [pack.metal[0], pack.metal[1], pack.metal[2], pack.metal[3]] : ['#FFFFFF', '#F1F5F9', '#E2E8F0', '#FFFFFF'];
+  const bg: [string, string, string] = pack ? [mixHex(pack.hero[2], '#FFFFFF', 0.12), pack.hero[1], pack.hero[0]] : ['#4F46E5', '#4338CA', '#312E81'];
+  const plateInk = pack ? (lumOf(pack.metal[1]) > 0.45 ? '#1A1206' : '#FFFFFF') : '#312E81';
   return (
-    <LinearGradient colors={['#FFF1A8', '#D4A017', '#7A5200', '#F5D77A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.face, { height, padding: small ? 1.5 : 2 }]}>
+    <LinearGradient colors={frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.face, { height, padding: small ? 2 : 3 }]}>
       <LinearGradient colors={bg} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.faceIn}>
-        <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.3, y: 0.6 }} style={StyleSheet.absoluteFill} />
-        {pack ? (
-          <>
-            <Image source={ULTRA_ART[ultra].strike} style={[styles.cornerTL, { width: small ? 9 : 13, height: small ? 9 : 13 }]} resizeMode="contain" resizeMethod="scale" />
-            <View style={[styles.faceHalo, { width: big + 22, height: big + 22, borderRadius: (big + 22) / 2, backgroundColor: 'rgba(255,255,255,0.12)' }]} />
-            <Image source={ULTRA_ART[ultra].strike} style={{ width: big + 14, height: big + 14 }} resizeMode="contain" resizeMethod="scale" />
-            <Image source={ULTRA_ART[ultra].strike} style={[styles.cornerBR, { width: small ? 9 : 13, height: small ? 9 : 13 }]} resizeMode="contain" resizeMethod="scale" />
-          </>
-        ) : icon ? (
-          <>
-            <MaterialCommunityIcons name={icon} size={small ? 8 : 11} color="rgba(253,230,138,0.85)" style={styles.cornerTL} />
-            <View style={[styles.faceHalo, { width: big + 18, height: big + 18, borderRadius: (big + 18) / 2 }]} />
-            <MaterialCommunityIcons name={icon} size={big} color="#FDE68A" style={styles.faceIcon} />
-            <MaterialCommunityIcons name={icon} size={small ? 8 : 11} color="rgba(253,230,138,0.85)" style={styles.cornerBR} />
-          </>
-        ) : cat === 'colors' ? (
-          <>
-            <Ionicons name={c.icon} size={small ? 8 : 11} color={c.hex} style={styles.cornerTL} />
-            <LinearGradient colors={['#FFFFFF', c.hex, c.dark]} start={{ x: 0.2, y: 0.1 }} end={{ x: 0.9, y: 1 }} style={{ width: big, height: big, borderRadius: big / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FDE68A' }}>
-              <Ionicons name={c.icon} size={big * 0.55} color="#fff" />
+        {/* fine inner line, top light and a soft glow behind the symbol */}
+        <View pointerEvents="none" style={[styles.faceLine, { borderColor: pack ? frame[1] : 'rgba(255,255,255,0.35)' }]} />
+        <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 0.45 }} style={StyleSheet.absoluteFill} />
+        <View style={[styles.faceHalo, { width: big + 26, height: big + 26, borderRadius: (big + 26) / 2, marginTop: small ? 0 : -14 }]} />
+        {sym && !small ? <Image source={sym} style={[styles.cornerTL, { width: 13, height: 13 }]} resizeMode="contain" resizeMethod="scale" /> : null}
+        <View style={{ marginTop: small ? 0 : -14, alignItems: 'center', justifyContent: 'center' }}>
+          {u >= 0 ? (
+            <Image source={ULTRA_ART[u].strike} style={{ width: big + 8, height: big + 8 }} resizeMode="contain" resizeMethod="scale" />
+          ) : cat === 'colors' ? (
+            <LinearGradient colors={['#FFFFFF', c.hex, c.dark]} start={{ x: 0.25, y: 0.1 }} end={{ x: 0.9, y: 1 }} style={{ width: big, height: big, borderRadius: big / 2, borderWidth: small ? 1.5 : 2.5, borderColor: pack ? frame[1] : '#FFFFFF' }}>
+              <View style={{ position: 'absolute', left: big * 0.18, top: big * 0.14, width: big * 0.34, height: big * 0.2, borderRadius: big, backgroundColor: 'rgba(255,255,255,0.55)' }} />
             </LinearGradient>
-            <Ionicons name={c.icon} size={small ? 8 : 11} color={c.hex} style={styles.cornerBR} />
-          </>
-        ) : (
-          <T style={{ fontSize: small ? 22 : 34, lineHeight: small ? 28 : 42 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            {item.e || '★'}
-          </T>
-        )}
+          ) : (
+            <T style={{ fontSize: small ? 22 : 36, lineHeight: small ? 28 : 44 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {item.e || '★'}
+            </T>
+          )}
+        </View>
         {small ? null : (
-          <T style={styles.faceName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            {item.n}
-          </T>
+          <LinearGradient colors={pack ? [frame[0], frame[1], frame[2]] : ['#FFFFFF', '#FFFFFF', '#FFFFFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.facePlate}>
+            <T style={[styles.faceName, { color: plateInk }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {name}
+            </T>
+          </LinearGradient>
         )}
       </LinearGradient>
     </LinearGradient>
@@ -925,7 +930,9 @@ const styles = StyleSheet.create({
   cardSelected: { backgroundColor: '#FDE68A', padding: 3.5 },
   face: { borderRadius: radius.md, overflow: 'hidden', alignSelf: 'stretch' },
   faceIn: { flex: 1, alignSelf: 'stretch', borderRadius: radius.md - 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  faceHalo: { position: 'absolute', backgroundColor: 'rgba(253,230,138,0.16)' },
+  faceHalo: { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.1)' },
+  faceLine: { position: 'absolute', left: 4, top: 4, right: 4, bottom: 4, borderRadius: radius.md - 5, borderWidth: 0.8, opacity: 0.7 },
+  facePlate: { position: 'absolute', left: 7, right: 7, bottom: 7, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   faceIcon: { textShadowColor: 'rgba(0,0,0,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   burstRing: { position: 'absolute', width: 148, height: 148, borderRadius: 74, borderWidth: 3, borderColor: '#FDE68A' },
   burstSpark: { position: 'absolute', width: 7, height: 7, borderRadius: 3.5 },
@@ -938,7 +945,7 @@ const styles = StyleSheet.create({
   turnBadge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FFF7CC' },
   turnSecs: { minWidth: 34, height: 34, borderRadius: 17, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 2, borderColor: '#FDE68A' },
   turnSecsText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: '#fff' },
-  faceName: { position: 'absolute', bottom: 5, left: 4, right: 4, textAlign: 'center', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#fff' },
+  faceName: { textAlign: 'center', fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#fff', paddingHorizontal: 4 },
   cornerTL: { position: 'absolute', left: 6, top: 6 },
   cornerBR: { position: 'absolute', right: 6, bottom: 6, transform: [{ rotate: '180deg' }] },
   fan: { height: 92, width: 200, alignItems: 'center', justifyContent: 'center' },

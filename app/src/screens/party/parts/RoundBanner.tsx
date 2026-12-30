@@ -29,6 +29,7 @@ export function useRoundBannerUp() {
       return () => subs.delete(fn);
     },
     () => up,
+    () => false,
   );
 }
 

@@ -296,7 +296,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
                 </T>
                 <View style={[styles.tabCount, { backgroundColor: on ? 'rgba(59,29,0,0.18)' : colors.border }]}>
                   <T style={[styles.tabCountText, { color: on ? '#3B1D00' : colors.text }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {k === 'ultra' ? 8 : (byKind.get(k) ?? []).length}
+                    {k === 'ultra' ? THEME_PACKS.filter((p) => p.ultra != null).length : (byKind.get(k) ?? []).length}
                   </T>
                 </View>
               </LinearGradient>

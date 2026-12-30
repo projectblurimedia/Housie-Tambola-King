@@ -1178,7 +1178,24 @@
       "seatShowed": "Showed",
       "tapToPass": "Tap the card you want to give away",
       "redealt": "A player left — the cards were dealt again",
-      "placeOf": "{{place}} place"
+      "placeOf": "{{place}} place",
+      "sym": {
+        "heart": "Heart",
+        "kiss": "Kiss",
+        "coin": "Gold Coin",
+        "snowman": "Snowman",
+        "eclipse": "Eclipse",
+        "diamond": "Diamond",
+        "nut": "Copper Nut",
+        "mask": "Mask",
+        "blossom": "Blossom",
+        "butterfly": "Butterfly",
+        "rose": "Black Rose",
+        "flame": "Flame",
+        "dolphin": "Dolphin",
+        "chip": "Chip",
+        "bolt": "Bolt"
+      }
     },
     "cards": "Cards",
     "newCategory": "New category",
