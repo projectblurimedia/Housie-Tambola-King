@@ -1863,7 +1863,8 @@
     "scoresLeft": "ఆట నుంచి వెళ్లిపోయారు",
     "roundBig": "రౌండ్ {{n}}",
     "nextRoundStarts": "రౌండ్ {{n}} మొదలవుతుంది",
-    "finalResultsIn": "చివరి ఫలితాలు"
+    "finalResultsIn": "చివరి ఫలితాలు",
+    "roundOver": "రౌండ్ {{n}} ముగిసింది!"
   },
   "offline": {
     "title": "ఇంటర్నెట్ కనెక్షన్ లేదు",

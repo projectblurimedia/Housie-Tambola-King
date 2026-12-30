@@ -51,3 +51,16 @@ const tone = (out, t0, f, amp, dec, harm = [1, 0.4, 0.15]) => {
   tone(out, 0.13, 1567.98, 0.32, 6, [1, 0.2, 0.4]);
   save('spy_word.wav', out);
 }
+// ---- round over (owner 2026-12-30): a short "ta-daa" — a soft drum hit, a rising pair of bells resolving onto
+//      a warm chord with a shimmer, ~1.1 s — plays when a round's result and the next-round countdown show.
+{
+  const N = Math.floor(SR * 1.2), out = new Float32Array(N);
+  tone(out, 0.0, 90, 0.35, 18, [1, 0.3]);
+  for (let i = 0; i < Math.floor(0.08 * SR); i++) out[i] += 0.12 * rnd() * Math.exp(-i / SR * 40);
+  const bell = [1, 0.25, 0.45, 0.12];
+  tone(out, 0.02, 783.99, 0.28, 6, bell);
+  tone(out, 0.16, 1046.5, 0.3, 5, bell);
+  [523.25, 659.25, 783.99, 1046.5].forEach((f) => tone(out, 0.32, f, 0.16, 2.6, [1, 0.35, 0.2, 0.1]));
+  for (let k = 0; k < 6; k++) tone(out, 0.36 + k * 0.05, 2093 + k * 260, 0.05, 9, [1]);
+  save('round_over.wav', out);
+}

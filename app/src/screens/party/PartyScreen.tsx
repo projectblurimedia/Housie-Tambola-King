@@ -413,7 +413,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
             );
           })() : null}
           {g.kind === 'show' && g.phase === 'reveal' && seconds != null ? (
-            <NextRoundBar seconds={seconds} label={g.roundNo < g.rounds ? t('party.nextRoundStarts', { n: g.roundNo + 1 }) : t('party.finalResultsIn')} />
+            <NextRoundBar seconds={seconds} over={t('party.roundOver', { n: g.roundNo })} label={g.roundNo < g.rounds ? t('party.nextRoundStarts', { n: g.roundNo + 1 }) : t('party.finalResultsIn')} />
           ) : null}
           {g.kind === 'spy' ? (
             <SpyBoard

@@ -400,12 +400,12 @@ export function ShowBoard({
       onPick(i);
     });
   };
-  // Big cards like Colour Rush's hand: up to 118 px wide, overlapping when they do not fit.
   const handAvail = Math.max(200, winW - 2 * spacing.lg - 2 * spacing.sm - 8);
-  const handW = Math.min(118, handAvail * 0.34);
-  const handH = (handW * 200) / 140;
+  // every card clearly visible: they overlap only a little (each shows 88 % of its width)
   const handN = Math.max(1, shownHand.length);
-  const handStep = handN > 1 ? Math.min(handW + 6, (handAvail - handW) / (handN - 1)) : 0;
+  const handW = Math.min(118, handAvail / (1 + 0.88 * (handN - 1)));
+  const handH = (handW * 200) / 140;
+  const handStep = handN > 1 ? Math.min(handW + 6, handW * 0.88) : 0;
   const handX0 = (handAvail - (handW + (handN - 1) * handStep)) / 2;
   useEffect(() => {
     if (!folded) setPeek(false);

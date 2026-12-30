@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, Modal, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { T } from '@/components/ui';
 import { fonts, heroGradient } from '@/theme';
@@ -101,7 +102,12 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active }: { gameI
  * Between rounds (owner, 2026-12-30): "Round 2 starts in 6" with a bar that drains to the start, instead of
  * a turn timer (the top bar shows an hourglass meanwhile).
  */
-export function NextRoundBar({ seconds, label }: { seconds: number; label: string }) {
+/** Between rounds: "Round N over" (with its sound, once) and the countdown to the next one. */
+export function NextRoundBar({ seconds, label, over }: { seconds: number; label: string; over?: string }) {
+  useEffect(() => {
+    if (over) playGameSound('roundOver');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over]);
   const max = useRef(Math.max(1, seconds));
   if (seconds > max.current) max.current = seconds;
   const v = useRef(new Animated.Value(Math.min(1, seconds / max.current))).current;
@@ -111,6 +117,14 @@ export function NextRoundBar({ seconds, label }: { seconds: number; label: strin
   return (
     <LinearGradient colors={[...GOLD_EDGE]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.nextEdge}>
       <LinearGradient colors={[mixHex(heroGradient[2], '#FFFFFF', 0.08), heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.nextCard}>
+        {over ? (
+          <View style={styles.overRow}>
+            <Ionicons name="flag" size={15} color="#FDE68A" />
+            <T style={styles.overText} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {over}
+            </T>
+          </View>
+        ) : null}
         <View style={styles.nextRow}>
           <T style={styles.nextLabel} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {label}
@@ -130,6 +144,8 @@ export function NextRoundBar({ seconds, label }: { seconds: number; label: strin
 }
 
 const styles = StyleSheet.create({
+  overRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 6 },
+  overText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: '#FDE68A', letterSpacing: 0.4 },
   nextEdge: { borderRadius: 16, padding: 1.5, marginBottom: 8 },
   nextCard: { borderRadius: 14.5, paddingHorizontal: 14, paddingVertical: 10, overflow: 'hidden' },
   nextRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

@@ -292,7 +292,7 @@ export function SpyBoard({
       <View>
         {topBar(t('party.spy.roundResults'), roundTxt)}
         {tabs}
-        <NextRoundBar seconds={seconds} label={g.roundNo < g.rounds ? t('party.nextRoundStarts', { n: g.roundNo + 1 }) : t('party.finalResultsIn')} />
+        <NextRoundBar seconds={seconds} over={t('party.roundOver', { n: g.roundNo })} label={g.roundNo < g.rounds ? t('party.nextRoundStarts', { n: g.roundNo + 1 }) : t('party.finalResultsIn')} />
         <RevealBanner result={result} spy={spy} spyName={spy ? nameOf(spy.userId) : ''} word={spyWord(g.state.word, lang)} right={g.state.right ?? 0} wrong={g.state.wrong ?? 0} theme={theme} />
         <T style={styles.sectionTitle}>{t('party.spy.whoVoted')}</T>
         <View style={{ gap: 10 }}>

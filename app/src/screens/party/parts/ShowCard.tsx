@@ -86,7 +86,7 @@ function Corners({ d, fill, m }: { d: string; fill: string; m: string }) {
 
 function Plate({ text, dark, ink, m }: { text: string; dark: string; ink: string; m: string }) {
   const s = text.toUpperCase();
-  const fs = Math.min(13, 96 / Math.max(1, s.length * 0.68));
+  const fs = Math.min(13, 92 / Math.max(1, s.length * 0.74));
   return (
     <>
       <Rect x={18} y={160} width={104} height={22} rx={11} fill={dark} stroke={m} strokeWidth={1.6} />
@@ -180,22 +180,34 @@ export const ShowCard = memo(function ShowCard({ n, options, width, look }: { n:
     const studs = [[22, 22], [118, 22], [22, 148], [118, 148]].map(([x, y], i) => (
       <Path key={i} d={`M${x} ${y - 3} L${x + 3} ${y} L${x} ${y + 3} L${x - 3} ${y}Z`} fill={m} opacity={0.8} />
     ));
+    // Own names (owner 2026-12-30): the name is the card, so it sits in the middle on a framed cartouche.
+    const nm = item.n.toUpperCase();
+    const nfs = Math.min(17, 90 / Math.max(1, nm.length * 0.74));
     art = (
       <>
-        <Circle cx={70} cy={82} r={50} fill={`url(#hg${id})`} opacity={0.6} />
+        <Circle cx={70} cy={60} r={40} fill={`url(#hg${id})`} opacity={0.6} />
         {studs}
-        <Circle cx={70} cy={82} r={38} fill={`url(#md${id})`} stroke={m} strokeWidth={4} />
-        <Circle cx={70} cy={82} r={33} fill="none" stroke={m} strokeWidth={0.8} opacity={0.55} />
+        <Circle cx={70} cy={60} r={27} fill={`url(#md${id})`} stroke={m} strokeWidth={3} />
+        <Circle cx={70} cy={60} r={23} fill="none" stroke={m} strokeWidth={0.7} opacity={0.55} />
         {item.e ? (
-          <SvgText x={70} y={95} textAnchor="middle" fontSize={34}>
+          <SvgText x={70} y={69} textAnchor="middle" fontSize={24}>
             {item.e}
           </SvgText>
         ) : L.sym != null ? (
-          <SvgImage href={ULTRA_ART[L.sym].strike} x={50} y={62} width={40} height={40} preserveAspectRatio="xMidYMid meet" />
+          <SvgImage href={ULTRA_ART[L.sym].strike} x={56} y={46} width={28} height={28} preserveAspectRatio="xMidYMid meet" />
         ) : (
-          <G transform="translate(52 64) scale(0.36)"><Path d={SYM[0]} fill={L.acc} stroke="#fff" strokeWidth={3} /></G>
+          <G transform="translate(57 47) scale(0.26)"><Path d={SYM[0]} fill={L.acc} stroke="#fff" strokeWidth={4} /></G>
         )}
-        <Plate text={item.n} dark={L.hero[0]} ink={L.metal[0]} m={m} />
+        {/* the name, centred on a framed cartouche with a diamond either side */}
+        <Rect x={14} y={100} width={112} height={42} rx={13} fill={L.hero[0]} stroke={m} strokeWidth={2.2} />
+        <Rect x={19} y={105} width={102} height={32} rx={9} fill="none" stroke={m} strokeWidth={0.7} opacity={0.6} />
+        <Path d="M14 121 L8 115 L2 121 L8 127Z" fill={m} />
+        <Path d="M126 121 L132 115 L138 121 L132 127Z" fill={m} />
+        <SvgText x={70} y={121 + nfs * 0.36} textAnchor="middle" fontFamily="serif" fontWeight="700" fontSize={nfs} letterSpacing={0.6} fill={L.metal[0]}>
+          {nm}
+        </SvgText>
+        <Path d="M46 170 H64 M76 170 H94" stroke={m} strokeWidth={1} opacity={0.7} />
+        <Path d="M70 166 L74 170 L70 174 L66 170Z" fill={m} />
       </>
     );
   }

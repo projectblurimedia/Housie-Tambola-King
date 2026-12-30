@@ -188,6 +188,29 @@ export function CategoryPicker({
   );
 }
 
+/**
+ * Only an emoji may go in the emoji box: keeps the last emoji typed (with its skin tone / joiners) and drops
+ * letters, digits and spaces.
+ */
+function lastEmoji(v: string): string {
+  const isPic = (c: number) => c >= 0x1f000 || (c >= 0x2190 && c <= 0x2bff) || c === 0xa9 || c === 0xae || (c >= 0x3030 && c <= 0x303d) || c === 0x3297 || c === 0x3299;
+  const isJoin = (c: number) => c === 0x200d || (c >= 0xfe00 && c <= 0xfe0f) || (c >= 0x1f3fb && c <= 0x1f3ff) || c === 0x20e3 || (c >= 0xe0020 && c <= 0xe007f);
+  const clusters: string[] = [];
+  let prevZwj = false;
+  for (const ch of Array.from(v)) {
+    const c = ch.codePointAt(0) ?? 0;
+    if (isJoin(c)) {
+      if (clusters.length) clusters[clusters.length - 1] += ch;
+      prevZwj = c === 0x200d;
+    } else if (isPic(c)) {
+      if (prevZwj && clusters.length) clusters[clusters.length - 1] += ch;
+      else clusters.push(ch);
+      prevZwj = false;
+    } else prevZwj = false;
+  }
+  return clusters[clusters.length - 1] ?? '';
+}
+
 /** Own names: how many players (3–10), then one name each (optional emoji), with a live card preview. */
 function NamesEditor({ value, minNames, onCancel, onSave }: { value: CustomCategory | null; minNames: number; onCancel: () => void; onSave: (c: CustomCategory) => void }) {
   const { t } = useTranslation();
@@ -211,25 +234,23 @@ function NamesEditor({ value, minNames, onCancel, onSave }: { value: CustomCateg
       <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
         <LinearGradient colors={GOLD_EDGE} style={styles.sheetEdge}>
           <LinearGradient colors={[heroGradient[2], heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sheet}>
-            {/* header: title + the card being typed */}
-            <Row gap={spacing.md} style={{ alignItems: 'center' }}>
-              <View style={{ flex: 1 }}>
-                <Row gap={8}>
-                  <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.headIcon}>
-                    <Ionicons name="albums" size={16} color="#3B1D00" />
-                  </LinearGradient>
-                  <T variant="h3" color="#FFFFFF">
-                    {t('party.show.ownTitle')}
-                  </T>
-                </Row>
-                <T variant="tiny" color="rgba(255,255,255,0.75)" style={{ marginTop: 6 }}>
-                  {t('party.show.ownHint')}
-                </T>
-              </View>
-              <ShowCard n={Math.min(focus, count - 1)} options={preview} width={66} look={look} />
+            {/* header: icon, title and a close button in one bar; the card being typed beside the hint */}
+            <Row gap={10} style={styles.head}>
+              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.headIcon}>
+                <Ionicons name="albums" size={17} color="#3B1D00" />
+              </LinearGradient>
+              <T variant="h3" color="#FFFFFF" style={{ flex: 1 }} numberOfLines={1}>
+                {t('party.show.ownTitle')}
+              </T>
               <Pressable onPress={onCancel} hitSlop={10} style={styles.closeBtn}>
                 <Ionicons name="close" size={18} color="#FFFFFF" />
               </Pressable>
+            </Row>
+            <Row gap={spacing.md} style={{ alignItems: 'center', marginTop: spacing.md }}>
+              <T variant="small" color="rgba(255,255,255,0.8)" style={{ flex: 1 }}>
+                {t('party.show.ownHint')}
+              </T>
+              <ShowCard n={Math.min(focus, count - 1)} options={preview} width={64} look={look} />
             </Row>
 
             <TextInput
@@ -267,8 +288,9 @@ function NamesEditor({ value, minNames, onCancel, onSave }: { value: CustomCateg
                   <TextInput
                     value={it.e ?? ''}
                     onFocus={() => setFocus(i)}
-                    onChangeText={(v) => setItem(i, { e: [...v].slice(-2).join('') })}
+                    onChangeText={(v) => setItem(i, { e: lastEmoji(v) })}
                     placeholder="🙂"
+                    maxLength={16}
                     placeholderTextColor="rgba(255,255,255,0.4)"
                     style={[styles.input, styles.emojiInput]}
                   />
@@ -314,9 +336,10 @@ const styles = StyleSheet.create({
   sheetEdge: { borderRadius: radius.xl + 2, padding: 1.5 },
   sheet: { borderRadius: radius.xl, padding: spacing.md, overflow: 'hidden' },
   headIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  closeBtn: { position: 'absolute', top: -4, right: -4, width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  head: { alignItems: 'center', paddingBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: 'rgba(253,230,138,0.35)' },
+  closeBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   input: { height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', backgroundColor: 'rgba(0,0,0,0.28)', paddingHorizontal: spacing.md, fontFamily: fonts.regular, fontSize: 14, color: '#FFFFFF' },
-  emojiInput: { width: 48, paddingHorizontal: 0, textAlign: 'center', fontSize: 18 },
+  emojiInput: { width: 48, paddingHorizontal: 0, paddingVertical: 0, textAlign: 'center', textAlignVertical: 'center', fontSize: 20, includeFontPadding: false },
   countRow: { marginTop: spacing.md, padding: spacing.sm, borderRadius: radius.md, backgroundColor: 'rgba(0,0,0,0.22)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.35)', alignItems: 'center' },
   nameRow: { alignItems: 'center', padding: 6, borderRadius: radius.md, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.05)' },
   rowNo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },

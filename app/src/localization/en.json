@@ -1863,7 +1863,8 @@
     "scoresLeft": "Left the game",
     "roundBig": "ROUND {{n}}",
     "nextRoundStarts": "Round {{n}} starts in",
-    "finalResultsIn": "Final results in"
+    "finalResultsIn": "Final results in",
+    "roundOver": "Round {{n}} over!"
   },
   "offline": {
     "title": "No internet connection",
