@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, Modal, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
@@ -12,8 +12,25 @@ import { GOLD_EDGE, ShineSweep } from './Premium';
 /** How long the banner stays up (ms); pop-ups of a new round wait for it (roundBannerUntil). */
 export const ROUND_BANNER_MS = 1900;
 let until = 0;
+let up = false;
+const subs = new Set<() => void>();
+const setUp = (v: boolean) => {
+  if (up === v) return;
+  up = v;
+  subs.forEach((fn) => fn());
+};
 /** Time (Date.now) until which a "Round N" banner is on screen, so a round's pop-ups come after it. */
 export const roundBannerUntil = () => until;
+/** True while the "Round N" banner is up: every other pop-up / info card of a game waits (owner, 2026-12-30). */
+export function useRoundBannerUp() {
+  return useSyncExternalStore(
+    (fn) => {
+      subs.add(fn);
+      return () => subs.delete(fn);
+    },
+    () => up,
+  );
+}
 
 /**
  * "ROUND 2" (owner, 2026-12-30): when a round of a party game starts, a gold-edged plate in the app
@@ -34,6 +51,7 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active }: { gameI
     // opening the screen mid-round shows nothing; a fresh round (or the very start) does
     if (first && turnNo > 1) return;
     until = Date.now() + ROUND_BANNER_MS;
+    setUp(true);
     setShown(roundNo);
     playGameSound('roundStart');
     v.setValue(0);
@@ -41,8 +59,12 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active }: { gameI
       Animated.spring(v, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
       Animated.delay(ROUND_BANNER_MS - 700),
       Animated.timing(v, { toValue: 2, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-    ]).start(({ finished }) => finished && setShown(null));
+    ]).start(() => {
+      setShown(null);
+      setUp(false);
+    });
   }, [active, gameId, roundNo, rounds, turnNo, v]);
+  useEffect(() => () => setUp(false), []);
   if (shown == null) return null;
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={() => undefined}>
@@ -74,7 +96,46 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active }: { gameI
   );
 }
 
+/**
+ * Between rounds (owner, 2026-12-30): "Round 2 starts in 6" with a bar that drains to the start, instead of
+ * a turn timer (the top bar shows an hourglass meanwhile).
+ */
+export function NextRoundBar({ seconds, label }: { seconds: number; label: string }) {
+  const max = useRef(Math.max(1, seconds));
+  if (seconds > max.current) max.current = seconds;
+  const v = useRef(new Animated.Value(Math.min(1, seconds / max.current))).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: Math.max(0, (seconds - 1) / max.current), duration: 1000, easing: Easing.linear, useNativeDriver: true }).start();
+  }, [seconds, v]);
+  return (
+    <LinearGradient colors={[...GOLD_EDGE]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.nextEdge}>
+      <LinearGradient colors={[mixHex(heroGradient[2], '#FFFFFF', 0.08), heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.nextCard}>
+        <View style={styles.nextRow}>
+          <T style={styles.nextLabel} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {label}
+          </T>
+          <T style={styles.nextSecs} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+            {Math.max(0, seconds)}s
+          </T>
+        </View>
+        <View style={styles.nextTrack}>
+          <Animated.View style={[styles.nextFill, { transform: [{ scaleX: v }] }]}>
+            <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+          </Animated.View>
+        </View>
+      </LinearGradient>
+    </LinearGradient>
+  );
+}
+
 const styles = StyleSheet.create({
+  nextEdge: { borderRadius: 16, padding: 1.5, marginBottom: 8 },
+  nextCard: { borderRadius: 14.5, paddingHorizontal: 14, paddingVertical: 10, overflow: 'hidden' },
+  nextRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  nextLabel: { flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: '#FFFFFF' },
+  nextSecs: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, color: '#FDE68A' },
+  nextTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.35)', marginTop: 8, overflow: 'hidden' },
+  nextFill: { ...StyleSheet.absoluteFill, borderRadius: 4, overflow: 'hidden', transformOrigin: 'left' },
   dim: { backgroundColor: 'rgba(0,0,0,0.45)' },
   centre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   edge: { padding: 2.5, borderRadius: 26 },

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useRoundBannerUp } from './RoundBanner';
 import { Animated, Easing, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -58,6 +59,7 @@ export function RushBoard({
 }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
+  const bannerUp = useRoundBannerUp();
   const g = state.game;
   const s = g.state;
   const me = state.me.userId;
@@ -514,8 +516,8 @@ export function RushBoard({
   // drawing is the only move: nothing in my hand fits (a +2 / +4 I could stack counts as a fit)
   const mustDraw = isMyTurn && phase === 'play' && fitsNow === 0;
 
-  const drawSheet = mustDraw && !sending && !dealing && wildIdx === null && !(fly && fly.to === me) && swapIdx === null;
-  const drewSheet = !!drewShow?.fits && phase === 'drawn' && isMyTurn;
+  const drawSheet = !bannerUp && mustDraw && !sending && !dealing && wildIdx === null && !(fly && fly.to === me) && swapIdx === null;
+  const drewSheet = !bannerUp && !!drewShow?.fits && phase === 'drawn' && isMyTurn;
   // where the played card flies in from: the player's seat (my hand for me)
   const pileCx = pileX + cardW / 2;
   const byAt = topBy.current === me ? { x: T_ / 2, y: handY } : topBy.current ? seatAt(Math.max(0, ring.indexOf(topBy.current))) : { x: pileCx, y: cy };

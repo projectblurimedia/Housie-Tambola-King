@@ -64,6 +64,8 @@ export const UltraPaper = memo(function UltraPaper({ look, side }: { look: DrawL
 
 /** How wide the frame round the paper is (rim + band + inner rim). */
 export function drawFrameT(look: DrawLook): number {
+  // the free board is a plain whiteboard: a thin grey border only (owner, 2026-12-30)
+  if (look.key === 'plain') return 3;
   return look.ultra != null ? 16 : 12;
 }
 
@@ -104,6 +106,7 @@ function Medallion({ x, y, d, rim, band, sym }: { x: number; y: number; d: numbe
  */
 export const DrawFrame = memo(function DrawFrame({ look, side, rim, band }: { look: DrawLook; side: number; rim: readonly string[]; band: readonly string[] }) {
   const T = drawFrameT(look);
+  if (look.key === 'plain') return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 8, backgroundColor: '#CBD5E1' }]} />;
   const full = side + 2 * T;
   const sym = look.ultra != null ? ULTRA_ART[look.ultra].strike : null;
   const mid = T / 2;

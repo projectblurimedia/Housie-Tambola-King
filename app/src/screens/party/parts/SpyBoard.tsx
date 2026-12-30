@@ -13,7 +13,7 @@ import { fonts, spacing } from '@/theme';
 import { APP_THEMES, currentAppTheme, mixHex, type AppThemeKey } from '@/theme/colors';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { spyBus, spyTypingBus } from '@/state/spyBus';
-import { roundBannerUntil } from './RoundBanner';
+import { NextRoundBar, roundBannerUntil, useRoundBannerUp } from './RoundBanner';
 import { partyService } from '@/services/partyService';
 import { TypingDots } from '@/screens/room/parts/RoomChat';
 import { PartyTopBar } from './PartyTopBar';
@@ -97,6 +97,8 @@ export function SpyBoard({
   // "Getting ready" on every phone and the clock starts only after it (owner, 2026-12-30).
   const holding = g.phase === 'clue' && seconds > clueTime;
   const theme = myTheme();
+  // nothing else pops up while the "Round N" banner is up
+  const bannerUp = useRoundBannerUp();
   const navigation = useNavigation();
   const topBar = (title: string, sub: string, avatarKey?: string, mine?: boolean, info?: { icon?: string; text: string } | null) => (
     <PartyTopBar
@@ -199,7 +201,7 @@ export function SpyBoard({
     const last = clues[clues.length - 1];
     if (last && g.phase !== 'reveal') showSaid.current(last);
   }, [clues, g.phase]);
-  const announce = shown && !popup ? (
+  const announce = shown && !popup && !bannerUp ? (
     <View style={styles.announceOver} pointerEvents="none">
       <SaidAnnounce shown={shown} pop={pop} bar={bar} player={playerOf(shown.userId)} label={t('party.spy.said', { name: nameOf(shown.userId) })} passed={t('party.spy.passed')} />
     </View>
@@ -239,9 +241,9 @@ export function SpyBoard({
   const [sheetReady, setSheetReady] = useState(false);
   useEffect(() => setSheetReady(false), [myTurn, turnId, g.roundNo]);
   useEffect(() => {
-    if (sheetReady || !myTurn || popup || shown) return;
+    if (sheetReady || !myTurn || popup || shown || bannerUp) return;
     if (seconds <= clueTime + 2) setSheetReady(true);
-  }, [sheetReady, myTurn, popup, shown, seconds, clueTime]);
+  }, [sheetReady, myTurn, popup, shown, seconds, clueTime, bannerUp]);
 
   const active = state.players.filter((p) => p.active);
   const [voteOff, setVoteOff] = useState(false);
@@ -250,9 +252,9 @@ export function SpyBoard({
   const tabs = <SpyTabs tab={tab} onTab={setTab} />;
   const popups = (
     <>
-      <WordPopup visible={popup === 'word'} spy={!!card?.spy} word={card && !card.spy ? card.word : ''} onClose={() => setPopup(null)} theme={theme} />
+      <WordPopup visible={popup === 'word' && !bannerUp} spy={!!card?.spy} word={card && !card.spy ? card.word : ''} onClose={() => setPopup(null)} theme={theme} />
       {/* the vote: a sheet slides up with every player's card to vote on (like Housie's I'm ready) */}
-      <PartySheet visible={g.phase === 'vote' && iPlay && !me.vote && !voteOff} icon="hand-left" title={t('party.spy.votePopTitle')} sub={t('party.spy.votePopHint')} onClose={() => setVoteOff(true)}>
+      <PartySheet visible={g.phase === 'vote' && iPlay && !me.vote && !voteOff && !bannerUp} icon="hand-left" title={t('party.spy.votePopTitle')} sub={t('party.spy.votePopHint')} onClose={() => setVoteOff(true)}>
         <ScrollView style={{ maxHeight: 430 }} contentContainerStyle={{ gap: 10 }}>
           {sheetVoteIds.map((id) => {
             const p = playerOf(id)!;
@@ -288,8 +290,9 @@ export function SpyBoard({
     const rows = [...active].sort((a, b) => (points[b.userId] ?? 0) - (points[a.userId] ?? 0));
     return (
       <View>
-        {topBar(t('party.nextRoundIn', { count: seconds }), roundTxt)}
+        {topBar(t('party.spy.roundResults'), roundTxt)}
         {tabs}
+        <NextRoundBar seconds={seconds} label={g.roundNo < g.rounds ? t('party.nextRoundStarts', { n: g.roundNo + 1 }) : t('party.finalResultsIn')} />
         <RevealBanner result={result} spy={spy} spyName={spy ? nameOf(spy.userId) : ''} word={spyWord(g.state.word, lang)} right={g.state.right ?? 0} wrong={g.state.wrong ?? 0} theme={theme} />
         <T style={styles.sectionTitle}>{t('party.spy.whoVoted')}</T>
         <View style={{ gap: 10 }}>
@@ -350,7 +353,7 @@ export function SpyBoard({
         {cardView}
         {speaker ? <SpeakerCard player={speaker} name={myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)} status={holding ? 'ready' : myTurn ? 'mine' : speakerTyping ? 'typing' : 'thinking'} seconds={shownSecs} /> : null}
         <ClueSheet
-          visible={myTurn && sheetReady && !shown && !popup}
+          visible={myTurn && sheetReady && !shown && !popup && !bannerUp}
           said={clues.map((c) => ({ name: nameOf(c.userId), text: c.text, avatarKey: playerOf(c.userId)?.avatarKey ?? 'a1' }))}
           card={card}
           premiumCard={premiumCard}

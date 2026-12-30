@@ -1138,7 +1138,8 @@
       "notVotedYet": "ఇంకా ఓటు వేయనివారు ({{count}})",
       "gettingReady": "సిద్ధమవుతున్నారు…",
       "saidSoFar": "ఇప్పటివరకు చెప్పిన పదాలు",
-      "noWordsYet": "మీరే మొదట — ఇంకా పదాలు లేవు"
+      "noWordsYet": "మీరే మొదట — ఇంకా పదాలు లేవు",
+      "roundResults": "రౌండ్ ఫలితాలు"
     },
     "show": {
       "title": "షో",
@@ -1364,7 +1365,12 @@
       "redo": "మళ్ళీ",
       "clear": "తుడిచివేయి",
       "roundShort": "రౌండ్",
-      "drawThis": "గీయండి: {{word}}"
+      "drawThis": "గీయండి: {{word}}",
+      "nextTurnIn": "తదుపరి టర్న్",
+      "stDrawing": "గీస్తున్నారు",
+      "stGuessed": "కనిపెట్టారు",
+      "stGuessing": "ఊహిస్తున్నారు…",
+      "stChoosing": "ఎంచుకుంటున్నారు"
     },
     "biz": {
       "title": "వ్యాపారం",
@@ -1823,7 +1829,9 @@
     "scoresWins_one": "{{count}} గెలుపు",
     "scoresWins_other": "{{count}} గెలుపులు",
     "scoresLeft": "ఆట నుంచి వెళ్లిపోయారు",
-    "roundBig": "రౌండ్ {{n}}"
+    "roundBig": "రౌండ్ {{n}}",
+    "nextRoundStarts": "రౌండ్ {{n}} మొదలవుతుంది",
+    "finalResultsIn": "చివరి ఫలితాలు"
   },
   "offline": {
     "title": "ఇంటర్నెట్ కనెక్షన్ లేదు",

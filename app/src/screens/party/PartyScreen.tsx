@@ -31,7 +31,7 @@ import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { PartyTopBar } from './parts/PartyTopBar';
 import { RulesModal } from './parts/RulesModal';
 import { PartyWinner, partyWinShown } from './parts/PartyWinner';
-import { RoundBanner } from './parts/RoundBanner';
+import { NextRoundBar, RoundBanner } from './parts/RoundBanner';
 import { PartyChat } from './parts/PartyChat';
 import { JoinRequests, PartyWaiting } from './parts/PartyJoinParts';
 import { toAppError } from '@/services/errors';
@@ -149,7 +149,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const dg = state?.game.state as { drawer?: string; guessed?: Record<string, unknown> } | undefined;
   // Draw & Guess: only while drawing goes on, for the drawer and those still guessing.
   const drawClock = state?.game.kind === 'draw' && state.game.phase === 'draw' && !!meId && (dg?.drawer === meId || !dg?.guessed?.[meId]);
-  const myClock = !!state && playing && (state.game.kind === 'draw' ? drawClock : gs?.turn === meId || gs?.picker === meId);
+  const myClock = !!state && playing && state.game.phase !== 'reveal' && (state.game.kind === 'draw' ? drawClock : gs?.turn === meId || gs?.picker === meId);
   const lastTick = useRef<number | null>(null);
   useEffect(() => {
     if (!myClock || seconds == null || seconds < 1 || seconds > 5) {
@@ -412,6 +412,9 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               />
             );
           })() : null}
+          {g.kind === 'show' && g.phase === 'reveal' && seconds != null ? (
+            <NextRoundBar seconds={seconds} label={g.roundNo < g.rounds ? t('party.nextRoundStarts', { n: g.roundNo + 1 }) : t('party.finalResultsIn')} />
+          ) : null}
           {g.kind === 'spy' ? (
             <SpyBoard
               state={state}

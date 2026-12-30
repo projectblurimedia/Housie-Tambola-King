@@ -26,6 +26,7 @@ import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { Rays } from '@/components/Wordmark';
 import { GOLD_EDGE } from './Premium';
+import { NextRoundBar, useRoundBannerUp } from './RoundBanner';
 import { FILL_GRID, eraseLines, floodFill, runsBox, runsPath } from '@/game/engine/floodFill';
 
 /** A stroke: colour, width (in 1000ths of the canvas) and points x, y, x, y … (0–1000). */
@@ -118,6 +119,7 @@ export function DrawBoard({
 }) {
   const { t } = useTranslation();
   const navigation = useNavigation();
+  const bannerUp = useRoundBannerUp();
   const g = state.game;
   const s = g.state;
   const me = state.me.userId;
@@ -587,6 +589,7 @@ export function DrawBoard({
   // The keyboard opening changes the space twice in a row (the keyboard event, then the screen resize):
   // the board waits until the space settles and changes size once (it used to shrink in two jumps).
   const [outerSide, setOuterSide] = useState(wantSide);
+  const zoom = useRef(new Animated.Value(1)).current;
   const sideSet = useRef(false);
   useEffect(() => {
     if (!sideSet.current) {
@@ -594,8 +597,17 @@ export function DrawBoard({
       setOuterSide(wantSide);
       return;
     }
-    const id = setTimeout(() => setOuterSide(wantSide), 160);
+    const id = setTimeout(() => {
+      // the board zooms smoothly to its new size (owner, 2026-12-30: it jumped when the keyboard opened / closed)
+      setOuterSide((old) => {
+        if (old === wantSide) return old;
+        zoom.setValue(old / wantSide);
+        Animated.timing(zoom, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+        return wantSide;
+      });
+    }, 120);
     return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantSide, hostH, slotH]);
   // Ultra papers: the approved frame round the canvas takes a slice of the space.
   const frameT = drawFrameT(look);
@@ -706,7 +718,7 @@ export function DrawBoard({
 
   // The canvas (on ultra packs the panel's own paper shows through it).
   const canvasEl = (
-        <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side }, usePanel ? { borderRadius: 0, backgroundColor: 'transparent' } : null]} onLayout={measure} {...pan.panHandlers}>
+        <View ref={canvas} collapsable={false} style={[styles.canvas, { width: side, height: side, backgroundColor: look.key === 'plain' ? '#FFFFFF' : look.paper[0] }, usePanel ? { borderRadius: 0, backgroundColor: 'transparent' } : null]} onLayout={measure} {...pan.panHandlers}>
           {look.pic != null ? <Image resizeMethod="scale" fadeDuration={0} source={look.pic} style={{ position: 'absolute', left: 0, top: 0, width: side, height: side }} resizeMode="stretch" /> : null}
           <UltraPaper look={look} side={side} />
           <Svg width={side} height={side} pointerEvents="none">
@@ -925,7 +937,7 @@ export function DrawBoard({
       </DrawTopBar>
 
       <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => setSlotH(Math.round(e.nativeEvent.layout.height))}>
-      <View nativeID="boardShot" style={{ alignSelf: 'center' }}>
+      <Animated.View nativeID="boardShot" style={{ alignSelf: 'center', transform: [{ scale: zoom }] }}>
       {/* The canvas: plain papers in their own edge; ultra packs inside the approved panel */}
       {usePanel ? (
         <UltraDrawPanel
@@ -942,14 +954,14 @@ export function DrawBoard({
           canvas={canvasEl}
         />
       ) : (
-        <View style={{ padding: frameT, borderRadius: 12, alignSelf: 'center', shadowColor: boardUi.rim[1], shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 8 }}>
+        <View style={{ padding: frameT, borderRadius: look.key === 'plain' ? 8 : 12, alignSelf: 'center', shadowColor: look.key === 'plain' ? '#000' : boardUi.rim[1], shadowOpacity: look.key === 'plain' ? 0.25 : 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 8 }}>
           <DrawFrame look={look} side={side} rim={boardUi.rim} band={trayBg} />
           {canvasEl}
         </View>
       )}
       {/* "Your turn to draw!" pops over the board when my turn starts, then fades (the board stays drawable) */}
       {drawing ? <DrawTurnBanner key={turnKey} word={shownWord} accent={trayRim} /> : null}
-      </View>
+      </Animated.View>
       </View>
 
 
@@ -1128,9 +1140,15 @@ export function DrawBoard({
                 </View>
                 <View style={{ flex: 1 }}>
                   <T style={styles.pName} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {isDrawer ? '✏️ ' : got ? '✅ ' : ''}
                     {nameOf(p.userId)}
                   </T>
+                  {/* what they are doing, clearly (owner, 2026-12-30) */}
+                  <View style={[styles.pState, { backgroundColor: isDrawer ? '#F5B700' : got ? '#16A34A' : 'rgba(255,255,255,0.16)' }]}>
+                    <Ionicons name={isDrawer ? 'brush' : got ? 'checkmark-circle' : 'help-circle-outline'} size={11} color={isDrawer ? '#3B1D00' : '#fff'} />
+                    <T style={[styles.pStateText, isDrawer && { color: '#3B1D00' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {isDrawer ? (g.phase === 'choose' ? t('party.draw.stChoosing') : t('party.draw.stDrawing')) : got ? t('party.draw.stGuessed') : t('party.draw.stGuessing')}
+                    </T>
+                  </View>
                   <T style={styles.pScore} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                     {p.score}
                     {s.points?.[p.userId] ? <T style={styles.pPlus}>{`  +${s.points[p.userId]}`}</T> : null}
@@ -1245,7 +1263,7 @@ export function DrawBoard({
 
       {/* Choose a word (the drawer): like the Housie winner card — gold frame, glow, turning rays, a glint, words on name plates */}
       <ChooseWord
-        visible={iDraw && g.phase === 'choose' && choices.length > 0}
+        visible={iDraw && g.phase === 'choose' && choices.length > 0 && !bannerUp}
         choices={choices}
         seconds={seconds}
         onChoose={(i) => {
@@ -1258,7 +1276,7 @@ export function DrawBoard({
       {/* The drawer: the word to draw, in a pop-up that stays until Start drawing is tapped */}
 
       {/* The word at the end of a turn: a pop-up over the board */}
-      <Modal visible={g.phase === 'reveal' && revealClosed !== turnKey} transparent animationType="fade" onRequestClose={() => setRevealClosed(turnKey)} statusBarTranslucent>
+      <Modal visible={g.phase === 'reveal' && revealClosed !== turnKey && !bannerUp} transparent animationType="fade" onRequestClose={() => setRevealClosed(turnKey)} statusBarTranslucent>
         <View style={styles.chooseBack}>
           <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.revealEdge}>
             <LinearGradient colors={[heroGradient[2], heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.revealCard}>
@@ -1281,6 +1299,9 @@ export function DrawBoard({
               <T style={styles.revealSub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                 ✏️ {nameOf(drawer)} · {t('party.draw.guessedCount', { count: guessed.length })}
               </T>
+              <View style={{ alignSelf: 'stretch', marginTop: 12 }}>
+                <NextRoundBar seconds={seconds} label={t('party.draw.nextTurnIn')} />
+              </View>
             </LinearGradient>
           </LinearGradient>
         </View>
@@ -1527,12 +1548,14 @@ const styles = StyleSheet.create({
   toolBtn: { flex: 1, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
   toolOn: { borderColor: '#FDE68A', backgroundColor: 'rgba(253,230,138,0.22)' },
   playersRow: { paddingHorizontal: spacing.md, gap: 8, paddingTop: 10, paddingBottom: 2 },
-  pCard: { width: 128, height: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)' },
+  pCard: { width: 136, height: 66, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)' },
   pRing: { borderWidth: 2, borderRadius: 18, padding: 1 },
   pRankBadge: { position: 'absolute', left: -4, top: -4, minWidth: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#7E22CE', borderWidth: 1, borderColor: '#fff' },
   pRank: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 12, color: '#fff' },
   pName: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, color: '#fff' },
   pScore: { fontFamily: fonts.display, fontSize: 13, lineHeight: 17, color: '#FDE68A' },
+  pState: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 3, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1, marginVertical: 2 },
+  pStateText: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#fff' },
   pPlus: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: '#4ADE80' },
   guessArea: { marginTop: 6, paddingHorizontal: spacing.md, paddingBottom: 6 },
   feedTop: { flex: 0, height: FEED_H, minHeight: FEED_H, marginTop: 7, marginBottom: 1 },

@@ -1138,7 +1138,8 @@
       "notVotedYet": "Not voted yet ({{count}})",
       "gettingReady": "Getting ready…",
       "saidSoFar": "Words said so far",
-      "noWordsYet": "You speak first — no words yet"
+      "noWordsYet": "You speak first — no words yet",
+      "roundResults": "Round results"
     },
     "show": {
       "title": "Show",
@@ -1364,7 +1365,12 @@
       "redo": "Redo",
       "clear": "Clear",
       "roundShort": "ROUND",
-      "drawThis": "Draw: {{word}}"
+      "drawThis": "Draw: {{word}}",
+      "nextTurnIn": "Next turn in",
+      "stDrawing": "Drawing",
+      "stGuessed": "Guessed it",
+      "stGuessing": "Guessing…",
+      "stChoosing": "Choosing"
     },
     "biz": {
       "title": "Business",
@@ -1823,7 +1829,9 @@
     "scoresWins_one": "{{count}} win",
     "scoresWins_other": "{{count}} wins",
     "scoresLeft": "Left the game",
-    "roundBig": "ROUND {{n}}"
+    "roundBig": "ROUND {{n}}",
+    "nextRoundStarts": "Round {{n}} starts in",
+    "finalResultsIn": "Final results in"
   },
   "offline": {
     "title": "No internet connection",

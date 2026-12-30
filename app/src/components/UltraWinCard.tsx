@@ -325,9 +325,17 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
           // the party game itself in the winner's pack (its cards / board), where the Housie ticket sits
           (() => {
             const box = c.ticket ?? { x: 60, y: bottomY0 + 14, w: 300, h: Math.max(60, c.H - bottomY0 - 70) };
+            // the picture has the Housie ticket drawn in: a framed panel in the pack's colours covers it fully,
+            // and the game sits on it (owner, 2026-12-30)
+            const pk = packIndexOfUltra(u);
+            const pp = pk != null ? THEME_PACKS[pk] : null;
+            const px = box.x - 12, py = box.y - bottomY0 - 14, pw = box.w + 24, ph = box.h + 28;
             return (
-              <View pointerEvents="none" style={{ position: 'absolute', left: (box.x - 6) * s, top: (box.y - bottomY0 - 8) * s }}>
-                <PartyWinArt kind={items[0].party ?? ''} pack={packIndexOfUltra(u)} w={(box.w + 12) * s} h={(box.h + 16) * s} />
+              <View pointerEvents="none" style={{ position: 'absolute', left: px * s, top: py * s, width: pw * s, height: ph * s, borderRadius: 12 * s, overflow: 'hidden', borderWidth: Math.max(1, 2 * s), borderColor: pp?.metal[1] ?? '#D4A017' }}>
+                <LinearGradient colors={pp ? [pp.hero[2], pp.hero[1], pp.hero[0]] : ['#2A1A3E', '#160C24', '#08040F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                  <PartyWinArt kind={items[0].party ?? ''} pack={pk} w={(box.w + 4) * s} h={(box.h + 8) * s} />
+                </View>
               </View>
             );
           })()
