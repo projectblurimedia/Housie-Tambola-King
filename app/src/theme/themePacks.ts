@@ -303,18 +303,32 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
     ticket: { frame: ["#F472B6","#C026D3","#7C3AED","#F0ABFC"], paper: '#1A0A2E', cell: '#1A0A2E', cellBorder: '#1A0A2E', ink: '#FFFFFF', blankCell: '#1A0A2E', line: '#FFFFFF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
   }],
   ['obsidian', 'udiamond', {
+    // recoloured from the obsidian pack (the normal pack keeps its own colours)
+    snakes: { tiles: ['#F5F3FB', '#EDEAF6', '#D8D6F0', '#EFEBF8'], grout: '#0798AB', numC: '#000929', top: '#260686', topIcon: '💎', icons: ['💎', '🔮', '🪩', '✨', '🌌', '🖤', '🦇', '🌑', '⚡', '🗝️', '🧿', '🪐', '💜', '🌀'], snake: 'neon', ladder: 'white' },
+    pawns: ['#0798AB', '#260686', '#9F0C59', '#92DB1B', '#876D02', '#D66304'],
+    chammaDeco: 'inlay',
     hero: ['#000000', '#0d0d10', '#2a2a30'], acc: '#E5E7EB', acc2: '#F8FAFC', ink: '#F8FAFC',
     metal: ['#ffffff', '#d1d5db', '#4b5563', '#f3f4f6', '#1f2937'], paper: ['#0a0a0c', '#141418'],
     app: { primary: '#6B7280', primaryDark: '#111111', primaryLight: '#E5E7EB', page: '#F3F4F6', pageAlt: '#E5E7EB', pageBorder: '#D1D5DB', dark: { bg: '#050506', surface: '#111114', surfaceAlt: '#1A1A1F', border: '#3A3A42' } },
-    ticket: { frame: ['#FFFFFF', '#D1D5DB', '#4B5563', '#F3F4F6'], paper: '#0A0A0C', cell: '#0A0A0C', cellBorder: '#24242A', ink: '#F8FAFC', blankCell: '#0A0A0C', line: '#D1D5DB', mark: 'gem', markColors: ['#F8FAFC', '#9CA3AF'] },
-    die: { face: ['#1A1A1F', '#050506'], edge: '#000000', border: '#E5E7EB', pip: 'diamond', pipColor: '#F8FAFC' },
-    draw: { paper: ['#141418', '#050506'], ink: '#F8FAFC', glow: true, glitter: '#D1D5DB' },
+    ticket: { frame: ['#000000', '#2B3037', '#C8CED6', '#0C0E11'], paper: '#FCFCFC', cell: '#FCFCFC', cellBorder: '#F3F3F3', ink: '#04070A', blankCell: '#FCFCFC', line: '#2B3037', mark: 'gem', markColors: ['#04070A', '#636363'] },
+    die: { face: ['#F6F6F6', '#FDFDFD'], edge: '#FFFFFF', border: '#191C21', pip: 'diamond', pipColor: '#04070A' },
+    draw: { paper: ['#F8F8F8', '#FDFDFD'], ink: '#04070A', glow: true, glitter: '#2B3037' },
     cards: { create: ['#1F2937', '#9CA3AF'], join: ['#000000', '#374151'] },
   }],
   ['steel', 'usteel', {
+    // recoloured from the steel pack (the normal pack keeps its own colours)
+    hero: ['#120C08', '#412515', '#8B4923'], acc: '#F59E0B', acc2: '#E7C9B8', ink: '#1C1A1F',
+    metal: ['#DEDCDA', '#DC9B75', '#6A3A1E', '#E6D2C6', '#412515'], paper: ['#E2D5CE', '#E7CDBD'],
+    ticket: { frame: ['#DEDCDA', '#DC9B75', '#6A3A1E'], paper: '#E2D5CE', cell: '#DEDEDE', cellBorder: '#E6C1AC', ink: '#1C1A1F', blankCell: '#E7CDBD', line: '#8B4923', mark: 'gear', markColors: ['#BE622D', '#412515'] },
+    snakes: { tiles: ['#E6D2C6', '#E7C9B8', '#E0D9D5', '#E7C9B8'], grout: '#6A3A1E', numC: '#1C1A1F', top: '#F59E0B', topIcon: '⚙️', icons: ['⚙️', '🔩', '🔧', '🛠️', '⛓️', '🏭', '🚂', '🤖', '🔋', '🧲', '🏗️', '🚀', '⚒️', '🛞'], snake: 'bands', ladder: 'white' },
+    pawns: ['#F59E0B', '#DC2626', '#2563EB', '#16A34A', '#7C3AED', '#0F172A'],
+    die: { face: ['#DEDCDA', '#E7C9B8'], edge: '#DC9B75', border: '#6A3A1E', pip: 'dot', pipColor: '#412515', oneColor: '#F59E0B', shine: true },
+    chammaDeco: 'dots',
+    draw: { paper: ['#412515'], ink: '#EFF0F1', deco: 'grid', decoColor: '#8B4923' },
+    cards: { create: ['#6A3A1E', '#DB9770'], join: ['#1C1A1F', '#8B4923'], createStops: ['#4B2B18', '#BE622D', '#E7C6B4', '#D06F37', '#4B2B18'], joinStops: ['#17110D', '#412515', '#8B4923', '#412515', '#17110D'], button: ['#DB9770', '#8B4923', '#412515'] },
     dark: true,
-    bizOver: { tile: '#D9DCE1', special: '#C9CDD3', ink: '#111827', line: '#6B7280', centre: '#1A1B1F', bg: '#0B0C0E' },
-    app: { primary: '#4B5563', primaryDark: '#0B0C0E', primaryLight: '#F59E0B', page: '#F3F4F6', pageAlt: '#E5E7EB', pageBorder: '#D1D5DB', dark: { bg: '#0B0C0E', surface: '#16181C', surfaceAlt: '#1F2228', border: '#3A3F47' } },
+    bizOver: { tile: '#C77B4A', special: '#B8693E', ink: '#2A1208', line: '#5A2A12', centre: '#2A140A', bg: '#140A05' },
+    app: { primary: '#8B4923', primaryDark: '#140D09', primaryLight: '#F59E0B', page: '#E0D9D5', pageAlt: '#E6D2C6', pageBorder: '#E7C9B8', dark: { bg: '#140D09', surface: '#291910', surfaceAlt: '#351F12', border: '#64371D' } },
   }],
   // Masquerade (gallery 18, approved 2026-12-24)
   ['galaxy', 'umasq', {

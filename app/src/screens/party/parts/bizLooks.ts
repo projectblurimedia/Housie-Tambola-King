@@ -33,7 +33,7 @@ export type BizLook = {
   centreImg?: number;
   /** Ultra packs (approved boards): pack number u, second tile shade, the four corner colours (START,
    *  prison, Vacation, go to prison) — tiles are drawn with a thin light edge and the pack symbol. */
-  ultra?: { u: number; tile2: string; corners: [string, string, string, string] };
+  ultra?: { u: number; tile2: string; corners: [string, string, string, string]; /** squares in the pack's brushed metal (ULTRA_ART brush) */ brush?: boolean };
 };
 
 /** Colours sampled from the approved Business boards (docs/premium/packs/pk0X/08-business.png). */
@@ -43,8 +43,8 @@ const ULTRA_BIZ: Partial<BizLook>[] = [
   { bg: '#1D1812', tile: '#2B2015', line: '#EFD284', ultra: { u: 2, tile2: '#1A130C', corners: ['#B33B46', '#1E3F94', '#246A4E', '#5B2282'] } },
   { bg: '#20486A', tile: '#4D82BB', line: '#CFE3F5', ultra: { u: 3, tile2: '#1F5591', corners: ['#5082EF', '#16BB84', '#D3274D', '#F5A112'] } },
   { bg: '#351852', tile: '#334C9A', line: '#C99BF2', ultra: { u: 4, tile2: '#1E1245', corners: ['#F06CAD', '#4085F6', '#1DAC7D', '#F5A011'] } },
-  { bg: '#171624', tile: '#232334', line: '#EEF0F2', ultra: { u: 5, tile2: '#11111A', corners: ['#CD5568', '#359776', '#B87C16', '#4060BE'] } },
-  { bg: '#383B41', tile: '#E1E3E7', line: '#8A9099', ink: '#1F2937', light: true, ultra: { u: 6, tile2: '#B5BAC0', corners: ['#9AA0A8', '#82878E', '#474B51', '#585C60'] } },
+  { light: true, ink: '#1F2937', bg: '#ECEBF3', tile: '#E3E3EC', line: '#111417', ultra: { u: 5, tile2: '#F1F1F6', corners: ['#B9364B', '#ACE2CF', '#F3D299', '#4F6CC4'] } },
+  { bg: '#140A05', tile: '#C77B4A', line: '#5A2A12', ink: '#2A1208', light: true, ultra: { u: 6, brush: true, tile2: '#9A5530', corners: ['#D98B54', '#B8693E', '#8F4F28', '#C77B4A'] } },
   { bg: '#03100B', tile: '#0E6746', line: '#FFF1A8', ultra: { u: 7, tile2: '#03100B', corners: ["#52E8FA","#F5C542","#EC4899","#22D3EE"] } },
   { bg: '#070B18', tile: '#1E1B4B', line: '#FFE4E6', ultra: { u: 8, tile2: '#070B18', corners: ["#F472B6","#FBCFE8","#A78BFA","#38BDF8"] } },
   { bg: '#12060E', tile: '#4A1832', line: '#FFF8F0', ultra: { u: 9, tile2: '#12060E', corners: ["#E8A598","#F5D0C5","#B76E79","#FDE68A"] } },

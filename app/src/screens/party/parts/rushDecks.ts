@@ -20,6 +20,9 @@ export type RushDeck = {
   suits: [string, string, string, string];
   /** The table's felt under the piles. */
   felt: [string, string];
+  /** Table colours round the felt: the wood ring (3 stops) and the metal bands (4 stops); default mahogany + gold. */
+  wood?: [string, string, string];
+  band?: [string, string, string, string];
   /** ultra pack u: the approved table + card back pictures (theme/ultraAssets) */
   ultra?: number;
 };
@@ -44,6 +47,11 @@ const BASE: Record<number, RushDeck> = {
   19: { key: 'rainbowKingdom', back: ['#8B5CF6', '#4C1D95'], edge: '#FDE68A', emblem: '🌈', rim: '#FFFFFF', gem: '#FFFFFF', suits: CANDY, felt: ['#5B21B6', '#2E1065'] },
 };
 
+/** Packs whose Colour Rush table has its own felt / wood / metal (owner, 2026-12-30: Copper Steel). */
+const PACK_TABLES: Partial<Record<string, Pick<RushDeck, 'felt' | 'wood' | 'band'>>> = {
+  usteel: { felt: ['#B8693E', '#3A1A0A'], wood: ['#6E3519', '#4A2210', '#1A0A03'], band: ['#FFE2C6', '#D98B54', '#8F4F28', '#F6B27A'] },
+};
+
 THEME_PACKS.forEach((p, i) => {
   BASE[PACK_RUSH_FROM + i] = {
     key: `pk_${p.id}`,
@@ -54,6 +62,7 @@ THEME_PACKS.forEach((p, i) => {
     gem: p.dark ? p.hero[1] : p.paper[0],
     suits: p.dark ? NEON : CLASSIC,
     felt: [p.hero[2], p.hero[0]],
+    ...PACK_TABLES[p.id],
   };
   if (p.ultra != null) {
     const u = ULTRA_ART[p.ultra];

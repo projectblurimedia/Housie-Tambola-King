@@ -556,15 +556,15 @@ export function RushBoard({
             <Svg width={R * 2} height={R * 2}>
               <Defs>
                 <SvgGradient id="tgold" x1="0" y1="0" x2="1" y2="1">
-                  <Stop offset="0" stopColor="#FFF4C2" />
-                  <Stop offset="0.45" stopColor="#D4A017" />
-                  <Stop offset="0.7" stopColor="#8A6100" />
-                  <Stop offset="1" stopColor="#F5D06F" />
+                  <Stop offset="0" stopColor={deck.band?.[0] ?? '#FFF4C2'} />
+                  <Stop offset="0.45" stopColor={deck.band?.[1] ?? '#D4A017'} />
+                  <Stop offset="0.7" stopColor={deck.band?.[2] ?? '#8A6100'} />
+                  <Stop offset="1" stopColor={deck.band?.[3] ?? '#F5D06F'} />
                 </SvgGradient>
                 <RadialGradient id="twood" cx="40%" cy="35%" r="70%">
-                  <Stop offset="0" stopColor="#7A2E12" />
-                  <Stop offset="0.6" stopColor="#4A1608" />
-                  <Stop offset="1" stopColor="#240802" />
+                  <Stop offset="0" stopColor={deck.wood?.[0] ?? '#7A2E12'} />
+                  <Stop offset="0.6" stopColor={deck.wood?.[1] ?? '#4A1608'} />
+                  <Stop offset="1" stopColor={deck.wood?.[2] ?? '#240802'} />
                 </RadialGradient>
                 <RadialGradient id="tfelt" cx="50%" cy="46%" r="56%">
                   <Stop offset="0" stopColor={feltA} />

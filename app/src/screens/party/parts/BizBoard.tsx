@@ -599,7 +599,14 @@ export function BizBoard({
     return (
       <Pressable key={i} onPress={() => (tl.k === 'city' || tl.k === 'air' || tl.k === 'util' ? setTile(i) : undefined)} style={[styles.tile, { left: r.x, top: r.y, width: r.w, height: r.h }, mort[i] && { opacity: 0.45 }]}>
         <View style={[StyleSheet.absoluteFill, { borderRadius: tileRad, overflow: 'hidden', borderWidth: 1, borderColor: L!.line + '99' }]}>
-          <LinearGradient colors={[L!.tile, UB!.tile2]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+          {UB!.brush && ULTRA_ART[UB!.u]?.brush ? (
+            <>
+              <Image source={ULTRA_ART[UB!.u].brush!} resizeMode="cover" resizeMethod="scale" fadeDuration={0} style={[StyleSheet.absoluteFill, { width: undefined, height: undefined }]} />
+              <LinearGradient colors={['rgba(255,255,255,0.3)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.16)']} locations={[0, 0.45, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            </>
+          ) : (
+            <LinearGradient colors={[L!.tile, UB!.tile2]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+          )}
           {ownCol ? <View style={[StyleSheet.absoluteFill, { backgroundColor: ownCol + '22' }]} /> : null}
           {ownCol ? (
             <LinearGradient colors={[lighten(ownCol), ownCol, shade(ownCol)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ position: 'absolute' }, bandStyle]}>

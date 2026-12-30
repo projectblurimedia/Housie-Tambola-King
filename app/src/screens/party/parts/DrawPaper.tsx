@@ -44,7 +44,11 @@ export const UltraPaper = memo(function UltraPaper({ look, side }: { look: DrawL
   }
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <LinearGradient colors={ultraPaperStops(look.ultra)} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      {a.brush ? (
+        <Image source={a.brush} resizeMode="cover" resizeMethod="scale" fadeDuration={0} style={StyleSheet.absoluteFill} />
+      ) : (
+        <LinearGradient colors={ultraPaperStops(look.ultra)} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      )}
       {marks.map((m, i) => (
         <Image
           key={i}
