@@ -27,11 +27,14 @@ export function ultraPaperStops(u: number): [string, string, string] {
  * the inside of the ticket picture (its frame and top symbol cut away) stretched over the whole board.
  * All under the drawing, so the whole paper stays drawable.
  */
-const IN_X = 0.06, IN_TOP = 0.17, IN_BOT = 0.1;
 export const UltraPaper = memo(function UltraPaper({ look, side }: { look: DrawLook; side: number }) {
   if (look.ultra == null) return null;
   const tk = ULTRA_TICKET_CELLS[look.ultra];
   if (!tk) return null;
+  // cut the paper round the ticket's own number area (each ticket has its own frame size)
+  const IN_X = Math.max(0.04, (tk.cols[0] - 24) / tk.W);
+  const IN_TOP = (tk.rows[0] - 28) / tk.H;
+  const IN_BOT = 1 - (tk.rows[2] + 28) / tk.H;
   const w = side / (1 - 2 * IN_X);
   const h = side / (1 - IN_TOP - IN_BOT);
   return (
