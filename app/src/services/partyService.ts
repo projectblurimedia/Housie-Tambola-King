@@ -64,6 +64,8 @@ export interface PartyRoundState {
   shows?: string[];
   /** Show: whose turn it is to pick a card (one player at a time, in turn order). */
   picker?: string | null;
+  /** Show (2026-12-30): the last single pass — the card went from → to on that turn. */
+  lastPass?: { from: string; to: string; turn: number };
   /** Show: the kind each player showed with (userId → card) */
   showColors?: Record<string, number>;
   results?: ShowResult[];

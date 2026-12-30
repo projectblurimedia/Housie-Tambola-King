@@ -480,20 +480,15 @@ try {
       const options = h.map((_, k) => k).filter((k) => tally(h[k]) === least);
       return options[Math.floor(Math.random() * options.length)];
     };
+    // One card at a time (2026-12-30): the picker passes one card straight to the next player, who picks next.
     const showPass = async (idxs, choose) => {
-      const turn0 = (await stateOf(crew[idxs[0]], show.id)).game.turnNo;
-      for (let k = 0; k < idxs.length + 2; k++) {
-        const st = await stateOf(crew[idxs[0]], show.id);
-        if (st.game.turnNo !== turn0 || st.game.phase !== 'pass') return;
-        let picker = st.game.state.picker;
-        if (!picker) {
-          const left = st.players.filter((q) => q.active && !(st.game.state.shows ?? []).includes(q.userId)).sort((a, b) => a.seat - b.seat);
-          picker = left[(Math.max(1, st.game.turnNo) - 1) % left.length].userId;
-        }
-        const i = idxs.find((j) => showIds[j] === picker);
-        const mine = await stateOf(crew[i], show.id);
-        await crew[i].rpc('show_pick', { p_game: show.id, p_index: choose(mine.me.hand) });
-      }
+      const st = await stateOf(crew[idxs[0]], show.id);
+      if (st.game.phase !== 'pass') return;
+      const picker = st.game.state.picker;
+      const i = idxs.find((j) => showIds[j] === picker);
+      if (i === undefined) return;
+      const mine = await stateOf(crew[i], show.id);
+      await crew[i].rpc('show_pick', { p_game: show.id, p_index: choose(mine.me.hand) });
     };
     {
       const st = await stateOf(host, show.id);
@@ -503,19 +498,17 @@ try {
     }
     await showPass([0, 1, 2], () => 0);
     states = await Promise.all(crew.map((p) => stateOf(p, show.id)));
-    // Seat order host(0) → friend(1) → third(2) → host: each first card moves to the next seat.
+    // Seat order host(0) → friend(1) → third(2): the first picker's first card goes to the next seat, who picks next.
     const seatOf = (i) => states[i].players.find((p) => p.userId === states[i].me.userId).seat;
     const bySeat = [0, 1, 2].map((seat) => [0, 1, 2].find((i) => seatOf(i) === seat));
-    const passedOk = bySeat.every((i, seat) => {
-      const fromIdx = bySeat[(seat + 2) % 3];
-      return states[i].me.hand[0] === before3[fromIdx][0];
-    });
-    check(states[0].game.turnNo === 2 && passedOk, 'after everyone has picked in turn, the cards pass to the next seat');
+    const giver = bySeat[0], taker = bySeat[1];
+    const passedOk = states[giver].me.hand.length === 3 && states[taker].me.hand.length === 5 && states[taker].me.hand[4] === before3[giver][0];
+    check(states[0].game.turnNo === 2 && passedOk && states[0].game.state.picker === showIds[taker], 'a pass moves one card straight to the next player, who picks next');
     // Play turns until someone holds four of a kind (picking a card that breaks no pair).
     let shower = -1;
-    for (let turn = 0; turn < 200 && shower < 0; turn++) {
+    for (let turn = 0; turn < 600 && shower < 0; turn++) {
       states = await Promise.all(crew.map((p) => stateOf(p, show.id)));
-      shower = states.findIndex((s) => s.me.hand.every((c) => c === s.me.hand[0]));
+      shower = states.findIndex((s) => s.me.hand.length === 4 && s.me.hand.every((c) => c === s.me.hand[0]));
       if (shower >= 0) break;
       // Pass one of the least useful cards, chosen at random (a fixed choice can loop for ever).
       await showPass([0, 1, 2], leastUseful);
@@ -527,14 +520,14 @@ try {
       const others = [0, 1, 2].filter((i) => i !== shower);
       const mid = await stateOf(host, show.id);
       check(mid.game.phase === 'pass' && mid.game.state.shows?.length === 1, 'after a SHOW the others play on');
-      const four = (h) => h.every((c) => c === h[0]);
+      const four = (h) => h.length === 4 && h.every((c) => c === h[0]);
       const notFour = others.find((i) => !four(states[i].me.hand));
       if (notFour !== undefined) {
         check(await expectError(crew[notFour].rpc('show_call', { p_game: show.id }), 'NOT_A_SHOW'), 'SHOW without four of a kind is refused');
       }
       check(await expectError(crew[shower].rpc('show_pick', { p_game: show.id, p_index: 0 }), 'NOT_NOW'), 'a player who has shown passes no more cards');
       let second = -1;
-      for (let turn = 0; turn < 200 && second < 0; turn++) {
+      for (let turn = 0; turn < 600 && second < 0; turn++) {
         const st = await Promise.all(others.map((i) => stateOf(crew[i], show.id)));
         if (st[0].game.phase !== 'pass') break;
         const k = st.findIndex((x) => four(x.me.hand));

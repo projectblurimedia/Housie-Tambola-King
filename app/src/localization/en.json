@@ -1142,7 +1142,7 @@
       "short": "Pass cards, collect 4 of a colour",
       "tagline": "Pass cards round the table. Collect four of one colour and shout SHOW!",
       "step1": "Everyone sits round the table with 4 colour cards.",
-      "step2": "Each turn, pick one card to pass. When all have picked, every card moves to the next player at once.",
+      "step2": "One player at a time passes one card straight to the next player, who then has one extra and passes next. 30 seconds a pass; the first player moves one seat every round.",
       "step3": "Got 4 of one kind? Tap SHOW! You take the next place and the rest play on.",
       "step4": "Points by place: 1st gets the most; the last one left gets nothing.",
       "turn": "Turn {{n}}",

@@ -92,7 +92,7 @@ Find the Spy (3–12 players), Show (3–10), Snakes & Ladders (2–6) and Ashta
 | `leave_party` / `remove_party_player` | `p_game` (+ `p_user`) | – (mid-game: inactive; < 3 left ends the game) | `NOT_HOST` |
 | `spy_clue` | `p_game, p_text (1–30 chars)` — my word, on my turn at the round table (shown to all at once; the next player goes) | – | `NOT_NOW`, `NOT_IN_ROUND`, `NOT_YOUR_TURN`, `EMPTY_CLUE`, `CLUE_HAS_WORD`, `CLUE_TAKEN` (already said this round) |
 | `spy_vote` | `p_game, p_target` — who I think the spy is (can change until all have voted) | – (all voted → reveal) | `NOT_NOW`, `NOT_IN_ROUND`, `INVALID_TARGET` |
-| `show_pick` | `p_game, p_index (0–4)` | – (only state.picker may pick, one at a time in turn order, 12 s each; all picked → every card passes to the next seat) | `NOT_NOW`, `INVALID_CARD`, `NOT_YOUR_TURN` |
+| `show_pick` | `p_game, p_index` | – (only state.picker may pass; the card goes straight to the next player still passing, who becomes the picker (state.lastPass); 30 s a pass, time up = a random card; the first player moves one seat each round) | `NOT_NOW`, `INVALID_CARD`, `NOT_YOUR_TURN` |
 | `show_call` | `p_game` | – (needs 4 of a kind; that player takes the next place and leaves the circle, the rest play on; one left = round over) | `NOT_A_SHOW`, `NOT_NOW` |
 | `draw_choose` | `p_game, p_index` | – (Draw & Guess: the drawer picks one of the word choices) | `NOT_NOW`, `INVALID_WORD` |
 | `draw_guess` | `p_game, p_text` | `{ result: correct / close / wrong, points?, word? }` (right = by order + time left, the drawer earns per right guess; wrong guesses are broadcast as "guess", one letter off as "close" {userId}) | `NOT_NOW` Spaces are ignored ("clock tower" = "clocktower"). |
