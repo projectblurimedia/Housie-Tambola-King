@@ -1,40 +1,28 @@
-import { GlassSheen } from '@/components/GlassSheen';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { ConfirmModal } from '@/components/ConfirmModal';
-import { Button, IconButton, Row, T } from '@/components/ui';
-import { SHOW_CATEGORIES, SHOW_CATEGORY_KEYS, SHOW_COLORS, type ShowCategoryKey } from '@/game/engine/party';
+import { Button, Row, Stepper, T } from '@/components/ui';
 import type { PartyOptions, ShowItem } from '@/services/partyService';
 import { usePartyStore, type CustomCategory } from '@/state/partyStore';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useNavigation } from '@react-navigation/native';
-import { fonts, radius, spacing, useThemeColors } from '@/theme';
+import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import { mixHex } from '@/theme/colors';
+import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { GOLD_EDGE } from './Premium';
+import { ShowCard, useShowLook } from './ShowCard';
 
-/** Card n of a Show game, as {emoji, name}: from the chosen category (built-in or custom). */
-export function showItem(options: PartyOptions | undefined, n: number, t: TFunction): ShowItem {
-  const cat = options?.category ?? 'colors';
-  if (cat === 'custom') return options?.items?.[n] ?? { n: String(n + 1) };
-  const names = String(t(`party.items.${cat}`)).split('|');
-  const key = (SHOW_CATEGORY_KEYS.includes(cat as ShowCategoryKey) ? cat : 'colors') as ShowCategoryKey;
-  return { e: SHOW_CATEGORIES[key][n % 10] || undefined, n: names[n % 10] ?? String(n + 1) };
-}
+export { showItem } from './showItems';
 
-/** All items of a category (for previews). */
-function itemsOf(options: PartyOptions | undefined, t: TFunction): ShowItem[] {
-  if (options?.category === 'custom') return options.items ?? [];
-  return Array.from({ length: 10 }, (_, i) => showItem(options, i, t));
-}
-
+export type ShowChoice = { category: string; items?: ShowItem[]; title?: string };
 
 /**
- * Show's card category in the lobby. The host picks a built-in set (Colours, Fruits, Animals…)
- * or one of their own, or makes a new one (3–10 items; a game needs one item per player).
- * Everyone else sees the chosen set.
+ * Show's cards (owner 2026-12-30): chosen on the Create game screen and changed by the host in the lobby.
+ * Three big tiles — Colours, Symbols, Own names (Premium) — each with a little fan of real cards in my
+ * theme. Own names: the host says how many players and types one name each (the seats follow the names).
  */
 export function CategoryPicker({
   options,
@@ -44,102 +32,139 @@ export function CategoryPicker({
 }: {
   options: PartyOptions;
   isHost: boolean;
+  /** players already in (lobby) — the names can never be fewer */
   players: number;
   onPick: (category: string, items: ShowItem[] | null, title: string | null) => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
-  const custom = usePartyStore((s) => s.categories);
+  const look = useShowLook();
+  const saved = usePartyStore((s) => s.categories);
   const remove = usePartyStore((s) => s.remove);
   const [editing, setEditing] = useState<CustomCategory | null>(null);
   const [deleting, setDeleting] = useState<CustomCategory | null>(null);
   const current = options.category ?? 'colors';
-  const items = itemsOf(options, t);
-  // Custom cards are a Premium feature (the server checks too: PREMIUM_ONLY).
+  // Own names are a Premium feature (the server checks too: PREMIUM_ONLY).
   const premium = useSettingsStore((s) => !!s.lastMe?.isPremium || s.lastMe?.role === 'admin' || !!s.lastMe?.premiumPreview);
   const navigation = useNavigation<any>();
+  const minNames = Math.max(3, players);
+  const items = current === 'custom' ? (options.items ?? []) : [];
   const tooFew = current === 'custom' && items.length < players;
 
-  const tile = (key: string, title: string, emojis: string[], selected: boolean, onPress: () => void, onLong?: () => void) => (
-    <Pressable key={key} onPress={onPress} onLongPress={onLong} style={({ pressed }) => [pressed && { transform: [{ scale: 0.96 }] }]}>
-      <LinearGradient colors={selected ? GOLD_EDGE : [colors.border, colors.border]} style={styles.tileEdge}>
-        <View style={[styles.tile, { backgroundColor: selected ? '#1E1033' : colors.surface }]}>
-          <Row gap={2}>
-            {emojis.slice(0, 3).map((e, i) => (
-              <T key={i} style={{ fontSize: 18, lineHeight: 24 }}>
-                {e}
-              </T>
-            ))}
-          </Row>
-          <T variant="tiny" numberOfLines={1} color={selected ? '#FDE68A' : colors.text} style={{ fontFamily: fonts.semibold, marginTop: 2 }}>
+  const newList = (): CustomCategory => {
+    const count = Math.max(minNames, items.length || 4);
+    const base = current === 'custom' ? items : [];
+    return { id: String(Date.now()), title: current === 'custom' ? (options.title ?? '') : '', items: Array.from({ length: count }, (_, i) => base[i] ?? { n: '' }) };
+  };
+  const openOwn = () => {
+    if (!premium) {
+      navigation.navigate('Premium');
+      return;
+    }
+    setEditing(newList());
+  };
+
+  const fan = (cat: string, sample?: ShowItem[]) => (
+    <View style={styles.fan}>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={[styles.fanCard, { transform: [{ translateX: (i - 1) * 20 }, { rotate: `${(i - 1) * 10}deg` }, { translateY: i === 1 ? -2 : 3 }], zIndex: i === 1 ? 2 : 1 }]}>
+          <ShowCard n={i * 3} options={cat === 'custom' ? { category: 'custom', items: sample?.length ? sample : [{ n: 'Rama' }, { n: 'Krishna' }, { n: 'Arjuna' }, { n: 'Bheema' }, { n: 'Karna' }, { n: 'Nala' }, { n: 'Hari' }] } : { category: cat }} width={36} look={look} />
+        </View>
+      ))}
+    </View>
+  );
+
+  const tile = (key: string, title: string, sub: string, selected: boolean, onPress: () => void, extra?: React.ReactNode) => (
+    <Pressable key={key} onPress={onPress} disabled={!isHost} style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.97 }] }]}>
+      <LinearGradient colors={selected ? GOLD_EDGE : ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.06)']} style={styles.tileEdge}>
+        <LinearGradient colors={[mixHex(heroGradient[2], '#FFFFFF', 0.06), heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
+          {fan(key, key === 'custom' ? items : undefined)}
+          <T variant="smallBold" color={selected ? '#FDE68A' : '#FFFFFF'} numberOfLines={1} style={{ marginTop: 6 }}>
             {title}
           </T>
-        </View>
+          <T variant="tiny" color="rgba(255,255,255,0.7)" numberOfLines={1}>
+            {sub}
+          </T>
+          {extra}
+          {selected ? (
+            <LinearGradient colors={['#FFF1A8', '#F5B700']} style={styles.tick}>
+              <Ionicons name="checkmark" size={13} color="#3B1D00" />
+            </LinearGradient>
+          ) : null}
+        </LinearGradient>
       </LinearGradient>
     </Pressable>
   );
 
   return (
-    <View>
-      <Row style={{ justifyContent: 'space-between', marginTop: spacing.lg, marginBottom: spacing.sm }}>
-        <T variant="smallBold" muted style={{ letterSpacing: 0.6 }}>
-          {t('party.cards').toUpperCase()}
-        </T>
-        <T variant="tiny" muted>
-          {current === 'custom' ? options.title || t('party.cat.custom') : t(`party.cat.${current}`)}
-        </T>
+    <View style={{ gap: spacing.sm }}>
+      <Row gap={spacing.sm}>
+        {tile('colors', t('party.cat.colors'), t('party.show.catColorsSub'), current === 'colors', () => onPick('colors', null, null))}
+        {tile('symbols', t('party.cat.symbols'), t('party.show.catSymbolsSub'), current === 'symbols', () => onPick('symbols', null, null))}
+        {tile(
+          'custom',
+          current === 'custom' && options.title ? options.title : t('party.show.catOwn'),
+          current === 'custom' ? t('party.show.namesN', { count: items.length }) : t('party.show.catOwnSub'),
+          current === 'custom',
+          openOwn,
+          <View style={styles.premiumTag}>
+            <Ionicons name="diamond" size={9} color="#3B1D00" />
+            <T style={styles.premiumText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {t('party.show.premium')}
+            </T>
+          </View>,
+        )}
       </Row>
-      {isHost ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingVertical: 2 }}>
-          {SHOW_CATEGORY_KEYS.map((k) =>
-            tile(
-              k,
-              t(`party.cat.${k}`),
-              k === 'colors' ? ['🔴', '🔵', '🟢'] : [...SHOW_CATEGORIES[k]],
-              current === k,
-              () => onPick(k, null, null),
-            ),
-          )}
-          {premium ? custom.map((c) =>
-            tile(
-              c.id,
-              c.title,
-              c.items.map((i) => i.e || '•'),
-              current === 'custom' && options.title === c.title,
-              () => onPick('custom', c.items, c.title),
-              () => setDeleting(c),
-            ),
-          ) : null}
-          {!premium ? (
-            <Pressable onPress={() => navigation.navigate('Premium')}>
-              <View style={[styles.tile, styles.newTile, { borderColor: '#F5B700' }]}>
-                <Ionicons name="diamond" size={22} color="#F5B700" />
-                <T variant="tiny" color="#F5B700" style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
-                  {t('party.customPremium')}
+
+      {/* the names in use (host: tap to edit) */}
+      {current === 'custom' ? (
+        <Pressable disabled={!isHost} onPress={() => setEditing(newList())} style={[styles.namesBox, { borderColor: tooFew ? colors.error : 'rgba(253,230,138,0.45)' }]}>
+          <View style={styles.namesWrap}>
+            {items.map((it, i) => (
+              <View key={i} style={styles.nameChip}>
+                <T style={styles.nameNo} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {i + 1}
+                </T>
+                <T variant="tiny" color="#FFFFFF" numberOfLines={1}>
+                  {it.e ? `${it.e} ` : ''}
+                  {it.n}
                 </T>
               </View>
-            </Pressable>
-          ) : (
-          <Pressable onPress={() => setEditing({ id: String(Date.now()), title: '', items: [{ e: '', n: '' }, { e: '', n: '' }, { e: '', n: '' }] })}>
-            <View style={[styles.tile, styles.newTile, { borderColor: colors.primary }]}>
-              <Ionicons name="add-circle" size={24} color={colors.primaryText ?? colors.primary} />
-              <T variant="tiny" color={colors.primaryText ?? colors.primary} style={{ fontFamily: fonts.semibold }}>
-                {t('party.newCategory')}
+            ))}
+          </View>
+          {isHost ? (
+            <Row gap={6} style={{ marginTop: 8, alignSelf: 'center' }}>
+              <Ionicons name="create" size={14} color="#FDE68A" />
+              <T variant="tiny" color="#FDE68A" style={{ fontFamily: fonts.semibold }}>
+                {t('party.show.editNames')}
               </T>
-            </View>
-          </Pressable>
-          )}
-        </ScrollView>
+            </Row>
+          ) : null}
+        </Pressable>
       ) : null}
       {tooFew ? (
-        <T variant="tiny" color={colors.error} style={{ marginTop: 4 }}>
+        <T variant="tiny" color={colors.error}>
           {t('party.needItems', { count: players })}
         </T>
       ) : null}
 
-      <CategoryEditor
+      {/* lists I made before (tap = use, long-press = delete) */}
+      {isHost && premium && saved.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {saved.map((c) => (
+            <Pressable key={c.id} onPress={() => onPick('custom', c.items, c.title)} onLongPress={() => setDeleting(c)} style={[styles.savedChip, current === 'custom' && options.title === c.title && { borderColor: '#F5B700' }]}>
+              <Ionicons name="albums" size={12} color="#FDE68A" />
+              <T variant="tiny" color="#FFFFFF" numberOfLines={1}>
+                {c.title} · {c.items.length}
+              </T>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+
+      <NamesEditor
         value={editing}
-        minItems={Math.max(3, players)}
+        minNames={minNames}
         onCancel={() => setEditing(null)}
         onSave={(c) => {
           usePartyStore.getState().save(c);
@@ -163,102 +188,137 @@ export function CategoryPicker({
   );
 }
 
-/** Make a category: a name and 3–10 items (emoji + name). */
-function CategoryEditor({
-  value,
-  minItems,
-  onCancel,
-  onSave,
-}: {
-  value: CustomCategory | null;
-  minItems: number;
-  onCancel: () => void;
-  onSave: (c: CustomCategory) => void;
-}) {
+/** Own names: how many players (3–10), then one name each (optional emoji), with a live card preview. */
+function NamesEditor({ value, minNames, onCancel, onSave }: { value: CustomCategory | null; minNames: number; onCancel: () => void; onSave: (c: CustomCategory) => void }) {
   const { t } = useTranslation();
-  const { colors } = useThemeColors();
+  const look = useShowLook();
   const [draft, setDraft] = useState<CustomCategory | null>(value);
-  React.useEffect(() => setDraft(value), [value]);
+  const [focus, setFocus] = useState(0);
+  React.useEffect(() => {
+    setDraft(value);
+    setFocus(0);
+  }, [value]);
   if (!draft) return null;
   const items = draft.items;
-  const filled = items.filter((i) => i.n.trim());
-  const valid = draft.title.trim().length > 0 && filled.length >= 3 && filled.length <= 10;
-  const setItem = (i: number, patch: Partial<ShowItem>) =>
-    setDraft({ ...draft, items: items.map((it, k) => (k === i ? { ...it, ...patch } : it)) });
+  const count = items.length;
+  const setCount = (n: number) => setDraft({ ...draft, items: Array.from({ length: n }, (_, i) => items[i] ?? { n: '' }) });
+  const setItem = (i: number, patch: Partial<ShowItem>) => setDraft({ ...draft, items: items.map((it, k) => (k === i ? { ...it, ...patch } : it)) });
+  const valid = draft.title.trim().length > 0 && items.every((i) => i.n.trim()) && count >= Math.max(3, minNames) && count <= 10;
+  const preview = { category: 'custom', items: items.map((i, k) => ({ e: i.e?.trim() || undefined, n: i.n.trim() || t('party.itemName', { n: k + 1 }) })) };
 
   return (
     <Modal transparent visible animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-        <View style={[styles.sheet, { backgroundColor: 'transparent' }]}>
-          <GlassSheen radius={radius.xl} />
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T variant="h3">{t('party.newCategory')}</T>
-            <IconButton icon="close" onPress={onCancel} />
-          </Row>
-          <TextInput
-            value={draft.title}
-            onChangeText={(v) => setDraft({ ...draft, title: v.slice(0, 20) })}
-            placeholder={t('party.categoryName')}
-            placeholderTextColor={colors.textMuted}
-            style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
-          />
-          <T variant="tiny" muted style={{ marginTop: spacing.sm }}>
-            {t('party.itemsHint', { count: minItems })}
-          </T>
-          <ScrollView style={{ maxHeight: 320 }} contentContainerStyle={{ gap: 6, paddingVertical: spacing.sm }} keyboardShouldPersistTaps="handled">
-            {items.map((it, i) => (
-              <Row key={i} gap={6}>
-                <View style={[styles.swatch, { backgroundColor: SHOW_COLORS[i % 10].hex }]} />
-                <TextInput
-                  value={it.e ?? ''}
-                  onChangeText={(v) => setItem(i, { e: [...v].slice(-2).join('') })}
-                  placeholder="🙂"
-                  placeholderTextColor={colors.textMuted}
-                  style={[styles.input, styles.emojiInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
-                />
-                <TextInput
-                  value={it.n}
-                  onChangeText={(v) => setItem(i, { n: v.slice(0, 16) })}
-                  placeholder={t('party.itemName', { n: i + 1 })}
-                  placeholderTextColor={colors.textMuted}
-                  style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
-                />
-                {items.length > 3 ? <IconButton icon="remove-circle" color={colors.error} onPress={() => setDraft({ ...draft, items: items.filter((_, k) => k !== i) })} /> : null}
-              </Row>
-            ))}
-            {items.length < 10 ? (
-              <Pressable onPress={() => setDraft({ ...draft, items: [...items, { e: '', n: '' }] })} style={styles.addRow}>
-                <Ionicons name="add" size={18} color={colors.primaryText ?? colors.primary} />
-                <T variant="smallBold" color={colors.primaryText ?? colors.primary}>
-                  {t('party.addItem')}
+      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
+        <LinearGradient colors={GOLD_EDGE} style={styles.sheetEdge}>
+          <LinearGradient colors={[heroGradient[2], heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sheet}>
+            {/* header: title + the card being typed */}
+            <Row gap={spacing.md} style={{ alignItems: 'center' }}>
+              <View style={{ flex: 1 }}>
+                <Row gap={8}>
+                  <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.headIcon}>
+                    <Ionicons name="albums" size={16} color="#3B1D00" />
+                  </LinearGradient>
+                  <T variant="h3" color="#FFFFFF">
+                    {t('party.show.ownTitle')}
+                  </T>
+                </Row>
+                <T variant="tiny" color="rgba(255,255,255,0.75)" style={{ marginTop: 6 }}>
+                  {t('party.show.ownHint')}
                 </T>
+              </View>
+              <ShowCard n={Math.min(focus, count - 1)} options={preview} width={66} look={look} />
+              <Pressable onPress={onCancel} hitSlop={10} style={styles.closeBtn}>
+                <Ionicons name="close" size={18} color="#FFFFFF" />
               </Pressable>
-            ) : null}
-          </ScrollView>
-          <Button
-            title={t('party.saveCategory')}
-            variant="gold"
-            icon="checkmark"
-            disabled={!valid}
-            onPress={() => onSave({ ...draft, title: draft.title.trim(), items: filled.map((i) => ({ e: i.e?.trim() || undefined, n: i.n.trim() })) })}
-          />
-        </View>
+            </Row>
+
+            <TextInput
+              value={draft.title}
+              onChangeText={(v) => setDraft({ ...draft, title: v.slice(0, 20) })}
+              placeholder={t('party.show.listName')}
+              placeholderTextColor="rgba(255,255,255,0.5)"
+              style={[styles.input, { marginTop: spacing.md }]}
+            />
+
+            {/* how many players → that many names */}
+            <Row style={styles.countRow}>
+              <Row gap={8} style={{ flex: 1 }}>
+                <Ionicons name="people" size={18} color="#FDE68A" />
+                <View style={{ flex: 1 }}>
+                  <T variant="smallBold" color="#FFFFFF">
+                    {t('party.show.howMany')}
+                  </T>
+                  <T variant="tiny" color="rgba(255,255,255,0.7)" numberOfLines={1}>
+                    {t('party.show.oneNameEach')}
+                  </T>
+                </View>
+              </Row>
+              <Stepper value={count} min={Math.max(3, minNames)} max={10} onChange={setCount} />
+            </Row>
+
+            <ScrollView style={{ maxHeight: 300 }} contentContainerStyle={{ gap: 8, paddingVertical: spacing.sm }} keyboardShouldPersistTaps="handled">
+              {items.map((it, i) => (
+                <Row key={i} gap={8} style={[styles.nameRow, focus === i && { borderColor: '#F5B700' }]}>
+                  <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.rowNo}>
+                    <T style={styles.rowNoText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {i + 1}
+                    </T>
+                  </LinearGradient>
+                  <TextInput
+                    value={it.e ?? ''}
+                    onFocus={() => setFocus(i)}
+                    onChangeText={(v) => setItem(i, { e: [...v].slice(-2).join('') })}
+                    placeholder="🙂"
+                    placeholderTextColor="rgba(255,255,255,0.4)"
+                    style={[styles.input, styles.emojiInput]}
+                  />
+                  <TextInput
+                    value={it.n}
+                    onFocus={() => setFocus(i)}
+                    onChangeText={(v) => setItem(i, { n: v.slice(0, 16) })}
+                    placeholder={t('party.itemName', { n: i + 1 })}
+                    placeholderTextColor="rgba(255,255,255,0.45)"
+                    style={[styles.input, { flex: 1 }]}
+                  />
+                </Row>
+              ))}
+            </ScrollView>
+            <Button
+              title={t('party.show.saveNames')}
+              variant="gold"
+              icon="checkmark"
+              disabled={!valid}
+              onPress={() => onSave({ ...draft, title: draft.title.trim(), items: items.map((i) => ({ e: i.e?.trim() || undefined, n: i.n.trim() })) })}
+            />
+          </LinearGradient>
+        </LinearGradient>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  tileEdge: { borderRadius: radius.md + 2, padding: 1.5 },
-  tile: { width: 92, height: 64, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  newTile: { borderWidth: 1.5, gap: 2 },
-  preview: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.sm },
-  itemChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  backdrop: { flex: 1, justifyContent: 'center', padding: spacing.md },
-  sheet: { borderRadius: radius.xl, padding: spacing.md },
-  input: { height: 44, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.md, fontFamily: fonts.regular, fontSize: 14 },
-  emojiInput: { width: 52, paddingHorizontal: 0, textAlign: 'center', fontSize: 18 },
-  swatch: { width: 8, height: 32, borderRadius: 4 },
-  addRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8, alignSelf: 'flex-start' },
+  tileEdge: { borderRadius: radius.lg + 2, padding: 1.5 },
+  tile: { borderRadius: radius.lg, alignItems: 'center', paddingTop: 12, paddingBottom: 10, paddingHorizontal: 6, minHeight: 138, overflow: 'hidden' },
+  fan: { width: 92, height: 60, alignItems: 'center', justifyContent: 'center' },
+  fanCard: { position: 'absolute', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  tick: { position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  premiumTag: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 5, paddingHorizontal: 7, height: 16, borderRadius: 8, backgroundColor: '#F5B700' },
+  premiumText: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 12, color: '#3B1D00' },
+  namesBox: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.sm, backgroundColor: 'rgba(0,0,0,0.25)' },
+  namesWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  nameChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 3, paddingRight: 9, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.35)', maxWidth: '48%' },
+  nameNo: { width: 18, height: 18, borderRadius: 9, textAlign: 'center', backgroundColor: '#F5B700', color: '#3B1D00', fontFamily: fonts.bold, fontSize: 10, lineHeight: 18, overflow: 'hidden' },
+  savedChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 28, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.06)' },
+  backdrop: { flex: 1, justifyContent: 'center', padding: spacing.md, backgroundColor: 'rgba(0,0,0,0.65)' },
+  sheetEdge: { borderRadius: radius.xl + 2, padding: 1.5 },
+  sheet: { borderRadius: radius.xl, padding: spacing.md, overflow: 'hidden' },
+  headIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  closeBtn: { position: 'absolute', top: -4, right: -4, width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  input: { height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', backgroundColor: 'rgba(0,0,0,0.28)', paddingHorizontal: spacing.md, fontFamily: fonts.regular, fontSize: 14, color: '#FFFFFF' },
+  emojiInput: { width: 48, paddingHorizontal: 0, textAlign: 'center', fontSize: 18 },
+  countRow: { marginTop: spacing.md, padding: spacing.sm, borderRadius: radius.md, backgroundColor: 'rgba(0,0,0,0.22)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.35)', alignItems: 'center' },
+  nameRow: { alignItems: 'center', padding: 6, borderRadius: radius.md, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.05)' },
+  rowNo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  rowNoText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#3B1D00' },
 });

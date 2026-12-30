@@ -15,7 +15,7 @@ import { CardBack } from '@/components/PremiumCards';
 import { useSettingsStore } from '@/state/settingsStore';
 import { cardBackKey, isCardBack } from '@/theme/premiumCards';
 import { splitAvatarKey } from '@/theme/premiumFrames';
-import { showItem } from './CategoryPicker';
+import { ShowCard, useShowLook } from './ShowCard';
 import { GoldFrame, ShineSweep } from './Premium';
 import { playGameSound } from '@/services/sounds';
 import { packIndexOfTheme } from '@/components/PartyWinArt';
@@ -28,67 +28,10 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 const ord = (n: number) => `#${n}`;
 
 
-/** Each ultra pack's symbol name (same order as ULTRA_ART), for the Symbols set. */
-const ULTRA_SYMBOL_KEYS = ['heart', 'kiss', 'coin', 'snowman', 'eclipse', 'diamond', 'nut', 'mask', 'blossom', 'butterfly', 'rose', 'flame', 'dolphin', 'chip', 'bolt'] as const;
-const lumOf = (hex: string) => {
-  const h = hex.replace('#', '');
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
-/**
- * A Show card (owner's pick 2026-12-30, "Show cards by theme"): the free Original card is clean indigo with a
- * white border; an ultra pack's card has that pack's metal frame, its colours and its symbol, with the name on a
- * metal plate. Symbols: every kind is one ultra pack's own card. Colours: a gem in MY theme's card (Original when
- * I have no ultra theme). Own categories: the emoji on my theme's card.
- */
-function CardFace({ n, options, small, height = 100 }: { n: number; options: PartyOptions; small?: boolean; height?: number }) {
-  const { t } = useTranslation();
-  const appTheme = useSettingsStore((st) => st.appTheme);
-  const c = showColor(n);
-  const cat = options.category ?? 'colors';
-  const item = showItem(options, n, t);
-  const u = cat === 'symbols' ? n % ULTRA_ART.length : -1;
-  const mineIdx = packIndexOfTheme(appTheme);
-  const minePack = mineIdx != null && THEME_PACKS[mineIdx].ultra != null ? THEME_PACKS[mineIdx] : null;
-  const pack = u >= 0 ? THEME_PACKS[ULTRA_FROM + u] : minePack;
-  const sym = u >= 0 ? ULTRA_ART[u].strike : pack?.ultra != null ? ULTRA_ART[pack.ultra].strike : null;
-  const name = u >= 0 ? t(`party.show.sym.${ULTRA_SYMBOL_KEYS[u]}`) : item.n;
-  const big = small ? 26 : 46;
-  const frame: [string, string, string, string] = pack ? [pack.metal[0], pack.metal[1], pack.metal[2], pack.metal[3]] : ['#FFFFFF', '#F1F5F9', '#E2E8F0', '#FFFFFF'];
-  const bg: [string, string, string] = pack ? [mixHex(pack.hero[2], '#FFFFFF', 0.12), pack.hero[1], pack.hero[0]] : ['#4F46E5', '#4338CA', '#312E81'];
-  const plateInk = pack ? (lumOf(pack.metal[1]) > 0.45 ? '#1A1206' : '#FFFFFF') : '#312E81';
-  return (
-    <LinearGradient colors={frame} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.face, { height, padding: small ? 2 : 3 }]}>
-      <LinearGradient colors={bg} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.faceIn}>
-        {/* fine inner line, top light and a soft glow behind the symbol */}
-        <View pointerEvents="none" style={[styles.faceLine, { borderColor: pack ? frame[1] : 'rgba(255,255,255,0.35)' }]} />
-        <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 0.45 }} style={StyleSheet.absoluteFill} />
-        <View style={[styles.faceHalo, { width: big + 26, height: big + 26, borderRadius: (big + 26) / 2, marginTop: small ? 0 : -14 }]} />
-        {sym && !small ? <Image source={sym} style={[styles.cornerTL, { width: 13, height: 13 }]} resizeMode="contain" resizeMethod="scale" /> : null}
-        <View style={{ marginTop: small ? 0 : -14, alignItems: 'center', justifyContent: 'center' }}>
-          {u >= 0 ? (
-            <Image source={ULTRA_ART[u].strike} style={{ width: big + 8, height: big + 8 }} resizeMode="contain" resizeMethod="scale" />
-          ) : cat === 'colors' ? (
-            <LinearGradient colors={['#FFFFFF', c.hex, c.dark]} start={{ x: 0.25, y: 0.1 }} end={{ x: 0.9, y: 1 }} style={{ width: big, height: big, borderRadius: big / 2, borderWidth: small ? 1.5 : 2.5, borderColor: pack ? frame[1] : '#FFFFFF' }}>
-              <View style={{ position: 'absolute', left: big * 0.18, top: big * 0.14, width: big * 0.34, height: big * 0.2, borderRadius: big, backgroundColor: 'rgba(255,255,255,0.55)' }} />
-            </LinearGradient>
-          ) : (
-            <T style={{ fontSize: small ? 22 : 36, lineHeight: small ? 28 : 44 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {item.e || '★'}
-            </T>
-          )}
-        </View>
-        {small ? null : (
-          <LinearGradient colors={pack ? [frame[0], frame[1], frame[2]] : ['#FFFFFF', '#FFFFFF', '#FFFFFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.facePlate}>
-            <T style={[styles.faceName, { color: plateInk }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {name}
-            </T>
-          </LinearGradient>
-        )}
-      </LinearGradient>
-    </LinearGradient>
-  );
+/** A Show card at a given height, in my app theme (parts/ShowCard). */
+function CardFace({ n, options, height = 100 }: { n: number; options: PartyOptions; small?: boolean; height?: number }) {
+  const look = useShowLook();
+  return <ShowCard n={n} options={options} width={(height * 140) / 200} look={look} />;
 }
 
 /** A card in my hand: lifts when picked, slides in when it just arrived. */
@@ -99,6 +42,7 @@ function HandCard({
   fresh,
   disabled,
   onPress,
+  width,
 }: {
   n: number;
   options: PartyOptions;
@@ -106,6 +50,7 @@ function HandCard({
   fresh: boolean;
   disabled: boolean;
   onPress: () => void;
+  width: number;
 }) {
   const lift = useRef(new Animated.Value(selected ? 1 : 0)).current;
   const enter = useRef(new Animated.Value(1)).current;
@@ -118,7 +63,7 @@ function HandCard({
     Animated.timing(enter, { toValue: 1, duration: 460, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }).start();
   }, [fresh, n, enter]);
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={{ flex: 1 }}>
+    <Pressable onPress={onPress} disabled={disabled}>
       <Animated.View
         style={{
           opacity: enter,
@@ -130,8 +75,8 @@ function HandCard({
           ],
         }}
       >
-        <View style={[styles.cardFrame, selected && styles.cardSelected]}>
-          <CardFace n={n} options={options} />
+        <View style={[styles.cardShadow, selected && styles.cardPicked]}>
+          <CardFace n={n} options={options} height={(width * 200) / 140} />
         </View>
       </Animated.View>
     </Pressable>
@@ -171,8 +116,8 @@ function FoldedHand({ hand, options, pick, onOpen, still }: { hand: number[]; op
                 },
               ]}
             >
-              <View style={[styles.cardFrame, { padding: 2 }, pick === i && styles.cardSelected]}>
-                <CardFace n={c} options={options} small height={70} />
+              <View style={[styles.cardShadow, pick === i && styles.cardPicked]}>
+                <CardFace n={c} options={options} small height={84} />
               </View>
             </Animated.View>
           );
@@ -365,6 +310,7 @@ export function ShowBoard({
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const { width } = useWindowDimensions();
+  const winW = width;
   const g = state.game;
   const me = state.me;
   const options = g.options ?? {};
@@ -433,13 +379,34 @@ export function ShowBoard({
     handOpen.setValue(0);
     Animated.spring(handOpen, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }).start();
   }, [myPickTurn, g.turnNo, g.roundNo, handOpen]);
+  // The card I just passed stays out of my hand until the server's new hand arrives (it used to come
+  // back for a moment after its flight, then vanish).
+  const [gone, setGone] = useState<{ key: string; i: number } | null>(null);
+  const handKey = `${g.roundNo}:${hand.join(',')}`;
+  const shownHand = gone && gone.key === handKey ? hand.filter((_, k) => k !== gone.i) : hand;
+  useEffect(() => {
+    if (!gone) return;
+    const id = setTimeout(() => setGone(null), 6000); // the pass failed: show the card again
+    return () => clearTimeout(id);
+  }, [gone]);
   const passCard = (i: number) => {
     if (passing !== null) return;
     setPassing(i);
     playGameSound('pick');
     passFly.setValue(0);
-    Animated.timing(passFly, { toValue: 1, duration: 420, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => onPick(i));
+    Animated.timing(passFly, { toValue: 1, duration: 420, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
+      setGone({ key: handKey, i });
+      setPassing(null);
+      onPick(i);
+    });
   };
+  // Big cards like Colour Rush's hand: up to 118 px wide, overlapping when they do not fit.
+  const handAvail = Math.max(200, winW - 2 * spacing.lg - 2 * spacing.sm - 8);
+  const handW = Math.min(118, handAvail * 0.34);
+  const handH = (handW * 200) / 140;
+  const handN = Math.max(1, shownHand.length);
+  const handStep = handN > 1 ? Math.min(handW + 6, (handAvail - handW) / (handN - 1)) : 0;
+  const handX0 = (handAvail - (handW + (handN - 1) * handStep)) / 2;
   useEffect(() => {
     if (!folded) setPeek(false);
   }, [folded]);
@@ -785,17 +752,20 @@ export function ShowBoard({
               </Animated.View>
             ) : null}
             {folded ? (
-              <FoldedHand key={iShowed ? `done:${g.roundNo}` : `${g.roundNo}`} still={iShowed} hand={hand} options={options} pick={me.pick} onOpen={() => setPeek(true)} />
+              <FoldedHand key={iShowed ? `done:${g.roundNo}` : `${g.roundNo}`} still={iShowed} hand={shownHand} options={options} pick={gone ? null : me.pick} onOpen={() => setPeek(true)} />
             ) : (
-              <Row gap={spacing.sm}>
-                {hand.map((c, i) => {
-                  const off = i - (hand.length - 1) / 2;
+              <View style={{ height: handH + 22, marginTop: 4 }}>
+                {shownHand.map((c, i) => {
+                  const off = i - (shownHand.length - 1) / 2;
                   const dv = dealVals[i] ?? openAnim;
                   return (
                   <Animated.View
                     key={i}
                     style={{
-                      flex: 1,
+                      position: 'absolute',
+                      top: 18,
+                      left: handX0 + i * handStep,
+                      zIndex: i,
                       opacity: dv,
                       transform: [
                         { translateY: dv.interpolate({ inputRange: [0, 1], outputRange: [-220, 0] }) },
@@ -808,6 +778,7 @@ export function ShowBoard({
                   <Animated.View style={passing === i ? { opacity: passFly.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] }), transform: [{ translateY: passFly.interpolate({ inputRange: [0, 1], outputRange: [0, -150] }) }, { scale: passFly.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] }) }, { rotate: passFly.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-20deg'] }) }] } : undefined}>
                   <HandCard
                     n={c}
+                    width={handW}
                     options={options}
                     selected={passing === i}
                     fresh={freshSlots.includes(i)}
@@ -818,7 +789,7 @@ export function ShowBoard({
                   </Animated.View>
                   );
                 })}
-              </Row>
+              </View>
             )}
           </GoldFrame>
           </Animated.View>
@@ -875,9 +846,10 @@ export function ShowBoard({
             {t('party.show.yourCards')}
           </T>
           <Row gap={spacing.sm} style={{ marginTop: spacing.xl, width: '100%' }}>
-            {hand.map((c, i) => (
+            {shownHand.map((c, i) => (
               <HandCard
                 key={i}
+                width={Math.min(112, (winW - 48) / Math.max(1, shownHand.length) - 8)}
                 n={c}
                 options={options}
                 selected={me.pick === i}
@@ -926,6 +898,8 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', right: 2, top: -2, minWidth: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
   placeBadge: { backgroundColor: '#FDE68A', borderColor: '#B45309' },
   placeText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: '#3B1D00' },
+  cardShadow: { borderRadius: 14, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 7 },
+  cardPicked: { shadowColor: '#FDE68A', shadowOpacity: 0.9, shadowRadius: 12 },
   cardFrame: { borderRadius: radius.md + 3, padding: 3, backgroundColor: '#FFFDF5', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 5 },
   cardSelected: { backgroundColor: '#FDE68A', padding: 3.5 },
   face: { borderRadius: radius.md, overflow: 'hidden', alignSelf: 'stretch' },

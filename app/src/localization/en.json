@@ -1195,7 +1195,22 @@
         "dolphin": "Dolphin",
         "chip": "Chip",
         "bolt": "Bolt"
-      }
+      },
+      "catColorsSub": "10 colours",
+      "catSymbolsSub": "10 symbols",
+      "catOwn": "Own names",
+      "catOwnSub": "Type your own",
+      "namesN_one": "{{count}} name",
+      "namesN_other": "{{count}} names",
+      "premium": "PREMIUM",
+      "editNames": "Edit names or add players",
+      "ownTitle": "Own names",
+      "ownHint": "One name per player. Every card shows the name in your theme.",
+      "listName": "Name of this list (e.g. Heroes)",
+      "howMany": "How many players?",
+      "oneNameEach": "One card name for each player",
+      "saveNames": "Save names",
+      "optCategory": "Cards"
     },
     "cards": "Cards",
     "newCategory": "New category",

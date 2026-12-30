@@ -45,6 +45,8 @@ import { GOLD_EDGE } from './parts/Premium';
 import { AdBanner } from '@/components/AdBanner';
 import { SponsoredCard } from '@/components/SponsoredCard';
 import { isSponsored, useAdsStore, withSponsored } from '@/services/ads';
+import { CategoryPicker } from './parts/CategoryPicker';
+import type { ShowItem } from '@/services/partyService';
 import { ChoiceCard, DropCard, DropScope, OptionGrid, OptionSection, RuleCard, StepCard } from './parts/CreateOptions';
 import { showActionAd, useActionAd } from '@/services/ads';
 
@@ -146,6 +148,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
   const [rushOpts, setRushOpts] = useState({ maxPlayers: 6, hand: 7, stack: true });
   // Show: 4 or 5 cards a hand.
   const [showCards, setShowCards] = useState(4);
+  const [showPlayers, setShowPlayers] = useState(10);
+  const [showChoice, setShowChoice] = useState<{ category: string; items?: ShowItem[]; title?: string }>({ category: 'colors' });
   // Draw & Guess: players, rounds, seconds to draw, hint letters, words to choose from.
   const [drawOpts, setDrawOpts] = useState({ maxPlayers: 8, rounds: 3, drawTime: 100, hints: 2, choices: 3 });
   // Find the Spy: players, rounds, seconds to write a word, seconds to vote.
@@ -217,7 +221,9 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
           : kind === 'rush'
             ? { maxPlayers: capP(rushOpts.maxPlayers), hand: rushOpts.hand, stack: rushOpts.stack, look: rushDeckNo }
             : kind === 'show'
-              ? { cards: showCards }
+              ? showChoice.category === 'custom'
+                ? { cards: showCards, category: 'custom', items: showChoice.items, catTitle: showChoice.title }
+                : { cards: showCards, category: showChoice.category, maxPlayers: capP(showPlayers) }
             : kind === 'draw'
               ? { maxPlayers: capP(drawOpts.maxPlayers), drawTime: drawOpts.drawTime, hints: drawOpts.hints, choices: drawOpts.choices, look: drawLookNo }
               : kind === 'spy'
@@ -666,8 +672,18 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         {/* Show: 4 or 5 cards a hand */}
         {kind === 'show' ? (
           <View style={{ gap: 10 }}>
+            <OptionSection icon="color-palette" title={t('party.show.optCategory')} accent={secAccent} />
+            <CategoryPicker
+              options={showChoice}
+              isHost
+              players={3}
+              onPick={(category, items, title) => setShowChoice(category === 'custom' ? { category, items: items ?? [], title: title ?? '' } : { category })}
+            />
             <OptionSection icon="albums" title={t('party.show.optCards')} accent={secAccent} />
             <OptionGrid>
+              {showChoice.category === 'custom' ? null : (
+                <StepCard icon="people" colors={['#FCA5A5', '#DC2626']} title={t('party.draw.optPlayers')} value={Math.min(showPlayers, capP(10))} min={3} max={capP(10)} onChange={setShowPlayers} />
+              )}
               <ChoiceCard icon="albums" colors={['#93C5FD', '#2563EB']} title={t('party.show.optCards')} desc={t('party.show.optCardsDesc')} options={[4, 5]} value={showCards} show={(v) => t('party.show.cardsN', { count: v })} onChange={setShowCards} />
             </OptionGrid>
           </View>
