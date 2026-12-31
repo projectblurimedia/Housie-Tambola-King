@@ -14,7 +14,7 @@ import { roomService } from '@/services/roomService';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
 import type { PrizeType } from '@/game/engine/ticket';
-import { accentGradient, fonts, goldGradient, heroGradient, radius, spacing, useThemeColors, typography } from '@/theme';
+import { accentGradient, actionEdge, actionInk, actionStops, fonts, goldGradient, heroGradient, radius, spacing, useThemeColors, typography } from '@/theme';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import type { ClaimRule, RoomKind, RoomVisibility } from '@/types/api';
 import { RuleOptions, RulePicker } from './parts/RoomSettingsModal';
@@ -43,8 +43,8 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint: st
   return (
     <Card style={styles.step}>
       <Row gap={spacing.md} style={{ marginBottom: spacing.md }}>
-        <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.badge}>
-          <T variant="h3" color="#fff">
+        <LinearGradient colors={actionStops() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.badge}>
+          <T variant="h3" color={actionInk()}>
             {n}
           </T>
         </LinearGradient>
@@ -85,24 +85,26 @@ export function ChoiceTile({
 }) {
   const { colors } = useThemeColors();
   const iconBox = compact ? styles.tileIconSm : styles.tileIcon;
+  const ink = actionInk();
+  void gradient;
   const body = (
     <>
       <Row style={{ justifyContent: 'space-between' }}>
         <View style={[iconBox, { backgroundColor: active ? 'rgba(255,255,255,0.22)' : colors.surface }]}>
-          {iconNode ?? <Ionicons name={icon} size={compact ? 16 : 20} color={active ? '#fff' : colors.primary} />}
+          {iconNode ?? <Ionicons name={icon} size={compact ? 16 : 20} color={active ? ink : colors.primary} />}
         </View>
-        <Ionicons name={active ? 'checkmark-circle' : 'ellipse-outline'} size={compact ? 18 : 22} color={active ? '#FDE68A' : colors.textMuted} />
+        <Ionicons name={active ? 'checkmark-circle' : 'ellipse-outline'} size={compact ? 18 : 22} color={active ? ink : colors.textMuted} />
       </Row>
       <T
         variant={compact ? 'smallBold' : 'h3'}
-        color={active ? '#fff' : colors.text}
+        color={active ? ink : colors.text}
         style={{ marginTop: compact ? 6 : 8 }}
         numberOfLines={1}
         adjustsFontSizeToFit={compact}
       >
         {title}
       </T>
-      <T variant="tiny" color={active ? 'rgba(255,255,255,0.85)' : colors.textMuted} numberOfLines={compact ? 1 : undefined}>
+      <T variant="tiny" color={active ? ink : colors.textMuted} style={active ? { opacity: 0.88 } : undefined} numberOfLines={compact ? 1 : undefined}>
         {desc}
       </T>
     </>
@@ -110,8 +112,10 @@ export function ChoiceTile({
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.85 }]} accessibilityRole="radio" accessibilityState={{ selected: active }}>
       {active ? (
-        <LinearGradient colors={gradient ?? accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, compact && styles.tileSm, { borderColor: '#FDE68A' }]}>
-          {body}
+        <LinearGradient colors={actionEdge() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tileEdge}>
+          <LinearGradient colors={actionStops() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, compact && styles.tileSm, styles.tileOn]}>
+            {body}
+          </LinearGradient>
         </LinearGradient>
       ) : (
         <View style={[styles.tile, compact && styles.tileSm, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>{body}</View>
@@ -353,8 +357,10 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
             return (
               <Pressable key={p} onPress={() => setPrice(String(p))} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.8 }]}>
                 {on ? (
-                  <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.preset, { borderColor: '#FDE68A' }]}>
-                    {stake === 'coins' ? <CoinAmount value={p} variant="bodyMedium" color="#fff" size={14} gap={3} /> : <T variant="bodyMedium" color="#fff">₹{p}</T>}
+                  <LinearGradient colors={actionEdge() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.presetEdge}>
+                    <LinearGradient colors={actionStops() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.preset, styles.presetOn]}>
+                      {stake === 'coins' ? <CoinAmount value={p} variant="bodyMedium" color={actionInk()} size={14} gap={3} /> : <T variant="bodyMedium" color={actionInk()}>₹{p}</T>}
+                    </LinearGradient>
                   </LinearGradient>
                 ) : (
                   <View style={[styles.preset, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
@@ -421,6 +427,10 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(253,230,138,0.6)',
   },
   step: { marginTop: spacing.md, padding: spacing.md, borderWidth: 1.5 },
+  tileEdge: { flex: 1, borderRadius: radius.lg, padding: 2 },
+  tileOn: { borderWidth: 0, borderRadius: radius.lg - 2 },
+  presetEdge: { borderRadius: radius.md, padding: 1.5 },
+  presetOn: { borderWidth: 0, borderRadius: radius.md - 1.5 },
   badge: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   tile: { flex: 1, padding: spacing.md, borderWidth: 2, borderRadius: radius.lg, gap: 2 },
   tileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

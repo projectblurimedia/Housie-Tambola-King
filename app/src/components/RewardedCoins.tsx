@@ -233,6 +233,19 @@ const styles = StyleSheet.create({
 });
 
 
+/** A path node: a metal ring round a gradient disc with a soft gloss on top. */
+function NodeShell({ ring, fill, big, children }: { ring: string[]; fill: string[]; big?: boolean; children: React.ReactNode }) {
+  const d = NODE;
+  return (
+    <LinearGradient colors={ring as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: d, height: d, borderRadius: d / 2, padding: big ? 2.5 : 2 }}>
+      <LinearGradient colors={fill as [string, string, ...string[]]} start={{ x: 0.25, y: 0 }} end={{ x: 0.75, y: 1 }} style={{ flex: 1, borderRadius: d / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.45)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.55 }} style={[StyleSheet.absoluteFill, { borderRadius: d / 2 }]} />
+        {children}
+      </LinearGradient>
+    </LinearGradient>
+  );
+}
+
 /**
  * Home "Daily bonus" (owner, 2026-12-13): today's rewarded ads as a treasure path — 50 → 250 coins
  * (admin Ads page). Watched steps are gold coins with a tick, the next one glows and pulses (tap it
@@ -319,24 +332,24 @@ export function DailyBonusCard() {
                 const next = i === r.today && !pending;
                 const claimable = !!pending && i === r.today;
                 const node = claimable ? (
-                  <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={[bonus.node, bonus.nodeNext]}>
+                  <NodeShell ring={['#FFFBE0', '#F5B700', '#8A5A00']} fill={['#FFF1A8', '#F5B700', '#C27803']} big>
                     <Ionicons name="gift" size={17} color="#3B1D00" />
-                  </LinearGradient>
+                  </NodeShell>
                 ) : done ? (
-                  <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={bonus.node}>
+                  <NodeShell ring={['#FFFBE0', '#D4A017', '#7A4E00']} fill={['#FFE58A', '#F5B700', '#B87400']}>
                     <Ionicons name="checkmark" size={18} color="#3B1D00" />
-                  </LinearGradient>
+                  </NodeShell>
                 ) : next ? (
                   <View>
                     <Animated.View style={[bonus.nodeGlow, { opacity: glowOpacity, transform: [{ scale: glow }] }]} />
-                    <LinearGradient colors={['#FDE68A', '#F59E0B']} style={[bonus.node, bonus.nodeNext]}>
-                      {busy ? <ActivityIndicator size="small" color="#3B1D00" /> : <Ionicons name="play" size={18} color="#3B1D00" style={{ marginLeft: 2 }} />}
-                    </LinearGradient>
+                    <NodeShell ring={['#FFFFFF', '#FDE68A', '#B87400']} fill={['#FFF6C8', '#F5B700', '#C27803']} big>
+                      {busy ? <ActivityIndicator size="small" color="#3B1D00" /> : <Ionicons name="play" size={17} color="#3B1D00" style={{ marginLeft: 2 }} />}
+                    </NodeShell>
                   </View>
                 ) : (
-                  <View style={[bonus.node, bonus.nodeLocked]}>
-                    <Ionicons name="lock-closed" size={15} color="rgba(255,255,255,0.55)" />
-                  </View>
+                  <NodeShell ring={['rgba(253,230,138,0.75)', 'rgba(184,116,0,0.55)', 'rgba(253,230,138,0.35)']} fill={[hero[1], hero[0], '#05030A']}>
+                    <Ionicons name="lock-closed" size={14} color="rgba(253,230,138,0.85)" />
+                  </NodeShell>
                 );
                 return (
                   <Pressable key={i} onPress={claimable ? (e) => claim({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }) : next ? watch : undefined} disabled={(!next && !claimable) || busy} style={bonus.step} hitSlop={4}>

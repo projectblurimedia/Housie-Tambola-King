@@ -2835,6 +2835,9 @@
     "todayDoneShort": "Today done ✓",
     "tasksLeft_one": "{{count}} task left today",
     "tasksLeft_other": "{{count}} tasks left today",
-    "rewardLabel": "REWARD"
+    "rewardLabel": "REWARD",
+    "streakLabel": "YOUR STREAK",
+    "dayOfLong": "Day {{n}} of {{total}}",
+    "yourReward": "YOUR REWARD"
   }
 }

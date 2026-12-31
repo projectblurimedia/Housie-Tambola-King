@@ -84,7 +84,7 @@ export function DropSection({
             {title}
           </T>
           {subtitle ? (
-            <T variant="tiny" muted numberOfLines={1}>
+            <T variant="tiny" muted numberOfLines={open ? 3 : 1}>
               {subtitle}
             </T>
           ) : null}

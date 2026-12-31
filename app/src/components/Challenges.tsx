@@ -21,7 +21,7 @@ import { useChallengeBus } from '@/state/challengeBus';
 import { useSettingsStore } from '@/state/settingsStore';
 import { showToast } from '@/state/toastStore';
 import { errorMessage } from '@/localization/errorMessages';
-import { fonts, heroGradient, spacing, type AppThemeKey } from '@/theme';
+import { APP_THEMES, fonts, heroGradient, spacing, type AppThemeKey } from '@/theme';
 
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
 const INK = '#3B1D00';
@@ -104,6 +104,34 @@ function Timeline({ c }: { c: Challenge }) {
   );
 }
 
+
+/** What the challenge gives: a gift medallion, the reward in words, and a peek at what it is (theme colours, Premium, coins). */
+function RewardCard({ r }: { r: ChallengeReward }) {
+  const { t } = useTranslation();
+  const peek = PICK_PACKS.slice(0, 4).map((p) => APP_THEMES[p.theme]?.hero).filter(Boolean) as string[][];
+  return (
+    <LinearGradient colors={['#FFF1A8', '#F5B700', '#8A5A00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rewardEdge}>
+      <LinearGradient colors={['#2A1A02', '#120A01']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rewardCard}>
+        <LinearGradient colors={GOLD} style={styles.rewardGift}>
+          <Ionicons name="gift" size={20} color={INK} />
+        </LinearGradient>
+        <View style={{ flex: 1 }}>
+          <T style={styles.heroLabel}>{t('challenges.yourReward')}</T>
+          <T style={styles.rewardBig} numberOfLines={2}>{rewardText(t, r)}</T>
+        </View>
+        {r.type === 'theme_pick' ? (
+          <Row>
+            {peek.map((h, i) => (
+              <LinearGradient key={i} colors={[h[2], h[1], h[0]] as [string, string, string]} style={[styles.peek, { marginLeft: i ? -9 : 0, zIndex: 4 - i }]} />
+            ))}
+          </Row>
+        ) : (
+          <RewardIcon r={r} size={26} />
+        )}
+      </LinearGradient>
+    </LinearGradient>
+  );
+}
 
 /** Day n of N as a gold progress ring (a trophy once the streak is full). */
 function DayRing({ n, total, ready }: { n: number; total: number; ready: boolean }) {
@@ -246,11 +274,8 @@ export function ChallengesCard() {
             <Row gap={10}>
               <DayRing n={current.streak} total={current.days} ready={current.status === 'ready'} />
               <View style={{ flex: 1, gap: 2 }}>
-                <T style={styles.heroLabel}>{t('challenges.rewardLabel')}</T>
-                <Row gap={6}>
-                  <RewardIcon r={current.reward} size={15} />
-                  <T style={styles.heroReward} numberOfLines={1}>{rewardText(t, current.reward)}</T>
-                </Row>
+                <T style={styles.heroLabel}>{t('challenges.streakLabel')}</T>
+                <T style={styles.heroReward} numberOfLines={1}>{t('challenges.dayOfLong', { n: current.streak, total: current.days })}</T>
                 <T style={styles.heroSub} numberOfLines={1}>
                   {current.status === 'ready' ? t('challenges.readyShort') : t('challenges.daysLeft', { count: current.daysLeft })}
                 </T>
@@ -271,6 +296,7 @@ export function ChallengesCard() {
                 ))}
               </Row>
             )}
+            <RewardCard r={current.reward} />
           </LinearGradient>
           {locked.map((c) => (
             <Row key={c.code} gap={8} style={[styles.lockRow, { marginTop: 8 }]}>
@@ -497,6 +523,11 @@ export function ChallengeWatch() {
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: spacing.lg, marginTop: spacing.sm },
+  rewardEdge: { borderRadius: 13, padding: 1.2 },
+  rewardCard: { borderRadius: 12, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rewardGift: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFF6C8' },
+  rewardBig: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: '#FFF1C2' },
+  peek: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: '#FDE68A' },
   panel: { padding: 10, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
   chip: { flex: 1, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.25)' },
   chipIcon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(253,230,138,0.12)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
