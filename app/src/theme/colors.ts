@@ -118,6 +118,10 @@ export interface AppTheme {
   cardStops?: [string, string, string];
   edge?: [string, string, string, string];
   glow?: string;
+  /** Text on the Home Create / Join cards (default white). */
+  createInk?: string;
+  joinInk?: string;
+  tint?: [string, string];
   /** Hand-picked dark-mode surfaces (romantic packs: softer than the mix from the header colours). */
   dark?: { bg: string; surface: string; surfaceAlt: string; border: string };
 }
@@ -159,7 +163,7 @@ const PACK_THEMES = Object.fromEntries(
       create: [p.acc, p.hero[1]],
       // Accent tiles / badges / presets: the pack's own hand-tuned card pair (its deep hero pair was too
       // dark on the Create Room page, e.g. Moonlight).
-      join: p.cards.create,
+      join: p.cards.accent ?? p.cards.create,
       ray: p.acc2,
       stars: true,
       goldLine: true,
@@ -172,6 +176,9 @@ const PACK_THEMES = Object.fromEntries(
       cardStops: p.cards.cardStops,
       edge: p.cards.edge,
       glow: p.cards.glow,
+      createInk: p.cards.createInk,
+      tint: p.cards.tint,
+      joinInk: p.cards.joinInk,
     } satisfies AppTheme,
   ]),
 ) as Record<`pk_${PackId}`, AppTheme>;
@@ -257,7 +264,7 @@ applyAppTheme(DEFAULT_APP_THEME);
 export function themeTints(): [string, string][] {
   const th = currentAppTheme();
   return [
-    [th.createCard[0], th.createCard[1]],
+    th.tint ?? [th.createCard[0], th.createCard[1]],
     [th.joinCard[0], th.joinCard[1]],
     [accentStops[0], accentStops[1]],
     [th.primaryLight, th.primary],

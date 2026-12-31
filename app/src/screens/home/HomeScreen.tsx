@@ -1,6 +1,6 @@
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import { PageBackground } from '@/components/PageBackground';
-import { GlassSheen } from '@/components/GlassSheen';
+import { cardGradient, GlassSheen } from '@/components/GlassSheen';
 import { EmptyCard } from '@/components/EmptyCard';
 import { FriendChip, FriendProfileModal, InviteCard, RequestRow, useFriendActions, useFriends, useJoinInvite } from '@/components/Friends';
 import type { Friend } from '@/services/friendService';
@@ -26,7 +26,8 @@ import { useAppSettings, useMe } from '@/hooks/useMe';
 import { roomService } from '@/services/roomService';
 import { withTap } from '@/services/sounds';
 import { partyService, type PartyKind } from '@/services/partyService';
-import { GOLD_EDGE, PARTY_LOOK, ShineSweep } from '@/screens/party/parts/Premium';
+import { GAME_HALO, GOLD_EDGE, PARTY_LOOK, ShineSweep } from '@/screens/party/parts/Premium';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { GameArtView } from '@/screens/party/parts/GameArtView';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
@@ -51,6 +52,8 @@ export function BigAction({
   colors,
   onPress,
   delay,
+  ink = '#FFFFFF',
+  edge,
 }: {
   icon: IconName;
   title: string;
@@ -58,7 +61,13 @@ export function BigAction({
   colors: readonly string[];
   onPress: () => void;
   delay: number;
+  /** text / icon colour (dark on light metal cards) */
+  ink?: string;
+  /** a metal frame (premium themes) */
+  edge?: readonly string[];
 }) {
+  const dark = ink !== '#FFFFFF';
+  const fade = (a: number) => (dark ? `rgba(10,10,10,${a})` : `rgba(255,255,255,${a})`);
   const enter = useRef(new Animated.Value(0)).current;
   const zoom = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -78,9 +87,10 @@ export function BigAction({
     >
       <Pressable
         onPress={withTap(onPress)}
-        style={({ pressed }) => [styles.qaTile, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+        style={({ pressed }) => [styles.qaTile, edge && styles.qaTileEdge, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
       >
-        <LinearGradient colors={colors as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.qaGradient}>
+        <LinearGradient colors={(edge ?? ['transparent', 'transparent']) as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={edge ? styles.qaEdge : null}>
+        <LinearGradient colors={colors as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.qaGradient, edge && { borderRadius: 18.5 }]}>
           {/* Owner, 2026-12-01: richer cards in the app theme — soft light orb, top gloss, stars. */}
           <View pointerEvents="none" style={styles.qaOrb} />
           <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.26)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.qaGloss} />
@@ -90,17 +100,18 @@ export function BigAction({
             pointerEvents="none"
             style={[styles.qaWatermark, { transform: [{ scale: zoom.interpolate({ inputRange: [0, 1], outputRange: [1, 1.16] }) }] }]}
           >
-            <Ionicons name={icon} size={86} color="rgba(255,255,255,0.17)" />
+            <Ionicons name={icon} size={86} color={fade(0.14)} />
           </Animated.View>
-          <View style={styles.qaIcon}>
-            <Ionicons name={icon} size={23} color="#fff" />
+          <View style={[styles.qaIcon, dark && { backgroundColor: 'rgba(0,0,0,0.12)', borderColor: 'rgba(0,0,0,0.18)' }]}>
+            <Ionicons name={icon} size={23} color={ink} />
           </View>
-          <T variant="bodyMedium" color="#fff" numberOfLines={1} style={styles.qaLabel}>
+          <T variant="bodyMedium" color={ink} numberOfLines={1} style={styles.qaLabel}>
             {title}
           </T>
-          <T variant="tiny" color="rgba(255,255,255,0.85)" numberOfLines={1}>
+          <T variant="tiny" color={fade(0.8)} numberOfLines={1}>
             {desc}
           </T>
+        </LinearGradient>
         </LinearGradient>
       </Pressable>
     </Animated.View>
@@ -207,25 +218,31 @@ function PartyCard({ kind, live, onPress, delay }: { kind: PartyKind; live: numb
   return (
     <Animated.View style={{ width: '31.5%', opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}>
       <Pressable onPress={withTap(open)} style={({ pressed }) => [styles.partyTile, { transform: [{ scale: pressed || opening ? 0.96 : 1 }] }]}>
-        <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyEdge}>
-          <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyGradient}>
-            {/* Foil: top light, two soft diagonal light bands, a dark foot for the name */}
-            <LinearGradient colors={['rgba(255,255,255,0.26)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.5 }} style={StyleSheet.absoluteFill} />
-            <View pointerEvents="none" style={[styles.partyBand, { left: -10 }]} />
-            <View pointerEvents="none" style={[styles.partyBand, { left: 34, width: 8, opacity: 0.6 }]} />
-            <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.partyFoot} pointerEvents="none" />
+        <LinearGradient colors={(currentAppTheme().edge ?? GOLD_EDGE) as unknown as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.partyEdge}>
+          <LinearGradient colors={cardGradient()} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={styles.partyGradient}>
+            {/* Premium card (owner, 2026-12-31): the theme's card body, a jewel spotlight in the game's
+                colour behind the picture, a light top sheen and a glass name plate. */}
+            <Svg pointerEvents="none" width="100%" height="100%" style={StyleSheet.absoluteFill}>
+              <Defs>
+                <RadialGradient id={`ph${kind}`} cx="50%" cy="40%" r="55%">
+                  <Stop offset="0" stopColor={GAME_HALO[kind]} stopOpacity={0.75} />
+                  <Stop offset="0.45" stopColor={GAME_HALO[kind]} stopOpacity={0.22} />
+                  <Stop offset="1" stopColor={GAME_HALO[kind]} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Rect x="0" y="0" width="100%" height="100%" fill={`url(#ph${kind})`} />
+            </Svg>
+            <LinearGradient colors={['rgba(255,255,255,0.2)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.45 }} style={StyleSheet.absoluteFill} />
             <View style={styles.partyInner} pointerEvents="none" />
-            <View style={styles.partyGem} pointerEvents="none">
-              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-            </View>
-            <Animated.View style={{ marginTop: 10, transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }, { scale: float.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] }}>
-              <GameArtView kind={kind} width={88} height={66} />
+            <Animated.View style={{ marginTop: 8, transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }, { scale: float.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
+              <GameArtView kind={kind} width={92} height={69} />
             </Animated.View>
             <View style={styles.partyNameBox}>
-              <T style={styles.partyName} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
-                {t(`party.${kind}.title`)}
-              </T>
-              <LinearGradient colors={['rgba(253,230,138,0)', look.accent, 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.partyUnder} />
+              <View style={[styles.partyPlate, { borderColor: (currentAppTheme().edge ?? GOLD_EDGE)[0] + '99' }]}>
+                <T style={styles.partyName} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
+                  {t(`party.${kind}.title`)}
+                </T>
+              </View>
             </View>
             <ShineSweep width={140} every={3200 + delay * 2} />
             {live ? (
@@ -555,6 +572,8 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             title={t('home.createRoom')}
             desc={t('home.createRoomDesc')}
             colors={appTheme.createStops ?? appTheme.createCard}
+            ink={appTheme.createInk}
+            edge={appTheme.edge}
             delay={0}
             onPress={() => navigation.navigate('CreateRoom')}
           />
@@ -564,6 +583,8 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             desc={t('home.joinRoomDesc')}
             // Designed per theme: always different from Create, always in the theme (owner, 2026-12-01).
             colors={appTheme.joinStops ?? appTheme.joinCard}
+            ink={appTheme.joinInk}
+            edge={appTheme.edge}
             delay={120}
             onPress={() => navigation.navigate('JoinRoom')}
           />
@@ -699,20 +720,23 @@ const styles = StyleSheet.create({
   photoEdge: { width: 44, height: 44, borderRadius: 22, padding: 2.2, alignItems: 'center', justifyContent: 'center' },
   photoInner: { width: '100%', height: '100%', borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   qaTile: { borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
+  qaTileEdge: { borderWidth: 0 },
+  qaEdge: { padding: 1.5, borderRadius: 20 },
   partyGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   partyGroup: { alignItems: 'center', marginBottom: spacing.sm },
   partyGroupVs: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, color: '#F59E0B' },
   partyGroupLine: { flex: 1, height: StyleSheet.hairlineWidth },
   partyTile: { borderRadius: 22, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 7 }, elevation: 8 },
   partyEdge: { borderRadius: 22, padding: 2 },
-  partyGradient: { height: 118, borderRadius: 20, alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' },
+  partyGradient: { height: 124, borderRadius: 20, alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' },
   partyInner: { position: 'absolute', left: 3, right: 3, top: 3, bottom: 3, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   partyBand: { position: 'absolute', top: -40, bottom: -40, width: 22, backgroundColor: 'rgba(255,255,255,0.08)', transform: [{ rotate: '24deg' }] },
   partyFoot: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 52 },
   partyGem: { position: 'absolute', left: 9, top: 9, width: 9, height: 9, borderRadius: 2, overflow: 'hidden', transform: [{ rotate: '45deg' }], borderWidth: 0.8, borderColor: '#FFF7D6' },
-  partyNameBox: { alignSelf: 'stretch', alignItems: 'center', paddingHorizontal: 6, paddingBottom: 9, gap: 4 },
+  partyNameBox: { alignSelf: 'stretch', alignItems: 'center', paddingHorizontal: 6, paddingBottom: 8 },
+  partyPlate: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 3, paddingHorizontal: 6, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.42)', borderWidth: 1 },
   partyUnder: { width: '70%', height: 2, borderRadius: 1 },
-  partyName: { fontFamily: fonts.display, fontSize: 14, lineHeight: 19, color: '#fff', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  partyName: { fontFamily: fonts.display, fontSize: 13, lineHeight: 18, color: '#FDE68A', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
   partyLive: { position: 'absolute', right: 7, top: 7, flexDirection: 'row', alignItems: 'center', gap: 4, height: 20, borderRadius: 10, paddingHorizontal: 7, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   partyOpening: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 20 },
   partyLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#4ADE80' },

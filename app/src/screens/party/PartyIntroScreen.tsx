@@ -24,7 +24,7 @@ import { useMe } from '@/hooks/useMe';
 import { isBoardGame, PARTY_LIMITS, partyService, type PartyKind, type PartyOptions } from '@/services/partyService';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
-import { fonts, radius, spacing, ThemeOverride, useThemeColors } from '@/theme';
+import { currentAppTheme, fonts, heroGradient, radius, spacing, ThemeOverride, useThemeColors } from '@/theme';
 import type { ScreenProps } from '@/navigation/types';
 import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { RulesModal } from './parts/RulesModal';
@@ -41,7 +41,8 @@ import { BizMapPreview } from './parts/BizBoard';
 import { ChoiceTile } from '@/screens/room/CreateRoomScreen';
 import { Avatar } from '@/components/Avatar';
 import { Rays } from '@/components/Wordmark';
-import { GOLD_EDGE } from './parts/Premium';
+import { GAME_HALO, GOLD_EDGE } from './parts/Premium';
+import Svg, { Defs, Ellipse, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { AdBanner } from '@/components/AdBanner';
 import { SponsoredCard } from '@/components/SponsoredCard';
 import { isSponsored, useAdsStore, withSponsored } from '@/services/ads';
@@ -282,15 +283,32 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
     >
       {/* Hero: the game's illustration on its own colours, name, line, and quick facts */}
       {mode === 'intro' ? (
-      <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroEdge}>
-      <LinearGradient colors={[look.colors[0], look.colors[1], look.colors[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+      <LinearGradient colors={(currentAppTheme().edge ?? GOLD_EDGE) as unknown as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroEdge}>
+      <LinearGradient colors={[...heroGradient] as unknown as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        {/* Premium stage (owner, 2026-12-31): the theme's header colours, a spotlight in the game's jewel
+            colour, a glowing floor under the picture, a gold title and glass fact chips. */}
+        <Svg pointerEvents="none" width="100%" height="100%" style={StyleSheet.absoluteFill}>
+          <Defs>
+            <RadialGradient id="heroSpot" cx="50%" cy="34%" r="58%">
+              <Stop offset="0" stopColor={GAME_HALO[kind]} stopOpacity={0.6} />
+              <Stop offset="0.5" stopColor={GAME_HALO[kind]} stopOpacity={0.16} />
+              <Stop offset="1" stopColor={GAME_HALO[kind]} stopOpacity={0} />
+            </RadialGradient>
+            <RadialGradient id="heroFloor" cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
+              <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroSpot)" />
+          <Ellipse cx="50%" cy="190" rx="120" ry="16" fill="url(#heroFloor)" />
+        </Svg>
         <HeaderStars few />
-        <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.7 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <View pointerEvents="none" style={styles.heroInner} />
         {/* Turning light rays and a soft glow behind the picture */}
         <Animated.View pointerEvents="none" style={[styles.heroRays, { transform: [{ rotate: spinRays.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
-          <Rays size={1000} opacity={0.12} count={24} color={look.accent} />
+          <Rays size={1000} opacity={0.1} count={24} color={GAME_HALO[kind]} />
         </Animated.View>
-        <View pointerEvents="none" style={[styles.heroGlow, { backgroundColor: look.accent }]} />
         <Animated.View style={{ alignSelf: 'center', transform: [{ translateY: drift.interpolate({ inputRange: [0, 1], outputRange: [3, -3] }) }] }}>
           {/* Parsed once for the whole app (GameArtView), so it shows straight away. */}
           <GameArtView kind={kind} width={232} height={174} />
@@ -329,8 +347,8 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       {mode === 'intro' ? (
         // Create game · Join game — the same two cards as Housie's Home.
         <Row gap={spacing.md} style={{ marginTop: spacing.lg, alignItems: 'stretch' }}>
-          <BigAction icon="add-circle" title={t('party.createTitle')} desc={t('party.createDesc')} colors={[look.colors[1], PARTY_THEME[kind].palette.primary]} delay={0} onPress={() => navigation.navigate('PartyCreate', { kind })} />
-          <BigAction icon="enter" title={t('party.joinGame')} desc={t('party.joinGameDesc')} colors={look.colors} delay={120} onPress={() => navigation.navigate('PartyJoin', { kind })} />
+          <BigAction icon="add-circle" title={t('party.createTitle')} desc={t('party.createDesc')} colors={currentAppTheme().createStops ?? currentAppTheme().createCard} ink={currentAppTheme().createInk} edge={currentAppTheme().edge} delay={0} onPress={() => navigation.navigate('PartyCreate', { kind })} />
+          <BigAction icon="enter" title={t('party.joinGame')} desc={t('party.joinGameDesc')} colors={currentAppTheme().joinStops ?? currentAppTheme().joinCard} ink={currentAppTheme().joinInk} edge={currentAppTheme().edge} delay={120} onPress={() => navigation.navigate('PartyJoin', { kind })} />
         </Row>
       ) : mode === 'create' ? (
         // The Create screen: Who can join first, then the game's options, then Create.
@@ -788,8 +806,9 @@ const styles = StyleSheet.create({
   stepText: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: '#fff' },
   heroWatermark: { position: 'absolute', right: -14, bottom: -24, fontSize: 130, lineHeight: 150, opacity: 0.2 },
   heroBadge: { width: 50, height: 50, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.24)', alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { fontFamily: fonts.display, fontSize: 30, lineHeight: 38, color: '#fff', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 2 } },
-  heroChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  heroInner: { position: 'absolute', left: 4, right: 4, top: 4, bottom: 4, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  heroTitle: { fontFamily: fonts.display, fontSize: 30, lineHeight: 38, color: '#FDE68A', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 2 } },
+  heroChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.32)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
   label: { marginTop: spacing.lg, marginBottom: spacing.sm, letterSpacing: 0.8 },
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.md },
   stepNum: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

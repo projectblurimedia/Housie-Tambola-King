@@ -23,6 +23,9 @@ export const PARTY_LOOK: Record<PartyKind, { emoji: string; colors: [string, str
   spy: themeLook('spy'), show: themeLook('show'), ludo: themeLook('ludo'), rush: themeLook('rush'), draw: themeLook('draw'), biz: themeLook('biz'),
 };
 
+/** Each game's jewel halo behind its picture (owner, 2026-12-31: premium party cards). */
+export const GAME_HALO: Record<PartyKind, string> = { spy: '#FF4D6D', show: '#B57BFF', ludo: '#FFD54A', rush: '#4FA3FF', draw: '#FF7AB6', biz: '#3EE08F' };
+
 export const GOLD_EDGE = ['#FFF1A8', '#D4A017', '#8A6100', '#F5D06F'] as const;
 export const GOLD_FILL = ['#FFF1A8', '#F5B700', '#B87400'] as const;
 

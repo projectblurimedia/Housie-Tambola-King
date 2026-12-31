@@ -62,6 +62,10 @@ export interface ThemePack {
     buttonInk?: string;
     /** Card gradient (dark → light), card edge metal and the soft glow over the top of cards. */
     cardStops?: [string, string, string]; edge?: [string, string, string, string]; glow?: string;
+    /** Text on the Home Create / Join cards (dark on light metal cards) and the accent tiles' colours. */
+    createInk?: string; joinInk?: string; accent?: [string, string];
+    /** First colour pair of the settings icon circles (default: the Create card). */
+    tint?: [string, string];
   };
   /** Ultra packs: index into ULTRA_ART (picture ring, card back, spy card, strike, sound). */
   ultra?: number;
@@ -421,7 +425,7 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
 ];
 /** Premium finish per premium pack (owner, 2026-12-31): its own metal buttons, card edge and glow —
  *  Pure Black pure black with platinum, Frozen Ice icy, and so on. */
-type Finish = Partial<ThemePack['cards']> & { primary?: string };
+type Finish = Partial<ThemePack['cards']> & { primary?: string; primaryLight?: string; primaryDark?: string };
 const FINISH: Partial<Record<string, Finish>> = {
   uhearts: { button: ['#FFD1DC', '#F43F6E', '#B0123F', '#FF7A99', '#7A0A2A'], edge: ['#FFE4E6', '#E11D48', '#FFC2CF', '#9F1239'], glow: '#FDA4AF',
     createStops: ['#5A0A1F', '#B0123F', '#FF7A99', '#C21A4A', '#5A0A1F'], joinStops: ['#1F0008', '#4A0617', '#8A0D2E', '#4A0617', '#1F0008'] },
@@ -441,24 +445,25 @@ const FINISH: Partial<Record<string, Finish>> = {
   // pure black: no grey anywhere, platinum buttons and edges
   unoir: { primary: '#141416', button: ['#FFFFFF', '#E3E7EC', '#9AA1AB', '#F1F3F6', '#6B7280'], buttonInk: '#0A0A0A', edge: ['#FFFFFF', '#8E959E', '#F1F5F9', '#4B5058'], glow: '#FFFFFF',
     cardStops: ['#000000', '#050506', '#101012'], create: ['#000000', '#16171A'], join: ['#000000', '#0A0A0B'],
-    createStops: ['#000000', '#0B0B0C', '#2E3136', '#0B0B0C', '#000000'], joinStops: ['#000000', '#040404', '#121315', '#040404', '#000000'] },
+    createStops: ['#7C838E', '#E3E7EC', '#FFFFFF', '#BFC5CD', '#6B7280'], createInk: '#0A0A0A', joinStops: ['#000000', '#040404', '#17181B', '#040404', '#000000'], accent: ['#1A1B1E', '#3A3D43'] },
   ulava: { button: ['#FFE0A3', '#FF7A2E', '#D9261C', '#FFB066', '#7A0A0A'], edge: ['#FFE0A3', '#E0502A', '#FFB066', '#6A0A0A'], glow: '#FF8A3A',
     createStops: ['#4A0406', '#B0141C', '#FF7A2E', '#C81E1E', '#4A0406'], joinStops: ['#0A0102', '#1C0406', '#3A0608', '#1C0406', '#0A0102'] },
   udeep: { button: ['#E6EEFF', '#4C7BFF', '#0A2FA8', '#8FB0FF', '#04123F'], edge: ['#FFFFFF', '#9CA3AF', '#E5E7EB', '#4B5563'], glow: '#93C5FD',
     createStops: ['#04123F', '#0A2FA8', '#6E95FF', '#1037B9', '#04123F'], joinStops: ['#00030D', '#04123F', '#142B76', '#04123F', '#00030D'] },
   uneon: { button: ['#67E8F9', '#22D3EE', '#C026D3', '#E879F9', '#7E22CE'], edge: ['#22D3EE', '#E879F9', '#67E8F9', '#C026D3'], glow: '#E879F9',
-    createStops: ['#06303F', '#0891B2', '#C026D3', '#7E22CE', '#2A0A40'], joinStops: ['#02040A', '#0B1120', '#1E1B4B', '#0B1120', '#02040A'] },
-  ustorm: { button: ['#FFF8C2', '#FFE643', '#D9B400', '#FFF091', '#8A7000'], buttonInk: '#2A2400', glow: '#FFF091',
-    createStops: ['#3A3000', '#A88A00', '#FFE643', '#C9A800', '#3A3000'], joinStops: ['#0D0B02', '#2C280F', '#4A4310', '#2C280F', '#0D0B02'] },
+    createStops: ['#14002A', '#5B0A8A', '#E040FB', '#7B1FA2', '#14002A'], joinStops: ['#00121C', '#004A63', '#22D3EE', '#00607F', '#00121C'], accent: ['#5B0A8A', '#C026D3'] },
+  ustorm: { primary: '#6E520A', primaryDark: '#1A1405', primaryLight: '#FFE27A', button: ['#FFF1B8', '#E9B637', '#B7801A', '#E8C25A', '#9A6408'], buttonInk: '#2A1600', glow: '#FFE27A',
+    edge: ['#FFF1B8', '#B7801A', '#FFE27A', '#6E4A06'], accent: ['#3A2C06', '#8A6A12'], tint: ['#6E520A', '#C9A227'], join: ['#0B0904', '#3A2E0A'],
+    joinStops: ['#050402', '#1A1405', '#4A3A0C', '#1A1405', '#050402'] },
 };
 ULTRA_BASE.forEach(([base, id, over], u) => {
   const b = byId(base);
   // the strike is a picture; keep the base strike colours for hints / line ticks
   const ticket = over.ticket ? { ...over.ticket, mark: b.ticket.mark, markColors: b.ticket.markColors } : b.ticket;
-  const { primary, ...fin } = FINISH[id] ?? {};
+  const { primary, primaryLight, primaryDark, ...fin } = FINISH[id] ?? {};
   const pack = { ...b, ...over, ticket, id, code: `PK${15 + u}`, ultra: u } as ThemePack;
   pack.cards = { ...pack.cards, ...fin };
-  if (primary && pack.app) pack.app = { ...pack.app, primary };
+  if (pack.app) pack.app = { ...pack.app, ...(primary ? { primary } : {}), ...(primaryLight ? { primaryLight } : {}), ...(primaryDark ? { primaryDark } : {}) };
   THEME_PACKS.push(pack);
 });
 /** The 14 theme packs sold in the Store (the ultra packs follow them). */
