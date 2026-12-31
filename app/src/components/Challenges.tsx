@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as SvgGrad, Stop } from 'react-native-svg';
@@ -14,6 +14,7 @@ import { ThemeMini } from '@/components/AppThemePicker';
 import { CoinIcon } from '@/components/CoinIcon';
 import { AurexIcon } from '@/components/AurexIcon';
 import { STORE_ITEMS } from '@/data/storeCatalog';
+import { ShineSweep } from '@/screens/party/parts/Premium';
 import { challengeService, challengesKey, type Challenge, type ChallengeReward, type ChallengeTask } from '@/services/challengeService';
 import { refreshWallet } from '@/services/billing';
 import { playGameSound, withTap } from '@/services/sounds';
@@ -105,29 +106,59 @@ function Timeline({ c }: { c: Challenge }) {
 }
 
 
-/** What the challenge gives: a gift medallion, the reward in words, and a peek at what it is (theme colours, Premium, coins). */
+/** What the challenge gives: turning gold rays behind a gift medallion, a gold ribbon, the reward in big letters, a peek at what it is, a light sweep. */
 function RewardCard({ r }: { r: ChallengeReward }) {
   const { t } = useTranslation();
-  const peek = PICK_PACKS.slice(0, 4).map((p) => APP_THEMES[p.theme]?.hero).filter(Boolean) as string[][];
+  const spin = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a1 = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 14000, easing: Easing.linear, useNativeDriver: true }));
+    const a2 = Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 1100, useNativeDriver: true }), Animated.timing(pulse, { toValue: 0, duration: 1100, useNativeDriver: true })]));
+    a1.start();
+    a2.start();
+    return () => { a1.stop(); a2.stop(); };
+  }, [spin, pulse]);
+  const peek = PICK_PACKS.map((p) => APP_THEMES[p.theme]?.hero).filter(Boolean) as string[][];
+  const shown = peek.slice(0, 6);
   return (
-    <LinearGradient colors={['#FFF1A8', '#F5B700', '#8A5A00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rewardEdge}>
-      <LinearGradient colors={['#2A1A02', '#120A01']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rewardCard}>
-        <LinearGradient colors={GOLD} style={styles.rewardGift}>
-          <Ionicons name="gift" size={20} color={INK} />
-        </LinearGradient>
-        <View style={{ flex: 1 }}>
-          <T style={styles.heroLabel}>{t('challenges.yourReward')}</T>
-          <T style={styles.rewardBig} numberOfLines={2}>{rewardText(t, r)}</T>
-        </View>
+    <LinearGradient colors={['#FFFBE0', '#F5B700', '#8A5A00', '#FFE27A', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rewardEdge}>
+      <LinearGradient colors={[heroGradient[2], heroGradient[1], '#0A0610']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rewardCard}>
+        <LinearGradient pointerEvents="none" colors={['rgba(253,230,138,0.22)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.rewardGlow} />
+        <ShineSweep width={360} every={3400} />
+        <Row gap={12}>
+          <View style={styles.giftWrap}>
+            <Animated.View pointerEvents="none" style={[styles.rays, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
+              {Array.from({ length: 12 }, (_, i) => (
+                <LinearGradient key={i} colors={['rgba(253,230,138,0.55)', 'rgba(253,230,138,0)']} style={[styles.ray, { transform: [{ rotate: `${i * 30}deg` }, { translateY: -20 }] }]} />
+              ))}
+            </Animated.View>
+            <Animated.View style={{ transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }] }}>
+              <LinearGradient colors={['#FFFBE0', '#F5B700', '#8A5A00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.giftRing}>
+                <LinearGradient colors={['#FFF1A8', '#F5B700', '#C27803']} style={styles.gift}>
+                  <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.55)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
+                  <Ionicons name="gift" size={24} color={INK} />
+                </LinearGradient>
+              </LinearGradient>
+            </Animated.View>
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.ribbon}>
+              <Ionicons name="sparkles" size={10} color={INK} />
+              <T style={styles.ribbonText}>{t('challenges.yourReward')}</T>
+            </LinearGradient>
+            <T style={styles.rewardBig} numberOfLines={2}>{rewardText(t, r)}</T>
+          </View>
+        </Row>
         {r.type === 'theme_pick' ? (
-          <Row>
-            {peek.map((h, i) => (
-              <LinearGradient key={i} colors={[h[2], h[1], h[0]] as [string, string, string]} style={[styles.peek, { marginLeft: i ? -9 : 0, zIndex: 4 - i }]} />
-            ))}
+          <Row style={styles.peekRow}>
+            <Row>
+              {shown.map((h, i) => (
+                <LinearGradient key={i} colors={[h[2], h[1], h[0]] as [string, string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.peek, { marginLeft: i ? -8 : 0, zIndex: 9 - i }]} />
+              ))}
+            </Row>
+            <T style={styles.peekText} numberOfLines={1}>{t('challenges.pickAnyOf', { n: peek.length })}</T>
           </Row>
-        ) : (
-          <RewardIcon r={r} size={26} />
-        )}
+        ) : null}
       </LinearGradient>
     </LinearGradient>
   );
@@ -523,11 +554,20 @@ export function ChallengeWatch() {
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: spacing.lg, marginTop: spacing.sm },
-  rewardEdge: { borderRadius: 13, padding: 1.2 },
-  rewardCard: { borderRadius: 12, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  rewardGift: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFF6C8' },
-  rewardBig: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: '#FFF1C2' },
+  rewardEdge: { borderRadius: 15, padding: 1.6 },
+  rewardCard: { borderRadius: 13.5, padding: 12, gap: 10, overflow: 'hidden' },
+  rewardGlow: { position: 'absolute', left: 0, right: 0, top: 0, height: 60 },
+  giftWrap: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center' },
+  rays: { position: 'absolute', width: 58, height: 58, alignItems: 'center', justifyContent: 'center' },
+  ray: { position: 'absolute', width: 4, height: 26, borderRadius: 2 },
+  giftRing: { width: 50, height: 50, borderRadius: 25, padding: 2 },
+  gift: { flex: 1, borderRadius: 23, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  ribbon: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 2.5, borderRadius: 99 },
+  ribbonText: { fontFamily: fonts.bold, fontSize: 10, letterSpacing: 1.2, color: INK },
+  rewardBig: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: '#FFF1C2', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
+  peekRow: { justifyContent: 'space-between', backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 99, paddingVertical: 5, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(253,230,138,0.35)' },
   peek: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: '#FDE68A' },
+  peekText: { fontFamily: fonts.semibold, fontSize: 11.5, color: '#FDE68A', flexShrink: 1, marginLeft: 8 },
   panel: { padding: 10, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
   chip: { flex: 1, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.25)' },
   chipIcon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(253,230,138,0.12)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },

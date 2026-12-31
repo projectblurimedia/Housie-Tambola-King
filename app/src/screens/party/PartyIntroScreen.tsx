@@ -708,7 +708,7 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
         ) : null}
 
         {/* Same plain gold button as Housie's Start game. */}
-        <Button title={t('party.create')} variant="gold" icon="add-circle" ad={showAd} loading={busy === 'create'} disabled={busy !== null && busy !== 'create'} onPress={create} />
+        <Button title={t('party.create')} variant="gold" shine icon="add-circle" ad={showAd} loading={busy === 'create'} disabled={busy !== null && busy !== 'create'} onPress={create} />
         </View>
       ) : null}
 

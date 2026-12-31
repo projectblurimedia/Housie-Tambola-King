@@ -2838,6 +2838,7 @@
     "rewardLabel": "REWARD",
     "streakLabel": "YOUR STREAK",
     "dayOfLong": "Day {{n}} of {{total}}",
-    "yourReward": "YOUR REWARD"
+    "yourReward": "YOUR REWARD",
+    "pickAnyOf": "Pick any of {{n}} Premium themes"
   }
 }

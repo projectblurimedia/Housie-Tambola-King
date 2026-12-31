@@ -84,14 +84,14 @@ export function DropSection({
             {title}
           </T>
           {subtitle ? (
-            <T variant="tiny" muted numberOfLines={open ? 3 : 1}>
+            <T variant="tiny" muted numberOfLines={1}>
               {subtitle}
             </T>
           ) : null}
         </View>
         {right ? (
           hideRightOpen ? (
-            <Animated.View pointerEvents={open ? 'none' : 'auto'} style={{ opacity: anim.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }), transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] }) }] }}>
+            open ? null : <Animated.View style={{ opacity: anim.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }), transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] }) }] }}>
               {right}
             </Animated.View>
           ) : (

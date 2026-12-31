@@ -403,7 +403,7 @@ export function CreateRoomScreen({ navigation }: ScreenProps<'CreateRoom'>) {
       </Step>
 
       <Spacer h={spacing.lg} />
-      <Button title={t('create.create')} variant="gold" icon="sparkles" onPress={create} loading={loading} disabled={!valid} ad={showAd} />
+      <Button title={t('create.create')} variant="gold" shine icon="sparkles" onPress={create} loading={loading} disabled={!valid} ad={showAd} />
       {!valid ? (
         <T variant="tiny" muted center style={{ marginTop: 6 }}>
           {t('create.nameNeeded')}

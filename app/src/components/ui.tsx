@@ -33,6 +33,7 @@ import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { actionEdge, actionInk, actionStops, currentAppTheme, fonts, mixHex, goldGradient, heroGradient, primaryButtonStops, radius, spacing, typography, useHasThemeOverride, useThemeColors } from '@/theme';
+import { ShineSweep } from '@/screens/party/parts/Premium';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -272,7 +273,10 @@ export function Button({
   style,
   small,
   ad,
+  shine,
 }: {
+  /** Home Create card look: brighter gloss, a soft light orb and a light sweep (big Create buttons). */
+  shine?: boolean;
   title: string;
   onPress?: () => void;
   variant?: ButtonVariant;
@@ -309,7 +313,18 @@ export function Button({
     return (
       <Pressable onPress={withTap(onPress)} disabled={isDisabled} style={({ pressed }) => [base, pressed && styles.pressed, style]}>
         {/* The I'm ready gold (owner, 2026-12-18: this background for every gold button) with a top gloss. */}
-        <ActionFill>{content}</ActionFill>
+        <ActionFill>
+          {shine ? (
+            <>
+              <View pointerEvents="none" style={styles.shineOrb} />
+              <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.32)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.shineGloss} />
+              <ShineSweep width={420} every={2600} />
+              <View style={{ paddingVertical: 4 }}>{content}</View>
+            </>
+          ) : (
+            content
+          )}
+        </ActionFill>
       </Pressable>
     );
   }
@@ -701,6 +716,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1.5,
   },
+  shineOrb: { position: 'absolute', width: 140, height: 140, borderRadius: 70, left: -40, bottom: -90, backgroundColor: 'rgba(255,255,255,0.14)' },
+  shineGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: 28 },
   buttonInner: {
     flexDirection: 'row',
     alignItems: 'center',
