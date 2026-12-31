@@ -38,6 +38,7 @@ import { AdBanner } from '@/components/AdBanner';
 import { PublicRoomCard } from '@/components/PublicRoomCard';
 import { SponsoredCard } from '@/components/SponsoredCard';
 import { DailyBonusCard } from '@/components/RewardedCoins';
+import { ChallengesCard } from '@/components/Challenges';
 import { OfferPopup } from '@/components/Offers';
 import { isSponsored, useAdsStore, withSponsored } from '@/services/ads';
 import type { ScreenProps } from '@/navigation/types';
@@ -592,6 +593,8 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
 
         {/* Daily bonus: today's rewarded ads, each worth more coins (hidden when ads are off). */}
         <DailyBonusCard />
+        {/* Challenges: 7 / 30 days of daily tasks for a reward (set up in the admin site). */}
+        <ChallengesCard />
         <OfferPopup />
 
         <Row gap={spacing.md} style={{ paddingHorizontal: spacing.lg, marginTop: spacing.md }}>

@@ -849,7 +849,15 @@
     "CANT_PLAY_CARD": "ఆ కార్డు పై కార్డుకు సరిపోదు.",
     "PICK_A_COLOUR": "వైల్డ్ కార్డుకు రంగు ఎంచుకోండి.",
     "PREMIUM_ONLY": "ఇది ప్రీమియం సభ్యులకు మాత్రమే.",
-    "ALREADY_VOTED": "ఈ రౌండ్‌లో మీరు ఇప్పటికే ఓటు వేశారు."
+    "ALREADY_VOTED": "ఈ రౌండ్‌లో మీరు ఇప్పటికే ఓటు వేశారు.",
+    "CHALLENGES_OFF": "Challenges are switched off right now.",
+    "ALREADY_CLAIMED": "You have already claimed this reward.",
+    "CHALLENGE_NOT_DONE": "Finish the challenge first.",
+    "INVALID_PACK": "Pick a Premium theme first.",
+    "INVALID_REWARD": "This reward is not available.",
+    "INVALID_TASKS": "Add at least one task.",
+    "INVALID_CODE": "Use 2–24 capital letters, numbers or _.",
+    "INVALID_REQUIRES": "A challenge cannot need itself."
   },
   "update": {
     "title": "యాప్ అప్‌డేట్ అవుతోంది…",
@@ -2753,5 +2761,43 @@
     "stop": "ఆపేయండి",
     "preview": "చూడండి",
     "count": "{{count}} లుక్స్"
+  },
+  "challenges": {
+    "title": "Challenges",
+    "dayOf": "Day {{n}} / {{total}}",
+    "today": "Today's tasks",
+    "todayDone": "Today is done ✓ — come back tomorrow",
+    "daysLeft_one": "{{count}} more day to go",
+    "daysLeft_other": "{{count}} more days to go",
+    "readyNote": "Challenge complete! Your reward is ready.",
+    "claim": "Claim reward",
+    "claimPack": "Claim this theme",
+    "claimed": "Reward unlocked!",
+    "completeTitle": "Challenge complete!",
+    "dayComplete": "Day complete!",
+    "progressTitle": "Challenge progress",
+    "remaining_one": "{{count}} left today",
+    "remaining_other": "{{count}} left today",
+    "pickPack": "Pick one Premium theme",
+    "lockedAfter": "Unlocks after the {{name}}",
+    "ok": "Got it",
+    "errorTitle": "Could not claim",
+    "task": {
+      "daily_bonus": "Collect the daily bonus",
+      "games_one": "Play {{count}} game",
+      "games_other": "Play {{count}} games",
+      "housie_games_one": "Play {{count}} Housie game",
+      "housie_games_other": "Play {{count}} Housie games",
+      "party_games_one": "Play {{count}} party game",
+      "party_games_other": "Play {{count}} party games",
+      "prizes_one": "Win {{count}} Housie prize",
+      "prizes_other": "Win {{count}} Housie prizes"
+    },
+    "reward": {
+      "theme_pick": "Any Premium theme pack free for {{days}} days",
+      "premium_days": "{{days}} days of Premium free",
+      "coins": "{{amount}} coins",
+      "aurex": "{{amount}} Aurex"
+    }
   }
 }

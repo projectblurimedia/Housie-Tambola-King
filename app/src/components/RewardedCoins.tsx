@@ -6,11 +6,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { CoinIcon } from '@/components/CoinIcon';
-import { ActionFill, Row, T } from '@/components/ui';
+import { Row, T } from '@/components/ui';
 import { claimTestReward, preloadRewarded, showRewarded, startAds, unitFor, useAdsStore } from '@/services/ads';
 import { showToast } from '@/state/toastStore';
 import { fonts, spacing } from '@/theme';
-import { actionInk, currentAppTheme } from '@/theme/colors';
+import { currentAppTheme } from '@/theme/colors';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HeaderStars } from '@/components/HeaderStars';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
@@ -20,6 +20,7 @@ import { CoinsModal } from '@/components/CoinsModal';
 import { walletService } from '@/services/walletService';
 import { useWalletStore } from '@/state/walletStore';
 import { refreshWallet } from '@/services/billing';
+import { bumpChallenges } from '@/state/challengeBus';
 import { errorMessage } from '@/localization/errorMessages';
 import { AdTag } from '@/components/AdTag';
 
@@ -73,6 +74,7 @@ function useWatchForCoins(source: string) {
       const before = (qc.getQueryData(['me']) as { coins?: number } | undefined)?.coins ?? 0;
       flyCoins(from ?? { x: winW / 2, y: winH / 2 }, p.coins, before + p.coins);
       qc.invalidateQueries({ queryKey: ['me'] });
+      bumpChallenges(); // the daily bonus task of a challenge moved on
     } else showToast({ variant: 'info', title: t('ads.coinsSoon') });
   };
   const later = () => useAdsStore.setState({ ask: null });
@@ -151,24 +153,24 @@ function ClaimButton({ coins, busy, onPress, height = 46 }: { coins: number; bus
         pointerEvents="none"
         style={[claimS.glow, { borderRadius: 18, opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.32] }), transform: [{ scaleX: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.015] }) }] }]}
       />
-      <ActionFill radius={16} style={[claimS.btn, { height: height - 3 }]}>
+      <LinearGradient colors={['#FFF6C8', '#F5B700', '#C98200']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[claimS.btn, { height }]}>
         {busy ? (
           <ActivityIndicator color="#3B1D00" />
         ) : (
           <Row gap={8}>
             <Ionicons name="gift" size={19} color="#3B1D00" />
-            <T style={[claimS.text, { color: actionInk() }]}>{t('ads.claim')}</T>
+            <T style={[claimS.text, { color: '#3B1D00' }]}>{t('ads.claim')}</T>
             <CoinIcon size={18} />
-            <T style={[claimS.text, { color: actionInk() }]}>+{coins}</T>
+            <T style={[claimS.text, { color: '#3B1D00' }]}>+{coins}</T>
           </Row>
         )}
-      </ActionFill>
+      </LinearGradient>
     </Pressable>
   );
 }
 const claimS = StyleSheet.create({
   glow: { position: 'absolute', left: -3, right: -3, top: -3, bottom: -3, backgroundColor: '#FDE68A' },
-  btn: { alignItems: 'center', justifyContent: 'center' },
+  btn: { borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
   text: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
 });
 
@@ -198,19 +200,19 @@ export function RewardedCoins({ fallback }: { fallback: React.ReactNode }) {
       ) : left > 0 ? (
         // the same gold button as the Daily bonus card (owner, 2026-12-29)
         <Pressable onPress={watch} disabled={busy} style={({ pressed }) => [{ alignSelf: 'stretch', opacity: pressed || busy ? 0.85 : 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
-          <ActionFill radius={14} style={bonus.btn}>
+          <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={bonus.btn}>
             {busy ? (
               <ActivityIndicator color="#3B1D00" />
             ) : (
               <Row gap={6}>
                 <Row gap={2}>
-                  <T style={[bonus.btnText, { color: actionInk() }]}>{t('ads.get')} {r.next ?? 0}</T>
+                  <T style={[bonus.btnText, { color: '#3B1D00' }]}>{t('ads.get')} {r.next ?? 0}</T>
                   <CoinIcon size={15} />
                 </Row>
-                <AdTag dark={actionInk() !== '#FFFFFF'} inRow />
+                <AdTag dark inRow />
               </Row>
             )}
-          </ActionFill>
+          </LinearGradient>
         </Pressable>
       ) : (
         <T variant="small" color="rgba(255,255,255,0.85)" center>
@@ -225,7 +227,7 @@ const styles = StyleSheet.create({
   box: { alignSelf: 'stretch', marginTop: 16, padding: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.35)', alignItems: 'center', gap: 10 },
   title: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: '#fff', flexShrink: 1 },
   count: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.4)' },
-  btn: { height: 45, alignItems: 'center', justifyContent: 'center' },
+  btn: { alignSelf: 'stretch', height: 48, borderRadius: 14, backgroundColor: '#F5B700', borderWidth: 1, borderColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' },
   btnText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
 });
 
@@ -336,19 +338,19 @@ export function DailyBonusCard() {
             <ClaimButton coins={pending.coins} busy={busy} onPress={claim} />
           ) : left ? (
             <Pressable onPress={watch} disabled={busy} style={({ pressed }) => [{ opacity: pressed || busy ? 0.85 : 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
-              <ActionFill radius={14} style={bonus.btn}>
+              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={bonus.btn}>
                 {busy ? (
                   <ActivityIndicator color="#3B1D00" />
                 ) : (
                   <Row gap={6}>
                     <Row gap={2}>
-                      <T style={[bonus.btnText, { color: actionInk() }]}>{t('ads.get')} {r.next ?? 0}</T>
+                      <T style={[bonus.btnText, { color: '#3B1D00' }]}>{t('ads.get')} {r.next ?? 0}</T>
                       <CoinIcon size={15} />
                     </Row>
-                    <AdTag dark={actionInk() !== '#FFFFFF'} inRow />
+                    <AdTag dark inRow />
                   </Row>
                 )}
-              </ActionFill>
+              </LinearGradient>
             </Pressable>
           ) : (
             <BonusReset resets={r.resets ?? 0} cost={r.resetAurex ?? 10} max={r.maxResets ?? 3} />

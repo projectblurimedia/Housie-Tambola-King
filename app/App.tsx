@@ -37,6 +37,7 @@ import { OfflineWatch } from '@/components/OfflineWatch';
 import { StoreSync } from '@/components/StoreSync';
 import { GoogleLinkPrompt } from '@/components/GoogleLinkPrompt';
 import { AchievementWatch } from '@/components/AchievementWatch';
+import { ChallengeWatch } from '@/components/Challenges';
 import { ModerationHost, handleBanned } from '@/components/ModerationHost';
 import { setMusicPlaying } from '@/services/sounds';
 import { UpdateOverlay } from '@/components/UpdateOverlay';
@@ -556,6 +557,7 @@ export default function App() {
         {IS_CONFIGURED && sessionReady ? <StoreSync /> : null}
         {IS_CONFIGURED && sessionReady ? <GoogleLinkPrompt /> : null}
         {IS_CONFIGURED && sessionReady ? <AchievementWatch /> : null}
+        {IS_CONFIGURED && sessionReady ? <ChallengeWatch /> : null}
         {IS_CONFIGURED && sessionReady ? <LooksGuard /> : null}
         {showUpdateOverlay ? <UpdateOverlay progress={downloadProgress} /> : null}
         {introDone ? (

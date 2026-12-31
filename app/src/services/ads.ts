@@ -1,4 +1,5 @@
 import { BackHandler, Platform, TurboModuleRegistry } from 'react-native';
+import { bumpChallenges } from '@/state/challengeBus';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase';
@@ -170,6 +171,7 @@ export function markPlayed(gameId: string): void {
 export function afterGame(gameId: string): void {
   if (shownFor.has(gameId) || !played.has(gameId)) return;
   shownFor.add(gameId);
+  bumpChallenges(); // a played game may move a challenge on
   gamesSince++;
   const m = gma();
   const unit = unitFor('between_games');

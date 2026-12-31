@@ -24,6 +24,7 @@ export function StoreSync() {
         qc.invalidateQueries({ queryKey: ['offers'] });
         qc.invalidateQueries({ queryKey: ['premium'] });
         qc.invalidateQueries({ queryKey: ['autoStrike'] });
+        qc.invalidateQueries({ queryKey: ['challenges'] });
         refreshWallet().catch(() => undefined);
       }, 400 + Math.random() * 1600);
     };

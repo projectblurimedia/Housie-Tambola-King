@@ -1,0 +1,444 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { Row, T } from '@/components/ui';
+import { GlassSheen } from '@/components/GlassSheen';
+import { GoldLine, HeaderStars } from '@/components/HeaderStars';
+import { ThemeMini } from '@/components/AppThemePicker';
+import { CoinIcon } from '@/components/CoinIcon';
+import { AurexIcon } from '@/components/AurexIcon';
+import { STORE_ITEMS } from '@/data/storeCatalog';
+import { challengeService, challengesKey, type Challenge, type ChallengeReward, type ChallengeTask } from '@/services/challengeService';
+import { refreshWallet } from '@/services/billing';
+import { playGameSound, withTap } from '@/services/sounds';
+import { useChallengeBus } from '@/state/challengeBus';
+import { useSettingsStore } from '@/state/settingsStore';
+import { showToast } from '@/state/toastStore';
+import { errorMessage } from '@/localization/errorMessages';
+import { fonts, heroGradient, spacing, type AppThemeKey } from '@/theme';
+
+const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
+const INK = '#3B1D00';
+
+const TASK_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+  daily_bonus: 'gift',
+  games: 'game-controller',
+  housie_games: 'grid',
+  party_games: 'people',
+  prizes: 'trophy',
+};
+
+/** Premium packs a theme_pick reward may choose from (the Store's Premium packs). */
+const PICK_PACKS = STORE_ITEMS.filter((s) => s.kind === 'bundle' && Number(s.code.slice(2)) >= 15).map((s) => ({ code: s.code, theme: `pk_${s.key}` as AppThemeKey }));
+
+export function useChallenges(enabled = true) {
+  return useQuery({ queryKey: challengesKey, queryFn: challengeService.mine, enabled, staleTime: 60_000 });
+}
+
+export function rewardText(t: TFunction, r: ChallengeReward): string {
+  if (r.type === 'theme_pick') return t('challenges.reward.theme_pick', { days: r.days });
+  if (r.type === 'premium_days') return t('challenges.reward.premium_days', { days: r.days });
+  if (r.type === 'coins') return t('challenges.reward.coins', { amount: r.amount });
+  return t('challenges.reward.aurex', { amount: r.amount });
+}
+
+function RewardIcon({ r, size = 18 }: { r: ChallengeReward; size?: number }) {
+  if (r.type === 'coins') return <CoinIcon size={size} />;
+  if (r.type === 'aurex') return <AurexIcon size={size} />;
+  return <Ionicons name={r.type === 'premium_days' ? 'diamond' : 'color-palette'} size={size} color="#FDE68A" />;
+}
+
+/** One task row: icon disc, name, n / target, a tick when done. */
+function TaskRow({ task }: { task: ChallengeTask }) {
+  const { t } = useTranslation();
+  const done = task.done >= task.target;
+  return (
+    <Row gap={10} style={styles.task}>
+      <View style={[styles.taskIcon, done && styles.taskIconDone]}>
+        <Ionicons name={TASK_ICON[task.kind] ?? 'checkmark'} size={15} color={done ? INK : '#FDE68A'} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <T style={styles.taskName} numberOfLines={1}>{t(`challenges.task.${task.kind}`, { count: task.target })}</T>
+        <View style={styles.bar}>
+          <LinearGradient colors={done ? ['#86EFAC', '#22C55E'] : GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.barFill, { width: `${Math.round((task.done / Math.max(task.target, 1)) * 100)}%` }]} />
+        </View>
+      </View>
+      <T style={[styles.taskCount, done && { color: '#86EFAC' }]}>{task.done} / {task.target}</T>
+      <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={done ? '#22C55E' : 'rgba(255,255,255,0.35)'} />
+    </Row>
+  );
+}
+
+/** The streak as a row of days (7) or a grid (30): done = gold tick, today = glowing ring, the rest dim. */
+function Timeline({ c }: { c: Challenge }) {
+  const small = c.days > 10;
+  const today = c.status === 'active' ? c.streak + (c.todayDone ? 0 : 1) : 0; // 1-based day number of today
+  const size = small ? 16 : 30;
+  return (
+    <View style={[styles.timeline, small && { gap: 5 }]}>
+      {Array.from({ length: c.days }, (_, i) => {
+        const n = i + 1;
+        const done = n <= c.streak;
+        const isToday = n === today;
+        return (
+          <View key={n} style={{ alignItems: 'center', gap: 2 }}>
+            {done ? (
+              <LinearGradient colors={GOLD} style={[styles.day, { width: size, height: size, borderRadius: size / 2 }]}>
+                <Ionicons name="checkmark" size={small ? 11 : 17} color={INK} />
+              </LinearGradient>
+            ) : (
+              <View style={[styles.day, styles.dayOpen, { width: size, height: size, borderRadius: size / 2 }, isToday && styles.dayToday]}>
+                {!small ? <T style={[styles.dayNo, isToday && { color: '#FDE68A' }]}>{n}</T> : null}
+              </View>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Home: the running challenge with its days, today's tasks and the reward; the next one shown locked. */
+export function ChallengesCard() {
+  const { t } = useTranslation();
+  const q = useChallenges();
+  const [claimFor, setClaimFor] = useState<Challenge | null>(null);
+  const data = q.data;
+  if (!data?.on) return null;
+  const current = data.list.find((c) => c.status === 'ready') ?? data.list.find((c) => c.status === 'active');
+  const locked = data.list.filter((c) => c.status === 'locked');
+  if (!current && !locked.length) return null;
+
+  return (
+    <View style={styles.wrap}>
+      <ClaimChallengeModal c={claimFor} onClose={() => setClaimFor(null)} />
+      {current ? (
+        <View style={styles.card}>
+          <GlassSheen radius={20} />
+          <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
+            <HeaderStars few />
+            <Row gap={10}>
+              <LinearGradient colors={GOLD} style={styles.medal}>
+                <Ionicons name={current.status === 'ready' ? 'trophy' : 'flame'} size={20} color={INK} />
+              </LinearGradient>
+              <View style={{ flex: 1 }}>
+                <T style={styles.title} numberOfLines={1}>{current.title}</T>
+                <T style={styles.sub} numberOfLines={2}>{current.description}</T>
+              </View>
+              <View style={styles.dayPill}>
+                <T style={styles.dayPillText}>{t('challenges.dayOf', { n: current.streak, total: current.days })}</T>
+              </View>
+            </Row>
+          </LinearGradient>
+          <GoldLine />
+          <View style={styles.body}>
+            <Timeline c={current} />
+            {current.status === 'ready' ? (
+              <T style={styles.doneNote}>{t('challenges.readyNote')}</T>
+            ) : (
+              <>
+                <T style={styles.section}>{current.todayDone ? t('challenges.todayDone') : t('challenges.today')}</T>
+                {current.tasks.map((task) => (
+                  <TaskRow key={task.kind} task={task} />
+                ))}
+                <T style={styles.left}>{t('challenges.daysLeft', { count: current.daysLeft })}</T>
+              </>
+            )}
+            <Row gap={8} style={styles.reward}>
+              <RewardIcon r={current.reward} />
+              <T style={styles.rewardText} numberOfLines={2}>{rewardText(t, current.reward)}</T>
+            </Row>
+            {current.status === 'ready' ? (
+              <Pressable onPress={withTap(() => setClaimFor(current))} style={({ pressed }) => [pressed && { transform: [{ scale: 0.98 }] }]}>
+                <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.claim}>
+                  <Ionicons name="gift" size={18} color={INK} />
+                  <T style={styles.claimText}>{t('challenges.claim')}</T>
+                </LinearGradient>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+      {locked.map((c) => (
+        <View key={c.code} style={styles.lockRow}>
+          <GlassSheen radius={16} />
+          <Row gap={10} style={{ padding: 12 }}>
+            <View style={styles.lockIcon}>
+              <Ionicons name="lock-closed" size={16} color="#FDE68A" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T style={styles.lockTitle} numberOfLines={1}>{c.title}</T>
+              <T style={styles.lockSub} numberOfLines={2}>{t('challenges.lockedAfter', { name: c.requiresTitle ?? '' })} · {rewardText(t, c.reward)}</T>
+            </View>
+            <RewardIcon r={c.reward} size={20} />
+          </Row>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Claim: a theme_pick reward lets the player pick one Premium pack; the others just confirm. */
+export function ClaimChallengeModal({ c, onClose }: { c: Challenge | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { width } = useWindowDimensions();
+  const [pick, setPick] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const setTheme = useSettingsStore((s) => s.set);
+  useEffect(() => setPick(null), [c?.code]);
+  if (!c) return null;
+  const isPick = c.reward.type === 'theme_pick';
+  const cardW = Math.min(width - 32, 420);
+  const tileW = Math.floor((cardW - 28 - 10) / 2);
+
+  const go = async () => {
+    if (isPick && !pick) return;
+    setBusy(true);
+    try {
+      await challengeService.claim(c.code, pick ?? undefined);
+      await refreshWallet().catch(() => undefined);
+      qc.invalidateQueries({ queryKey: challengesKey });
+      qc.invalidateQueries({ queryKey: ['me'] });
+      qc.invalidateQueries({ queryKey: ['premium'] });
+      playGameSound('winDraw');
+      if (isPick && pick) {
+        const theme = PICK_PACKS.find((p) => p.code === pick)?.theme;
+        if (theme) setTheme({ appTheme: theme });
+      }
+      showToast({ variant: 'success', title: t('challenges.claimed'), message: rewardText(t, c.reward) });
+      onClose();
+    } catch (e) {
+      showToast({ variant: 'error', title: t('challenges.errorTitle'), message: errorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.backdrop}>
+        <View style={[styles.modal, { width: cardW }]}>
+          <GlassSheen radius={22} />
+          <LinearGradient colors={heroGradient as unknown as [string, string, string]} style={styles.modalHead}>
+            <HeaderStars few />
+            <LinearGradient colors={GOLD} style={styles.bigMedal}>
+              <Ionicons name="trophy" size={30} color={INK} />
+            </LinearGradient>
+            <T style={styles.modalTitle}>{t('challenges.completeTitle')}</T>
+            <T style={styles.modalSub}>{c.title}</T>
+            <Pressable onPress={onClose} style={styles.close} hitSlop={8}>
+              <Ionicons name="close" size={18} color="#fff" />
+            </Pressable>
+          </LinearGradient>
+          <GoldLine />
+          <View style={{ padding: 14, gap: 10 }}>
+            <Row gap={8} style={styles.reward}>
+              <RewardIcon r={c.reward} />
+              <T style={styles.rewardText}>{rewardText(t, c.reward)}</T>
+            </Row>
+            {isPick ? (
+              <>
+                <T style={styles.section}>{t('challenges.pickPack')}</T>
+                <ScrollView style={{ maxHeight: 330 }} contentContainerStyle={styles.grid}>
+                  {PICK_PACKS.map((p) => {
+                    const on = pick === p.code;
+                    return (
+                      <Pressable key={p.code} onPress={withTap(() => setPick(p.code))} style={[styles.tile, { width: tileW }, on && styles.tileOn]}>
+                        <ThemeMini k={p.theme} w={tileW - 8} h={Math.round((tileW - 8) * 1.1)} />
+                        <T style={styles.tileName} numberOfLines={1}>{t(`appTheme.${p.theme}`)}</T>
+                        {on ? (
+                          <View style={styles.tick}>
+                            <Ionicons name="checkmark" size={14} color={INK} />
+                          </View>
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </>
+            ) : null}
+            <Pressable onPress={withTap(go)} disabled={busy || (isPick && !pick)} style={({ pressed }) => [{ opacity: busy || (isPick && !pick) ? 0.55 : 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+              <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.claim}>
+                {busy ? <ActivityIndicator color={INK} /> : <Ionicons name="gift" size={18} color={INK} />}
+                <T style={styles.claimText}>{isPick ? t('challenges.claimPack') : t('challenges.claim')}</T>
+              </LinearGradient>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+type Snap = Record<string, { tasks: number[]; streak: number; status: string; todayDone: boolean }>;
+
+/**
+ * After a daily bonus ad or a game, the challenges are reloaded; when a task moved on, a card pops up
+ * with today's progress ("Daily bonus 1 / 5 — 4 left", "Games 0 / 1"), the day count and, once the
+ * streak is full, a Claim button. The first load only remembers the state (no pop-up on app start).
+ */
+export function ChallengeWatch() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const tick = useChallengeBus((s) => s.tick);
+  const q = useChallenges();
+  const snap = useRef<Snap | null>(null);
+  const [show, setShow] = useState<Challenge | null>(null);
+  const [claimFor, setClaimFor] = useState<Challenge | null>(null);
+  const anim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!tick) return;
+    // the server counts the game / ad a moment later: reload twice
+    const a = setTimeout(() => qc.invalidateQueries({ queryKey: challengesKey }), 1500);
+    const b = setTimeout(() => qc.invalidateQueries({ queryKey: challengesKey }), 6000);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [tick, qc]);
+
+  useEffect(() => {
+    const d = q.data;
+    if (!d) return;
+    const next: Snap = {};
+    for (const c of d.list) next[c.code] = { tasks: c.tasks.map((x) => x.done), streak: c.streak, status: c.status, todayDone: c.todayDone };
+    const prev = snap.current;
+    snap.current = next;
+    if (!prev || !d.on) return;
+    const moved = d.list.find((c) => {
+      const p = prev[c.code];
+      if (!p || c.status === 'locked' || c.status === 'claimed') return false;
+      return c.status !== p.status || c.streak > p.streak || c.tasks.some((x, i) => x.done > (p.tasks[i] ?? 0));
+    });
+    if (moved) setShow(moved);
+  }, [q.data]);
+
+  useEffect(() => {
+    if (!show) return;
+    anim.setValue(0);
+    Animated.spring(anim, { toValue: 1, useNativeDriver: true, friction: 7, tension: 70 }).start();
+  }, [show, anim]);
+
+  const ready = show?.status === 'ready';
+  const view = useMemo(() => show, [show]);
+
+  return (
+    <>
+      <ClaimChallengeModal c={claimFor} onClose={() => setClaimFor(null)} />
+      <Modal visible={!!view} transparent animationType="fade" onRequestClose={() => setShow(null)} statusBarTranslucent>
+        <Pressable style={styles.backdrop} onPress={() => setShow(null)}>
+          {view ? (
+            <Animated.View
+              style={[styles.pop, { opacity: anim, transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }, { translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }] }]}
+            >
+              <Pressable onPress={() => undefined}>
+                <GlassSheen radius={22} />
+                <LinearGradient colors={heroGradient as unknown as [string, string, string]} style={styles.popHead}>
+                  <HeaderStars few />
+                  <Row gap={10}>
+                    <LinearGradient colors={GOLD} style={styles.medal}>
+                      <Ionicons name={ready ? 'trophy' : view.todayDone ? 'checkmark-done' : 'flame'} size={20} color={INK} />
+                    </LinearGradient>
+                    <View style={{ flex: 1 }}>
+                      <T style={styles.title}>{ready ? t('challenges.completeTitle') : view.todayDone ? t('challenges.dayComplete') : t('challenges.progressTitle')}</T>
+                      <T style={styles.sub} numberOfLines={1}>{view.title} · {t('challenges.dayOf', { n: view.streak, total: view.days })}</T>
+                    </View>
+                    <Pressable onPress={() => setShow(null)} style={styles.closeSmall} hitSlop={8}>
+                      <Ionicons name="close" size={16} color="#fff" />
+                    </Pressable>
+                  </Row>
+                </LinearGradient>
+                <GoldLine />
+                <View style={{ padding: 14, gap: 8 }}>
+                  <Timeline c={view} />
+                  {!ready
+                    ? view.tasks.map((task) => (
+                        <View key={task.kind} style={{ gap: 2 }}>
+                          <TaskRow task={task} />
+                          {task.done < task.target ? <T style={styles.remain}>{t('challenges.remaining', { count: task.target - task.done })}</T> : null}
+                        </View>
+                      ))
+                    : null}
+                  <Row gap={8} style={styles.reward}>
+                    <RewardIcon r={view.reward} />
+                    <T style={styles.rewardText} numberOfLines={2}>{rewardText(t, view.reward)}</T>
+                  </Row>
+                  <Pressable
+                    onPress={withTap(() => {
+                      const c = view;
+                      setShow(null);
+                      if (ready) setTimeout(() => setClaimFor(c), 250);
+                    })}
+                  >
+                    <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.claim}>
+                      <Ionicons name={ready ? 'gift' : 'checkmark'} size={18} color={INK} />
+                      <T style={styles.claimText}>{ready ? t('challenges.claim') : t('challenges.ok')}</T>
+                    </LinearGradient>
+                  </Pressable>
+                </View>
+              </Pressable>
+            </Animated.View>
+          ) : null}
+        </Pressable>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { paddingHorizontal: spacing.lg, marginTop: spacing.md, gap: 8 },
+  card: { borderRadius: 20, overflow: 'hidden' },
+  head: { padding: 14, overflow: 'hidden' },
+  medal: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFF6C8' },
+  title: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: '#fff' },
+  sub: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.8)' },
+  dayPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.55)' },
+  dayPillText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, color: '#FDE68A' },
+  body: { padding: 14, gap: 9 },
+  timeline: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  day: { alignItems: 'center', justifyContent: 'center' },
+  dayOpen: { borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)', backgroundColor: 'rgba(0,0,0,0.25)' },
+  dayToday: { borderColor: '#FDE68A', shadowColor: '#FDE68A', shadowOpacity: 0.8, shadowRadius: 6, elevation: 4 },
+  dayNo: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 15, color: 'rgba(255,255,255,0.6)' },
+  section: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: '#FDE68A', marginTop: 2 },
+  task: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  taskIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(253,230,138,0.12)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
+  taskIconDone: { backgroundColor: '#F5B700', borderColor: '#FFF1A8' },
+  taskName: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: '#fff' },
+  taskCount: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FDE68A' },
+  bar: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', marginTop: 4, overflow: 'hidden' },
+  barFill: { height: 5, borderRadius: 3 },
+  left: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
+  doneNote: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#86EFAC', textAlign: 'center' },
+  reward: { padding: 10, borderRadius: 12, backgroundColor: 'rgba(245,183,0,0.12)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.4)' },
+  rewardText: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: '#FFF1C2' },
+  claim: { height: 48, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FDE68A' },
+  claimText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: INK },
+  lockRow: { borderRadius: 16, overflow: 'hidden' },
+  lockIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
+  lockTitle: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#fff' },
+  lockSub: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.75)' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 16 },
+  modal: { borderRadius: 22, overflow: 'hidden', maxHeight: '90%' },
+  modalHead: { alignItems: 'center', paddingTop: 18, paddingBottom: 14, paddingHorizontal: 14, overflow: 'hidden', gap: 4 },
+  bigMedal: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFF6C8' },
+  modalTitle: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 25, color: '#FDE68A', marginTop: 4 },
+  modalSub: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: 'rgba(255,255,255,0.85)' },
+  close: { position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  closeSmall: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { padding: 4, borderRadius: 14, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.15)', backgroundColor: 'rgba(0,0,0,0.25)', alignItems: 'center', gap: 4 },
+  tileOn: { borderColor: '#F5B700', backgroundColor: 'rgba(245,183,0,0.16)' },
+  tileName: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: '#fff', paddingBottom: 2 },
+  tick: { position: 'absolute', top: 8, right: 8, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5B700', borderWidth: 1, borderColor: '#FFF1A8' },
+  pop: { width: '100%', maxWidth: 420, borderRadius: 22, overflow: 'hidden' },
+  popHead: { padding: 14, overflow: 'hidden' },
+  remain: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: 'rgba(255,255,255,0.65)', marginLeft: 48 },
+});
+

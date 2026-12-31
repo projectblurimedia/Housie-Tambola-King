@@ -15,6 +15,7 @@ import { CrashesPage } from '@/pages/CrashesPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { PremiumPage } from '@/pages/PremiumPage';
 import { AdsPage, OffersPage, PlansPage } from '@/pages/MonetisePages';
+import { ChallengesPage } from '@/pages/ChallengesPage';
 
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -39,6 +40,7 @@ const router = createBrowserRouter([
       { path: 'plans', element: <PlansPage /> },
       { path: 'ads', element: <AdsPage /> },
       { path: 'offers', element: <OffersPage /> },
+      { path: 'challenges', element: <ChallengesPage /> },
       { path: 'payments', element: <PaymentsPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],

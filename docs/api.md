@@ -277,3 +277,8 @@ Colour Rush (`p_kind` 'rush', value = my deck number) or Find the Spy ('spy', va
 - 2026-12-30: `create_party` (show) accepts `category` colors | symbols | custom (Premium; `items` 3–10 names, `catTitle`) and `maxPlayers` 3–10 (custom: = names). `set_party_options` with custom sets `maxPlayers` to the names count and raises `NOT_ENOUGH_ITEMS` when fewer names than active players.
 
 - 2026-12-30: `_look_ok` — Ultra looks (F54–F68, G81–G95, PK15–PK29) are allowed for admin / ultra-access, the owner of that Ultra pack, the ALL pass, or a Premium member whose premium_pack it is; PK20 / PK21 only for admin / ultra-access. New internal `_ultra_pack_of(code)`.
+
+## Challenges (20270325000001 / 20270325000002)
+- `get_my_challenges()` → `{on, list:[{code,title,description,days,reward,requires,requiresTitle,status active|ready|claimed|locked,streak,todayDone,daysLeft,tasks:[{kind,target,done}],claimedAt}]}`. Records the completion when the streak reaches its days.
+- `claim_challenge(p_code, p_pack)` → `{ok, reward}`; theme_pick needs a Premium pack code (PK15…). Errors: CHALLENGES_OFF, NOT_FOUND, ALREADY_CLAIMED, CHALLENGE_NOT_DONE, INVALID_PACK, INVALID_REWARD.
+- Admin: `admin_get_challenges()`, `admin_set_challenge(p jsonb)`, `admin_delete_challenge(p_code)`, `admin_set_challenges_on(p_on)` (send the store "changed" broadcast).
