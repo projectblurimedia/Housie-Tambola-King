@@ -238,7 +238,7 @@ export function ModerationHost() {
                     <T variant="smallBold" style={{ flex: 1 }} numberOfLines={1}>
                       {b.name}
                     </T>
-                    <Pressable onPress={() => unblock(b.userId)} style={[styles.unblockBtn, { borderColor: colors.primary }]}>
+                    <Pressable onPress={() => unblock(b.userId)} style={[styles.unblockBtn, { borderColor: (colors.primaryText ?? colors.primary) }]}>
                       <T variant="tiny" color={colors.primaryText ?? colors.primary}>
                         {t('moderation.unblock')}
                       </T>

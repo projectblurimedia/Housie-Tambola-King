@@ -36,6 +36,11 @@ export function PartyWinner({ state }: { state: PartyState }) {
   useEffect(() => {
     if (playerIds) void loadPicks(playerIds.split(','));
   }, [playerIds, loadPicks]);
+  useEffect(() => {
+    if (!playerIds) return;
+    const id = setInterval(() => void useCelebrationStore.getState().load(playerIds.split(','), true), 30_000);
+    return () => clearInterval(id);
+  }, [playerIds]);
   // Work every player's celebration (and its sound) out ahead while the game is still on, like Housie does:
   // working it out at the moment of the win is what made the winner card hang.
   useEffect(() => {

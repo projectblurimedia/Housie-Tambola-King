@@ -25,8 +25,8 @@ export function ModActions({ target, onBefore, compact }: { target: ModTarget; o
         </T>
       </Pressable>
       <Pressable onPress={() => go(() => openBlock(target))} style={[styles.action, compact ? styles.half : { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
-        <Ionicons name={isBlocked ? 'person-add-outline' : 'ban-outline'} size={18} color={isBlocked ? colors.primary : colors.textMuted} />
-        <T variant="smallBold" color={isBlocked ? colors.primary : colors.textMuted} style={styles.label}>
+        <Ionicons name={isBlocked ? 'person-add-outline' : 'ban-outline'} size={18} color={isBlocked ? (colors.primaryText ?? colors.primary) : colors.textMuted} />
+        <T variant="smallBold" color={isBlocked ? (colors.primaryText ?? colors.primary) : colors.textMuted} style={styles.label}>
           {t(isBlocked ? 'moderation.unblock' : 'moderation.block')}
         </T>
       </Pressable>

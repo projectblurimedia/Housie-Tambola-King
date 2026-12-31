@@ -114,14 +114,14 @@ export function ReactionChips({
             hitSlop={3}
             style={[
               styles.chip,
-              { backgroundColor: me ? colors.primary + '22' : colors.surface, borderColor: me ? colors.primary : colors.border },
+              { backgroundColor: me ? colors.primary + '22' : colors.surface, borderColor: me ? (colors.primaryText ?? colors.primary) : colors.border },
             ]}
           >
             <T maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.chipEmoji}>
               {r.e}
             </T>
             {r.users.length > 1 ? (
-              <T variant="tiny" maxFontSizeMultiplier={FIXED_SHAPE_SCALE} color={me ? colors.primary : colors.textMuted} style={{ fontWeight: '700' }}>
+              <T variant="tiny" maxFontSizeMultiplier={FIXED_SHAPE_SCALE} color={me ? (colors.primaryText ?? colors.primary) : colors.textMuted} style={{ fontWeight: '700' }}>
                 {r.users.length}
               </T>
             ) : null}

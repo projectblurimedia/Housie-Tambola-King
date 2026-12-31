@@ -167,7 +167,7 @@ export function RulePicker({
         const body = (
           <Row gap={spacing.md}>
             <View style={[styles.optIcon, { backgroundColor: active ? 'rgba(255,255,255,0.22)' : colors.surface }]}>
-              <Ionicons name={RULE_ICONS[m]} size={19} color={active ? '#fff' : colors.primary} />
+              <Ionicons name={RULE_ICONS[m]} size={19} color={active ? '#fff' : (colors.primaryText ?? colors.primary)} />
             </View>
             <View style={{ flex: 1 }}>
               <Row gap={6}>
@@ -176,7 +176,7 @@ export function RulePicker({
                 </T>
                 {m === 'normal' ? (
                   <View style={[styles.recommended, { backgroundColor: active ? 'rgba(253,230,138,0.25)' : colors.surface }]}>
-                    <T variant="tiny" color={active ? '#FDE68A' : colors.primary}>
+                    <T variant="tiny" color={active ? '#FDE68A' : (colors.primaryText ?? colors.primary)}>
                       {t('create.recommended')}
                     </T>
                   </View>
@@ -256,7 +256,7 @@ export function HintModePicker({ value, onChange }: { value: HintMode; onChange:
             accessibilityState={{ selected: on }}
             style={({ pressed }) => [
               styles.hintCard,
-              { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary + '14' : colors.surface },
+              { borderColor: on ? (colors.primaryText ?? colors.primary) : colors.border, backgroundColor: on ? colors.primary + '14' : colors.surface },
               pressed && { opacity: 0.85 },
             ]}
           >
@@ -264,7 +264,7 @@ export function HintModePicker({ value, onChange }: { value: HintMode; onChange:
               <View style={[styles.hintIcon, { backgroundColor: on ? colors.primary : colors.surfaceAlt }]}>
                 <Ionicons name={o.icon} size={13} color={on ? '#fff' : colors.textMuted} />
               </View>
-              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={18} color={on ? colors.primary : colors.textMuted} />
+              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={18} color={on ? (colors.primaryText ?? colors.primary) : colors.textMuted} />
             </Row>
             {/* Mini preview: three called numbers, the glowing ones lit. */}
             <Row gap={4} style={{ marginTop: 6 }}>
@@ -275,13 +275,13 @@ export function HintModePicker({ value, onChange }: { value: HintMode; onChange:
                     key={i}
                     style={[
                       styles.hintDot,
-                      { backgroundColor: lit ? colors.primary : colors.surfaceAlt, borderColor: lit ? colors.primary : colors.border },
+                      { backgroundColor: lit ? colors.primary : colors.surfaceAlt, borderColor: lit ? (colors.primaryText ?? colors.primary) : colors.border },
                     ]}
                   />
                 );
               })}
             </Row>
-            <T variant="smallBold" color={on ? colors.primary : colors.text} style={{ marginTop: 6 }} numberOfLines={2}>
+            <T variant="smallBold" color={on ? (colors.primaryText ?? colors.primary) : colors.text} style={{ marginTop: 6 }} numberOfLines={2}>
               {o.title}
             </T>
             <T variant="tiny" muted numberOfLines={2}>

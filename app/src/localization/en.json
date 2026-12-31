@@ -288,7 +288,8 @@
     "hostLeaveNobody": "Nobody else is in this room yet, so it cannot be handed over. You can end the room instead.",
     "hostLeaveGo": "Make host & leave",
     "hostLeft": "{{name}} is the host now. You left the room.",
-    "standingsHint": "See who is ahead before the next game"
+    "standingsHint": "See who is ahead before the next game",
+    "endedIdle": "This room closed: no game was started for 1 hour"
   },
   "lobby": {
     "howManyTickets": "How many tickets this game?",

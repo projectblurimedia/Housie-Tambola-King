@@ -466,7 +466,7 @@ export function PullToRefresh({ refreshing, onRefresh, style, children }: PullTo
             style={[
               StyleSheet.absoluteFill,
               styles.ring,
-              { borderColor: colors.primary, opacity: phase === 'pulling' ? ringOpacity : 0 },
+              { borderColor: (colors.primaryText ?? colors.primary), opacity: phase === 'pulling' ? ringOpacity : 0 },
             ]}
           />
           {phase === 'refreshing' ? (

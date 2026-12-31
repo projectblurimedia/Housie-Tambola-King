@@ -88,6 +88,11 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
     loadPicks(memberIds ? memberIds.split(',') : []);
   }, [memberIds, loadPicks]);
   useEffect(() => {
+    if (!memberIds) return;
+    const id = setInterval(() => void useCelebrationStore.getState().load(memberIds.split(','), true), 30_000);
+    return () => clearInterval(id);
+  }, [memberIds]);
+  useEffect(() => {
     const cels = [myCel, ...state.members.map((m) => picks[m.userId] ?? celebrationOfAvatar(m.avatarKey))];
     warmCelebrations(cels);
     warmGameSounds(cels);
@@ -545,7 +550,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
                 {autoHint ? ' ' + t('game.autoHintOn') : ''}
               </T>
               {/* tickets sit closer together than the rest of the page (owner, 2026-12-25) */}
-              <View style={{ gap: 6 }}>
+              <View style={{ gap: 2 }}>
               {state.myTickets.map((tk, i) => (
                 <TicketView
                   key={tk.id}

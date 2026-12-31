@@ -72,7 +72,7 @@ export function StandingsList({
         const expanded = open === r.userId;
         const isMe = r.userId === meId;
         return (
-          <Card key={r.userId} style={[{ padding: spacing.md }, isMe && { borderColor: colors.primary, borderWidth: 2 }]}>
+          <Card key={r.userId} style={[{ padding: spacing.md }, isMe && { borderColor: (colors.primaryText ?? colors.primary), borderWidth: 2 }]}>
             <Pressable onPress={() => setOpen(expanded ? null : r.userId)}>
               <Row gap={spacing.md}>
                 <T variant="h2" style={{ width: 30, textAlign: 'center' }}>
@@ -212,7 +212,7 @@ function GameByGame({ games, players, meId }: { games: LedgerGame[]; players: St
               head(
                 <>
                   <Avatar avatarKey={p.avatarKey} size={22} />
-                  <T variant="tiny" numberOfLines={1} color={p.userId === meId ? colors.primary : undefined}>
+                  <T variant="tiny" numberOfLines={1} color={p.userId === meId ? (colors.primaryText ?? colors.primary) : undefined}>
                     {p.userId === meId ? t('common.you') : p.name.split(' ')[0]}
                   </T>
                 </>,

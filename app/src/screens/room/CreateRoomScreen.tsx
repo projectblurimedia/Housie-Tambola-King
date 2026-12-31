@@ -91,7 +91,7 @@ export function ChoiceTile({
     <>
       <Row style={{ justifyContent: 'space-between' }}>
         <View style={[iconBox, { backgroundColor: active ? 'rgba(255,255,255,0.22)' : colors.surface }]}>
-          {iconNode ?? <Ionicons name={icon} size={compact ? 16 : 20} color={active ? ink : colors.primary} />}
+          {iconNode ?? <Ionicons name={icon} size={compact ? 16 : 20} color={active ? ink : (colors.primaryText ?? colors.primary)} />}
         </View>
         <Ionicons name={active ? 'checkmark-circle' : 'ellipse-outline'} size={compact ? 18 : 22} color={active ? ink : colors.textMuted} />
       </Row>

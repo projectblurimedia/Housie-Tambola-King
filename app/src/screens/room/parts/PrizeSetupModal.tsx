@@ -324,7 +324,7 @@ export function PrizeSetupModal({
               return (
                 <View
                   key={g.key}
-                  style={[styles.group, gi === 0 && { marginTop: 0 }, { borderColor: groupOn ? colors.primary : colors.border }]}
+                  style={[styles.group, gi === 0 && { marginTop: 0 }, { borderColor: groupOn ? (colors.primaryText ?? colors.primary) : colors.border }]}
                   onLayout={(e) => (groupY.current[g.key] = e.nativeEvent.layout.y)}
                 >
                   <Row
@@ -379,7 +379,7 @@ export function PrizeSetupModal({
                             style={[
                               styles.row,
                               {
-                                borderColor: on ? colors.primary : colors.border,
+                                borderColor: on ? (colors.primaryText ?? colors.primary) : colors.border,
                               },
                             ]}
                             onLayout={(e) =>
@@ -466,10 +466,10 @@ function SameRow({ on, label, onPress }: { on: boolean; label: string; onPress: 
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
       onAccessibilityTap={onPress}
-      style={[styles.sameRow, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary + '14' : colors.surfaceAlt }]}
+      style={[styles.sameRow, { borderColor: on ? (colors.primaryText ?? colors.primary) : colors.border, backgroundColor: on ? colors.primary + '14' : colors.surfaceAlt }]}
     >
-      <Ionicons name="copy" size={15} color={on ? colors.primary : colors.textMuted} />
-      <T variant="smallBold" style={{ flex: 1 }} color={on ? colors.primary : colors.text}>
+      <Ionicons name="copy" size={15} color={on ? (colors.primaryText ?? colors.primary) : colors.textMuted} />
+      <T variant="smallBold" style={{ flex: 1 }} color={on ? (colors.primaryText ?? colors.primary) : colors.text}>
         {label}
       </T>
       {on ? (

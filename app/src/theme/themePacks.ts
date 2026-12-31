@@ -342,12 +342,13 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
   }],
   // Masquerade (gallery 18, approved 2026-12-24)
   ['galaxy', 'umasq', {
-    dark: true, hero: ["#051811","#0E6746","#1A8960"], acc: '#D5F4FF', acc2: '#CFF2FF', ink: '#F5FCFF',
+    // app colours = Burgundy Velvet (owner, 2027-01-01: the green gradient was not nice); the pictures keep their peacock green
+    dark: true, hero: ["#0F0206","#5E0B26","#A3264F"], acc: '#FFC6D6', acc2: '#FFD7E2', ink: '#FFF5F8',
     metal: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8', '#432D00'], paper: ['#03100B', '#052117'],
-    app: { primary: '#52E8FA', primaryDark: '#0E6746', primaryLight: '#D5F4FF', page: '#F9FDFF', pageAlt: '#F2FCFF', pageBorder: '#EAF9FF', dark: { bg: '#03100B', surface: '#0A2B1F', surfaceAlt: '#19382D', border: '#58390F' } },
+    app: { primary: '#C2456E', primaryDark: '#5E0B26', primaryLight: '#FFC6D6', page: '#FFF7FA', pageAlt: '#FCEEF3', pageBorder: '#F7DCE5', dark: { bg: '#0F0206', surface: '#2A0712', surfaceAlt: '#3A0F1E', border: '#7A5200' } },
     ticket: { frame: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8'], paper: '#0A2B1F', cell: '#0A2B1F', cellBorder: '#0A2B1F', ink: '#F5FCFF', blankCell: '#0A2B1F', line: '#F5FCFF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
     draw: { paper: ['#EEFAFF'], ink: '#056642' },
-    cards: { create: ['#1EAB77', '#52E8FA'], join: ['#0E6746', '#1A8960'] },
+    cards: { create: ['#8A1438', '#C2456E'], join: ['#22040F', '#5E0B26'] },
   }],
   // Sakura Night (gallery 14, approved 2026-12-24)
   ['butterfly', 'usakura', {
@@ -371,7 +372,7 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
   ['obsidian', 'unoir', {
     dark: true, hero: ["#000000","#050505","#121212"], acc: '#F1F5F9', acc2: '#FFFFFF', ink: '#F5F5F5',
     metal: ['#FFFFFF', '#B8BEC6', '#34383E', '#FFFFFF', '#1D1F22'], paper: ['#000000', '#040404'],
-    app: { primary: '#3A3A3A', primaryDark: '#050505', primaryLight: '#F1F5F9', page: '#FDFEFE', pageAlt: '#FBFCFD', pageBorder: '#F8FAFC', dark: { bg: '#000000', surface: '#080808', surfaceAlt: '#171717', border: '#25272B' } },
+    app: { primary: '#3A3A3A', primaryDark: '#050505', primaryLight: '#F1F5F9', page: '#FDFEFE', pageAlt: '#FBFCFD', pageBorder: '#F8FAFC', dark: { bg: '#000000', surface: '#080808', surfaceAlt: '#171717', border: '#4A4E55' } },
     ticket: { frame: ['#FFFFFF', '#B8BEC6', '#34383E', '#FFFFFF'], paper: '#080808', cell: '#080808', cellBorder: '#080808', ink: '#F5F5F5', blankCell: '#080808', line: '#F5F5F5', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
     draw: { paper: ['#0A0A0A'], ink: '#E5E7EB' },
     cards: { create: ['#141414', '#3A3A3A'], join: ['#050505', '#121212'] },
@@ -436,8 +437,8 @@ const FINISH: Partial<Record<string, Finish>> = {
     createStops: ['#0B4F7A', '#2B8CC4', '#9EDCF7', '#3B9AD0', '#0B4F7A'], joinStops: ['#06223F', '#0E3E66', '#2B6A99', '#0E3E66', '#06223F'] },
   ugalaxy: { button: ['#E9D5FF', '#8B5CF6', '#4C1D95', '#C084FC', '#2E1065'], edge: ['#F5F3FF', '#A78BFA', '#FFFFFF', '#6D28D9'], glow: '#C4B5FD',
     createStops: ['#1E0B4A', '#5B21B6', '#A78BFA', '#6D28D9', '#1E0B4A'], joinStops: ['#05021A', '#140A3A', '#2E1065', '#140A3A', '#05021A'] },
-  umasq: { button: ['#B9F6DF', '#1EAB77', '#0E6746', '#52E8C0', '#06402B'],
-    createStops: ['#06402B', '#0E6746', '#3FD69E', '#1A8960', '#06402B'], joinStops: ['#021810', '#06301F', '#0E6746', '#06301F', '#021810'] },
+  umasq: { button: ['#FFC2D4', '#C2456E', '#8A0F3A', '#E0507E', '#4A0618'], edge: ['#FFF1A8', '#D4A017', '#FFE27A', '#7A5200'], glow: '#FFC6D6',
+    createStops: ['#4A0618', '#8A0F3A', '#E0507E', '#A3264F', '#4A0618'], joinStops: ['#0F0206', '#22040F', '#5E0B26', '#22040F', '#0F0206'] },
   usakura: { button: ['#FFE4F1', '#F472B6', '#BE185D', '#F9A8D4', '#831843'], edge: ['#FFF0F7', '#F472B6', '#FFFFFF', '#BE185D'], glow: '#FBCFE8',
     createStops: ['#5A0F35', '#BE185D', '#F9A8D4', '#DB2777', '#5A0F35'], joinStops: ['#0A0B24', '#1E1B4B', '#3B0764', '#1E1B4B', '#0A0B24'] },
   urosegold: { button: ['#FFF1E8', '#F2B8A0', '#C27C6A', '#F7D3C2', '#8C4A3C'], buttonInk: '#3A1510', edge: ['#FFE9DF', '#C27C6A', '#FFD7C2', '#8C4A3C'], glow: '#F7C9A8',

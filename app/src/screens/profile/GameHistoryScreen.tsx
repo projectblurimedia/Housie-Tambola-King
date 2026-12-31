@@ -212,7 +212,7 @@ function FilterDrop({ label, opt, open, onPress }: { label: string; opt: DropOpt
   const { colors } = useThemeColors();
   return (
     <Pressable onPress={withTap(onPress)} style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
-      <View style={[styles.drop, { backgroundColor: colors.surface, borderColor: open ? colors.primary : colors.border }]}>
+      <View style={[styles.drop, { backgroundColor: colors.surface, borderColor: open ? (colors.primaryText ?? colors.primary) : colors.border }]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T variant="tiny" muted style={{ fontFamily: fonts.semibold, letterSpacing: 0.6 }} numberOfLines={1}>
             {label.toUpperCase()}

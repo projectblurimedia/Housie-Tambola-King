@@ -44,7 +44,7 @@ export function FriendMark({ userId, size = 18, color }: { userId: string; size?
   if (d?.friends.some((f) => f.id === userId)) return <Ionicons name="people" size={size} color={colors.success} />;
   if (d?.outgoing.some((f) => f.id === userId)) return <Ionicons name="hourglass-outline" size={size} color={colors.textMuted} />;
   if (d?.incoming.some((f) => f.id === userId)) return <Ionicons name="person-add" size={size} color="#F5B700" />;
-  return <Ionicons name="person-add" size={size} color={color ?? colors.primary} />;
+  return <Ionicons name="person-add" size={size} color={color ?? (colors.primaryText ?? colors.primary)} />;
 }
 
 /** Join from an invite: straight into the room / game, or the join-request wait (private, not the host's invite). */

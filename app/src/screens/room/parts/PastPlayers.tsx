@@ -28,7 +28,7 @@ export function PastPlayers({ rows, meId }: { rows: StandingRow[]; meId: string 
             key={r.userId}
             disabled={mine}
             onPress={withTap(() => openPlayerCard({ userId: r.userId, name: r.name, avatarKey: r.avatarKey, chips }))}
-            style={({ pressed }) => [styles.row, { backgroundColor: colors.surface, borderColor: mine ? colors.primary : colors.border }, pressed && { opacity: 0.85 }]}
+            style={({ pressed }) => [styles.row, { backgroundColor: colors.surface, borderColor: mine ? (colors.primaryText ?? colors.primary) : colors.border }, pressed && { opacity: 0.85 }]}
           >
             <Avatar avatarKey={r.avatarKey} size={44} />
             <View style={{ flex: 1, gap: 4 }}>

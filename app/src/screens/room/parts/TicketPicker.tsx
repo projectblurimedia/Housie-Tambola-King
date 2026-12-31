@@ -9,7 +9,7 @@ import { CoinAmount } from '@/components/CoinIcon';
 import { AurexIcon } from '@/components/AurexIcon';
 import { BRAND_GRADIENT, ConfirmModal } from '@/components/ConfirmModal';
 import { formatCoins, formatRupees } from '@/components/Money';
-import { Button, Row, T } from '@/components/ui';
+import { Button, Row, StepSign, T } from '@/components/ui';
 import { SheetLeaveLink } from '@/components/SheetLeaveLink';
 import { StandingsLink, type StandingsLinkProps } from './StandingsLink';
 import { useStakeStore } from '@/state/stakeStore';
@@ -106,16 +106,16 @@ export function TicketPicker({
                 </T>
                 {/* − count + */}
                 <Row style={{ justifyContent: 'center' }} gap={spacing.lg}>
-                  <Pressable onPress={() => step(-1)} disabled={count <= 1} hitSlop={8} style={[styles.stepBtn, { backgroundColor: colors.surfaceAlt, opacity: count <= 1 ? 0.4 : 1 }]}>
-                    <Ionicons name="remove" size={24} color={colors.primaryText ?? colors.primary} />
+                  <Pressable onPress={() => step(-1)} disabled={count <= 1} hitSlop={8} style={{ opacity: count <= 1 ? 0.4 : 1 }}>
+                    <StepSign dir={-1} size={48} />
                   </Pressable>
                   <LinearGradient colors={goldGradient} style={styles.countBall}>
                     <T maxFontSizeMultiplier={FIXED_SHAPE_SCALE} style={styles.count} color="#3B1D00">
                       {count}
                     </T>
                   </LinearGradient>
-                  <Pressable onPress={() => step(1)} disabled={count >= max} hitSlop={8} style={[styles.stepBtn, { backgroundColor: colors.surfaceAlt, opacity: count >= max ? 0.4 : 1 }]}>
-                    <Ionicons name="add" size={24} color={colors.primaryText ?? colors.primary} />
+                  <Pressable onPress={() => step(1)} disabled={count >= max} hitSlop={8} style={{ opacity: count >= max ? 0.4 : 1 }}>
+                    <StepSign dir={1} size={48} />
                   </Pressable>
                 </Row>
                 {mode === 'free' ? (

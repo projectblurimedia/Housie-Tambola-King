@@ -116,7 +116,7 @@ export function JoinRoomScreen({ navigation, route }: ScreenProps<'JoinRoom'>) {
               <T variant="tiny" muted style={{ marginBottom: spacing.sm }}>
                 {t('party.joinHint')}
               </T>
-              <CodeInput value={code} onChange={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} onSubmit={joinCode} busy={loading} accent={colors.primary} />
+              <CodeInput value={code} onChange={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} onSubmit={joinCode} busy={loading} accent={(colors.primaryText ?? colors.primary)} />
               {error ? (
                 <T variant="small" color={colors.error} style={{ marginTop: spacing.sm }}>
                   {error}

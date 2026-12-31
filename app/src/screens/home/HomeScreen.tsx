@@ -127,7 +127,7 @@ function MyRoomRow({ room, onPress }: { room: MyRoomSummary; onPress: () => void
 
   const live = statusKey === 'running';
   // Live = green, You left = red, ended = grey, waiting in the lobby = purple.
-  const statusColor = live ? colors.success : left ? colors.error : statusKey === 'ended' ? colors.textMuted : colors.primary;
+  const statusColor = live ? colors.success : left ? colors.error : statusKey === 'ended' ? colors.textMuted : (colors.primaryText ?? colors.primary);
   const series = room.kind === 'series';
   return (
     <Card onPress={onPress} style={styles.roomCard}>

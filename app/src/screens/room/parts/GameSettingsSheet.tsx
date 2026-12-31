@@ -165,7 +165,7 @@ function GameSettingsSheetInner({
                       onPress={withTap(() => (m === 'auto' && !auto.ok ? setBuyAsk(true) : set({ strikeMode: m })))!}
                       style={[styles.mode, { backgroundColor: on ? colors.primary : colors.surface, borderColor: on ? '#FDE68A' : colors.border }]}
                     >
-                      <Ionicons name={m === 'manual' ? 'hand-left' : 'flash'} size={20} color={on ? '#fff' : colors.primary} />
+                      <Ionicons name={m === 'manual' ? 'hand-left' : 'flash'} size={20} color={on ? '#fff' : (colors.primaryText ?? colors.primary)} />
                       <T variant="smallBold" color={on ? '#fff' : colors.text} style={{ fontFamily: fonts.semibold }}>
                         {t(m === 'manual' ? 'game.strikeManual' : 'game.strikeAuto')}
                       </T>
@@ -199,7 +199,7 @@ function GameSettingsSheetInner({
                           <Pressable
                             key={m}
                             onPress={withTap(() => set({ hintMode: m }))!}
-                            style={[styles.lang, { backgroundColor: on ? colors.primary : colors.surface, borderColor: on ? colors.primary : colors.border }]}
+                            style={[styles.lang, { backgroundColor: on ? colors.primary : colors.surface, borderColor: on ? (colors.primaryText ?? colors.primary) : colors.border }]}
                           >
                             <T variant="tiny" color={on ? '#fff' : colors.text} style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
                               {t(m === 'next' ? 'create.hintNext' : 'create.hintStruck')}
@@ -263,7 +263,7 @@ function GameSettingsSheetInner({
                         <Pressable
                           key={l.key}
                           onPress={() => setCallLanguage(l.key as CallLanguage)}
-                          style={[styles.lang, { backgroundColor: on ? colors.primary : colors.surface, borderColor: on ? colors.primary : colors.border }]}
+                          style={[styles.lang, { backgroundColor: on ? colors.primary : colors.surface, borderColor: on ? (colors.primaryText ?? colors.primary) : colors.border }]}
                         >
                           {on ? <Ionicons name="checkmark-circle" size={16} color="#fff" /> : null}
                           <T variant="smallBold" color={on ? '#fff' : colors.text} style={{ fontFamily: fonts.semibold }}>

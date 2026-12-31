@@ -372,7 +372,8 @@ function UltraTicket({ u, cells: tCells, marked, lastCalled, hinted, hintPulse, 
   // Exactly the approved ticket (owner, 2026-12-23): the picture at its own shape, every cell on the
   // approved spot, numbers / symbols / empty marks cut from the approved drawing.
   // a little taller than the drawing (owner, 2026-12-23): the picture stretches, the rows follow
-  const TALL = 1.08;
+  // taller again (owner, 2027-01-01)
+  const TALL = 1.18;
   const H = ((w * cells.H) / cells.W) * TALL;
   const colX = (c: number) => cells.cols[c] * k;
   const rowY = (r: number) => cells.rows[r] * k * TALL;
@@ -709,7 +710,7 @@ const styles = StyleSheet.create({
   disc: { borderRadius: 999, overflow: 'hidden' },
   mark: { position: 'absolute', top: '4%', left: '4%', right: '4%', bottom: '4%' },
   ultraImg: { width: '100%', height: '100%' },
-  ultraWrap: { alignSelf: 'stretch', width: '100%', overflow: 'hidden', paddingHorizontal: 2, paddingBottom: 4 },
+  ultraWrap: { alignSelf: 'stretch', width: '100%', overflow: 'hidden', paddingHorizontal: 2, paddingBottom: 0 },
   ultraHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4, paddingHorizontal: 2 },
   ultraPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   ultraNum: { fontFamily: 'serif', fontWeight: '700', textAlign: 'center', includeFontPadding: false },

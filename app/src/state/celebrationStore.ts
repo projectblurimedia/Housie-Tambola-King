@@ -12,7 +12,8 @@ type State = {
   themeByUser: Record<string, string>;
   /** Each player's ticket look (watching them shows their tickets as they see them). */
   ticketByUser: Record<string, TicketLookSaved>;
-  load: (ids: string[]) => Promise<void>;
+  /** force: ask again now (a player may have changed their look mid-game). */
+  load: (ids: string[], force?: boolean) => Promise<void>;
 };
 /** Same players asked again only after a minute (a pick changed meanwhile shows on the next game). */
 const asked = new Map<string, number>();
@@ -21,9 +22,9 @@ export const useCelebrationStore = create<State>((set, get) => ({
   byUser: {},
   themeByUser: {},
   ticketByUser: {},
-  load: async (ids) => {
+  load: async (ids, force) => {
     const key = [...ids].sort().join(',');
-    if (!ids.length || Date.now() - (asked.get(key) ?? 0) < 60_000) return;
+    if (!ids.length || Date.now() - (asked.get(key) ?? 0) < (force ? 5_000 : 60_000)) return;
     asked.set(key, Date.now());
     const cel: Record<string, string> = {};
     const th: Record<string, string> = {};

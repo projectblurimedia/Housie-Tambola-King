@@ -132,7 +132,7 @@ export function VoicePicker({ language }: { language: SupportedLanguage }) {
             onPress={() => choose(o.id || null)}
             style={[
               styles.row,
-              { borderColor: active ? colors.primary : colors.border, backgroundColor: active ? colors.surfaceAlt : colors.surface },
+              { borderColor: active ? (colors.primaryText ?? colors.primary) : colors.border, backgroundColor: active ? colors.surfaceAlt : colors.surface },
             ]}
           >
             <View style={[styles.icon, { backgroundColor: active ? colors.primary : colors.surfaceAlt }]}>
@@ -149,7 +149,7 @@ export function VoicePicker({ language }: { language: SupportedLanguage }) {
             <Ionicons
               name={active ? 'checkmark-circle' : 'play-circle-outline'}
               size={24}
-              color={active ? colors.primary : colors.textMuted}
+              color={active ? (colors.primaryText ?? colors.primary) : colors.textMuted}
             />
           </Pressable>
         );

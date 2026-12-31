@@ -2,7 +2,7 @@ import { GlassSheen } from '@/components/GlassSheen';
 import { GoldLine, HeaderStars, StarBox, StarScope } from '@/components/HeaderStars';
 import { PageBackground } from '@/components/PageBackground';
 import { LeaveRoomButton } from '@/components/LeaveRoomButton';
-import { accentGradient, seriesGradient } from '@/theme';
+import { accentGradient, seriesGradient, actionEdge, actionInk, actionStops } from '@/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -126,7 +126,7 @@ function RoomInfoCard({ state }: { state: RoomState }) {
             {room.title}
           </T>
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
-            <Pill label={t(`kind.${room.kind}`)} color={series ? colors.primaryDark : colors.primary} style={styles.rowPill} />
+            <Pill label={t(`kind.${room.kind}`)} color={series ? colors.primaryDark : (colors.primaryText ?? colors.primary)} style={styles.rowPill} />
             <Pill label={t(`visibility.${room.visibility}`)} color={colors.textMuted} style={styles.rowPill} />
             {gameNo > 0 ? <Pill label={gameLabel(room, gameNo)} color={colors.goldDark} style={styles.rowPill} /> : null}
           </Row>
@@ -205,16 +205,26 @@ function StepBar({ step }: { step: 1 | 2 | 3 }) {
         return (
           <React.Fragment key={label}>
             <Row gap={6} style={{ flexShrink: 1 }}>
-              <View style={[styles.stepDot, { backgroundColor: done ? colors.success : active ? colors.primary : colors.border }]}>
-                {done ? (
-                  <Ionicons name="checkmark" size={14} color="#fff" />
-                ) : (
-                  <T variant="tiny" color="#fff">
-                    {n}
-                  </T>
-                )}
-              </View>
-              <T variant="tiny" color={active ? colors.primary : colors.textMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
+              {active ? (
+                <LinearGradient colors={actionEdge() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.stepDot, { padding: 1.5 }]}>
+                  <LinearGradient colors={actionStops() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.stepDotIn]}>
+                    <T variant="tiny" color={actionInk()} style={{ fontWeight: '700' }}>
+                      {n}
+                    </T>
+                  </LinearGradient>
+                </LinearGradient>
+              ) : (
+                <View style={[styles.stepDot, { backgroundColor: done ? colors.success : colors.border }]}>
+                  {done ? (
+                    <Ionicons name="checkmark" size={14} color="#fff" />
+                  ) : (
+                    <T variant="tiny" color="#fff">
+                      {n}
+                    </T>
+                  )}
+                </View>
+              )}
+              <T variant="tiny" color={active ? '#FDE68A' : colors.textMuted} numberOfLines={1} style={[{ flexShrink: 1 }, active && { fontWeight: '700' }]}>
                 {label}
               </T>
             </Row>
@@ -495,7 +505,7 @@ function LobbyPanel({
                 ready: (phase === 'tickets' ? state.members.length : holders.length) - notReady.length,
                 total: phase === 'tickets' ? state.members.length : holders.length,
               })}
-              color={colors.primary}
+              color={(colors.primaryText ?? colors.primary)}
               style={styles.rowPill}
             />
           ) : null}
@@ -1016,6 +1026,7 @@ function RoomScreenInner({ route, navigation }: ScreenProps<'Room'>) {
           break;
         case 'room_ended':
           if (e.reason === 'host') showToast({ variant: 'info', title: t('room.endedHost') });
+          else if (e.reason === 'idle') showToast({ variant: 'info', title: t('room.endedIdle') });
           qc.invalidateQueries({ queryKey: ['myRooms'] });
           break;
         case 'members':
@@ -1419,5 +1430,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
   },
   stepDot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  stepDotIn: { flex: 1, alignSelf: 'stretch', borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
   stepLine: { flex: 1, height: 2, borderRadius: 1, minWidth: 8 },
 });

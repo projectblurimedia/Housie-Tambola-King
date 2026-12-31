@@ -171,7 +171,8 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring, h
   const look = letter ? (white ? WHITE_LOOK : hero ? letterLookOf(hero) : themeLetterLook(appTheme, ownTheme)) : LOOK.get(avatar) ?? LOOK.get('a1')!;
   // Unframed: a jewel ball inside a thin ring of its own colour (light → deep) with a white gap.
   const rimW = framed || ring ? 0 : Math.max(1.5, photo * 0.06);
-  const ball = photo - rimW * 2;
+  const ringW = ring && !framed ? 3 : 0;
+  const ball = photo - rimW * 2 - ringW * 2;
   const face = (
     <LinearGradient
       colors={look}
@@ -185,8 +186,8 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring, h
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
-        borderWidth: framed ? 0 : ring ? 3 : Math.max(1, ball * 0.03),
-        borderColor: ring && !framed ? ring : 'rgba(255,255,255,0.85)',
+        borderWidth: framed || ringW ? 0 : Math.max(1, ball * 0.03),
+        borderColor: 'rgba(255,255,255,0.85)',
       }}
     >
       {/* light bouncing up from the bottom, then the crisp shine on top of the glass */}
@@ -215,6 +216,8 @@ export const Avatar = React.memo(function Avatar({ avatarKey, size = 40, ring, h
     <LinearGradient colors={[look[0], look[2], look[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: photo, height: photo, borderRadius: photo / 2, alignItems: 'center', justifyContent: 'center' }}>
       {face}
     </LinearGradient>
+  ) : ringW ? (
+    <View style={{ width: photo, height: photo, borderRadius: photo / 2, borderWidth: ringW, borderColor: ring, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{face}</View>
   ) : (
     face
   );

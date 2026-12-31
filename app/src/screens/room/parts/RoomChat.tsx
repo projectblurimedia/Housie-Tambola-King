@@ -429,7 +429,7 @@ export function RoomChat({
                           <NameBadge avatarKey={item.avatarKey} size="xs" />
                         </View>
                       )}
-                      {item.replyTo && !item.deleted && !hidden ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
+                      {item.replyTo && !item.deleted && !hidden ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={(colors.primaryText ?? colors.primary)} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
                       {hidden ? (
                         <Pressable onPress={() => setShown((x) => ({ ...x, [item.id]: true }))} hitSlop={6}>
                           <Row gap={5}>
@@ -497,7 +497,7 @@ export function RoomChat({
               </View>
             ) : (
               <>
-              {reply ? <ReplyBar reply={reply} meId={meId} accent={colors.primary} onCancel={() => setReply(null)} /> : null}
+              {reply ? <ReplyBar reply={reply} meId={meId} accent={(colors.primaryText ?? colors.primary)} onCancel={() => setReply(null)} /> : null}
               <Row style={[styles.inputRow, { borderTopColor: colors.border, paddingBottom: spacing.md + (kb ? 0 : insets.bottom) }]}>
                 <TextInput
                   ref={inputRef}

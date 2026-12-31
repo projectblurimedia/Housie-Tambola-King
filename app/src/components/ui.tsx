@@ -236,10 +236,10 @@ export function Header({
  * An action button's fill (owner, 2026-12-31): the theme's Create Room gradient inside a 1.5 px frame
  * in the theme's colours, with a soft top gloss. Replaces the gold buttons everywhere.
  */
-export function ActionFill({ radius: r = radius.lg, style, children }: { radius?: number; style?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
+export function ActionFill({ radius: r = radius.lg, style, children, look }: { radius?: number; style?: StyleProp<ViewStyle>; children?: React.ReactNode; look?: ButtonLook }) {
   return (
-    <LinearGradient colors={actionEdge() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: r, padding: 1.5 }}>
-      <LinearGradient colors={actionStops() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: r - 1.5, overflow: 'hidden' }, style]}>
+    <LinearGradient colors={(look?.edge ?? actionEdge()) as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: r, padding: 1.5 }}>
+      <LinearGradient colors={(look?.stops ?? actionStops()) as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: r - 1.5, overflow: 'hidden' }, style]}>
         <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.3)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
         {children}
       </LinearGradient>
@@ -261,6 +261,8 @@ export function StepSign({ dir, size }: { dir: -1 | 1; size: number }) {
     </LinearGradient>
   );
 }
+/** Another theme's Create gradient for a gold button (a Store preview of that theme / pack). */
+export type ButtonLook = { stops: readonly string[]; edge: readonly string[]; ink: string };
 type ButtonVariant = 'primary' | 'secondary' | 'gold' | 'ghost' | 'danger';
 
 export function Button({
@@ -274,7 +276,9 @@ export function Button({
   small,
   ad,
   shine,
+  look,
 }: {
+  look?: ButtonLook;
   /** Home Create card look: brighter gloss, a soft light orb and a light sweep (big Create buttons). */
   shine?: boolean;
   title: string;
@@ -290,7 +294,7 @@ export function Button({
 }) {
   const { colors } = useThemeColors();
   const isDisabled = disabled || loading;
-  const fg = variant === 'secondary' || variant === 'ghost' ? colors.primary : variant === 'gold' ? actionInk() : variant === 'primary' ? currentAppTheme().buttonInk ?? colors.white : colors.white;
+  const fg = variant === 'secondary' || variant === 'ghost' ? (colors.primaryText ?? colors.primary) : variant === 'gold' ? look?.ink ?? actionInk() : variant === 'primary' ? currentAppTheme().buttonInk ?? colors.white : colors.white;
   const content = (
     <View style={[styles.buttonInner, small && styles.buttonSmall]}>
       {loading ? (
@@ -313,7 +317,7 @@ export function Button({
     return (
       <Pressable onPress={withTap(onPress)} disabled={isDisabled} style={({ pressed }) => [base, pressed && styles.pressed, style]}>
         {/* The I'm ready gold (owner, 2026-12-18: this background for every gold button) with a top gloss. */}
-        <ActionFill>
+        <ActionFill look={look}>
           {shine ? (
             <>
               <View pointerEvents="none" style={styles.shineOrb} />
@@ -506,7 +510,7 @@ export function Chip({ label, active, onPress }: { label: string; active: boolea
       onPress={withTap(onPress)}
       style={({ pressed }) => [
         styles.chip,
-        { backgroundColor: active ? colors.primary : colors.surface, borderColor: active ? colors.primary : colors.border },
+        { backgroundColor: active ? colors.primary : colors.surface, borderColor: active ? (colors.primaryText ?? colors.primary) : colors.border },
         pressed && { opacity: 0.8 },
       ]}
     >
@@ -568,10 +572,16 @@ export function Segmented<V extends string | number>({
           <Pressable
             key={String(o.value)}
             onPress={withTap(() => onChange(o.value))}
-            style={[styles.segment, active && { backgroundColor: hasOverride ? colors.primary : currentAppTheme().primary }]}
+            style={[styles.segment, active && hasOverride && { backgroundColor: colors.primary }, active && !hasOverride && { overflow: 'hidden' }]}
           >
+            {/* the chosen tab = the theme's Create Room gradient inside its metal edge (owner, 2027-01-01: Rose Gold's pale primary looked washed out) */}
+            {active && !hasOverride ? (
+              <LinearGradient pointerEvents="none" colors={actionEdge() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: radius.sm, padding: 1.2 }]}>
+                <LinearGradient colors={actionStops() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, borderRadius: radius.sm - 1.2 }} />
+              </LinearGradient>
+            ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text style={[typography.smallBold, { color: active ? colors.white : colors.text }]} numberOfLines={1}>
+              <Text style={[typography.smallBold, { color: active ? (hasOverride ? colors.white : actionInk()) : colors.text }]} numberOfLines={1}>
                 {o.label}
               </Text>
               {o.dot ? <View style={styles.segDot} /> : null}

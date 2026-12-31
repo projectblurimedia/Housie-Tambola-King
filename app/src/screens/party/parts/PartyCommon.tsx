@@ -107,7 +107,7 @@ export function ScoreStrip({ players, meId, format }: { players: PartyPlayer[]; 
               <LinearGradient colors={i < 3 && p.score > 0 ? RANK_RING[i] : [colors.border, colors.border]} style={styles.lbRing}>
                 <Avatar avatarKey={p.avatarKey} size={30} />
               </LinearGradient>
-              <T variant="smallBold" style={{ flex: 1 }} numberOfLines={1} color={lead ? '#3B1D00' : mine ? colors.primary : colors.text}>
+              <T variant="smallBold" style={{ flex: 1 }} numberOfLines={1} color={lead ? '#3B1D00' : mine ? (colors.primaryText ?? colors.primary) : colors.text}>
                 {p.name}
                 {mine ? ` (${t('party.you')})` : ''}
               </T>
@@ -123,7 +123,7 @@ export function ScoreStrip({ players, meId, format }: { players: PartyPlayer[]; 
               {row}
             </LinearGradient>
           ) : (
-            <View key={p.userId} style={[styles.lbRow, { backgroundColor: mine ? colors.surfaceAlt : 'transparent', borderColor: mine ? colors.primary : colors.border }]}>
+            <View key={p.userId} style={[styles.lbRow, { backgroundColor: mine ? colors.surfaceAlt : 'transparent', borderColor: mine ? (colors.primaryText ?? colors.primary) : colors.border }]}>
               {row}
             </View>
           );
@@ -467,7 +467,7 @@ export function PlayerChip({
         ) : null}
         {children}
       </View>
-      <T variant="tiny" numberOfLines={1} color={me ? colors.primary : undefined} style={{ marginTop: 2, maxWidth: 70 }}>
+      <T variant="tiny" numberOfLines={1} color={me ? (colors.primaryText ?? colors.primary) : undefined} style={{ marginTop: 2, maxWidth: 70 }}>
         {me ? t('party.you') : player.name}
       </T>
     </Pressable>

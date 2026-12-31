@@ -37,13 +37,13 @@ export function LanguageSelectScreen() {
               onPress={() => setLanguage(l)}
               style={[
                 styles.option,
-                { borderColor: active ? colors.primary : colors.border, backgroundColor: active ? colors.surfaceAlt : colors.surface },
+                { borderColor: active ? (colors.primaryText ?? colors.primary) : colors.border, backgroundColor: active ? colors.surfaceAlt : colors.surface },
               ]}
             >
               <T variant="h2" style={{ flex: 1 }}>
                 {label(l)}
               </T>
-              <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={24} color={active ? colors.primary : colors.textMuted} />
+              <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={24} color={active ? (colors.primaryText ?? colors.primary) : colors.textMuted} />
             </Pressable>
           );
         })}

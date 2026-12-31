@@ -15,7 +15,7 @@ import { AurexIcon } from '@/components/AurexIcon';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Row, Screen, T } from '@/components/ui';
+import { Button, Row, Screen, T, type ButtonLook } from '@/components/ui';
 import { StrikeMark } from '@/components/StrikeMark';
 import { CelebrationPoster, MovingPoster, isCelebration, type CelebrationKey } from '@/components/Celebration';
 import { SnapSvg } from '@/components/SnapSvg';
@@ -40,7 +40,7 @@ import { BuyPanel, untilText } from '@/components/store/BuyPanel';
 import { CoinsModal } from '@/components/CoinsModal';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { useWalletStore } from '@/state/walletStore';
-import { STORE_KINDS, type StoreKind } from '@/data/storeCatalog';
+import { STORE_ITEMS, STORE_KINDS, type StoreKind } from '@/data/storeCatalog';
 import { useMe } from '@/hooks/useMe';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { useSettingsStore } from '@/state/settingsStore';
@@ -53,7 +53,8 @@ import { packBadgeCode } from '@/theme/premiumBadges';
 import { FRAME_NAMES, splitAvatarKey } from '@/theme/premiumFrames';
 import { showToast } from '@/state/toastStore';
 import { withTap } from '@/services/sounds';
-import { APP_THEMES, FREE_THEMES, fonts, heroGradient, spacing, useThemeColors, type AppThemeKey } from '@/theme';
+import { APP_THEMES, FREE_THEMES, fonts, heroGradient, mixHex, spacing, useThemeColors, type AppThemeKey } from '@/theme';
+import type { AppTheme } from '@/theme/colors';
 import { TICKET_SETS, isTicketSet } from '@/theme/premiumTickets';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { THEME_PACKS, packCelebration, packFrameCode, packKey, type ThemePack } from '@/theme/themePacks';
@@ -856,6 +857,21 @@ function TicketArt({ k, w, h }: { k: string; w: number; h: number; scale?: numbe
 }
 
 /** Full-size look at one item; celebrations play over a winner card (Replay plays again). */
+/** The button of a previewed theme / pack in that theme's own Create gradient (owner, 2027-01-01). */
+function buttonLookOf(it: StoreItem | null): ButtonLook | undefined {
+  if (!it) return undefined;
+  const code = it.kind === 'bundle' ? it.code : it.pack;
+  const key = it.kind === 'theme' ? it.key : code ? STORE_ITEMS.find((x) => x.code === code && x.kind === 'bundle')?.key : undefined;
+  if (!key) return undefined;
+  const th = (APP_THEMES as Record<string, AppTheme | undefined>)[it.kind === 'theme' ? key : `pk_${key}`];
+  if (!th) return undefined;
+  return {
+    stops: th.createStops ?? th.createCard,
+    edge: th.edge ?? [mixHex(th.primaryLight, '#FFFFFF', 0.4), th.createCard[1], th.primaryLight, th.createCard[0]],
+    ink: th.createInk ?? '#FFFFFF',
+  };
+}
+
 function PreviewModal({ it, buyIt, name, price, inUse, canUse, onUse, onClose, isOn, onUseOne, onNeedAurex }: { it: StoreItem | null; buyIt?: StoreItem | null; name: string; price: string; inUse: boolean; canUse: boolean; onUse: () => void; onClose: () => void; isOn: (it: StoreItem) => boolean; onUseOne: (it: StoreItem) => void; onNeedAurex: () => void }) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
@@ -975,7 +991,7 @@ function PreviewModal({ it, buyIt, name, price, inUse, canUse, onUse, onClose, i
             {/* Always at the bottom (owner, 2026-12-14): Use / In use, or what to do to get it. */}
             {personal && canUse ? (
               <View style={{ marginTop: 14 }}>
-                <Button title={inUse ? t('store.inUse') : it?.kind === 'bundle' ? t('store.applyPack') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" onPress={onUse} />
+                <Button title={inUse ? t('store.inUse') : it?.kind === 'bundle' ? t('store.applyPack') : t('store.use')} icon={inUse ? 'checkmark-circle' : 'sparkles'} variant="gold" look={buttonLookOf(it)} onPress={onUse} />
               </View>
             ) : !personal && canUse ? (
               <T variant="tiny" color="rgba(255,255,255,0.75)" center style={{ marginTop: 12 }}>

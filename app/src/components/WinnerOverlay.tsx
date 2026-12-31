@@ -182,6 +182,8 @@ export function WinnerOverlay() {
   const [celReady, setCelReady] = useState<string | null>(null);
   useEffect(() => {
     if (!current) return;
+    const ids = [...new Set(current.items.flatMap((it) => it.winners.map((w) => w.userId)))].filter(Boolean);
+    if (ids.length) void useCelebrationStore.getState().load(ids, true);
     const id = setTimeout(() => setCelReady(current.id), 40);
     return () => clearTimeout(id);
   }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps

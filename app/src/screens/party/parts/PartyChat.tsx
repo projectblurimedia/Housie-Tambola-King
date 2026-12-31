@@ -324,7 +324,7 @@ export function PartyChat({
                           <NameBadge avatarKey={item.avatarKey} size="xs" />
                         </View>
                       )}
-                      {item.replyTo && !item.deleted && !hidden ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={colors.primary} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
+                      {item.replyTo && !item.deleted && !hidden ? <ReplyQuote reply={item.replyTo} meId={meId} mine={mine} accent={(colors.primaryText ?? colors.primary)} onPress={() => jumpTo(item.replyTo!.id)} /> : null}
                       {hidden ? (
                         <Pressable onPress={() => setShown((x) => ({ ...x, [item.id]: true }))} hitSlop={6}>
                           <Row gap={5}>
@@ -372,7 +372,7 @@ export function PartyChat({
               </Row>
             ) : null}
 
-            {reply ? <ReplyBar reply={reply} meId={meId} accent={colors.primary} onCancel={() => setReply(null)} /> : null}
+            {reply ? <ReplyBar reply={reply} meId={meId} accent={(colors.primaryText ?? colors.primary)} onCancel={() => setReply(null)} /> : null}
             <Row gap={8} style={[styles.inputRow, { borderTopColor: colors.border, paddingBottom: spacing.sm + (kb ? 0 : insets.bottom) }]}>
               <TextInput
                 ref={inputRef}

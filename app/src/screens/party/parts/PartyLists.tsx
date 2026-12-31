@@ -107,8 +107,8 @@ export function PartyPublicCard({ game, onJoin, wide = false, ad = false }: { ga
           </View>
         </View>
         <Row style={{ justifyContent: 'space-between', marginTop: 2 }}>
-          <View style={[styles.pubPrice, { backgroundColor: 'rgba(245,183,0,0.14)' }]}>
-            <T variant="smallBold" color={colors.goldDark}>
+          <View style={[styles.pubPrice, { backgroundColor: 'rgba(0,0,0,0.35)', borderColor: 'rgba(253,230,138,0.75)' }]}>
+            <T variant="smallBold" color="#FDE68A">
               {priceOf(game, t)}
             </T>
           </View>
@@ -271,7 +271,7 @@ export function PartyGameRow({ game, onPress }: { game: MyParty; onPress: () => 
     return w ? { won: false, text: `🏆 ${w}` } : null;
   })();
   // Live = green, ended = grey, waiting in the lobby = the game's colour (like Housie).
-  const statusColor = live ? colors.success : game.status === 'finished' ? colors.textMuted : colors.primary;
+  const statusColor = live ? colors.success : game.status === 'finished' ? colors.textMuted : (colors.primaryText ?? colors.primary);
   return (
     <Card onPress={onPress} style={styles.roomCard}>
       <Row gap={spacing.md}>
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   pubBandIcon: { width: 24, height: 24, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   pubStatus: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   pubBar: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  pubPrice: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  pubPrice: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, borderWidth: 1 },
   pubJoin: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   roomCard: { paddingVertical: spacing.md, paddingHorizontal: spacing.md },
   roomTile: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

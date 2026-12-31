@@ -288,7 +288,8 @@
     "hostLeaveNobody": "ఈ రూమ్‌లో ఇంకా ఎవరూ లేరు, కాబట్టి అప్పగించలేరు. బదులుగా రూమ్‌ను ముగించవచ్చు.",
     "hostLeaveGo": "హోస్ట్ చేసి బయటకు వెళ్ళు",
     "hostLeft": "{{name}} ఇప్పుడు హోస్ట్. మీరు రూమ్ నుండి బయటకు వెళ్లారు.",
-    "standingsHint": "తదుపరి ఆటకు ముందు ఎవరు ముందున్నారో చూడండి"
+    "standingsHint": "తదుపరి ఆటకు ముందు ఎవరు ముందున్నారో చూడండి",
+    "endedIdle": "This room closed: no game was started for 1 hour"
   },
   "lobby": {
     "howManyTickets": "ఈ ఆటకు ఎన్ని టికెట్లు?",

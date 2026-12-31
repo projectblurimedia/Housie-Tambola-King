@@ -92,8 +92,8 @@ export function PublicRoomCard({ room, onPress, wide = false, ad = false, busy =
           </View>
         </View>
         <Row style={{ justifyContent: 'space-between', marginTop: 2 }}>
-          <View style={[styles.pubPrice, { backgroundColor: 'rgba(245,183,0,0.14)' }]}>
-            <T variant="smallBold" color={colors.goldDark}>
+          <View style={[styles.pubPrice, { backgroundColor: 'rgba(0,0,0,0.35)', borderColor: 'rgba(253,230,138,0.75)' }]}>
+            <T variant="smallBold" color="#FDE68A">
               🎫 {formatRupees(room.ticketPrice)}
             </T>
           </View>
@@ -117,6 +117,6 @@ const styles = StyleSheet.create({
   pubStatus: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   pubLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' },
   pubBar: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  pubPrice: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  pubPrice: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, borderWidth: 1 },
   pubJoin: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
 });

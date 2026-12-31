@@ -43,7 +43,7 @@ export function ResultsCard({ gameId, meId, highlight, bare }: { gameId: string;
         {(r.players ?? []).map((p) => (
           <Row key={p.userId}>
             <Avatar avatarKey={p.avatarKey} size={28} />
-            <T variant="bodyMedium" numberOfLines={1} style={{ flex: 1 }} color={p.userId === meId ? colors.primary : undefined}>
+            <T variant="bodyMedium" numberOfLines={1} style={{ flex: 1 }} color={p.userId === meId ? (colors.primaryText ?? colors.primary) : undefined}>
               {p.userId === meId ? t('common.you') : p.name}
             </T>
             <T variant="tiny" muted>

@@ -1,5 +1,5 @@
 import { GlassSheen } from '@/components/GlassSheen';
-import { accentGradient } from '@/theme';
+import { accentGradient, actionEdge, actionInk, actionStops } from '@/theme';
 import { AdTag } from './AdTag';
 import React from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -67,17 +67,21 @@ export function ConfirmModal({
               <Text style={[styles.cancelText, { color: colors.text }]}>{cancelLabel ?? t('common.cancel')}</Text>
             </Pressable>
             <Pressable style={styles.confirmButton} onPress={onConfirm} disabled={loading}>
-              <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.confirmGradient}>
+              {/* the confirm button = the theme's Create Room gradient in its metal edge (owner, 2027-01-01: no red button) */}
+              <LinearGradient colors={actionEdge() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.confirmEdge}>
+              <LinearGradient colors={actionStops() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.confirmGradient}>
+                <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
                 {loading ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={actionInk()} />
                 ) : (
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Text style={styles.confirmText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    <Text style={[styles.confirmText, { color: actionInk() }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                     {confirmLabel}
                   </Text>
-                    {confirmAd ? <AdTag /> : null}
+                    {confirmAd ? <AdTag dark={actionInk() !== '#FFFFFF'} /> : null}
                   </View>
                 )}
+              </LinearGradient>
               </LinearGradient>
             </Pressable>
           </View>
@@ -103,6 +107,7 @@ const styles = StyleSheet.create({
   cancelButton: { flex: 1, height: 48, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   cancelText: { fontFamily: fonts.medium, fontSize: 15, includeFontPadding: false },
   confirmButton: { flex: 1, borderRadius: 12, overflow: 'hidden' },
-  confirmGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 48, paddingHorizontal: 8 },
+  confirmEdge: { borderRadius: 12, padding: 1.5 },
+  confirmGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 45, paddingHorizontal: 8, borderRadius: 10.5, overflow: 'hidden' },
   confirmText: { fontFamily: fonts.semibold, fontSize: 15, color: '#fff', includeFontPadding: false },
 });

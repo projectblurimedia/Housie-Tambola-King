@@ -142,7 +142,7 @@ function FreeLooks() {
                         styles.shapeCell,
                         {
                           borderRadius: corner,
-                          borderColor: selected ? colors.primary : colors.border,
+                          borderColor: selected ? (colors.primaryText ?? colors.primary) : colors.border,
                           backgroundColor: i === 1 ? colors.primary : 'transparent',
                         },
                       ]}
@@ -200,7 +200,7 @@ function FreeLooks() {
           <View
             style={[
               styles.dot,
-              { borderColor: k === 'theme' ? colors.primary : HINT_COLORS[k], borderWidth: 4, backgroundColor: selected ? (k === 'theme' ? colors.primary : HINT_COLORS[k]) : colors.surface },
+              { borderColor: k === 'theme' ? (colors.primaryText ?? colors.primary) : HINT_COLORS[k], borderWidth: 4, backgroundColor: selected ? (k === 'theme' ? colors.primary : HINT_COLORS[k]) : colors.surface },
             ]}
           >
             {selected ? <Ionicons name="checkmark" size={16} color="#fff" /> : k === 'theme' ? <Ionicons name="color-palette" size={14} color={colors.primaryText ?? colors.primary} /> : null}

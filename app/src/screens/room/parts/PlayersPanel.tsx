@@ -102,7 +102,7 @@ export function PlayersPanel({ state, me }: { state: RoomState; me: Me }) {
                   {m.tickets ? (state.game.phase !== 'ready' && m.userId !== me.id ? `✓ ${t('lobby.ticketsTaken')}` : `🎫 ${m.tickets}`) : t('lobby.noTicketsYet')}
                 </T>
               ) : running ? (
-                <T variant="tiny" color={m.tickets ? colors.primary : colors.textMuted}>
+                <T variant="tiny" color={m.tickets ? (colors.primaryText ?? colors.primary) : colors.textMuted}>
                   {m.tickets ? `🎫 ${m.tickets}` : t('room.watching')}
                 </T>
               ) : null}
