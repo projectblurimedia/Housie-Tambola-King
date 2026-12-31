@@ -107,7 +107,7 @@ function Timeline({ c }: { c: Challenge }) {
 
 /** Day n of N as a gold progress ring (a trophy once the streak is full). */
 function DayRing({ n, total, ready }: { n: number; total: number; ready: boolean }) {
-  const size = 66, sw = 6, r = (size - sw) / 2, len = 2 * Math.PI * r, p = Math.min(1, n / Math.max(total, 1));
+  const size = 54, sw = 5, r = (size - sw) / 2, len = 2 * Math.PI * r, p = Math.min(1, n / Math.max(total, 1));
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
@@ -149,17 +149,39 @@ function DayChain({ c }: { c: Challenge }) {
           <View key={n} style={{ alignItems: 'center', gap: 3 }}>
             {done ? (
               <LinearGradient colors={GOLD} style={styles.chainNode}>
-                <Ionicons name="checkmark" size={15} color={INK} />
+                <Ionicons name="checkmark" size={13} color={INK} />
               </LinearGradient>
             ) : (
               <View style={[styles.chainNode, styles.chainOpen, isToday && styles.chainToday]}>
                 <T style={[styles.chainNo, isToday && { color: '#FDE68A' }]}>{n}</T>
               </View>
             )}
-            {n === c.days ? <Ionicons name="gift" size={11} color="#FDE68A" /> : <View style={{ height: 11 }} />}
+            {n === c.days ? <Ionicons name="gift" size={10} color="#FDE68A" /> : null}
           </View>
         );
       })}
+    </View>
+  );
+}
+
+/** One of today's tasks as a compact chip: icon, n / target, its name, a thin bar. */
+function TaskChip({ task }: { task: ChallengeTask }) {
+  const { t } = useTranslation();
+  const done = task.done >= task.target;
+  return (
+    <View style={[styles.chip, done && styles.tile2Done]}>
+      <Row gap={6}>
+        <View style={[styles.chipIcon, done && styles.taskIconDone]}>
+          <Ionicons name={done ? 'checkmark' : TASK_ICON[task.kind] ?? 'checkmark'} size={12} color={done ? INK : '#FDE68A'} />
+        </View>
+        <T style={[styles.chipCount, done && { color: '#86EFAC' }]}>
+          {task.done}/{task.target}
+        </T>
+      </Row>
+      <T style={styles.chipName} numberOfLines={1}>{t(`challenges.task.${task.kind}`, { count: task.target })}</T>
+      <View style={[styles.bar, { marginTop: 2 }]}>
+        <LinearGradient colors={done ? ['#86EFAC', '#22C55E'] : GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.barFill, { width: `${Math.round((task.done / Math.max(task.target, 1)) * 100)}%` }]} />
+      </View>
     </View>
   );
 }
@@ -207,6 +229,7 @@ export function ChallengesCard() {
         // A compact dropdown like the Profile sections (owner, 2026-12-31): the header says where I am, the rest opens inside.
         <DropSection
           compact
+          hideRightOpen
           style={{ marginTop: 0 }}
           icon={current.status === 'ready' ? 'trophy' : 'flame'}
           tint={['#F59E0B', '#B91C1C']}
@@ -218,17 +241,18 @@ export function ChallengesCard() {
             </View>
           }
         >
-          <View style={{ gap: 12, paddingTop: 2 }}>
-            <Row gap={12} style={styles.hero}>
+          {/* One gold-edged panel (owner, 2026-12-31: more premium, less tall): ring + reward, the day chain, task chips. */}
+          <LinearGradient colors={['rgba(253,230,138,0.16)', 'rgba(253,230,138,0.03)', 'rgba(0,0,0,0.22)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.panel}>
+            <Row gap={10}>
               <DayRing n={current.streak} total={current.days} ready={current.status === 'ready'} />
-              <View style={{ flex: 1, gap: 3 }}>
+              <View style={{ flex: 1, gap: 2 }}>
                 <T style={styles.heroLabel}>{t('challenges.rewardLabel')}</T>
                 <Row gap={6}>
-                  <RewardIcon r={current.reward} size={16} />
-                  <T style={styles.heroReward} numberOfLines={2}>{rewardText(t, current.reward)}</T>
+                  <RewardIcon r={current.reward} size={15} />
+                  <T style={styles.heroReward} numberOfLines={1}>{rewardText(t, current.reward)}</T>
                 </Row>
-                <T style={styles.heroSub} numberOfLines={2}>
-                  {current.status === 'ready' ? t('challenges.readyNote') : t('challenges.daysLeft', { count: current.daysLeft })}
+                <T style={styles.heroSub} numberOfLines={1}>
+                  {current.status === 'ready' ? t('challenges.readyShort') : t('challenges.daysLeft', { count: current.daysLeft })}
                 </T>
               </View>
             </Row>
@@ -236,33 +260,26 @@ export function ChallengesCard() {
             {current.status === 'ready' ? (
               <Pressable onPress={withTap(() => setClaimFor(current))} style={({ pressed }) => [pressed && { transform: [{ scale: 0.98 }] }]}>
                 <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.claim}>
-                  <Ionicons name="gift" size={18} color={INK} />
+                  <Ionicons name="gift" size={17} color={INK} />
                   <T style={styles.claimText}>{t('challenges.claim')}</T>
                 </LinearGradient>
               </Pressable>
             ) : (
-              <>
-                <T style={styles.section}>{current.todayDone ? t('challenges.todayDone') : t('challenges.today')}</T>
-                <Row gap={8} style={{ alignItems: 'stretch' }}>
-                  {current.tasks.map((task) => (
-                    <TaskTile key={task.kind} task={task} />
-                  ))}
-                </Row>
-              </>
-            )}
-            {current.description ? <T style={styles.desc}>{current.description}</T> : null}
-            {locked.map((c) => (
-              <Row key={c.code} gap={10} style={styles.lockRow}>
-                <View style={styles.lockIcon}>
-                  <Ionicons name="lock-closed" size={14} color="#FDE68A" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <T style={styles.lockTitle} numberOfLines={1}>{c.title}</T>
-                  <T style={styles.lockSub} numberOfLines={2}>{t('challenges.lockedAfter', { name: c.requiresTitle ?? '' })} · {rewardText(t, c.reward)}</T>
-                </View>
+              <Row gap={6} style={{ alignItems: 'stretch' }}>
+                {current.tasks.map((task) => (
+                  <TaskChip key={task.kind} task={task} />
+                ))}
               </Row>
-            ))}
-          </View>
+            )}
+          </LinearGradient>
+          {locked.map((c) => (
+            <Row key={c.code} gap={8} style={[styles.lockRow, { marginTop: 8 }]}>
+              <Ionicons name="lock-closed" size={13} color="#FDE68A" />
+              <T style={styles.lockSub} numberOfLines={1}>
+                {c.title} · {t('challenges.lockedAfter', { name: c.requiresTitle ?? '' })}
+              </T>
+            </Row>
+          ))}
         </DropSection>
       ) : null}
     </View>
@@ -480,15 +497,20 @@ export function ChallengeWatch() {
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: spacing.lg, marginTop: spacing.sm },
+  panel: { padding: 10, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
+  chip: { flex: 1, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.25)' },
+  chipIcon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(253,230,138,0.12)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
+  chipCount: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: '#FDE68A' },
+  chipName: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 15, color: 'rgba(255,255,255,0.85)', marginTop: 3 },
   hero: { padding: 10, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.28)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.35)' },
   heroLabel: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: '#FDE68A', letterSpacing: 1 },
   heroReward: { flex: 1, fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#fff' },
   heroSub: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.75)' },
-  ringN: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 26, color: '#FDE68A', marginTop: -4 },
+  ringN: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 22, color: '#FDE68A', marginTop: -4 },
   ringOf: { fontFamily: fonts.semibold, fontSize: 10, lineHeight: 12, color: 'rgba(255,255,255,0.75)', marginTop: -2 },
   chain: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 2 },
-  chainTrack: { position: 'absolute', left: 16, right: 16, top: 13, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
-  chainNode: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  chainTrack: { position: 'absolute', left: 13, right: 13, top: 10, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
+  chainNode: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   chainOpen: { backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)' },
   chainToday: { borderColor: '#FDE68A', borderWidth: 2 },
   chainNo: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 15, color: 'rgba(255,255,255,0.65)' },
@@ -523,7 +545,7 @@ const styles = StyleSheet.create({
   doneNote: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#86EFAC', textAlign: 'center' },
   reward: { padding: 10, borderRadius: 12, backgroundColor: 'rgba(245,183,0,0.12)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.4)' },
   rewardText: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: '#FFF1C2' },
-  claim: { height: 44, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FDE68A' },
+  claim: { height: 40, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FDE68A' },
   claimText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: INK },
   lockRow: { padding: 9, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   lockIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },

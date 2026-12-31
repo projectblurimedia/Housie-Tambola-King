@@ -441,7 +441,8 @@ const FINISH: Partial<Record<string, Finish>> = {
   usakura: { button: ['#FFE4F1', '#F472B6', '#BE185D', '#F9A8D4', '#831843'], edge: ['#FFF0F7', '#F472B6', '#FFFFFF', '#BE185D'], glow: '#FBCFE8',
     createStops: ['#5A0F35', '#BE185D', '#F9A8D4', '#DB2777', '#5A0F35'], joinStops: ['#0A0B24', '#1E1B4B', '#3B0764', '#1E1B4B', '#0A0B24'] },
   urosegold: { button: ['#FFF1E8', '#F2B8A0', '#C27C6A', '#F7D3C2', '#8C4A3C'], buttonInk: '#3A1510', edge: ['#FFE9DF', '#C27C6A', '#FFD7C2', '#8C4A3C'], glow: '#F7C9A8',
-    createStops: ['#5E2A22', '#A65E4E', '#F2C2A8', '#B76E5C', '#5E2A22'], joinStops: ['#1E0A12', '#3A1626', '#6B2E40', '#3A1626', '#1E0A12'] },
+    // Create = the theme's plum → rose with a rose-gold sweep (owner, 2026-12-31: the copper did not match)
+    createStops: ['#3A1228', '#8E3E58', '#F2B8A8', '#B85A70', '#3A1228'], joinStops: ['#14060E', '#2E0F20', '#5A2240', '#2E0F20', '#14060E'] },
   // pure black: no grey anywhere, platinum buttons and edges
   unoir: { primary: '#141416', button: ['#FFFFFF', '#E3E7EC', '#9AA1AB', '#F1F3F6', '#6B7280'], buttonInk: '#0A0A0A', edge: ['#FFFFFF', '#8E959E', '#F1F5F9', '#4B5058'], glow: '#FFFFFF',
     cardStops: ['#000000', '#050506', '#101012'], create: ['#000000', '#16171A'], join: ['#000000', '#0A0A0B'],

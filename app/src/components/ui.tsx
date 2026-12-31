@@ -32,7 +32,7 @@ import { PullToRefresh } from './PullToRefresh';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
-import { actionEdge, actionInk, actionStops, currentAppTheme, fonts, goldGradient, heroGradient, primaryButtonStops, radius, spacing, typography, useHasThemeOverride, useThemeColors } from '@/theme';
+import { actionEdge, actionInk, actionStops, currentAppTheme, fonts, mixHex, goldGradient, heroGradient, primaryButtonStops, radius, spacing, typography, useHasThemeOverride, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -241,6 +241,21 @@ export function ActionFill({ radius: r = radius.lg, style, children }: { radius?
       <LinearGradient colors={actionStops() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: r - 1.5, overflow: 'hidden' }, style]}>
         <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.3)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
         {children}
+      </LinearGradient>
+    </LinearGradient>
+  );
+}
+/**
+ * A round − / + button (owner, 2026-12-31: the signs were invisible on the bright Create gradient):
+ * a dark disc in the theme's own deep colours inside the theme's metal ring, with a bold white sign.
+ */
+export function StepSign({ dir, size }: { dir: -1 | 1; size: number }) {
+  const th = currentAppTheme();
+  return (
+    <LinearGradient colors={actionEdge() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, padding: 1.5 }}>
+      <LinearGradient colors={[mixHex(th.hero[2], '#FFFFFF', 0.12), th.hero[1], th.hero[0]]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ flex: 1, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.55 }} style={StyleSheet.absoluteFill} />
+        <Ionicons name={dir < 0 ? 'remove' : 'add'} size={Math.round(size * 0.6)} color="#FFFFFF" style={{ textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }} />
       </LinearGradient>
     </LinearGradient>
   );
@@ -592,9 +607,7 @@ export function Stepper({
         style={({ pressed }) => [{ width: d, height: d, borderRadius: d / 2, overflow: 'hidden', opacity: off ? 0.3 : 1 }, pressed && { transform: [{ scale: 0.9 }] }]}
       >
         {/* the theme's Create Room colours in a theme frame (owner, 2026-12-31: no gold) */}
-        <ActionFill radius={d / 2} style={[styles.stepBtn, { width: d - 3, height: d - 3 }]}>
-          <Ionicons name={dir < 0 ? 'remove' : 'add'} size={small ? 15 : 18} color={actionInk()} />
-        </ActionFill>
+        <StepSign dir={dir} size={d} />
       </Pressable>
     );
   };

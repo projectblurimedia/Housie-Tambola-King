@@ -3,7 +3,7 @@ import { Animated, Modal, Pressable, StyleSheet, View, type StyleProp, type View
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { ActionFill, T } from '@/components/ui';
+import { ActionFill, StepSign, T } from '@/components/ui';
 import { withTap } from '@/services/sounds';
 import { actionInk, fonts } from '@/theme';
 
@@ -46,9 +46,7 @@ export function StepCard({ icon, colors, title, value, min, max, step = 1, show,
     const off = next === value;
     return (
       <Pressable disabled={off} onPress={withTap(() => onChange(next))} hitSlop={6} style={({ pressed }) => [styles.round, off && { opacity: 0.3 }, pressed && { transform: [{ scale: 0.9 }] }]}>
-        <ActionFill radius={999} style={[styles.roundFill, { borderWidth: 0 }]}>
-          <Ionicons name={dir < 0 ? 'remove' : 'add'} size={18} color={actionInk()} />
-        </ActionFill>
+        <StepSign dir={dir} size={34} />
       </Pressable>
     );
   };
@@ -305,7 +303,7 @@ const styles = StyleSheet.create({
   badge: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
   badgeGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '50%' },
   stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 4, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  round: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  round: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   roundFill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FFF7CC' },
   value: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: '#FDE68A' },
   ruleWrap: { width: '48.5%' },

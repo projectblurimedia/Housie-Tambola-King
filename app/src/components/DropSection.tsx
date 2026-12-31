@@ -22,6 +22,7 @@ export function DropSection({
   title,
   subtitle,
   right,
+  hideRightOpen,
   compact,
   style,
   children,
@@ -32,6 +33,8 @@ export function DropSection({
   subtitle?: string;
   /** a small summary (pill) before the chevron */
   right?: React.ReactNode;
+  /** fade the right summary out while open (it is shown inside) */
+  hideRightOpen?: boolean;
   /** smaller header (Home cards) */
   compact?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -86,7 +89,15 @@ export function DropSection({
             </T>
           ) : null}
         </View>
-        {right}
+        {right ? (
+          hideRightOpen ? (
+            <Animated.View pointerEvents={open ? 'none' : 'auto'} style={{ opacity: anim.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }), transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] }) }] }}>
+              {right}
+            </Animated.View>
+          ) : (
+            right
+          )
+        ) : null}
         <Animated.View style={[styles.chev, open && styles.chevOpen, { transform: [{ rotate }] }]}>
           <Ionicons name="chevron-down" size={18} color={open ? '#3B1D00' : colors.textMuted} />
         </Animated.View>

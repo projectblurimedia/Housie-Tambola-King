@@ -178,6 +178,8 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     const free: StoreItem[] = FREE_THEMES.map((k, i) => ({ code: `FREE_${k}`, kind: 'theme', key: k, price: 0, salePrice: null, badge: null, free: true, sort: -100 + i }));
     m.set('theme', [...free, ...(m.get('theme') ?? [])]);
     for (const k of ['rush', 'ludo', 'biz', 'draw'] as StoreKind[]) m.set(k, [{ code: `FREE_${k}_0`, kind: k, key: '0', price: 0, salePrice: null, badge: null, free: true, sort: -100 }, ...(m.get(k) ?? [])]);
+    // The free Original ticket, winner card, Show card and Spy card too (owner, 2026-12-31).
+    for (const k of ['ticket', 'celebration', 'showBack', 'spyCard'] as StoreKind[]) m.set(k, [{ code: `FREE_${k}`, kind: k, key: '', price: 0, salePrice: null, badge: null, free: true, sort: -100 }, ...(m.get(k) ?? [])]);
     return m;
   }, [data.items, autoPaid, t]);
   const mineCount = useMemo(() => STORE_KINDS.filter((k) => k !== 'pass' && k !== 'bundle').reduce((n, k) => n + (byKind.get(k) ?? []).filter((x) => canItem(x)).length, 0), [byKind, canItem]);
@@ -230,10 +232,10 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
 
   const inUse = (it: StoreItem) =>
     (it.kind === 'theme' && settings.appTheme === it.key) ||
-    (it.kind === 'ticket' && settings.ticketSet === it.key) ||
-    (it.kind === 'celebration' && settings.celebration === it.key) ||
-    (it.kind === 'showBack' && settings.showBack === it.key) ||
-    (it.kind === 'spyCard' && settings.spyCard === it.key) ||
+    (it.kind === 'ticket' && (settings.ticketSet ?? '') === it.key) ||
+    (it.kind === 'celebration' && (settings.celebration ?? '') === it.key) ||
+    (it.kind === 'showBack' && (settings.showBack ?? '') === it.key) ||
+    (it.kind === 'spyCard' && (settings.spyCard ?? '') === it.key) ||
     (it.kind === 'frame' && myFrame === it.key) ||
     (it.kind === 'badge' && myBadge === it.key) ||
     (it.kind === 'bundle' && settings.appTheme === `pk_${it.key}`);
@@ -247,6 +249,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
     }
     const on = inUse(it);
     if (on && it.kind === 'theme' && it.key === 'velvet') return; // the default theme cannot be switched off
+    if (on && it.free && !it.key) return; // the Original look is what is left when nothing else is on
     setAskUse({ it, on });
   };
   const applyUse = (it: StoreItem) => {
@@ -258,16 +261,16 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         showToast({ variant: 'success', title: t('store.themeOn', { name: t(`appTheme.${on ? 'velvet' : it.key}`) }) });
         break;
       case 'ticket':
-        settings.set({ ticketSet: on ? null : it.key });
+        settings.set({ ticketSet: on || !it.key ? null : it.key });
         break;
       case 'celebration':
-        settings.set({ celebration: on ? null : it.key });
+        settings.set({ celebration: on || !it.key ? null : it.key });
         break;
       case 'showBack':
-        settings.set({ showBack: on ? null : it.key });
+        settings.set({ showBack: on || !it.key ? null : it.key });
         break;
       case 'spyCard':
-        settings.set({ spyCard: on ? null : it.key });
+        settings.set({ spyCard: on || !it.key ? null : it.key });
         break;
       case 'frame':
         frameSave.mutate(on ? null : it.key);
@@ -548,7 +551,17 @@ const STORE_TICKET = [4, 0, 21, 0, 45, 0, 63, 0, 85, 0, 12, 0, 33, 0, 57, 0, 71,
 const STORE_STRUCK = new Set([4, 33, 57, 18, 66]);
 const artHeight = (k: StoreKind, w: number) => (k === 'theme' ? Math.round(w * 1.25) : k === 'ticket' ? Math.round(w * 0.42) + 8 : k === 'rush' ? Math.round(w * 0.72) + 14 : k === 'ludo' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? Math.round(w * 1.15) : k === 'bundle' ? PACK_H : 96);
 
+/** The plain winner card (no celebration): a gold trophy on deep gold. */
+function ClassicWin({ w, h }: { w: number; h: number }) {
+  return (
+    <LinearGradient colors={['#3B2A05', '#1A1203']} style={{ width: w, height: h, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#F5B700' }}>
+      <Ionicons name="trophy" size={h * 0.36} color="#F5B700" />
+    </LinearGradient>
+  );
+}
+
 function itemName(t: (k: string) => string, it: StoreItem): string {
+  if (it.free && !it.key) return t('store.original');
   switch (it.kind) {
     case 'theme':
       return t(`appTheme.${it.key}`);
@@ -621,10 +634,11 @@ export const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w
     case 'ticket':
       return (
         <View style={{ width: w, padding: 4 }} pointerEvents="none">
-          <TicketView cells={STORE_TICKET} marked={STORE_STRUCK} compact look={{ set: it.key as TicketSetKey }} />
+          <TicketView cells={STORE_TICKET} marked={STORE_STRUCK} compact look={it.key ? { set: it.key as TicketSetKey } : undefined} />
         </View>
       );
     case 'celebration':
+      if (!it.key) return <ClassicWin w={w} h={Math.round(w * 1.15)} />;
       return isCelebration(it.key) ? <SnapSvg id={`cel-${it.key}-${w}`} w={w} h={Math.round(w * 1.15)} render={(ref) => <CelebrationPoster kind={it.key as CelebrationKey} width={w} height={Math.round(w * 1.15)} svgRef={ref} />} /> : null;
     case 'rush':
       return (
@@ -882,6 +896,7 @@ function PreviewModal({ it, buyIt, name, price, inUse, canUse, onUse, onClose, i
           </ScrollView>
         );
       case 'celebration':
+        if (!it.key) return <ClassicWin w={Math.min(big, 220)} h={Math.min(big, 220) * 1.15} />;
         return isCelebration(it.key) ? <WinnerMock kind={it.key} w={big} play={play} /> : null;
       case 'rush': {
         const d = Number(it.key);
@@ -919,6 +934,7 @@ function PreviewModal({ it, buyIt, name, price, inUse, canUse, onUse, onClose, i
           </View>
         );
       case 'ticket':
+        if (!it.key) return <View style={{ width: big }} pointerEvents="none"><TicketView cells={STORE_TICKET} marked={STORE_STRUCK} /></View>;
         return <TicketArt k={it.key} w={big} h={150} scale={2} />;
       case 'showBack':
         return <CardBack kind={it.key} width={150} />;

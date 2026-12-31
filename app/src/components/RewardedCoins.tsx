@@ -270,6 +270,7 @@ export function DailyBonusCard() {
       {/* A compact dropdown like the Profile sections (owner, 2026-12-31): the header shows today's state, the path opens inside. */}
       <DropSection
         compact
+        hideRightOpen
         style={{ marginTop: 0 }}
         icon="gift"
         tint={['#F5B700', '#B45309']}
@@ -454,8 +455,8 @@ const bonus = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   gift: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   title: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23, color: '#FDE68A' },
-  headBtn: { height: 32, paddingHorizontal: 10, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#FFF1A8' },
-  headBtnText: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: '#3B1D00', includeFontPadding: false },
+  headBtn: { height: 28, paddingHorizontal: 9, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#FFF1A8' },
+  headBtnText: { fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 15, color: '#3B1D00', includeFontPadding: false },
   totalPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
   totalText: { color: '#FDE68A', fontFamily: fonts.bold, fontSize: 12, includeFontPadding: false },
   path: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 2 },

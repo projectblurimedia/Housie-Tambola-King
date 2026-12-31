@@ -2501,7 +2501,8 @@
       }
     },
     "playCelebration": "Play celebration",
-    "inPack": "Comes in the {{name}} pack — buy the pack to get all its looks."
+    "inPack": "Comes in the {{name}} pack — buy the pack to get all its looks.",
+    "original": "Original"
   },
   "aurex": {
     "title": "Aurex",
