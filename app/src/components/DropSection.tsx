@@ -106,8 +106,8 @@ export function DropSection({
 const styles = StyleSheet.create({
   box: { marginTop: spacing.md, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1 },
   head: { minHeight: 70, paddingHorizontal: 12, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  headCompact: { minHeight: 60, paddingVertical: 9, gap: 10 },
-  iconCompact: { width: 40, height: 40, borderRadius: 13 },
+  headCompact: { minHeight: 70, paddingVertical: 12, gap: 10 },
+  iconCompact: { width: 44, height: 44, borderRadius: 14 },
   icon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   iconGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: '48%', backgroundColor: 'rgba(255,255,255,0.18)' },
   title: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21 },

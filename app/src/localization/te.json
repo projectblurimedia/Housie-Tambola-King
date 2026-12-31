@@ -2584,7 +2584,8 @@
     "resetTitle": "డైలీ బోనస్ మళ్లీ మొదలుపెట్టాలా?",
     "resetBody": "ఈ రోజు బోనస్ యాడ్స్ మళ్లీ చూడటానికి {{n}} ఆరెక్స్ ({{left}} సార్లు మిగిలాయి).",
     "resetConfirm": "మళ్లీ మొదలుపెట్టండి",
-    "get": "పొందండి"
+    "get": "పొందండి",
+    "dailyEarned": "{{earned}} / {{total}} coins collected today"
   },
   "friends": {
     "title": "స్నేహితులు",
@@ -2832,6 +2833,7 @@
     "readyShort": "Reward ready — tap to claim",
     "todayDoneShort": "Today done ✓",
     "tasksLeft_one": "{{count}} task left today",
-    "tasksLeft_other": "{{count}} tasks left today"
+    "tasksLeft_other": "{{count}} tasks left today",
+    "rewardLabel": "REWARD"
   }
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Defs, LinearGradient as SvgGrad, Stop } from 'react-native-svg';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -103,6 +104,90 @@ function Timeline({ c }: { c: Challenge }) {
   );
 }
 
+
+/** Day n of N as a gold progress ring (a trophy once the streak is full). */
+function DayRing({ n, total, ready }: { n: number; total: number; ready: boolean }) {
+  const size = 66, sw = 6, r = (size - sw) / 2, len = 2 * Math.PI * r, p = Math.min(1, n / Math.max(total, 1));
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <SvgGrad id="dayring" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FFF1A8" />
+            <Stop offset="0.5" stopColor="#F5B700" />
+            <Stop offset="1" stopColor="#B87400" />
+          </SvgGrad>
+        </Defs>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.14)" strokeWidth={sw} fill="rgba(0,0,0,0.25)" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="url(#dayring)" strokeWidth={sw} fill="none" strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} rotation={-90} origin={`${size / 2}, ${size / 2}`} />
+      </Svg>
+      {ready ? (
+        <Ionicons name="trophy" size={24} color="#FDE68A" />
+      ) : (
+        <>
+          <T style={styles.ringN}>{n}</T>
+          <T style={styles.ringOf}>/ {total}</T>
+        </>
+      )}
+    </View>
+  );
+}
+
+/** The days as a chain on a gold track (like the daily bonus path); 30 days = two rows of small beads. */
+function DayChain({ c }: { c: Challenge }) {
+  const today = c.status === 'active' ? c.streak + (c.todayDone ? 0 : 1) : 0;
+  if (c.days > 10) return <Timeline c={c} />;
+  const fill = c.days > 1 ? Math.min(1, Math.max(0, (c.streak - 1) / (c.days - 1))) : 1;
+  return (
+    <View style={styles.chain}>
+      <View style={styles.chainTrack}>
+        <LinearGradient colors={['#FDE68A', '#F5B700']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 4, width: `${fill * 100}%` }} />
+      </View>
+      {Array.from({ length: c.days }, (_, i) => {
+        const n = i + 1, done = n <= c.streak, isToday = n === today;
+        return (
+          <View key={n} style={{ alignItems: 'center', gap: 3 }}>
+            {done ? (
+              <LinearGradient colors={GOLD} style={styles.chainNode}>
+                <Ionicons name="checkmark" size={15} color={INK} />
+              </LinearGradient>
+            ) : (
+              <View style={[styles.chainNode, styles.chainOpen, isToday && styles.chainToday]}>
+                <T style={[styles.chainNo, isToday && { color: '#FDE68A' }]}>{n}</T>
+              </View>
+            )}
+            {n === c.days ? <Ionicons name="gift" size={11} color="#FDE68A" /> : <View style={{ height: 11 }} />}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** One of today's tasks as a tile: icon, big n / target, its name and a bar. */
+function TaskTile({ task }: { task: ChallengeTask }) {
+  const { t } = useTranslation();
+  const done = task.done >= task.target;
+  return (
+    <View style={[styles.tile2, done && styles.tile2Done]}>
+      <Row gap={6} style={{ justifyContent: 'space-between' }}>
+        <View style={[styles.taskIcon, done && styles.taskIconDone]}>
+          <Ionicons name={TASK_ICON[task.kind] ?? 'checkmark'} size={14} color={done ? INK : '#FDE68A'} />
+        </View>
+        {done ? <Ionicons name="checkmark-circle" size={20} color="#22C55E" /> : null}
+      </Row>
+      <T style={[styles.tileCount, done && { color: '#86EFAC' }]}>
+        {task.done}
+        <T style={styles.tileOf}> / {task.target}</T>
+      </T>
+      <T style={styles.tileText} numberOfLines={2}>{t(`challenges.task.${task.kind}`, { count: task.target })}</T>
+      <View style={styles.bar}>
+        <LinearGradient colors={done ? ['#86EFAC', '#22C55E'] : GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.barFill, { width: `${Math.round((task.done / Math.max(task.target, 1)) * 100)}%` }]} />
+      </View>
+    </View>
+  );
+}
+
 /** Home: the running challenge with its days, today's tasks and the reward; the next one shown locked. */
 export function ChallengesCard() {
   const { t } = useTranslation();
@@ -133,24 +218,21 @@ export function ChallengesCard() {
             </View>
           }
         >
-          <View style={{ gap: 8, paddingTop: 2 }}>
-            {current.description ? <T style={styles.desc}>{current.description}</T> : null}
-            <Timeline c={current} />
-            {current.status === 'ready' ? (
-              <T style={styles.doneNote}>{t('challenges.readyNote')}</T>
-            ) : (
-              <>
-                <T style={styles.section}>{current.todayDone ? t('challenges.todayDone') : t('challenges.today')}</T>
-                {current.tasks.map((task) => (
-                  <TaskRow key={task.kind} task={task} />
-                ))}
-                <T style={styles.left}>{t('challenges.daysLeft', { count: current.daysLeft })}</T>
-              </>
-            )}
-            <Row gap={8} style={styles.reward}>
-              <RewardIcon r={current.reward} />
-              <T style={styles.rewardText} numberOfLines={2}>{rewardText(t, current.reward)}</T>
+          <View style={{ gap: 12, paddingTop: 2 }}>
+            <Row gap={12} style={styles.hero}>
+              <DayRing n={current.streak} total={current.days} ready={current.status === 'ready'} />
+              <View style={{ flex: 1, gap: 3 }}>
+                <T style={styles.heroLabel}>{t('challenges.rewardLabel')}</T>
+                <Row gap={6}>
+                  <RewardIcon r={current.reward} size={16} />
+                  <T style={styles.heroReward} numberOfLines={2}>{rewardText(t, current.reward)}</T>
+                </Row>
+                <T style={styles.heroSub} numberOfLines={2}>
+                  {current.status === 'ready' ? t('challenges.readyNote') : t('challenges.daysLeft', { count: current.daysLeft })}
+                </T>
+              </View>
             </Row>
+            <DayChain c={current} />
             {current.status === 'ready' ? (
               <Pressable onPress={withTap(() => setClaimFor(current))} style={({ pressed }) => [pressed && { transform: [{ scale: 0.98 }] }]}>
                 <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.claim}>
@@ -158,7 +240,17 @@ export function ChallengesCard() {
                   <T style={styles.claimText}>{t('challenges.claim')}</T>
                 </LinearGradient>
               </Pressable>
-            ) : null}
+            ) : (
+              <>
+                <T style={styles.section}>{current.todayDone ? t('challenges.todayDone') : t('challenges.today')}</T>
+                <Row gap={8} style={{ alignItems: 'stretch' }}>
+                  {current.tasks.map((task) => (
+                    <TaskTile key={task.kind} task={task} />
+                  ))}
+                </Row>
+              </>
+            )}
+            {current.description ? <T style={styles.desc}>{current.description}</T> : null}
             {locked.map((c) => (
               <Row key={c.code} gap={10} style={styles.lockRow}>
                 <View style={styles.lockIcon}>
@@ -388,6 +480,23 @@ export function ChallengeWatch() {
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: spacing.lg, marginTop: spacing.sm },
+  hero: { padding: 10, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.28)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.35)' },
+  heroLabel: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: '#FDE68A', letterSpacing: 1 },
+  heroReward: { flex: 1, fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#fff' },
+  heroSub: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.75)' },
+  ringN: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 26, color: '#FDE68A', marginTop: -4 },
+  ringOf: { fontFamily: fonts.semibold, fontSize: 10, lineHeight: 12, color: 'rgba(255,255,255,0.75)', marginTop: -2 },
+  chain: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 2 },
+  chainTrack: { position: 'absolute', left: 16, right: 16, top: 13, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
+  chainNode: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  chainOpen: { backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)' },
+  chainToday: { borderColor: '#FDE68A', borderWidth: 2 },
+  chainNo: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 15, color: 'rgba(255,255,255,0.65)' },
+  tile2: { flex: 1, padding: 10, gap: 4, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.28)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.3)' },
+  tile2Done: { borderColor: 'rgba(134,239,172,0.6)', backgroundColor: 'rgba(34,197,94,0.12)' },
+  tileCount: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 25, color: '#FDE68A' },
+  tileOf: { fontFamily: fonts.semibold, fontSize: 13, color: 'rgba(255,255,255,0.7)' },
+  tileText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: '#fff' },
   desc: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.78)' },
   card: { borderRadius: 20, overflow: 'hidden' },
   head: { padding: 14, overflow: 'hidden' },

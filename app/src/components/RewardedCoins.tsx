@@ -274,14 +274,37 @@ export function DailyBonusCard() {
         icon="gift"
         tint={['#F5B700', '#B45309']}
         title={t('ads.dailyTitle')}
-        subtitle={pending ? t('ads.claim') : left ? t('ads.dailyLeft', { count: left }) : t('ads.doneToday')}
+        subtitle={pending ? t('ads.claim') : left ? t('ads.dailyEarned', { earned, total }) : t('ads.doneToday')}
         right={
-          <View style={bonus.totalPill}>
-            <CoinIcon size={14} />
-            <T style={bonus.totalText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {earned}/{total}
-            </T>
-          </View>
+          pending ? (
+            <Pressable onPress={(e) => claim({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })} disabled={busy} hitSlop={6} style={({ pressed }) => [pressed && { transform: [{ scale: 0.96 }] }]}>
+              <LinearGradient colors={['#FFF6C8', '#F5B700', '#C98200']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={bonus.headBtn}>
+                {busy ? <ActivityIndicator size="small" color="#3B1D00" /> : <Ionicons name="gift" size={14} color="#3B1D00" />}
+                <T style={bonus.headBtnText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>+{pending.coins}</T>
+              </LinearGradient>
+            </Pressable>
+          ) : left ? (
+            <Pressable onPress={watch} disabled={busy} hitSlop={6} style={({ pressed }) => [pressed && { transform: [{ scale: 0.96 }] }]}>
+              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={bonus.headBtn}>
+                {busy ? (
+                  <ActivityIndicator size="small" color="#3B1D00" />
+                ) : (
+                  <>
+                    <T style={bonus.headBtnText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{t('ads.get')} {r.next ?? 0}</T>
+                    <CoinIcon size={13} />
+                    <AdTag dark inRow />
+                  </>
+                )}
+              </LinearGradient>
+            </Pressable>
+          ) : (
+            <View style={bonus.totalPill}>
+              <CoinIcon size={14} />
+              <T style={bonus.totalText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                {earned}/{total}
+              </T>
+            </View>
+          )
         }
       >
         <View style={{ gap: 12, paddingHorizontal: 2, paddingTop: 2 }}>
@@ -431,6 +454,8 @@ const bonus = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   gift: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   title: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23, color: '#FDE68A' },
+  headBtn: { height: 32, paddingHorizontal: 10, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#FFF1A8' },
+  headBtnText: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: '#3B1D00', includeFontPadding: false },
   totalPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
   totalText: { color: '#FDE68A', fontFamily: fonts.bold, fontSize: 12, includeFontPadding: false },
   path: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 2 },

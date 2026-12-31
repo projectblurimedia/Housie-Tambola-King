@@ -2584,7 +2584,8 @@
     "resetTitle": "Start the daily bonus again?",
     "resetBody": "Pay {{n}} Aurex to watch the bonus ads again today ({{left}} restarts left today).",
     "resetConfirm": "Start again",
-    "get": "Get"
+    "get": "Get",
+    "dailyEarned": "{{earned}} / {{total}} coins collected today"
   },
   "friends": {
     "title": "Friends",
@@ -2832,6 +2833,7 @@
     "readyShort": "Reward ready — tap to claim",
     "todayDoneShort": "Today done ✓",
     "tasksLeft_one": "{{count}} task left today",
-    "tasksLeft_other": "{{count}} tasks left today"
+    "tasksLeft_other": "{{count}} tasks left today",
+    "rewardLabel": "REWARD"
   }
 }
