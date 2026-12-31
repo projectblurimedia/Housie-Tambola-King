@@ -6,7 +6,7 @@ import { useReveal } from '@/hooks/useReveal';
 import { ActivityIndicator, Animated, Easing, FlatList, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Deferred } from '@/components/Deferred';
 import { DiamondArt } from '@/components/PremiumIcons';
-import { TierDrop, tileGrad, type Tier } from '@/components/LookGrid';
+import { SEG_PAD, Seg, TierDrop, tileGrad, type Tier } from '@/components/LookGrid';
 import { ThemeMini } from '@/components/AppThemePicker';
 import type { TicketSetKey } from '@/theme/premiumTickets';
 import { TicketView } from '@/components/TicketView';
@@ -194,7 +194,9 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
   const ultraList = useMemo(() => ultraRows(), []);
   const wide = kind !== 'ultra' && kind !== 'mine' && WIDE.includes(kind);
   const cols = wide ? 2 : 3;
-  const tileW = Math.floor((width - spacing.lg * 2 - spacing.sm * (cols - 1)) / cols);
+  // tiles sit inside their dropdown card (owner, 2026-12-31: like Profile → Looks)
+  const inner = width - spacing.lg * 2 - SEG_PAD * 2 - 2;
+  const tileW = Math.floor((inner - spacing.sm * (cols - 1)) / cols);
   // Each tab = Free / Premium dropdowns like Profile → Looks; My looks = one dropdown per kind (owner, 2026-12-30).
   const [openSec, setOpenSec] = useState<Set<string>>(() => new Set(['premium', 'free']));
   const toggleSec = useCallback((k: string) => setOpenSec((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n; }), []);
@@ -205,7 +207,7 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
       if (!items.length) return;
       out.push({ head: sk, tier, title, count: items.length });
       if (!openSec.has(sk)) return;
-      for (let i = 0; i < items.length; i += c) out.push(items.slice(i, i + c));
+      for (let i = 0; i < items.length; i += c) { const r = items.slice(i, i + c) as StoreItem[] & { last?: boolean }; r.last = i + c >= items.length; out.push(r); }
     };
     if (kind === 'mine') {
       for (const k of STORE_KINDS) {
@@ -407,17 +409,17 @@ export function StoreScreen(_: ScreenProps<'Store'>) {
         windowSize={11}
         removeClippedSubviews={Platform.OS === 'android'}
         renderItem={({ item: anyRow }) => !Array.isArray(anyRow) ? (
-          <View style={{ marginBottom: spacing.sm }}>
-            <TierDrop tier={anyRow.tier} title={anyRow.title} count={anyRow.count} open={openSec.has(anyRow.head)} onPress={() => toggleSec(anyRow.head)} />
-          </View>
+          <TierDrop tier={anyRow.tier} title={anyRow.title} count={anyRow.count} open={openSec.has(anyRow.head)} onPress={() => toggleSec(anyRow.head)} />
         ) : kind === 'ultra' ? (
           <UltraTileRow packs={anyRow as ThemePack[]} isOn={ultraIsOn} labelOf={ultraLabel} onOpen={setUltraOpen} />
         ) : (
-          <View style={[styles.tileRow, { gap: spacing.sm }]}>
+          <Seg last={!!(anyRow as { last?: boolean }).last}>
+          <View style={[styles.tileRow, { gap: spacing.sm }, (anyRow as { last?: boolean }).last ? { paddingBottom: 8 } : null]}>
             {(anyRow as StoreItem[]).map((it) => (
-              <Tile key={it.code} it={it} w={kind === 'mine' ? (WIDE.includes(it.kind) ? Math.floor((width - spacing.lg * 2 - spacing.sm) / 2) : Math.floor((width - spacing.lg * 2 - spacing.sm * 2) / 3)) : tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} />
+              <Tile key={it.code} it={it} w={kind === 'mine' ? (WIDE.includes(it.kind) ? Math.floor((inner - spacing.sm) / 2) : Math.floor((inner - spacing.sm * 2) / 3)) : tileW} on={canItem(it) && inUse(it)} can={canItem(it)} ready name={nameOf(it)} price={priceOf(it)} tag={tagOf(it)} onPress={onTile} />
             ))}
           </View>
+          </Seg>
         )}
         ListHeaderComponent={header}
         ListFooterComponent={

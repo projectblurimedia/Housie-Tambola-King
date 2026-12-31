@@ -56,7 +56,13 @@ export interface ThemePack {
   sound: string;
   /** Home Create / Join cards, hand-tuned per pack (owner, 2026-12-11: the made-up ones looked off);
    *  stops = a richer metal / wood sweep for the big cards; button = primary buttons. */
-  cards: { create: [string, string]; join: [string, string]; createStops?: string[]; joinStops?: string[]; button?: string[] };
+  cards: {
+    create: [string, string]; join: [string, string]; createStops?: string[]; joinStops?: string[]; button?: string[];
+    /** Text on the primary button (dark on light metals such as platinum / ice). */
+    buttonInk?: string;
+    /** Card gradient (dark → light), card edge metal and the soft glow over the top of cards. */
+    cardStops?: [string, string, string]; edge?: [string, string, string, string]; glow?: string;
+  };
   /** Ultra packs: index into ULTRA_ART (picture ring, card back, spy card, strike, sound). */
   ultra?: number;
   /** Hand-set board colours where the palette alone is off (Business tiles / ink, Home Run). */
@@ -413,11 +419,47 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
     cards: { create: ['#F9D90A', '#FFE643'], join: ['#2C280F', '#423D1C'] },
   }],
 ];
+/** Premium finish per premium pack (owner, 2026-12-31): its own metal buttons, card edge and glow —
+ *  Pure Black pure black with platinum, Frozen Ice icy, and so on. */
+type Finish = Partial<ThemePack['cards']> & { primary?: string };
+const FINISH: Partial<Record<string, Finish>> = {
+  uhearts: { button: ['#FFD1DC', '#F43F6E', '#B0123F', '#FF7A99', '#7A0A2A'], edge: ['#FFE4E6', '#E11D48', '#FFC2CF', '#9F1239'], glow: '#FDA4AF',
+    createStops: ['#5A0A1F', '#B0123F', '#FF7A99', '#C21A4A', '#5A0A1F'], joinStops: ['#1F0008', '#4A0617', '#8A0D2E', '#4A0617', '#1F0008'] },
+  ukisses: { button: ['#FFE0EC', '#FF4F9A', '#C2185B', '#FF8CBF', '#880E4F'], edge: ['#FFE4F0', '#EC4899', '#FFD1E6', '#9D174D'], glow: '#F9A8D4',
+    createStops: ['#6B0A3A', '#C2185B', '#FF8CBF', '#D81B70', '#6B0A3A'], joinStops: ['#240012', '#4E0A2C', '#8A1450', '#4E0A2C', '#240012'] },
+  uroyal: { button: ['#FFF1B8', '#E9B637', '#B7801A', '#E8C25A', '#9A6408'], buttonInk: '#2A1600' },
+  uice: { button: ['#FFFFFF', '#DDF4FF', '#9AD8F5', '#E8F8FF', '#5FB3DB'], buttonInk: '#0B3A5A', edge: ['#FFFFFF', '#7DD3FC', '#E0F7FF', '#38BDF8'], glow: '#BAE6FD',
+    createStops: ['#0B4F7A', '#2B8CC4', '#9EDCF7', '#3B9AD0', '#0B4F7A'], joinStops: ['#06223F', '#0E3E66', '#2B6A99', '#0E3E66', '#06223F'] },
+  ugalaxy: { button: ['#E9D5FF', '#8B5CF6', '#4C1D95', '#C084FC', '#2E1065'], edge: ['#F5F3FF', '#A78BFA', '#FFFFFF', '#6D28D9'], glow: '#C4B5FD',
+    createStops: ['#1E0B4A', '#5B21B6', '#A78BFA', '#6D28D9', '#1E0B4A'], joinStops: ['#05021A', '#140A3A', '#2E1065', '#140A3A', '#05021A'] },
+  umasq: { button: ['#B9F6DF', '#1EAB77', '#0E6746', '#52E8C0', '#06402B'],
+    createStops: ['#06402B', '#0E6746', '#3FD69E', '#1A8960', '#06402B'], joinStops: ['#021810', '#06301F', '#0E6746', '#06301F', '#021810'] },
+  usakura: { button: ['#FFE4F1', '#F472B6', '#BE185D', '#F9A8D4', '#831843'], edge: ['#FFF0F7', '#F472B6', '#FFFFFF', '#BE185D'], glow: '#FBCFE8',
+    createStops: ['#5A0F35', '#BE185D', '#F9A8D4', '#DB2777', '#5A0F35'], joinStops: ['#0A0B24', '#1E1B4B', '#3B0764', '#1E1B4B', '#0A0B24'] },
+  urosegold: { button: ['#FFF1E8', '#F2B8A0', '#C27C6A', '#F7D3C2', '#8C4A3C'], buttonInk: '#3A1510', edge: ['#FFE9DF', '#C27C6A', '#FFD7C2', '#8C4A3C'], glow: '#F7C9A8',
+    createStops: ['#5E2A22', '#A65E4E', '#F2C2A8', '#B76E5C', '#5E2A22'], joinStops: ['#1E0A12', '#3A1626', '#6B2E40', '#3A1626', '#1E0A12'] },
+  // pure black: no grey anywhere, platinum buttons and edges
+  unoir: { primary: '#141416', button: ['#FFFFFF', '#E3E7EC', '#9AA1AB', '#F1F3F6', '#6B7280'], buttonInk: '#0A0A0A', edge: ['#FFFFFF', '#8E959E', '#F1F5F9', '#4B5058'], glow: '#FFFFFF',
+    cardStops: ['#000000', '#050506', '#101012'], create: ['#000000', '#16171A'], join: ['#000000', '#0A0A0B'],
+    createStops: ['#000000', '#0B0B0C', '#2E3136', '#0B0B0C', '#000000'], joinStops: ['#000000', '#040404', '#121315', '#040404', '#000000'] },
+  ulava: { button: ['#FFE0A3', '#FF7A2E', '#D9261C', '#FFB066', '#7A0A0A'], edge: ['#FFE0A3', '#E0502A', '#FFB066', '#6A0A0A'], glow: '#FF8A3A',
+    createStops: ['#4A0406', '#B0141C', '#FF7A2E', '#C81E1E', '#4A0406'], joinStops: ['#0A0102', '#1C0406', '#3A0608', '#1C0406', '#0A0102'] },
+  udeep: { button: ['#E6EEFF', '#4C7BFF', '#0A2FA8', '#8FB0FF', '#04123F'], edge: ['#FFFFFF', '#9CA3AF', '#E5E7EB', '#4B5563'], glow: '#93C5FD',
+    createStops: ['#04123F', '#0A2FA8', '#6E95FF', '#1037B9', '#04123F'], joinStops: ['#00030D', '#04123F', '#142B76', '#04123F', '#00030D'] },
+  uneon: { button: ['#67E8F9', '#22D3EE', '#C026D3', '#E879F9', '#7E22CE'], edge: ['#22D3EE', '#E879F9', '#67E8F9', '#C026D3'], glow: '#E879F9',
+    createStops: ['#06303F', '#0891B2', '#C026D3', '#7E22CE', '#2A0A40'], joinStops: ['#02040A', '#0B1120', '#1E1B4B', '#0B1120', '#02040A'] },
+  ustorm: { button: ['#FFF8C2', '#FFE643', '#D9B400', '#FFF091', '#8A7000'], buttonInk: '#2A2400', glow: '#FFF091',
+    createStops: ['#3A3000', '#A88A00', '#FFE643', '#C9A800', '#3A3000'], joinStops: ['#0D0B02', '#2C280F', '#4A4310', '#2C280F', '#0D0B02'] },
+};
 ULTRA_BASE.forEach(([base, id, over], u) => {
   const b = byId(base);
   // the strike is a picture; keep the base strike colours for hints / line ticks
   const ticket = over.ticket ? { ...over.ticket, mark: b.ticket.mark, markColors: b.ticket.markColors } : b.ticket;
-  THEME_PACKS.push({ ...b, ...over, ticket, id, code: `PK${15 + u}`, ultra: u });
+  const { primary, ...fin } = FINISH[id] ?? {};
+  const pack = { ...b, ...over, ticket, id, code: `PK${15 + u}`, ultra: u } as ThemePack;
+  pack.cards = { ...pack.cards, ...fin };
+  if (primary && pack.app) pack.app = { ...pack.app, primary };
+  THEME_PACKS.push(pack);
 });
 /** The 14 theme packs sold in the Store (the ultra packs follow them). */
 export const ULTRA_FROM = 14;

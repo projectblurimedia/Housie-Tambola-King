@@ -32,7 +32,7 @@ const TIER: Record<Tier, { icon: keyof typeof Ionicons.glyphMap; disc: [string, 
 
 const GOLD: [string, string, string] = ['#FFF1A8', '#F5B700', '#B87400'];
 /** inner padding of an open section card */
-const SEG_PAD = 10;
+export const SEG_PAD = 10;
 
 /** The tile body: the theme's header colours, deep (one array per theme, reused). */
 const gradCache = new Map<string, [string, string, string]>();
@@ -207,7 +207,7 @@ export function TierDrop({ tier, count, title, open, onPress }: { tier: Tier; co
 }
 
 /** A middle / bottom piece of an open section's card (same gradient and edge as its head). */
-function Seg({ last, children }: { last: boolean; children: React.ReactNode }) {
+export function Seg({ last, children }: { last: boolean; children: React.ReactNode }) {
   return (
     <View style={[styles.seg, last && styles.segLast]}>
       <LinearGradient colors={cardGradient()} start={{ x: 1, y: 0.5 }} end={{ x: 0, y: 0.5 }} style={StyleSheet.absoluteFill} />

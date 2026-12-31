@@ -258,7 +258,7 @@ export function Button({
 }) {
   const { colors } = useThemeColors();
   const isDisabled = disabled || loading;
-  const fg = variant === 'secondary' || variant === 'ghost' ? colors.primary : variant === 'gold' ? '#3B1D00' : colors.white;
+  const fg = variant === 'secondary' || variant === 'ghost' ? colors.primary : variant === 'gold' ? '#3B1D00' : variant === 'primary' ? currentAppTheme().buttonInk ?? colors.white : colors.white;
   const content = (
     <View style={[styles.buttonInner, small && styles.buttonSmall]}>
       {loading ? (
@@ -267,7 +267,7 @@ export function Button({
         <>
           {icon ? <Ionicons name={icon} size={small ? 16 : 20} color={fg} style={{ marginRight: 8 }} /> : null}
           <Text style={[small ? typography.smallBold : typography.h3, { color: fg }]}>{title}</Text>
-          {ad ? <AdTag dark={variant === 'gold' || variant === 'secondary' || variant === 'ghost'} /> : null}
+          {ad ? <AdTag dark={variant === 'gold' || variant === 'secondary' || variant === 'ghost' || (variant === 'primary' && !!currentAppTheme().buttonInk)} /> : null}
         </>
       )}
     </View>

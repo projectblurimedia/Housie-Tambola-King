@@ -11,6 +11,7 @@ let gid = 0;
 /** The card gradient (app theme, right → left as GlassSheen draws it) for pieces of one long card (Looks dropdowns). */
 export function cardGradient(): [string, string, string] {
   const th = currentAppTheme();
+  if (th.cardStops) return th.cardStops;
   return [mixHex(th.hero[0], '#000000', 0.25), mixHex(th.hero[1], '#000000', 0.12), mixHex(mixHex(th.hero[2], th.primaryLight, 0.12), '#000000', 0.3)];
 }
 
@@ -34,13 +35,15 @@ export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: n
     const { width: w, height: h } = e.nativeEvent.layout;
     if (!size || Math.abs(size.w - w) > 0.5 || Math.abs(size.h - h) > 0.5) setSize({ w, h });
   };
-  const hero = currentAppTheme().hero;
+  const th = currentAppTheme(), hero = th.hero;
   // Stronger left-to-right gradient (owner, 2026-12-19): bright tint of the theme light colour on
   // the left → theme colour → dark on the right.
   const pl = party ? colors.primaryLight : currentAppTheme().primaryLight;
   const grad: [string, string, string] = party
     ? [mixHex(colors.background.slice(0, 7), '#000000', 0.15), colors.surface.slice(0, 7), mixHex(mixHex(colors.surfaceAlt.slice(0, 7), pl, 0.22), '#000000', 0.08)]
-    : [mixHex(hero[0], '#000000', 0.25), mixHex(hero[1], '#000000', 0.12), mixHex(mixHex(hero[2], pl, 0.12), '#000000', 0.3)];
+    : th.cardStops ?? [mixHex(hero[0], '#000000', 0.25), mixHex(hero[1], '#000000', 0.12), mixHex(mixHex(hero[2], pl, 0.12), '#000000', 0.3)];
+  const edge = (!party && th.edge) || ['#FFF1A8', '#B87400', '#FFE27A', '#8A5A00'];
+  const glowHex = (!party && th.glow) || '#FDE68A';
   const r = radius;
   if (inner)
     return (
@@ -54,15 +57,15 @@ export const GlassSheen = memo(function GlassSheen({ radius = 16 }: { radius?: n
   return (
     <View pointerEvents="none" onLayout={onLayout} style={[StyleSheet.absoluteFill, { borderRadius: r, overflow: 'hidden' }]}>
       <LinearGradient colors={grad} start={{ x: 1, y: 0.5 }} end={{ x: 0, y: 0.5 }} style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={['rgba(253,230,138,0.18)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={[`${glowHex}2E`, `${glowHex}00`]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
       {size ? (
         <Svg width={size.w} height={size.h} style={StyleSheet.absoluteFill}>
           <Defs>
             <SvgGrad id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#FFF1A8" />
-              <Stop offset="0.33" stopColor="#B87400" />
-              <Stop offset="0.66" stopColor="#FFE27A" />
-              <Stop offset="1" stopColor="#8A5A00" />
+              <Stop offset="0" stopColor={edge[0]} />
+              <Stop offset="0.33" stopColor={edge[1]} />
+              <Stop offset="0.66" stopColor={edge[2]} />
+              <Stop offset="1" stopColor={edge[3]} />
             </SvgGrad>
           </Defs>
           <Rect x={0.75} y={0.75} width={size.w - 1.5} height={size.h - 1.5} rx={r - 0.75} ry={r - 0.75} fill="none" stroke={`url(#${id}g)`} strokeWidth={1.5} />

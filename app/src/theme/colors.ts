@@ -112,6 +112,12 @@ export interface AppTheme {
   joinStops?: string[];
   /** Primary button gradient (default: made from primary). */
   button?: string[];
+  /** Text on the primary button (default white). */
+  buttonInk?: string;
+  /** Card gradient, card edge metal and the soft glow over cards (default: header colours, gold edge, gold glow). */
+  cardStops?: [string, string, string];
+  edge?: [string, string, string, string];
+  glow?: string;
   /** Hand-picked dark-mode surfaces (romantic packs: softer than the mix from the header colours). */
   dark?: { bg: string; surface: string; surfaceAlt: string; border: string };
 }
@@ -162,6 +168,10 @@ const PACK_THEMES = Object.fromEntries(
       createStops: p.cards.createStops,
       joinStops: p.cards.joinStops,
       button: p.cards.button,
+      buttonInk: p.cards.buttonInk,
+      cardStops: p.cards.cardStops,
+      edge: p.cards.edge,
+      glow: p.cards.glow,
     } satisfies AppTheme,
   ]),
 ) as Record<`pk_${PackId}`, AppTheme>;
