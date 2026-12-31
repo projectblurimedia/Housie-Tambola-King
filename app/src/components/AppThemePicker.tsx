@@ -50,16 +50,24 @@ export function ThemePage({ k, w, fit }: { k: AppThemeKey; w: number; fit?: bool
   const th = APP_THEMES[k];
   const h = Math.round(w * 1.3);
   const head = Math.round(w * 0.36);
-  const card = (c: [string, string], icon: 'add-circle' | 'enter', title: string, sub: string) => (
-    <LinearGradient colors={c} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={pg.big}>
-      <View style={styles.miniGloss} />
-      <View style={pg.bigIcon}>
-        <Ionicons name={icon} size={w * 0.07} color="#FFFFFF" />
-      </View>
-      <T style={[pg.bigTitle, { fontSize: w * 0.05 }]} numberOfLines={1} maxFontSizeMultiplier={1}>{title}</T>
-      <T style={[pg.bigSub, { fontSize: w * 0.033 }]} numberOfLines={1} maxFontSizeMultiplier={1}>{sub}</T>
-    </LinearGradient>
-  );
+  // the very same finish as the real Home (owner, 2026-12-31): metal sweeps, ink and the theme's metal frame
+  const edge = th.edge ?? null;
+  const card = (c: readonly string[], ink: string, icon: 'add-circle' | 'enter', title: string, sub: string) => {
+    const body = (
+      <LinearGradient colors={c as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[pg.big, edge ? { flex: undefined, borderWidth: 0, borderRadius: 10.5 } : null]}>
+        <View style={styles.miniGloss} />
+        <View style={[pg.bigIcon, ink !== '#FFFFFF' && { backgroundColor: 'rgba(0,0,0,0.12)' }]}>
+          <Ionicons name={icon} size={w * 0.07} color={ink} />
+        </View>
+        <T style={[pg.bigTitle, { fontSize: w * 0.05, color: ink }]} numberOfLines={1} maxFontSizeMultiplier={1}>{title}</T>
+        <T style={[pg.bigSub, { fontSize: w * 0.033, color: ink === '#FFFFFF' ? 'rgba(255,255,255,0.85)' : 'rgba(10,10,10,0.7)' }]} numberOfLines={1} maxFontSizeMultiplier={1}>{sub}</T>
+      </LinearGradient>
+    );
+    return edge ? (
+      <LinearGradient colors={edge} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, padding: 1.5, borderRadius: 12 }}>{body}</LinearGradient>
+    ) : body;
+  };
+  const act = th.createStops ?? th.createCard, actInk = th.createInk ?? '#FFFFFF';
   return (
     <View style={{ width: w, height: fit ? undefined : h, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
       <LinearGradient colors={th.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: head, paddingTop: w * 0.06, paddingHorizontal: w * 0.04, flexDirection: 'row', alignItems: 'center' }}>
@@ -79,12 +87,12 @@ export function ThemePage({ k, w, fit }: { k: AppThemeKey; w: number; fit?: bool
       </LinearGradient>
       <View style={{ flex: fit ? undefined : 1, backgroundColor: mixHex(th.hero[0], '#000000', 0.25), padding: w * 0.04, gap: w * 0.035 }}>
         <View style={{ flexDirection: 'row', gap: w * 0.03 }}>
-          {card(th.createCard, 'add-circle', t('home.createRoom'), t('home.createRoomDesc'))}
-          {card(th.joinCard, 'enter', t('home.joinRoom'), t('home.joinRoomDesc'))}
+          {card(th.createStops ?? th.createCard, th.createInk ?? '#FFFFFF', 'add-circle', t('home.createRoom'), t('home.createRoomDesc'))}
+          {card(th.joinStops ?? th.joinCard, th.joinInk ?? '#FFFFFF', 'enter', t('home.joinRoom'), t('home.joinRoomDesc'))}
         </View>
         <T style={[pg.section, { fontSize: w * 0.045 }]} maxFontSizeMultiplier={1}>{t('home.publicRooms')}</T>
         <View style={{ borderRadius: 12, overflow: 'hidden' }}>
-          <LinearGradient colors={[mixHex(th.hero[2], th.primaryLight, 0.22), th.hero[1], mixHex(th.hero[0], '#000000', 0.2)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[pg.room, { padding: w * 0.035 }]}>
+          <LinearGradient colors={th.cardStops ? [th.cardStops[2], th.cardStops[1], th.cardStops[0]] : [mixHex(th.hero[2], th.primaryLight, 0.22), th.hero[1], mixHex(th.hero[0], '#000000', 0.2)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[pg.room, { padding: w * 0.035 }]}>
             <LinearGradient colors={th.createCard} style={[pg.round, { width: w * 0.1, height: w * 0.1, borderRadius: w * 0.05 }]}>
               <Ionicons name="grid" size={w * 0.05} color="#FFFFFF" />
             </LinearGradient>
@@ -92,11 +100,11 @@ export function ThemePage({ k, w, fit }: { k: AppThemeKey; w: number; fit?: bool
               <View style={[pg.bar, { width: '70%' }]} />
               <View style={[pg.bar, { width: '45%', opacity: 0.5 }]} />
             </View>
-            <View style={[pg.join, { paddingHorizontal: w * 0.03 }]}>
-              <T style={{ fontFamily: fonts.bold, fontSize: w * 0.032, color: '#3B1D00' }} maxFontSizeMultiplier={1}>{t('join.join')}</T>
-            </View>
+            <LinearGradient colors={act as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[pg.join, { paddingHorizontal: w * 0.03, backgroundColor: undefined, borderColor: edge ? edge[0] : 'rgba(255,255,255,0.5)' }]}>
+              <T style={{ fontFamily: fonts.bold, fontSize: w * 0.032, color: actInk }} maxFontSizeMultiplier={1}>{t('join.join')}</T>
+            </LinearGradient>
           </LinearGradient>
-          <View style={pg.goldEdge} pointerEvents="none" />
+          <View style={[pg.goldEdge, edge ? { borderColor: edge[1] } : null]} pointerEvents="none" />
         </View>
       </View>
     </View>

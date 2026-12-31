@@ -11,7 +11,7 @@ import { playUiSound, withTap } from '@/services/sounds';
 import { useIsRealAdmin } from '@/hooks/useIsAdmin';
 import { LookGrid, LookTile, isUltraPackIndex, type LookSection, type Tier } from '@/components/LookGrid';
 import { useSettingsStore, type GameBoardKind } from '@/state/settingsStore';
-import { fonts, radius, spacing, useThemeColors } from '@/theme';
+import { fonts, radius, spacing, useThemeColors , actionEdge } from '@/theme';
 import { PACK_BIZ_FROM, PACK_DRAW_FROM, PACK_LUDO_FROM, PACK_RUSH_FROM, THEME_PACKS } from '@/theme/themePacks';
 import { BIZ_LOOK_KEYS, PREMIUM_BIZ_FROM } from './bizLooks';
 import { BizMapPreview } from './BizBoard';
@@ -220,9 +220,10 @@ export function MyBoardRow({ kind, accent, onChange }: { kind: GameBoardKind; ac
   return (
     <Pressable onPress={withTap(onChange)} style={({ pressed }) => [styles.row, { backgroundColor: 'transparent', borderColor: colors.border }, pressed && { opacity: 0.85 }]}>
       <GlassSheen radius={radius.lg} />
-      <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.rowThumbRing}>
-        <View style={styles.rowThumb}>
-          <BoardPreview kind={kind} index={mine[kind]} size={54} />
+      <LinearGradient colors={actionEdge() as [string, string, ...string[]]} style={styles.rowThumbRing}>
+        {/* the whole board with its frame inside the box (owner, 2026-12-31: Draw & Guess's frame was cut) */}
+        <View style={[styles.rowThumb, { backgroundColor: 'rgba(0,0,0,0.45)' }]}>
+          <BoardPreview kind={kind} index={mine[kind]} size={kind === 'draw' || kind === 'biz' ? 46 : 50} />
         </View>
       </LinearGradient>
       <View style={{ flex: 1 }}>

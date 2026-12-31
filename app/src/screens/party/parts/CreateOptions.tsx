@@ -3,9 +3,9 @@ import { Animated, Modal, Pressable, StyleSheet, View, type StyleProp, type View
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { T } from '@/components/ui';
+import { ActionFill, T } from '@/components/ui';
 import { withTap } from '@/services/sounds';
-import { fonts } from '@/theme';
+import { actionInk, fonts } from '@/theme';
 
 type Icon = React.ComponentProps<typeof Ionicons>['name'];
 type Grad = readonly [string, string, ...string[]];
@@ -46,9 +46,9 @@ export function StepCard({ icon, colors, title, value, min, max, step = 1, show,
     const off = next === value;
     return (
       <Pressable disabled={off} onPress={withTap(() => onChange(next))} hitSlop={6} style={({ pressed }) => [styles.round, off && { opacity: 0.3 }, pressed && { transform: [{ scale: 0.9 }] }]}>
-        <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.roundFill}>
-          <Ionicons name={dir < 0 ? 'remove' : 'add'} size={18} color="#3B1D00" />
-        </LinearGradient>
+        <ActionFill radius={999} style={[styles.roundFill, { borderWidth: 0 }]}>
+          <Ionicons name={dir < 0 ? 'remove' : 'add'} size={18} color={actionInk()} />
+        </ActionFill>
       </Pressable>
     );
   };

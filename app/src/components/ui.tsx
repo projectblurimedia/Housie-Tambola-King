@@ -32,7 +32,7 @@ import { PullToRefresh } from './PullToRefresh';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
-import { currentAppTheme, fonts, goldGradient, heroGradient, primaryButtonStops, radius, spacing, typography, useHasThemeOverride, useThemeColors } from '@/theme';
+import { actionEdge, actionInk, actionStops, currentAppTheme, fonts, goldGradient, heroGradient, primaryButtonStops, radius, spacing, typography, useHasThemeOverride, useThemeColors } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -231,7 +231,20 @@ export function Header({
 }
 
 // ─── Buttons ──────────────────────────────────────────────────────────────────
-const GOLD_BUTTON = ['#FFF1A8', '#F5B700', '#D97706'] as const;
+/**
+ * An action button's fill (owner, 2026-12-31): the theme's Create Room gradient inside a 1.5 px frame
+ * in the theme's colours, with a soft top gloss. Replaces the gold buttons everywhere.
+ */
+export function ActionFill({ radius: r = radius.lg, style, children }: { radius?: number; style?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
+  return (
+    <LinearGradient colors={actionEdge() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: r, padding: 1.5 }}>
+      <LinearGradient colors={actionStops() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: r - 1.5, overflow: 'hidden' }, style]}>
+        <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.3)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
+        {children}
+      </LinearGradient>
+    </LinearGradient>
+  );
+}
 type ButtonVariant = 'primary' | 'secondary' | 'gold' | 'ghost' | 'danger';
 
 export function Button({
@@ -258,7 +271,7 @@ export function Button({
 }) {
   const { colors } = useThemeColors();
   const isDisabled = disabled || loading;
-  const fg = variant === 'secondary' || variant === 'ghost' ? colors.primary : variant === 'gold' ? '#3B1D00' : variant === 'primary' ? currentAppTheme().buttonInk ?? colors.white : colors.white;
+  const fg = variant === 'secondary' || variant === 'ghost' ? colors.primary : variant === 'gold' ? actionInk() : variant === 'primary' ? currentAppTheme().buttonInk ?? colors.white : colors.white;
   const content = (
     <View style={[styles.buttonInner, small && styles.buttonSmall]}>
       {loading ? (
@@ -267,7 +280,7 @@ export function Button({
         <>
           {icon ? <Ionicons name={icon} size={small ? 16 : 20} color={fg} style={{ marginRight: 8 }} /> : null}
           <Text style={[small ? typography.smallBold : typography.h3, { color: fg }]}>{title}</Text>
-          {ad ? <AdTag dark={variant === 'gold' || variant === 'secondary' || variant === 'ghost' || (variant === 'primary' && !!currentAppTheme().buttonInk)} /> : null}
+          {ad ? <AdTag dark={(variant === 'gold' && actionInk() !== '#FFFFFF') || variant === 'secondary' || variant === 'ghost' || (variant === 'primary' && !!currentAppTheme().buttonInk)} /> : null}
         </>
       )}
     </View>
@@ -281,10 +294,7 @@ export function Button({
     return (
       <Pressable onPress={withTap(onPress)} disabled={isDisabled} style={({ pressed }) => [base, pressed && styles.pressed, style]}>
         {/* The I'm ready gold (owner, 2026-12-18: this background for every gold button) with a top gloss. */}
-        <LinearGradient colors={GOLD_BUTTON} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.goldEdge}>
-          <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.btnGloss} />
-          {content}
-        </LinearGradient>
+        <ActionFill>{content}</ActionFill>
       </Pressable>
     );
   }
@@ -581,11 +591,10 @@ export function Stepper({
         hitSlop={8}
         style={({ pressed }) => [{ width: d, height: d, borderRadius: d / 2, overflow: 'hidden', opacity: off ? 0.3 : 1 }, pressed && { transform: [{ scale: 0.9 }] }]}
       >
-        {/* polished gold on every theme (owner, 2026-12-28: the theme-coloured buttons vanished on some party pages) */}
-        <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.stepBtn, { borderRadius: d / 2, borderWidth: 1, borderColor: '#FFF7CC' }]}>
-          <LinearGradient colors={['rgba(255,255,255,0.45)', 'rgba(255,255,255,0)']} style={styles.stepGloss} pointerEvents="none" />
-          <Ionicons name={dir < 0 ? 'remove' : 'add'} size={small ? 15 : 18} color="#3B1D00" />
-        </LinearGradient>
+        {/* the theme's Create Room colours in a theme frame (owner, 2026-12-31: no gold) */}
+        <ActionFill radius={d / 2} style={[styles.stepBtn, { width: d - 3, height: d - 3 }]}>
+          <Ionicons name={dir < 0 ? 'remove' : 'add'} size={small ? 15 : 18} color={actionInk()} />
+        </ActionFill>
       </Pressable>
     );
   };

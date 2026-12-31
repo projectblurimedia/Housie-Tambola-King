@@ -251,6 +251,10 @@ export function mixHex(a: string, b: string, t: number): string {
 export const goldGradient = ['#FDE68A', '#F5B700', '#D97706'] as const;
 /** Polished gold for gold buttons (owner, 2026-12-11: the flat gold read as yellow). */
 export const goldMetal = ['#FFF1B8', '#E9B637', '#B7801A', '#E8C25A', '#9A6408'] as const;
+/** Action buttons (owner, 2026-12-31: no gold buttons — the theme's Create Room colours with a frame in the theme's colours). */
+export const actionStops = (): string[] => current.createStops ?? [...current.createCard];
+export const actionInk = (): string => current.createInk ?? '#FFFFFF';
+export const actionEdge = (): string[] => current.edge ?? [mixHex(current.primaryLight, '#FFFFFF', 0.4), current.createCard[1], current.primaryLight, current.createCard[0]];
 /** The primary button's gradient in the current theme. */
 export const primaryButtonStops = (): string[] =>
   current.button ?? [mixHex(current.primary, current.primaryLight, 0.35), current.primary, mixHex(current.primary, current.primaryDark, 0.45)];
