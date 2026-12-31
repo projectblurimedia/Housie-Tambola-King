@@ -678,7 +678,37 @@
     "s7t": "క్లెయిమ్ నియమాలు",
     "s7": "మీ కొట్టిన నంబర్లతో బహుమతి పూర్తయితే అది మీ కోసం క్లెయిమ్ అవుతుంది. నార్మల్: అందరికీ చెక్ చేసుకునే సమయం, ఒకే నంబర్‌పై గెలిచినవారు సమానంగా పంచుకుంటారు; లేట్ క్లెయిమ్‌తో, ముందే పూర్తి చేసి కొన్ని నంబర్లలోపు క్లెయిమ్ చేసినవారు గెలుస్తారు. ఫాస్టెస్ట్ ఫింగర్: మొదటి క్లెయిమ్ గెలుస్తుంది. ఆటో: యాప్ మీ కోసం కొడుతుంది.",
     "s8t": "ఆట జరుగుతుండగా",
-    "s8": "రూమ్‌తో చాట్ చేయండి, ఆపమని హోస్ట్‌ను అడగండి, ప్రతి ఫోన్‌లో విజేత కార్డ్ చూడండి. స్టాండింగ్స్ ప్రతి గెలుపును, ఆట వారీగా సేవ్ చేస్తాయి."
+    "s8": "రూమ్‌తో చాట్ చేయండి, ఆపమని హోస్ట్‌ను అడగండి, ప్రతి ఫోన్‌లో విజేత కార్డ్ చూడండి. స్టాండింగ్స్ ప్రతి గెలుపును, ఆట వారీగా సేవ్ చేస్తాయి.",
+    "tabHousie": "Housie",
+    "tabCreate": "Create a room",
+    "demoNote": "The top line is complete — that wins First Line.",
+    "partyStep1": "Getting started",
+    "partyStep2": "Your turn",
+    "partyStep3": "Playing",
+    "partyStep4": "Finishing",
+    "partyWin": "How you win",
+    "chipSeries": "Series",
+    "chipPublic": "Public",
+    "chipCoins": "Coins",
+    "chipTickets": "4 tickets",
+    "codeLabel": "Room code — share it with friends",
+    "c1t": "Tap Create Room",
+    "c1": "On Home tap Create Room for Housie. For a party game, open its card on Home and tap Create game. Joining instead? Tap Join Room (or Join game) and type the 6-letter code, or open a link a friend shared.",
+    "c2t": "Normal or Series",
+    "c2": "Normal is one game — play again whenever you like. Series plays game after game: the next lobby opens by itself. Leave the number of games open (you end it) or pick 2–50.",
+    "c3t": "Public or private",
+    "c3": "Public rooms show in the Public rooms list and anyone can come in at once. Private rooms need the code, and you accept or decline each join request.",
+    "c4t": "Free, Coins or ₹ Amount",
+    "c4": "Free: no price. Coins: tickets cost play coins and prizes pay coins (coins have no money value). ₹ Amount: amounts only keep score — nobody pays in the app; Split money shows who owes whom.",
+    "c5t": "Players and tickets",
+    "c5": "Set the most players and the most tickets each player may take. Free hosts: up to 10 players and 4 tickets; Premium: up to 20 players and 10 tickets.",
+    "c6t": "Rules and speed",
+    "c6": "Claim rule: Normal (a short check time — same-number wins share, late claims within a few numbers still count) or Fastest finger (first claim wins alone). Pick the calling speed and whether room chat is on. You can change these in the lobby later.",
+    "c7t": "Share the code",
+    "c7": "The room code card has Copy and Invite. Invite friends sends them a notification; Share sends a link that opens the app straight into your room.",
+    "c8t": "Start the game",
+    "c8": "Housie: everyone takes tickets → you set the prizes → everyone taps I’m ready → you start. Party games: choose the options (rounds, board, cards, players), create, share the code and start once enough players are in.",
+    "spyWin": "Most points after the last round wins. Vote for the real spy to score; as the spy, fool the others and escape for the biggest points."
   },
   "banned": {
     "title": "ఖాతా నిలిపివేయబడింది",
@@ -2798,6 +2828,10 @@
       "premium_days": "{{days}} days of Premium free",
       "coins": "{{amount}} coins",
       "aurex": "{{amount}} Aurex"
-    }
+    },
+    "readyShort": "Reward ready — tap to claim",
+    "todayDoneShort": "Today done ✓",
+    "tasksLeft_one": "{{count}} task left today",
+    "tasksLeft_other": "{{count}} tasks left today"
   }
 }

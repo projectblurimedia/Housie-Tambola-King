@@ -591,10 +591,6 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
           />
         </Row>
 
-        {/* Daily bonus: today's rewarded ads, each worth more coins (hidden when ads are off). */}
-        <DailyBonusCard />
-        {/* Challenges: 7 / 30 days of daily tasks for a reward (set up in the admin site). */}
-        <ChallengesCard />
         <OfferPopup />
 
         <Row gap={spacing.md} style={{ paddingHorizontal: spacing.lg, marginTop: spacing.md }}>
@@ -632,6 +628,10 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             </LinearGradient>
           ))}
         </Row>
+
+        {/* Daily bonus + Challenges as compact dropdowns, under Caller Mode / How to play (owner, 2026-12-31). */}
+        <DailyBonusCard />
+        <ChallengesCard />
 
         <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xl }}>
           <SectionHeading icon="sparkles" title={t('party.homeTitle')} />

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { T } from './ui';
@@ -21,12 +21,20 @@ export function DropSection({
   tint,
   title,
   subtitle,
+  right,
+  compact,
+  style,
   children,
 }: {
   icon: IconName;
   tint: readonly [string, string];
   title: string;
   subtitle?: string;
+  /** a small summary (pill) before the chevron */
+  right?: React.ReactNode;
+  /** smaller header (Home cards) */
+  compact?: boolean;
+  style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }) {
   const { colors } = useThemeColors();
@@ -50,7 +58,7 @@ export function DropSection({
   const fade = anim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.35, 1] });
 
   return (
-    <View style={[styles.box, { borderColor: colors.border }]}>
+    <View style={[styles.box, { borderColor: colors.border }, style]}>
       {/* the same gradient card closed and open (owner, 2026-12-24: the background must not change) */}
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <GlassSheen radius={radius.lg} />
@@ -62,11 +70,11 @@ export function DropSection({
         })}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        style={({ pressed }) => [styles.head, pressed && { opacity: 0.85 }]}
+        style={({ pressed }) => [styles.head, compact && styles.headCompact, pressed && { opacity: 0.85 }]}
       >
-        <LinearGradient colors={tint} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.icon}>
+        <LinearGradient colors={tint} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.icon, compact && styles.iconCompact]}>
           <View style={styles.iconGloss} pointerEvents="none" />
-          <Ionicons name={icon} size={22} color="#fff" />
+          <Ionicons name={icon} size={compact ? 19 : 22} color="#fff" />
         </LinearGradient>
         <View style={{ flex: 1 }}>
           <T style={[styles.title, { color: open ? '#FDE68A' : colors.text }]} numberOfLines={1}>
@@ -78,6 +86,7 @@ export function DropSection({
             </T>
           ) : null}
         </View>
+        {right}
         <Animated.View style={[styles.chev, open && styles.chevOpen, { transform: [{ rotate }] }]}>
           <Ionicons name="chevron-down" size={18} color={open ? '#3B1D00' : colors.textMuted} />
         </Animated.View>
@@ -97,6 +106,8 @@ export function DropSection({
 const styles = StyleSheet.create({
   box: { marginTop: spacing.md, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1 },
   head: { minHeight: 70, paddingHorizontal: 12, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headCompact: { minHeight: 60, paddingVertical: 9, gap: 10 },
+  iconCompact: { width: 40, height: 40, borderRadius: 13 },
   icon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
   iconGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: '48%', backgroundColor: 'rgba(255,255,255,0.18)' },
   title: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21 },

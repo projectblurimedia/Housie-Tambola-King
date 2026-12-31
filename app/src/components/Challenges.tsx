@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Row, T } from '@/components/ui';
 import { GlassSheen } from '@/components/GlassSheen';
+import { DropSection } from '@/components/DropSection';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { ThemeMini } from '@/components/AppThemePicker';
 import { CoinIcon } from '@/components/CoinIcon';
@@ -77,7 +78,7 @@ function TaskRow({ task }: { task: ChallengeTask }) {
 function Timeline({ c }: { c: Challenge }) {
   const small = c.days > 10;
   const today = c.status === 'active' ? c.streak + (c.todayDone ? 0 : 1) : 0; // 1-based day number of today
-  const size = small ? 16 : 30;
+  const size = small ? 14 : 24;
   return (
     <View style={[styles.timeline, small && { gap: 5 }]}>
       {Array.from({ length: c.days }, (_, i) => {
@@ -88,7 +89,7 @@ function Timeline({ c }: { c: Challenge }) {
           <View key={n} style={{ alignItems: 'center', gap: 2 }}>
             {done ? (
               <LinearGradient colors={GOLD} style={[styles.day, { width: size, height: size, borderRadius: size / 2 }]}>
-                <Ionicons name="checkmark" size={small ? 11 : 17} color={INK} />
+                <Ionicons name="checkmark" size={small ? 10 : 14} color={INK} />
               </LinearGradient>
             ) : (
               <View style={[styles.day, styles.dayOpen, { width: size, height: size, borderRadius: size / 2 }, isToday && styles.dayToday]}>
@@ -111,31 +112,29 @@ export function ChallengesCard() {
   if (!data?.on) return null;
   const current = data.list.find((c) => c.status === 'ready') ?? data.list.find((c) => c.status === 'active');
   const locked = data.list.filter((c) => c.status === 'locked');
-  if (!current && !locked.length) return null;
+  if (!current) return null;
 
+  const left = current ? current.tasks.filter((x) => x.done < x.target).length : 0;
   return (
     <View style={styles.wrap}>
       <ClaimChallengeModal c={claimFor} onClose={() => setClaimFor(null)} />
       {current ? (
-        <View style={styles.card}>
-          <GlassSheen radius={20} />
-          <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
-            <HeaderStars few />
-            <Row gap={10}>
-              <LinearGradient colors={GOLD} style={styles.medal}>
-                <Ionicons name={current.status === 'ready' ? 'trophy' : 'flame'} size={20} color={INK} />
-              </LinearGradient>
-              <View style={{ flex: 1 }}>
-                <T style={styles.title} numberOfLines={1}>{current.title}</T>
-                <T style={styles.sub} numberOfLines={2}>{current.description}</T>
-              </View>
-              <View style={styles.dayPill}>
-                <T style={styles.dayPillText}>{t('challenges.dayOf', { n: current.streak, total: current.days })}</T>
-              </View>
-            </Row>
-          </LinearGradient>
-          <GoldLine />
-          <View style={styles.body}>
+        // A compact dropdown like the Profile sections (owner, 2026-12-31): the header says where I am, the rest opens inside.
+        <DropSection
+          compact
+          style={{ marginTop: 0 }}
+          icon={current.status === 'ready' ? 'trophy' : 'flame'}
+          tint={['#F59E0B', '#B91C1C']}
+          title={current.title}
+          subtitle={current.status === 'ready' ? t('challenges.readyShort') : current.todayDone ? t('challenges.todayDoneShort') : t('challenges.tasksLeft', { count: left })}
+          right={
+            <View style={styles.dayPill}>
+              <T style={styles.dayPillText}>{t('challenges.dayOf', { n: current.streak, total: current.days })}</T>
+            </View>
+          }
+        >
+          <View style={{ gap: 8, paddingTop: 2 }}>
+            {current.description ? <T style={styles.desc}>{current.description}</T> : null}
             <Timeline c={current} />
             {current.status === 'ready' ? (
               <T style={styles.doneNote}>{t('challenges.readyNote')}</T>
@@ -160,24 +159,20 @@ export function ChallengesCard() {
                 </LinearGradient>
               </Pressable>
             ) : null}
+            {locked.map((c) => (
+              <Row key={c.code} gap={10} style={styles.lockRow}>
+                <View style={styles.lockIcon}>
+                  <Ionicons name="lock-closed" size={14} color="#FDE68A" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <T style={styles.lockTitle} numberOfLines={1}>{c.title}</T>
+                  <T style={styles.lockSub} numberOfLines={2}>{t('challenges.lockedAfter', { name: c.requiresTitle ?? '' })} · {rewardText(t, c.reward)}</T>
+                </View>
+              </Row>
+            ))}
           </View>
-        </View>
+        </DropSection>
       ) : null}
-      {locked.map((c) => (
-        <View key={c.code} style={styles.lockRow}>
-          <GlassSheen radius={16} />
-          <Row gap={10} style={{ padding: 12 }}>
-            <View style={styles.lockIcon}>
-              <Ionicons name="lock-closed" size={16} color="#FDE68A" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <T style={styles.lockTitle} numberOfLines={1}>{c.title}</T>
-              <T style={styles.lockSub} numberOfLines={2}>{t('challenges.lockedAfter', { name: c.requiresTitle ?? '' })} · {rewardText(t, c.reward)}</T>
-            </View>
-            <RewardIcon r={c.reward} size={20} />
-          </Row>
-        </View>
-      ))}
     </View>
   );
 }
@@ -392,7 +387,8 @@ export function ChallengeWatch() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: spacing.lg, marginTop: spacing.md, gap: 8 },
+  wrap: { paddingHorizontal: spacing.lg, marginTop: spacing.sm },
+  desc: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.78)' },
   card: { borderRadius: 20, overflow: 'hidden' },
   head: { padding: 14, overflow: 'hidden' },
   medal: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFF6C8' },
@@ -407,7 +403,7 @@ const styles = StyleSheet.create({
   dayToday: { borderColor: '#FDE68A', shadowColor: '#FDE68A', shadowOpacity: 0.8, shadowRadius: 6, elevation: 4 },
   dayNo: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 15, color: 'rgba(255,255,255,0.6)' },
   section: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: '#FDE68A', marginTop: 2 },
-  task: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  task: { paddingVertical: 5, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   taskIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(253,230,138,0.12)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
   taskIconDone: { backgroundColor: '#F5B700', borderColor: '#FFF1A8' },
   taskName: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: '#fff' },
@@ -418,10 +414,10 @@ const styles = StyleSheet.create({
   doneNote: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#86EFAC', textAlign: 'center' },
   reward: { padding: 10, borderRadius: 12, backgroundColor: 'rgba(245,183,0,0.12)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.4)' },
   rewardText: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: '#FFF1C2' },
-  claim: { height: 48, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FDE68A' },
+  claim: { height: 44, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FDE68A' },
   claimText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: INK },
-  lockRow: { borderRadius: 16, overflow: 'hidden' },
-  lockIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
+  lockRow: { padding: 9, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  lockIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.45)' },
   lockTitle: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: '#fff' },
   lockSub: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.75)' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 16 },

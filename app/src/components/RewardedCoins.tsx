@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { CoinIcon } from '@/components/CoinIcon';
 import { Row, T } from '@/components/ui';
+import { DropSection } from '@/components/DropSection';
 import { claimTestReward, preloadRewarded, showRewarded, startAds, unitFor, useAdsStore } from '@/services/ads';
 import { showToast } from '@/state/toastStore';
 import { fonts, spacing } from '@/theme';
@@ -266,97 +267,90 @@ export function DailyBonusCard() {
   return (
     <View style={bonus.wrap}>
       <ClaimModal visible={asking && !!pending} coins={pending?.coins ?? 0} busy={busy} onClaim={claim} onLater={later} />
-      <ShinyBorder radius={22} width={2.5}>
-        <LinearGradient colors={[hero[0], hero[1], hero[2]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={bonus.card}>
-          <HeaderStars few />
-          <LinearGradient colors={['rgba(253,230,138,0.18)', 'rgba(253,230,138,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
-          {/* Header: glowing gift, title, today's coins */}
-          <View style={bonus.head}>
-            <View>
-              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={bonus.gift}>
-                <Ionicons name="gift" size={22} color="#3B1D00" />
-              </LinearGradient>
-            </View>
-            <View style={{ flex: 1 }}>
-              <T style={bonus.title}>{t('ads.dailyTitle')}</T>
-              <T variant="tiny" color="rgba(255,255,255,0.8)" numberOfLines={1}>
-                {left ? t('ads.dailyLeft', { count: left }) : t('ads.doneToday')}
-              </T>
-            </View>
-            <View style={bonus.totalPill}>
-              <CoinIcon size={16} />
-              <T style={bonus.totalText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {earned}/{total}
-              </T>
-            </View>
+      {/* A compact dropdown like the Profile sections (owner, 2026-12-31): the header shows today's state, the path opens inside. */}
+      <DropSection
+        compact
+        style={{ marginTop: 0 }}
+        icon="gift"
+        tint={['#F5B700', '#B45309']}
+        title={t('ads.dailyTitle')}
+        subtitle={pending ? t('ads.claim') : left ? t('ads.dailyLeft', { count: left }) : t('ads.doneToday')}
+        right={
+          <View style={bonus.totalPill}>
+            <CoinIcon size={14} />
+            <T style={bonus.totalText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {earned}/{total}
+            </T>
           </View>
-
-          {/* The path: a gold track filling up behind the steps */}
-          <View style={bonus.path}>
-            <View style={bonus.track}>
-              <LinearGradient colors={['#FDE68A', '#F5B700']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[bonus.trackFill, { width: `${progress * 100}%` }]} />
-            </View>
-            {steps.map((coins, i) => {
-              const done = i < r.today;
-              const next = i === r.today && !pending;
-              const claimable = !!pending && i === r.today;
-              const node = claimable ? (
-                <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={[bonus.node, bonus.nodeNext]}>
-                  <Ionicons name="gift" size={17} color="#3B1D00" />
-                </LinearGradient>
-              ) : done ? (
-                <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={bonus.node}>
-                  <Ionicons name="checkmark" size={18} color="#3B1D00" />
-                </LinearGradient>
-              ) : next ? (
-                <View>
-                  <Animated.View style={[bonus.nodeGlow, { opacity: glowOpacity, transform: [{ scale: glow }] }]} />
-                  <LinearGradient colors={['#FDE68A', '#F59E0B']} style={[bonus.node, bonus.nodeNext]}>
-                    {busy ? <ActivityIndicator size="small" color="#3B1D00" /> : <Ionicons name="play" size={18} color="#3B1D00" style={{ marginLeft: 2 }} />}
+        }
+      >
+        <View style={{ gap: 12, paddingHorizontal: 2, paddingTop: 2 }}>
+            {/* The path: a gold track filling up behind the steps */}
+            <View style={bonus.path}>
+              <View style={bonus.track}>
+                <LinearGradient colors={['#FDE68A', '#F5B700']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[bonus.trackFill, { width: `${progress * 100}%` }]} />
+              </View>
+              {steps.map((coins, i) => {
+                const done = i < r.today;
+                const next = i === r.today && !pending;
+                const claimable = !!pending && i === r.today;
+                const node = claimable ? (
+                  <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={[bonus.node, bonus.nodeNext]}>
+                    <Ionicons name="gift" size={17} color="#3B1D00" />
                   </LinearGradient>
-                </View>
-              ) : (
-                <View style={[bonus.node, bonus.nodeLocked]}>
-                  <Ionicons name="lock-closed" size={15} color="rgba(255,255,255,0.55)" />
-                </View>
-              );
-              return (
-                <Pressable key={i} onPress={claimable ? (e) => claim({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }) : next ? watch : undefined} disabled={(!next && !claimable) || busy} style={bonus.step} hitSlop={4}>
-                  {node}
-                  <View style={[bonus.amount, next && bonus.amountNext, !done && !next && { opacity: 0.55 }]}>
-                    <CoinIcon size={12} />
-                    <T style={[bonus.amountText, next && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                      {coins}
-                    </T>
+                ) : done ? (
+                  <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={bonus.node}>
+                    <Ionicons name="checkmark" size={18} color="#3B1D00" />
+                  </LinearGradient>
+                ) : next ? (
+                  <View>
+                    <Animated.View style={[bonus.nodeGlow, { opacity: glowOpacity, transform: [{ scale: glow }] }]} />
+                    <LinearGradient colors={['#FDE68A', '#F59E0B']} style={[bonus.node, bonus.nodeNext]}>
+                      {busy ? <ActivityIndicator size="small" color="#3B1D00" /> : <Ionicons name="play" size={18} color="#3B1D00" style={{ marginLeft: 2 }} />}
+                    </LinearGradient>
                   </View>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {pending ? (
-            <ClaimButton coins={pending.coins} busy={busy} onPress={claim} />
-          ) : left ? (
-            <Pressable onPress={watch} disabled={busy} style={({ pressed }) => [{ opacity: pressed || busy ? 0.85 : 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
-              <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={bonus.btn}>
-                {busy ? (
-                  <ActivityIndicator color="#3B1D00" />
                 ) : (
-                  <Row gap={6}>
-                    <Row gap={2}>
-                      <T style={[bonus.btnText, { color: '#3B1D00' }]}>{t('ads.get')} {r.next ?? 0}</T>
-                      <CoinIcon size={15} />
+                  <View style={[bonus.node, bonus.nodeLocked]}>
+                    <Ionicons name="lock-closed" size={15} color="rgba(255,255,255,0.55)" />
+                  </View>
+                );
+                return (
+                  <Pressable key={i} onPress={claimable ? (e) => claim({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }) : next ? watch : undefined} disabled={(!next && !claimable) || busy} style={bonus.step} hitSlop={4}>
+                    {node}
+                    <View style={[bonus.amount, next && bonus.amountNext, !done && !next && { opacity: 0.55 }]}>
+                      <CoinIcon size={12} />
+                      <T style={[bonus.amountText, next && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                        {coins}
+                      </T>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+  
+            {pending ? (
+              <ClaimButton coins={pending.coins} busy={busy} onPress={claim} />
+            ) : left ? (
+              <Pressable onPress={watch} disabled={busy} style={({ pressed }) => [{ opacity: pressed || busy ? 0.85 : 1 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+                <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={bonus.btn}>
+                  {busy ? (
+                    <ActivityIndicator color="#3B1D00" />
+                  ) : (
+                    <Row gap={6}>
+                      <Row gap={2}>
+                        <T style={[bonus.btnText, { color: '#3B1D00' }]}>{t('ads.get')} {r.next ?? 0}</T>
+                        <CoinIcon size={15} />
+                      </Row>
+                      <AdTag dark inRow />
                     </Row>
-                    <AdTag dark inRow />
-                  </Row>
-                )}
-              </LinearGradient>
-            </Pressable>
-          ) : (
-            <BonusReset resets={r.resets ?? 0} cost={r.resetAurex ?? 10} max={r.maxResets ?? 3} />
-          )}
-        </LinearGradient>
-      </ShinyBorder>
+                  )}
+                </LinearGradient>
+              </Pressable>
+            ) : (
+              <BonusReset resets={r.resets ?? 0} cost={r.resetAurex ?? 10} max={r.maxResets ?? 3} />
+            )}
+          </View>
+      </DropSection>
     </View>
   );
 }
@@ -432,7 +426,7 @@ function BonusReset({ resets, cost, max }: { resets: number; cost: number; max: 
 
 const NODE = 40;
 const bonus = StyleSheet.create({
-  wrap: { marginHorizontal: spacing.lg, marginTop: spacing.md },
+  wrap: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
   card: { padding: spacing.md, borderRadius: 19.5, gap: 14, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   gift: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
