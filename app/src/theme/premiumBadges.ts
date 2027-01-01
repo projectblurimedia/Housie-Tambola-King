@@ -2,7 +2,7 @@ import { THEME_PACKS } from './themePacks';
 import { ULTRA_ART } from './ultraAssets';
 
 /** Premium name badges (owner's picks from the design gallery; gendered ones — King / Queen — replaced by G19 / G20, 2026-12-11): a small pill beside the name. */
-export type NameBadgeSpec = { code: string; emoji: string; bg: [string, string]; fg: string; border?: string; /** ultra packs: the pack's own symbol picture instead of the emoji */ img?: number };
+export type NameBadgeSpec = { code: string; emoji: string; bg: [string, string]; fg: string; border?: string; /** ultra packs: the pack's own symbol picture instead of the emoji */ img?: number; /** Premium packs: the medallion tag (owner's pick T01-3) — symbol in a metal medallion, name on the pack's gradient */ medal?: readonly string[] };
 
 export const NAME_BADGES: NameBadgeSpec[] = [
   { code: 'G19', emoji: '🎯', bg: ['#FDE68A', '#B45309'], fg: '#3B1D00' },
@@ -45,7 +45,7 @@ export const PACK_BADGES: NameBadgeSpec[] = THEME_PACKS.map((p, i) => ({
   fg: '#FFFFFF',
   border: p.metal[1],
   ...PACK_BADGE_LOOK[p.id],
-  ...(p.ultra != null ? { img: ULTRA_ART[p.ultra].strike, bg: [p.hero[0], p.hero[2]] as [string, string], border: p.metal[1] } : null),
+  ...(p.ultra != null ? { img: ULTRA_ART[p.ultra].strike, bg: [p.hero[1], p.hero[2]] as [string, string], border: p.metal[1], medal: p.metal } : null),
 }));
 /** Free badges earned by playing (G60–G80; goals on the server, _achievements) — never sold. */
 export const ACHIEVEMENT_BADGES: NameBadgeSpec[] = [
