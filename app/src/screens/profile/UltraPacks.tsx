@@ -230,7 +230,8 @@ export const UltraPreview = memo(function UltraPreview({ open, setOpen, isOn, on
                           onPress={withTap(() => {
                             const p = open;
                             setOpen(null);
-                            useWinnerStore.getState().previewWin(`PK-${p.id}`, sample);
+                            // after this window has closed (two pop-ups at once: Android dropped the winner card)
+                            setTimeout(() => useWinnerStore.getState().previewWin(`PK-${p.id}`, sample), 420);
                           })}
                           style={styles.play}
                         >

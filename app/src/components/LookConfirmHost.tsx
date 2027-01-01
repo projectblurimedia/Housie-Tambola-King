@@ -34,7 +34,8 @@ export function LookConfirmHost() {
                 onPress={withTap(() => {
                   const p = ask.onPreview!;
                   close();
-                  p();
+                  // after this window has closed: two pop-ups at once and Android dropped the winner card
+                  setTimeout(p, 420);
                 })}
                 style={styles.previewBtn}
               >

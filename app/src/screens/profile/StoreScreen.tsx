@@ -42,6 +42,7 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { useWalletStore } from '@/state/walletStore';
 import { STORE_ITEMS, STORE_KINDS, type StoreKind } from '@/data/storeCatalog';
 import { useMe } from '@/hooks/useMe';
+import { useWinnerStore } from '@/state/winnerStore';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -52,7 +53,7 @@ import { NameBadge } from '@/components/NameBadge';
 import { packBadgeCode } from '@/theme/premiumBadges';
 import { FRAME_NAMES, splitAvatarKey } from '@/theme/premiumFrames';
 import { showToast } from '@/state/toastStore';
-import { withTap } from '@/services/sounds';
+import { warmCelebrationSound, withTap } from '@/services/sounds';
 import { APP_THEMES, FREE_THEMES, fonts, heroGradient, mixHex, spacing, useThemeColors, type AppThemeKey } from '@/theme';
 import type { AppTheme } from '@/theme/colors';
 import { TICKET_SETS, isTicketSet } from '@/theme/premiumTickets';
@@ -743,9 +744,7 @@ function PackContents({ i, w, play, canUse, isOn, onUse }: { i: number; w: numbe
       // A still picture until tapped (a celebration playing inside the scrolling list made it stutter).
       draw: () =>
         !isCelebration(cel) ? null : playing ? (
-          <Pressable onPress={() => setPlaying(Date.now())}>
-            <WinnerMock kind={cel} w={w - 16} play={playing} />
-          </Pressable>
+          <MovingPoster key={playing} kind={cel} width={w - 16} height={300} />
         ) : (
           <Pressable onPress={withTap(() => setPlaying(Date.now()))} style={{ width: w - 16, height: 300, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
             <SnapSvg id={`cel-big-${cel}`} w={w - 16} h={300} render={(ref) => <CelebrationPoster kind={cel} width={w - 16} height={300} svgRef={ref} />} />
@@ -877,6 +876,14 @@ function PreviewModal({ it, buyIt, name, price, inUse, canUse, onUse, onClose, i
   const { width, height } = useWindowDimensions();
   const [play, setPlay] = useState(0);
   const [drawn, setDrawn] = useState(false);
+  const me = useMe();
+  // The real winner card with this celebration and its sound, after this window has closed (two pop-ups at
+  // once: Android dropped the winner card, so nothing played — owner, 2027-01-01).
+  const playReal = (k: string) => {
+    warmCelebrationSound(k as CelebrationKey);
+    onClose();
+    setTimeout(() => useWinnerStore.getState().previewWin(k, { userId: me.data?.id ?? 'me', name: me.data?.displayName ?? '', avatarKey: me.data?.avatarKey ?? '', ticketSerial: 1, numbers: [] }), 420);
+  };
   const fade = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     setPlay(Date.now());
@@ -913,7 +920,7 @@ function PreviewModal({ it, buyIt, name, price, inUse, canUse, onUse, onClose, i
         );
       case 'celebration':
         if (!it.key) return <ClassicWin w={Math.min(big, 220)} h={Math.min(big, 220) * 1.15} />;
-        return isCelebration(it.key) ? <WinnerMock kind={it.key} w={big} play={play} /> : null;
+        return isCelebration(it.key) ? <WinnerMock kind={it.key} w={big} onPlay={() => playReal(it.key)} /> : null;
       case 'rush': {
         const d = Number(it.key);
         const cw = Math.min(70, big / 5.2);
@@ -986,7 +993,7 @@ function PreviewModal({ it, buyIt, name, price, inUse, canUse, onUse, onClose, i
             </Row>
             <ScrollView style={{ maxHeight: height - (it && !it.free && !canUse ? 380 : 220) }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} nestedScrollEnabled bounces={false}>
               <View style={{ alignItems: 'center' }}>{body()}</View>
-              {it?.kind === 'celebration' ? <Button title={t('store.play')} icon="play" variant="secondary" onPress={() => setPlay(Date.now())} style={{ alignSelf: 'stretch', marginTop: 12 }} /> : null}
+              {it?.kind === 'celebration' && it.key ? <Button title={t('store.playCelebration')} icon="play" variant="gold" shine onPress={() => playReal(it.key)} style={{ alignSelf: 'stretch', marginTop: 12 }} /> : null}
             </ScrollView>
             {/* Always at the bottom (owner, 2026-12-14): Use / In use, or what to do to get it. */}
             {personal && canUse ? (
@@ -1062,28 +1069,32 @@ function KitRow({ label, children, style }: { label: string; children: React.Rea
   );
 }
 
-/** A small winner card (like the game's) the celebration plays over. */
-function WinnerMock({ kind, w, play }: { kind: CelebrationKey; w: number; play: number }) {
+/** The celebration as a framed premium poster with a big gold Play button (it plays on the real winner card). */
+function WinnerMock({ kind, w, onPlay }: { kind: CelebrationKey; w: number; onPlay: () => void }) {
   const { t } = useTranslation();
+  const h = Math.round(w * 1.05);
   return (
-    <View style={{ width: w, height: 300, borderRadius: 18, overflow: 'hidden' }}>
-      <MovingPoster key={play} kind={kind} width={w} height={300} />
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 16 }}>
+    <LinearGradient colors={['#FFF6C8', '#F5B700', '#8A5A00', '#FFE27A', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 20, padding: 2.5 }}>
+      <Pressable onPress={withTap(onPlay)} style={{ width: w - 5, height: h, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+        <CelebrationPoster kind={kind} width={w - 5} height={h} />
+        <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['#FFF6C8', '#F5B700', '#B87400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mockPlay}>
+          <Ionicons name="play" size={30} color="#3B1D00" style={{ marginLeft: 4 }} />
+        </LinearGradient>
+        <View style={{ position: 'absolute', bottom: 14, left: 0, right: 0, alignItems: 'center' }} pointerEvents="none">
           <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mockPlate}>
             <View style={styles.mockInner}>
               <T style={styles.mockTitle} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                 {t('winner.congrats')}
               </T>
               <T style={styles.mockSub} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {t('premium.celebrations.' + kind)}
+                {t('store.tapToPlay')}
               </T>
             </View>
           </LinearGradient>
         </View>
-      </View>
-      {/* The celebration plays inside the card only */}
-    </View>
+      </Pressable>
+    </LinearGradient>
   );
 }
 
@@ -1147,6 +1158,7 @@ const styles = StyleSheet.create({
   useOneText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 15, color: '#3B1D00' },
   kitLabel: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 14, letterSpacing: 1.2, color: '#FDE68A' },
   mockPlate: { borderRadius: 16, padding: 2.5, minWidth: '70%' },
+  mockPlay: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#FFF6C8', shadowColor: '#F5B700', shadowOpacity: 0.8, shadowRadius: 16, elevation: 10 },
   mockInner: { borderRadius: 14, backgroundColor: 'rgba(26,10,48,0.92)', paddingVertical: 10, paddingHorizontal: 16, alignItems: 'center' },
   mockTitle: { fontFamily: 'LuckiestGuy_400Regular', fontSize: 22, lineHeight: 28, color: '#FFD43B', letterSpacing: 1.5 },
   mockSub: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: '#FDE68A' },

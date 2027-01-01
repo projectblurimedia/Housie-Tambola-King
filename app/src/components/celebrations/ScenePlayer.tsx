@@ -432,7 +432,8 @@ export function ScenePlayer({ code, width, height, bare, once, silent, onEnd }: 
       const st = Date.now();
       if (feed) clearInterval(feed);
       feed = setInterval(() => {
-        const ahead = (Date.now() - st) / 1000 + 1.2;
+        // in half-second steps: every step re-renders the scene, so fewer steps = smoother on busy phones
+        const ahead = Math.ceil(((Date.now() - st) / 1000 + 1.2) * 2) / 2;
         setUpTo((u) => (ahead > u ? ahead : u));
         if (ahead >= dur && feed) clearInterval(feed);
       }, 180);

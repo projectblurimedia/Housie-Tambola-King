@@ -2389,7 +2389,7 @@
     "play": "Play",
     "dice": "Dice",
     "pawns": "Pawns",
-    "tapToPlay": "Tap ▶ to watch it play",
+    "tapToPlay": "Tap to play with its sound",
     "loading": "Drawing…",
     "packIncludes": "10 matching looks: app theme, profile ring, ticket, winner celebration, 4 game boards, Show card back and Spy card. Boards are picked when you create a game.",
     "applyPack": "Apply whole pack",
@@ -2501,7 +2501,7 @@
         "spy": "Find the Spy card"
       }
     },
-    "playCelebration": "Play celebration",
+    "playCelebration": "Play on the winner card",
     "inPack": "Comes in the {{name}} pack — buy the pack to get all its looks.",
     "original": "Original"
   },
