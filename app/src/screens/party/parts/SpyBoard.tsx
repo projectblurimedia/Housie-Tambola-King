@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Easing, Modal, Pressable, StyleSheet, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Dimensions, Easing, Keyboard, Modal, Pressable, StyleSheet, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -98,7 +98,7 @@ export function SpyBoard({
   const holding = g.phase === 'clue' && seconds > clueTime;
   const theme = myTheme();
   // nothing else pops up while the "Round N" banner is up
-  const bannerUp = useRoundBannerUp();
+  const bannerUp = useRoundBannerUp(state.game.status === 'playing' && state.game.rounds >= 2 ? `${state.game.id}:${state.game.roundNo}` : undefined);
   const navigation = useNavigation();
   const topBar = (title: string, sub: string, avatarKey?: string, mine?: boolean, info?: { icon?: string; text: string } | null) => (
     <PartyTopBar
@@ -239,6 +239,9 @@ export function SpyBoard({
   };
 
   const [sheetReady, setSheetReady] = useState(false);
+  // the word box pop-up can be closed (✕): the box then sits in the game under the speaker
+  const [clueClosed, setClueClosed] = useState<string | null>(null);
+  const clueKey = `${g.roundNo}:${turnId ?? ''}`;
   useEffect(() => setSheetReady(false), [myTurn, turnId, g.roundNo]);
   useEffect(() => {
     if (sheetReady || !myTurn || popup || shown || bannerUp) return;
@@ -352,8 +355,22 @@ export function SpyBoard({
         {tabs}
         {cardView}
         {speaker ? <SpeakerCard player={speaker} name={myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)} status={holding ? 'ready' : myTurn ? 'mine' : speakerTyping ? 'typing' : 'thinking'} seconds={shownSecs} /> : null}
+        {myTurn && !holding && !bannerUp && !(sheetReady && !shown && !popup && clueClosed !== clueKey) ? (
+          <GoldFrame radius={20} width={1.5} colors={theme.deep} innerStyle={{ padding: 12, gap: 8 }} style={{ marginTop: spacing.sm }}>
+            <T style={styles.sheetTitle} numberOfLines={1}>⭐ {t('party.spy.yourTurn')}</T>
+            <Row gap={8} style={{ alignSelf: 'stretch' }}>
+              <FocusInput value={text} onChangeText={onTextChange} placeholder={t('party.spy.writePlaceholder')} onSubmit={send} />
+              <Pressable onPress={withTap(send)} disabled={!text.trim() || sending} accessibilityLabel={t('party.spy.send')} style={({ pressed }) => [styles.sendBtn, (!text.trim() || sending) && { opacity: 0.5 }, pressed && { transform: [{ scale: 0.95 }] }]}>
+                <LinearGradient colors={GOLD_FILL} style={styles.sendFill}>
+                  <Ionicons name="send" size={20} color="#3B1D00" />
+                </LinearGradient>
+              </Pressable>
+            </Row>
+          </GoldFrame>
+        ) : null}
         <ClueSheet
-          visible={myTurn && sheetReady && !shown && !popup && !bannerUp}
+          visible={myTurn && sheetReady && !shown && !popup && !bannerUp && clueClosed !== clueKey}
+          onClose={() => setClueClosed(clueKey)}
           said={clues.map((c) => ({ name: nameOf(c.userId), text: c.text, avatarKey: playerOf(c.userId)?.avatarKey ?? 'a1' }))}
           card={card}
           premiumCard={premiumCard}
@@ -602,26 +619,38 @@ function SpeakerCard({ player, name, status, seconds }: { player: PartyPlayer; n
 }
 
 /** My turn: a sheet slides up with my card, the word box (keyboard opens) and the seconds left. */
-function ClueSheet({ visible, said, card, premiumCard, seconds, text, onText, onSend, sending, theme }: { visible: boolean; said: { name: string; text: string; avatarKey: string }[]; card: ReturnType<typeof spyCard>; premiumCard: string | null; seconds: number; text: string; onText: (v: string) => void; onSend: () => void; sending: boolean; theme: ReturnType<typeof myTheme> }) {
-  const { t } = useTranslation();
-  const urgent = seconds <= 5;
-  const input = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+/** The word box that really asks for the keyboard (Android often focuses without showing it). */
+function useSureFocus(input: React.RefObject<React.ComponentRef<typeof TextInput> | null>, on: boolean) {
   React.useEffect(() => {
-    if (!visible) return;
-    // A Modal's input often misses the first focus on Android: try again until it really has it.
-    const ids = [150, 400, 700, 1100, 1600].map((ms) =>
+    if (!on) return;
+    const ids = [120, 350, 650, 1000, 1500, 2100, 2900].map((ms) =>
       setTimeout(() => {
         const el = input.current;
-        if (el && !el.isFocused()) {
+        if (!el) return;
+        if (!el.isFocused() || !Keyboard.isVisible()) {
           el.blur();
-          el.focus();
+          setTimeout(() => el.focus(), 30);
         }
       }, ms),
     );
     return () => ids.forEach(clearTimeout);
-  }, [visible]);
+  }, [on, input]);
+}
+function FocusInput({ value, onChangeText, placeholder, onSubmit }: { value: string; onChangeText: (v: string) => void; placeholder: string; onSubmit: () => void }) {
+  const input = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+  useSureFocus(input, true);
   return (
-    <Modal transparent visible={visible} animationType="slide" statusBarTranslucent onRequestClose={() => undefined} onShow={() => {
+    <TextInput ref={input} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="rgba(255,255,255,0.45)" maxLength={30} autoFocus showSoftInputOnFocus returnKeyType="send" onSubmitEditing={onSubmit} style={styles.input} />
+  );
+}
+function ClueSheet({ visible, onClose, said, card, premiumCard, seconds, text, onText, onSend, sending, theme }: { visible: boolean; onClose: () => void; said: { name: string; text: string; avatarKey: string }[]; card: ReturnType<typeof spyCard>; premiumCard: string | null; seconds: number; text: string; onText: (v: string) => void; onSend: () => void; sending: boolean; theme: ReturnType<typeof myTheme> }) {
+  const { t } = useTranslation();
+  const urgent = seconds <= 5;
+  const input = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+  // A Modal's input often misses the first focus on Android: try until it has it AND the keyboard is up.
+  useSureFocus(input, visible);
+  return (
+    <Modal transparent visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onClose} onShow={() => {
       setTimeout(() => input.current?.focus(), 80);
     }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.sheetBack}>
@@ -641,6 +670,9 @@ function ClueSheet({ visible, said, card, premiumCard, seconds, text, onText, on
                 {seconds}
               </T>
             </View>
+            <Pressable onPress={onClose} hitSlop={8} accessibilityLabel={t('common.close')} style={({ pressed }) => [styles.sheetClose, pressed && { opacity: 0.7 }]}>
+              <Ionicons name="close" size={20} color="#fff" />
+            </Pressable>
           </Row>
           {card ? (
             <View style={{ marginVertical: spacing.sm }}>
@@ -860,7 +892,6 @@ function RevealBanner({ result, spy, spyName, word, right, wrong, theme }: { res
       </LinearGradient>
       {spy ? (
         <Animated.View style={{ alignItems: 'center', marginTop: spacing.md, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
-          <View style={styles.spyHalo} />
           <View>
             <LinearGradient colors={escaped ? GOLD_EDGE : ['#FB7185', '#7F1D1D']} style={styles.spyRing}>
               <Avatar avatarKey={spy.avatarKey} size={84} />
@@ -1105,6 +1136,7 @@ const styles = StyleSheet.create({
   announceWord: { fontFamily: fonts.display, fontSize: 34, lineHeight: 42, color: '#3B0A22', marginTop: 4, letterSpacing: 1 },
   myTurnBox: { marginTop: spacing.md, padding: spacing.md, borderRadius: 18, backgroundColor: 'rgba(245,183,0,0.12)', borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.75)' },
   input: { flex: 1, height: 50, borderRadius: 25, paddingHorizontal: 18, paddingVertical: 0, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'rgba(251,113,133,0.6)', color: '#fff', fontFamily: fonts.medium, fontSize: 16, includeFontPadding: false, textAlignVertical: 'center' },
+  sheetClose: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   sendBtn: { width: 50, height: 50, borderRadius: 25, overflow: 'hidden' },
   sendFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   sectionTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, color: '#FDE68A', marginTop: spacing.md, marginBottom: 8 },

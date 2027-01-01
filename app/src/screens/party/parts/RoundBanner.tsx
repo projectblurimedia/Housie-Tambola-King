@@ -44,8 +44,9 @@ export function noteRound(gameId: string, roundNo: number, rounds: number, turnN
 /** Time (Date.now) until which a "Round N" banner (and its gap) holds a round's pop-ups back. */
 export const roundBannerUntil = () => until + ROUND_GAP_MS;
 /** True while the "Round N" banner is up: every other pop-up / info card of a game waits (owner, 2026-12-30). */
-export function useRoundBannerUp() {
-  return useSyncExternalStore(
+const firstSeen = new Map<string, number>();
+export function useRoundBannerUp(roundKey?: string) {
+  const flag = useSyncExternalStore(
     (fn) => {
       subs.add(fn);
       return () => subs.delete(fn);
@@ -53,6 +54,18 @@ export function useRoundBannerUp() {
     () => up,
     () => false,
   );
+  // Belt and braces (owner, 2027-01-01: "Round 1" and a pop-up still came together): the banner's
+  // time window, and the first moments this board sees a new round, hold pop-ups too.
+  if (roundKey && !firstSeen.has(roundKey)) firstSeen.set(roundKey, Date.now());
+  const localUntil = roundKey ? (firstSeen.get(roundKey) ?? 0) + ROUND_BANNER_MS + ROUND_GAP_MS : 0;
+  const left = Math.max(roundBannerUntil(), localUntil) - Date.now();
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (left <= 0) return;
+    const id = setTimeout(() => tick((v) => v + 1), left + 30);
+    return () => clearTimeout(id);
+  }, [left > 0, roundKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  return flag || left > 0;
 }
 
 /**

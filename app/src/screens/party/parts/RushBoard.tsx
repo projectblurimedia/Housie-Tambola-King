@@ -59,7 +59,7 @@ export function RushBoard({
 }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
-  const bannerUp = useRoundBannerUp();
+  const bannerUp = useRoundBannerUp(state.game.status === 'playing' && state.game.rounds >= 2 ? `${state.game.id}:${state.game.roundNo}` : undefined);
   const g = state.game;
   const s = g.state;
   const me = state.me.userId;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { CardBack, SpyCard, spyAspect } from '@/components/PremiumCards';
-import { BoardShot } from '@/data/boardShots';
+import { BoardShot, BoardShotPart } from '@/data/boardShots';
 import { CARD_RATIO, RushCard } from '@/screens/party/parts/RushCards';
 import { LudoLookThumb } from '@/screens/party/parts/LudoArt';
 import { PACK_BIZ_FROM, PACK_DRAW_FROM, PACK_LUDO_FROM, PACK_RUSH_FROM, THEME_PACKS } from '@/theme/themePacks';
@@ -47,16 +47,33 @@ export const PartyWinArt = React.memo(function PartyWinArt({ kind, pack, w, h }:
     const cw = Math.min(((h - 14) * 81) / 117, w / (1 + 0.62 * 2) - 2);
     body = fan(3, cw, (cw * 117) / 81, () => <CardBack kind={key} width={cw} />);
   } else if (kind === 'spy') {
+    // three secret cards fanned (the front one says WINNER), filling the space
     const a = spyAspect(key);
-    const cw = Math.min(h / a, w * 0.8);
-    body = <SpyCard kind={key} width={cw} word="WINNER" />;
+    const cw = Math.min((h - 12) / a, w / (1 + 0.62 * 2) - 2);
+    body = fan(3, cw, cw * a, (i) => <SpyCard kind={key} width={cw} word={i === 1 ? 'WINNER' : '???'} />);
   } else if (kind === 'ludo') {
     body = <LudoLookThumb index={pack != null ? PACK_LUDO_FROM + pack : 0} size={Math.min(w, h)} />;
   } else if (kind === 'biz') {
     body = <BoardShot kind="biz" look={pack != null ? PACK_BIZ_FROM + pack : 0} size={Math.min(w, h)} />;
   } else if (kind === 'draw') {
-    const bw = Math.min(w, h / 1.77);
-    body = <BoardShot kind="draw" look={pack != null ? PACK_DRAW_FROM + pack : 0} w={bw} h={bw * 1.77} />;
+    const lk = pack != null ? PACK_DRAW_FROM + pack : 0;
+    if (w > h * 1.1) {
+      // sideways: the board (with its drawing) on the left, the top bar and the colours / tools tray on the right
+      const bs = h;
+      const rw = Math.min(w - bs - 6, h * 1.3);
+      body = (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <BoardShotPart kind="draw" look={lk} x={4} y={204} pw={392} ph={376} cw={bs} ch={bs} radius={10} />
+          <View style={{ gap: 6 }}>
+            <BoardShotPart kind="draw" look={lk} x={6} y={0} pw={388} ph={198} cw={rw} ch={(h - 6) * 0.6} radius={10} />
+            <BoardShotPart kind="draw" look={lk} x={6} y={582} pw={388} ph={122} cw={rw} ch={(h - 6) * 0.4} radius={10} />
+          </View>
+        </View>
+      );
+    } else {
+      const bw = Math.min(w, h / 1.77);
+      body = <BoardShot kind="draw" look={lk} w={bw} h={bw * 1.77} />;
+    }
   }
   return (
     <View pointerEvents="none" style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>

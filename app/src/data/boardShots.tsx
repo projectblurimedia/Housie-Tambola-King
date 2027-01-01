@@ -59,3 +59,18 @@ export const BoardShot = React.memo(function BoardShot({ kind, look, size, w, h 
     </View>
   );
 });
+
+/**
+ * A part of a board picture (in its own 0…w × 0…h units), fitted into cw × ch: used to lay the Draw & Guess
+ * game out sideways on the winner card (board on the left, top bar + tray on the right).
+ */
+export function BoardShotPart({ kind, look, x, y, pw, ph, cw, ch, radius = 6 }: { kind: 'biz' | 'draw'; look: number; x: number; y: number; pw: number; ph: number; cw: number; ch: number; radius?: number }) {
+  const s = SHOTS[kind][look];
+  if (!s) return null;
+  const k = Math.min(cw / pw, ch / ph);
+  return (
+    <View style={{ width: pw * k, height: ph * k, overflow: 'hidden', borderRadius: radius }}>
+      <Image source={s.src} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: -x * k, top: -y * k, width: s.w * k, height: s.h * k }} />
+    </View>
+  );
+}

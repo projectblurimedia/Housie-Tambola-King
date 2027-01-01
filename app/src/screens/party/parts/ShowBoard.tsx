@@ -330,7 +330,7 @@ export function ShowBoard({
   // starting one seat further each pass (the same rule as the server, before its first pick).
   const bySeat = [...playing].sort((a, b) => a.seat - b.seat);
   const picker = g.phase !== 'pass' ? null : (g.state.picker ?? (bySeat.length ? bySeat[(Math.max(1, g.roundNo) - 1) % bySeat.length]?.userId : null));
-  const bannerUp = useRoundBannerUp();
+  const bannerUp = useRoundBannerUp(state.game.status === 'playing' && state.game.rounds >= 2 ? `${state.game.id}:${state.game.roundNo}` : undefined);
   // a new round: the "Round N" banner first, a short gap, then my turn opens
   const myPickTurn = picker === me.userId && !iShowed && me.pick === null && !bannerUp;
   // My hand opens big only on my turn to pick and closes into a small fan otherwise (owner, 2026-12-27).

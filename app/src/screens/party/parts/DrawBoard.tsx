@@ -28,7 +28,7 @@ import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { Rays } from '@/components/Wordmark';
 import { GOLD_EDGE } from './Premium';
-import { NextRoundBar, roundBannerUntil, useRoundBannerUp } from './RoundBanner';
+import { NextRoundBar, useRoundBannerUp } from './RoundBanner';
 import { FILL_GRID, eraseLines, floodFill, runsBox, runsPath } from '@/game/engine/floodFill';
 
 /** A stroke: colour, width (in 1000ths of the canvas) and points x, y, x, y … (0–1000). */
@@ -133,16 +133,8 @@ export function DrawBoard({
 }) {
   const { t } = useTranslation();
   const navigation = useNavigation();
-  const bannerFlag = useRoundBannerUp();
-  const [, setHoldTick] = useState(0);
-  const holdLeft = roundBannerUntil() - Date.now();
-  useEffect(() => {
-    if (holdLeft <= 0) return;
-    const id = setTimeout(() => setHoldTick((v) => v + 1), holdLeft + 30);
-    return () => clearTimeout(id);
-  }, [holdLeft > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   // "Round N" first, then (after its gap) the word picker / turn pop-ups — never both at once
-  const bannerUp = bannerFlag || holdLeft > 0;
+  const bannerUp = useRoundBannerUp(state.game.status === 'playing' && state.game.rounds >= 2 ? `${state.game.id}:${state.game.roundNo}` : undefined);
   const g = state.game;
   const s = g.state;
   const me = state.me.userId;
@@ -672,6 +664,12 @@ export function DrawBoard({
   );
 
   const [revealClosed, setRevealClosed] = useState('');
+  // the word at the end of a turn shows 3 s (owner, 2027-01-01), then the board again
+  useEffect(() => {
+    if (g.phase !== 'reveal' || bannerUp) return;
+    const id = setTimeout(() => setRevealClosed(turnKey), 3000);
+    return () => clearTimeout(id);
+  }, [g.phase, turnKey, bannerUp]);
   // The ring timer's full circle = the time this turn started with.
   const turnFull = useRef<{ key: string; max: number }>({ key: '', max: 1 });
   if (turnFull.current.key !== turnKey) turnFull.current = { key: turnKey, max: Math.max(1, seconds) };
