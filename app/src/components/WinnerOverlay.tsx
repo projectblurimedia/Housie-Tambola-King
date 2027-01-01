@@ -458,7 +458,7 @@ export function WinnerOverlay() {
                 {current.items[0]?.party ? (
                   // the party game itself in the winner's theme (its cards / board), in place of the Housie patterns
                   <View style={{ marginTop: spacing.sm }}>
-                    <PartyWinArt kind={current.items[0].party} pack={packIndexOfTheme(winnerThemes.length === 1 ? winnerThemes[0] : appTheme)} w={240} h={128} />
+                    <PartyWinArt kind={current.items[0].party} pack={packIndexOfTheme(winnerThemes.length === 1 ? winnerThemes[0] : appTheme)} theme={winnerThemes.length === 1 && winnerThemes[0] !== '-' ? winnerThemes[0] : appTheme} label={current.items[0].label} w={240} h={128} />
                   </View>
                 ) : (
                 <ScrollView

@@ -342,7 +342,7 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
               <View pointerEvents="none" style={{ position: 'absolute', left: px * s, top: py * s, width: pw * s, height: ph * s, borderRadius: 12 * s, overflow: 'hidden', borderWidth: Math.max(1, 2 * s), borderColor: pp?.metal[1] ?? '#D4A017' }}>
                 <LinearGradient colors={pp ? [pp.hero[2], pp.hero[1], pp.hero[0]] : ['#2A1A3E', '#160C24', '#08040F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
                 <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                  <PartyWinArt kind={items[0].party ?? ''} pack={pk} w={(box.w + 4) * s} h={(box.h + 8) * s} />
+                  <PartyWinArt kind={items[0].party ?? ''} pack={pk} label={items[0].label} w={(box.w + 4) * s} h={(box.h + 8) * s} />
                 </View>
               </View>
             );
