@@ -45,7 +45,7 @@ const ULTRA_BIZ: Partial<BizLook>[] = [
   { bg: '#351852', tile: '#334C9A', line: '#C99BF2', ultra: { u: 4, tile2: '#1E1245', corners: ['#F06CAD', '#4085F6', '#1DAC7D', '#F5A011'] } },
   { light: true, ink: '#1F2937', bg: '#ECEBF3', tile: '#E3E3EC', line: '#111417', ultra: { u: 5, tile2: '#F1F1F6', corners: ['#B9364B', '#ACE2CF', '#F3D299', '#4F6CC4'] } },
   { bg: '#140A05', tile: '#C77B4A', line: '#5A2A12', ink: '#2A1208', light: true, ultra: { u: 6, brush: true, tile2: '#9A5530', corners: ['#D98B54', '#B8693E', '#8F4F28', '#C77B4A'] } },
-  { bg: '#03100B', tile: '#0E6746', line: '#FFF1A8', ultra: { u: 7, tile2: '#03100B', corners: ["#52E8FA","#F5C542","#EC4899","#22D3EE"] } },
+  { bg: '#140214', tile: '#5C0F5E', line: '#FFF1A8', ultra: { u: 7, tile2: '#140214', corners: ["#F0ABFC","#F5C542","#EC4899","#22D3EE"] } },
   { bg: '#070B18', tile: '#1E1B4B', line: '#FFE4E6', ultra: { u: 8, tile2: '#070B18', corners: ["#F472B6","#FBCFE8","#A78BFA","#38BDF8"] } },
   { bg: '#12060E', tile: '#4A1832', line: '#FFF8F0', ultra: { u: 9, tile2: '#12060E', corners: ["#E8A598","#F5D0C5","#B76E79","#FDE68A"] } },
   { bg: '#000000', tile: '#050505', line: '#FFFFFF', ultra: { u: 10, tile2: '#000000', corners: ["#D1D5DB","#D4AF37","#B91C1C","#2563EB"] } },

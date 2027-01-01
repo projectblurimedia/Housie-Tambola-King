@@ -342,13 +342,13 @@ const ULTRA_BASE: [PackId, PackId, Partial<ThemePack>][] = [
   }],
   // Masquerade (gallery 18, approved 2026-12-24)
   ['galaxy', 'umasq', {
-    // app colours = Burgundy Velvet (owner, 2027-01-01: the green gradient was not nice); the pictures keep their peacock green
-    dark: true, hero: ["#0F0206","#5E0B26","#A3264F"], acc: '#FFC6D6', acc2: '#FFD7E2', ink: '#FFF5F8',
-    metal: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8', '#432D00'], paper: ['#03100B', '#052117'],
-    app: { primary: '#C2456E', primaryDark: '#5E0B26', primaryLight: '#FFC6D6', page: '#FFF7FA', pageAlt: '#FCEEF3', pageBorder: '#F7DCE5', dark: { bg: '#0F0206', surface: '#2A0712', surfaceAlt: '#3A0F1E', border: '#7A5200' } },
-    ticket: { frame: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8'], paper: '#0A2B1F', cell: '#0A2B1F', cellBorder: '#0A2B1F', ink: '#F5FCFF', blankCell: '#0A2B1F', line: '#F5FCFF', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
-    draw: { paper: ['#EEFAFF'], ink: '#056642' },
-    cards: { create: ['#8A1438', '#C2456E'], join: ['#22040F', '#5E0B26'] },
+    // Magenta Night (owner, 2027-01-01): app colours, tickets, cards and boards all magenta + gold
+    dark: true, hero: ["#140214","#5C0F5E","#C026A8"], acc: '#F0ABFC', acc2: '#FBD0F5', ink: '#FFF5FE',
+    metal: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8', '#432D00'], paper: ['#0A010A', '#1F0720'],
+    app: { primary: '#C026A8', primaryDark: '#5C0F5E', primaryLight: '#F0ABFC', page: '#FFF5FE', pageAlt: '#FBEAF8', pageBorder: '#F5D3EE', dark: { bg: '#0A010A', surface: '#1F0720', surfaceAlt: '#2E0F30', border: '#7A5200' } },
+    ticket: { frame: ['#FFF1A8', '#D4A017', '#7A5200', '#FFF1A8'], paper: '#1F0720', cell: '#1F0720', cellBorder: '#1F0720', ink: '#FFF5FE', blankCell: '#1F0720', line: '#FFF5FE', mark: 'heart', markColors: ['#FFFFFF', '#000000'] },
+    draw: { paper: ['#FDF0FF'], ink: '#7E1B82' },
+    cards: { create: ['#A21CAF', '#F0ABFC'], join: ['#300A35', '#7E1B82'] },
   }],
   // Sakura Night (gallery 14, approved 2026-12-24)
   ['butterfly', 'usakura', {
@@ -437,8 +437,8 @@ const FINISH: Partial<Record<string, Finish>> = {
     createStops: ['#0B4F7A', '#2B8CC4', '#9EDCF7', '#3B9AD0', '#0B4F7A'], joinStops: ['#06223F', '#0E3E66', '#2B6A99', '#0E3E66', '#06223F'] },
   ugalaxy: { button: ['#E9D5FF', '#8B5CF6', '#4C1D95', '#C084FC', '#2E1065'], edge: ['#F5F3FF', '#A78BFA', '#FFFFFF', '#6D28D9'], glow: '#C4B5FD',
     createStops: ['#1E0B4A', '#5B21B6', '#A78BFA', '#6D28D9', '#1E0B4A'], joinStops: ['#05021A', '#140A3A', '#2E1065', '#140A3A', '#05021A'] },
-  umasq: { button: ['#FFC2D4', '#C2456E', '#8A0F3A', '#E0507E', '#4A0618'], edge: ['#FFF1A8', '#D4A017', '#FFE27A', '#7A5200'], glow: '#FFC6D6',
-    createStops: ['#4A0618', '#8A0F3A', '#E0507E', '#A3264F', '#4A0618'], joinStops: ['#0F0206', '#22040F', '#5E0B26', '#22040F', '#0F0206'] },
+  umasq: { button: ['#FBD0F5', '#C026A8', '#7E1B82', '#F0ABFC', '#3B0A3E'], edge: ['#FFF1A8', '#D4A017', '#FFE27A', '#7A5200'], glow: '#F0ABFC',
+    createStops: ['#3B0A3E', '#A21CAF', '#F0ABFC', '#C026A8', '#3B0A3E'], joinStops: ['#0A010A', '#300A35', '#7E1B82', '#300A35', '#0A010A'] },
   usakura: { button: ['#FFE4F1', '#F472B6', '#BE185D', '#F9A8D4', '#831843'], edge: ['#FFF0F7', '#F472B6', '#FFFFFF', '#BE185D'], glow: '#FBCFE8',
     createStops: ['#5A0F35', '#BE185D', '#F9A8D4', '#DB2777', '#5A0F35'], joinStops: ['#0A0B24', '#1E1B4B', '#3B0764', '#1E1B4B', '#0A0B24'] },
   urosegold: { button: ['#FFF1E8', '#F2B8A0', '#C27C6A', '#F7D3C2', '#8C4A3C'], buttonInk: '#3A1510', edge: ['#FFE9DF', '#C27C6A', '#FFD7C2', '#8C4A3C'], glow: '#F7C9A8',
