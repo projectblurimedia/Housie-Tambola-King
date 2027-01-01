@@ -4,7 +4,7 @@ import { LeaveRoomButton } from '@/components/LeaveRoomButton';
 import { ActivityIndicator, Animated, Easing, Image, Keyboard, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient as SvgLinear, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { drawLook, glitterPath, paperDeco } from './drawLooks';
+import { drawLook, paperDeco } from './drawLooks';
 import { DRAW_R, DrawFrame, DrawFrameEdge, UltraPaper, drawFrameT } from './DrawPaper';
 import { ULTRA_ART } from '@/theme/ultraAssets';
 import { Gem, drawUiOf } from './drawUi';
@@ -28,7 +28,7 @@ import { fonts, spacing } from '@/theme';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { Rays } from '@/components/Wordmark';
 import { GOLD_EDGE } from './Premium';
-import { NextRoundBar, useRoundBannerUp } from './RoundBanner';
+import { NextRoundBar, roundBannerUntil, useRoundBannerUp } from './RoundBanner';
 import { FILL_GRID, eraseLines, floodFill, runsBox, runsPath } from '@/game/engine/floodFill';
 
 /** A stroke: colour, width (in 1000ths of the canvas) and points x, y, x, y … (0–1000). */
@@ -37,6 +37,18 @@ type Stroke = { id: string; c: string; w: number; p: number[]; f?: number[]; o?:
 export type DrawFeedItem = { key: number; kind: 'guess' | 'guessed' | 'close' | 'nearly'; userId?: string; text: string; points?: number };
 
 /** The colour balls in one row under the canvas (the rainbow ball opens all 50). */
+/** My app theme's own colours for the plain board (owner, 2027-01-01): bright, readable on white. */
+function themeInks(): string[] {
+  const th = currentAppTheme();
+  const out = [th.primary, th.createCard[0], th.createCard[th.createCard.length - 1], th.joinCard[0]].filter(Boolean) as string[];
+  // too light for a white paper = skip
+  return out.filter((c) => {
+    const h = c.replace('#', '');
+    if (h.length < 6) return false;
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return 0.299 * r + 0.587 * g + 0.114 * b < 200;
+  });
+}
 const COLORS = ['#111827', '#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#A855F7', '#EC4899', '#92400E'];
 const SIZES = [6, 14, 28];
 /** Eraser sizes (small / medium / big), like the brush. */
@@ -121,7 +133,16 @@ export function DrawBoard({
 }) {
   const { t } = useTranslation();
   const navigation = useNavigation();
-  const bannerUp = useRoundBannerUp();
+  const bannerFlag = useRoundBannerUp();
+  const [, setHoldTick] = useState(0);
+  const holdLeft = roundBannerUntil() - Date.now();
+  useEffect(() => {
+    if (holdLeft <= 0) return;
+    const id = setTimeout(() => setHoldTick((v) => v + 1), holdLeft + 30);
+    return () => clearTimeout(id);
+  }, [holdLeft > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "Round N" first, then (after its gap) the word picker / turn pop-ups — never both at once
+  const bannerUp = bannerFlag || holdLeft > 0;
   const g = state.game;
   const s = g.state;
   const me = state.me.userId;
@@ -132,7 +153,16 @@ export function DrawBoard({
   const opts = g.options as { look?: number; looks?: Record<string, number> };
   const look = drawLook(drawer && opts.looks?.[drawer] != null ? opts.looks[drawer] : drawer && drawer === state.game.hostId ? opts.look : 0);
   const paperBase = look.paper[look.paper.length - 1];
-  const palette = look.key === 'plain' ? COLORS : [look.ink, ...COLORS.filter((c) => c.toUpperCase() !== look.ink.toUpperCase())].slice(0, COLORS.length);
+  const palette = useMemo(() => {
+    const first = look.key === 'plain' ? ['#111827', ...themeInks()] : [look.ink];
+    const seen = new Set<string>();
+    return [...first, ...COLORS].filter((c) => {
+      const u = c.toUpperCase();
+      if (seen.has(u)) return false;
+      seen.add(u);
+      return true;
+    }).slice(0, COLORS.length);
+  }, [look.key, look.ink]);
   // The drawer's tools sit in one framed tray (approved design): the pack's rim colour on ultra papers.
   // Every colour round the board from the pack's approved design (drawUi.tsx).
   // Owner, 2026-12-29: another player's ultra pack changes only the board (frame + paper) and their own
@@ -331,6 +361,7 @@ export function DrawBoard({
 
   // ------------------------------------------------------------ drawing (drawer)
   const [color, setColor] = useState(palette[0]);
+  useEffect(() => setColor(palette[0]), [turnKey, palette]); // eslint-disable-line react-hooks/exhaustive-deps
   const [size, setSize] = useState(SIZES[1]);
   const [eraser, setEraser] = useState(false);
   const [eraserSize, setEraserSize] = useState(ERASER_SIZES[1]);
@@ -535,12 +566,11 @@ export function DrawBoard({
     if (isWhite(c) && (look.pic != null || look.ultra != null)) return null;
     if (isWhite(c)) return <Path key={key} d={d} stroke={paperBase} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
     const col = look.grad && c.toUpperCase() === look.ink.toUpperCase() ? 'url(#inkg)' : c;
-    if (!look.glow && !look.glitter && !look.chalk && !look.opacity) return <Path key={key} d={d} stroke={col} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
+    if (!look.glow && !look.opacity) return <Path key={key} d={d} stroke={col} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
     return (
       <G key={key}>
-        {look.glow ? <Path d={d} stroke={col} strokeWidth={w * 2.6} strokeOpacity={0.28} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
-        <Path d={d} stroke={col} strokeWidth={w} strokeOpacity={look.opacity ?? 1} strokeDasharray={look.chalk ? [w * 1.7, w * 0.55] : undefined} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        {look.glitter ? <Path d={glitterPath(st.p, k, Math.max(0.9, w * 0.2))} fill={look.glitter} /> : null}
+        {look.glow ? <Path d={d} stroke={col} strokeWidth={w * 1.8} strokeOpacity={0.14} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
+        <Path d={d} stroke={col} strokeWidth={w} strokeOpacity={look.opacity ?? 1} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       </G>
     );
   };
@@ -548,7 +578,7 @@ export function DrawBoard({
   // Room chat button: inside the guess card with the box and send (owner, 2026-12-23), else beside the note.
   const chatButton = (
     <Pressable onPress={openChat} accessibilityLabel={t('chat.title')} style={({ pressed }) => [styles.chatBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
-      <LinearGradient colors={['#C084FC', '#7E22CE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chatFill}>
+      <LinearGradient colors={[...currentAppTheme().createCard] as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.chatFill, { borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }]}>
         <Ionicons name="chatbubbles" size={19} color="#fff" />
       </LinearGradient>
       {chatUnread > 0 ? (
@@ -1746,8 +1776,8 @@ function DrawTurnBanner({ word, accent }: { word: string; accent: string }) {
   useEffect(() => {
     Animated.sequence([
       Animated.spring(a, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
-      Animated.delay(1700),
-      Animated.timing(a, { toValue: 2, duration: 380, useNativeDriver: true }),
+      Animated.delay(700),
+      Animated.timing(a, { toValue: 2, duration: 260, useNativeDriver: true }),
     ]).start(() => setGone(true));
   }, [a]);
   if (gone) return null;

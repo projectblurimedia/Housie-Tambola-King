@@ -1439,7 +1439,7 @@
       "drawThis": "Draw: {{word}}",
       "nextTurnIn": "Next turn in",
       "stDrawing": "Drawing",
-      "stGuessed": "Guessed it",
+      "stGuessed": "Guessed",
       "stGuessing": "Guessing…",
       "stChoosing": "Choosing"
     },

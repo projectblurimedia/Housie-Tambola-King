@@ -37,6 +37,7 @@ export function noteRound(gameId: string, roundNo: number, rounds: number, turnN
   if (first && turnNo > 1) return; // opened mid-round
   until = Date.now() + ROUND_BANNER_MS;
   up = true;
+  queueMicrotask(() => subs.forEach((fn) => fn()));
   if (holdTimer) clearTimeout(holdTimer);
   holdTimer = setTimeout(() => setUp(false), ROUND_BANNER_MS + ROUND_GAP_MS);
 }

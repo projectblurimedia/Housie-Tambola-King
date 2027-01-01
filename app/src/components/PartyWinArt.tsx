@@ -55,8 +55,8 @@ export const PartyWinArt = React.memo(function PartyWinArt({ kind, pack, w, h }:
   } else if (kind === 'biz') {
     body = <BoardShot kind="biz" look={pack != null ? PACK_BIZ_FROM + pack : 0} size={Math.min(w, h)} />;
   } else if (kind === 'draw') {
-    const bw = Math.min(w, h / 1.55);
-    body = <BoardShot kind="draw" look={pack != null ? PACK_DRAW_FROM + pack : 0} w={bw} h={bw * 1.55} />;
+    const bw = Math.min(w, h / 1.77);
+    body = <BoardShot kind="draw" look={pack != null ? PACK_DRAW_FROM + pack : 0} w={bw} h={bw * 1.77} />;
   }
   return (
     <View pointerEvents="none" style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
