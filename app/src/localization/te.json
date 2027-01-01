@@ -1286,7 +1286,11 @@
       "gamesN_other": "{{count}} ఆటలు",
       "optGames": "ఆటలు",
       "oneGame": "ఒక్క ఆట",
-      "roundWon": "{{name}} ఆట {{n}} గెలిచారు!"
+      "roundWon": "{{name}} ఆట {{n}} గెలిచారు!",
+      "place1": "1st",
+      "place2": "2nd",
+      "place3": "3rd",
+      "place4": "Finished"
     },
     "coinsOrFree": "ఉచితం లేదా ఆట కాయిన్స్",
     "entry": "ప్రవేశం (కాయిన్స్)",

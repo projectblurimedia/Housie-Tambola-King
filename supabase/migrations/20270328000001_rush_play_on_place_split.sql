@@ -309,3 +309,123 @@ begin
 end;
 $function$
 ;
+
+-- Home Run plays on too (same rules as Colour Rush): finishers take places in state.done, turns skip them.
+create or replace function public._ludo_move(p_game uuid, p_uid uuid, p_token int)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  g public.party_games;
+  v_roll int;
+  v_tok int[];
+  v_side int;
+  v_from int;
+  v_to int;
+  v_sq int;
+  v_stars boolean;
+  v_other text;
+  v_op int[];
+  v_oside int;
+  v_captured jsonb := '[]'::jsonb;
+  j int;
+  v_sixes int;
+  v_done jsonb;
+  v_left int;
+begin
+  select * into g from public.party_games where id = p_game;
+  v_roll := (g.state ->> 'roll')::int;
+  if p_token is null or p_token not between 0 and 3 or v_roll is null then
+    raise exception 'INVALID_MOVE' using errcode = 'P0001';
+  end if;
+  if not exists (select 1 from jsonb_array_elements(public._ludo_options(g.state, p_uid, v_roll)) o where (o ->> 'token')::int = p_token) then
+    raise exception 'INVALID_MOVE' using errcode = 'P0001';
+  end if;
+  v_tok := public._jints(g.state -> 'tokens' -> p_uid::text);
+  v_side := (g.state -> 'sides' ->> p_uid::text)::int;
+  v_stars := coalesce((g.state ->> 'stars')::boolean, true);
+  v_from := v_tok[p_token + 1];
+  v_to := case when v_from = -1 then 0 else v_from + v_roll end;
+  v_tok[p_token + 1] := v_to;
+  v_sq := public._ludo_square(v_side, v_to);
+  -- Landing on another player's token (not on a safe square) sends it back to its yard.
+  if v_sq is not null and not public._ludo_safe(v_sq, v_stars) then
+    for v_other in select jsonb_object_keys(g.state -> 'tokens') loop
+      continue when v_other = p_uid::text;
+      v_oside := (g.state -> 'sides' ->> v_other)::int;
+      v_op := public._jints(g.state -> 'tokens' -> v_other);
+      for j in 1..4 loop
+        if public._ludo_square(v_oside, v_op[j]) = v_sq then
+          v_captured := v_captured || jsonb_build_object('userId', v_other, 'token', j - 1, 'from', v_op[j]);
+          v_op[j] := -1;
+        end if;
+      end loop;
+      g.state := jsonb_set(g.state, array['tokens', v_other], to_jsonb(v_op));
+      update public.party_players set score = (select coalesce(sum(greatest(x, 0)), 0) from unnest(v_op) x)
+       where game_id = p_game and user_id = v_other::uuid;
+    end loop;
+  end if;
+  v_sixes := coalesce((g.state ->> 'sixes')::int, 0);
+  g.state := jsonb_set(g.state, array['tokens', p_uid::text], to_jsonb(v_tok))
+             || jsonb_build_object('last', jsonb_build_object('userId', p_uid, 'token', p_token, 'from', v_from, 'to', v_to,
+                                                              'roll', v_roll, 'captured', v_captured, 'at', extract(epoch from now())));
+  update public.party_games set state = g.state, updated_at = now() where id = p_game;
+  update public.party_players set score = (select coalesce(sum(greatest(x, 0)), 0) from unnest(v_tok) x)
+   where game_id = p_game and user_id = p_uid;
+  perform public._party_broadcast(p_game, 'move', jsonb_build_object('userId', p_uid, 'token', p_token, 'from', v_from, 'to', v_to, 'captured', v_captured));
+  if (select bool_and(x = 56) from unnest(v_tok) x) then
+    -- Play on (owner, 2027-01-01): all four home = the next place; the rest play on until one is left.
+    v_done := coalesce(g.state -> 'done', '[]'::jsonb);
+    select count(*) into v_left from public.party_players
+     where game_id = p_game and active and user_id <> p_uid and not (v_done ? user_id::text);
+    update public.party_players set score = 1000 + 100 * v_left where game_id = p_game and user_id = p_uid;
+    update public.party_games set state = jsonb_set(state, '{done}', v_done || to_jsonb(p_uid::text)) where id = p_game;
+    perform public._party_broadcast(p_game, 'placed', jsonb_build_object('userId', p_uid, 'place', jsonb_array_length(v_done) + 1));
+    if v_left >= 2 then
+      perform public._board_next(p_game, false);
+    else
+      perform public._board_finish(p_game, coalesce((v_done ->> 0)::uuid, p_uid));
+    end if;
+    return;
+  end if;
+  -- Another roll after a six, a capture or a token reaching home.
+  perform public._board_next(p_game, (v_roll = 6 and v_sixes < 3) or jsonb_array_length(v_captured) > 0 or v_to = 56);
+end;
+$$;
+revoke execute on function public._ludo_move(uuid, uuid, int) from public, anon, authenticated;
+
+create or replace function public._board_next(p_game uuid, p_same boolean default false)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  g public.party_games;
+  v_order text[];
+  v_n int;
+  v_i int;
+  v_k int;
+  v_next text;
+  v_done jsonb;
+begin
+  select * into g from public.party_games where id = p_game;
+  if g.kind = 'rush' then
+    perform public._rush_next(p_game, 0);
+    return;
+  end if;
+  select array_agg(x order by o) into v_order from jsonb_array_elements_text(g.state -> 'order') with ordinality t(x, o);
+  v_n := array_length(v_order, 1);
+  v_done := coalesce(g.state -> 'done', '[]'::jsonb);
+  v_next := g.state ->> 'turn';
+  if not p_same or not (not (v_done ? v_next) and exists (select 1 from public.party_players where game_id = p_game and user_id = v_next::uuid and active)) then
+    v_i := array_position(v_order, g.state ->> 'turn');
+    for v_k in 1..v_n loop
+      v_next := v_order[((coalesce(v_i, 0) - 1 + v_k) % v_n) + 1];
+      exit when (not (v_done ? v_next) and exists (select 1 from public.party_players where game_id = p_game and user_id = v_next::uuid and active));
+    end loop;
+  end if;
+  update public.party_games
+     set phase = 'roll',
+         state = state || jsonb_build_object('turn', v_next, 'roll', null,
+                                             'sixes', case when p_same and v_next = g.state ->> 'turn' then coalesce((state ->> 'sixes')::int, 0) else 0 end),
+         deadline = now() + interval '20 seconds', updated_at = now()
+   where id = p_game;
+  perform public._party_broadcast(p_game, 'turn', jsonb_build_object('userId', v_next));
+end;
+$$;
+revoke execute on function public._board_next(uuid, boolean) from public, anon, authenticated;

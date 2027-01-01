@@ -1286,7 +1286,11 @@
       "gamesN_other": "{{count}} games",
       "optGames": "Games",
       "oneGame": "One game",
-      "roundWon": "{{name}} won game {{n}}!"
+      "roundWon": "{{name}} won game {{n}}!",
+      "place1": "1st",
+      "place2": "2nd",
+      "place3": "3rd",
+      "place4": "Finished"
     },
     "coinsOrFree": "Free or play coins",
     "entry": "Entry (coins)",

@@ -15,7 +15,6 @@ import { LudoCoin } from './LudoCoin';
 import { Ionicons } from '@expo/vector-icons';
 import { Die3D } from './Die3D';
 import { ULTRA_ART } from '@/theme/ultraAssets';
-import { UltraDie } from './UltraDie';
 import { DIE_BOX, ULTRA_COINS, ULTRA_COIN_BOX, ULTRA_DICE } from '@/theme/ultraPieces';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type DockPlayer } from './GameDock';
@@ -342,13 +341,14 @@ export function LudoBoard({
                   <Animated.View pointerEvents="none" style={[styles.dieGlow, { opacity: pulse2.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.9] }), transform: [{ scale: pulse2.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.1] }) }] }]} />
                 ) : null}
                 {upright ? (
-                  <UltraDie
+                  // a real 3D tumble with the pack's approved faces (owner, 2027-01-01: the flat die only
+                  // swapped numbers while it turned, which looked fake)
+                  <Die3D
                     value={s.rolled?.roll ?? 6}
                     rollKey={rolledAt}
                     rolling={rolling}
                     size={DIE}
-                    faces={ULTRA_DICE[look.ultra!]}
-                    box={DIE_BOX}
+                    pics={{ faces: ULTRA_DICE[look.ultra!], box: DIE_BOX }}
                     onStart={() => playGameSound('dice')}
                     onLanded={() => {
                       setLandedAt(rolledAt);
@@ -384,7 +384,7 @@ export function LudoBoard({
         return (
           <View key={corner} style={styles.corner}>
             {p ? (
-              <SeatCard p={p} active={active} me={mine} side={side} die={dieSlot} />
+              <SeatCard p={p} active={active} me={mine} side={side} die={dieSlot} place={(((s as { done?: string[] }).done ?? []).indexOf(p.userId) + 1) || 0} left={!state.players.find((x) => x.userId === p.userId)?.active} />
             ) : null}
           </View>
         );
@@ -526,7 +526,7 @@ const UprightPatches = React.memo(function UprightPatches({ u, size, m, cell, tu
  * the outer edge and a fine coloured rim, the photo in a ring of that colour, the first name, hearts and
  * 🏠 count, and the die on its own inset pad (bigger die). Gold rim + glow on their turn.
  */
-function SeatCard({ p, active, me, side, die }: { p: DockPlayer; active: boolean; me: boolean; side: 'left' | 'right'; die: React.ReactNode }) {
+function SeatCard({ p, active, me, side, die, place = 0, left = false }: { p: DockPlayer; active: boolean; me: boolean; side: 'left' | 'right'; die: React.ReactNode; place?: number; left?: boolean }) {
   const { t } = useTranslation();
   const rtl = side === 'right';
   return (
@@ -554,7 +554,22 @@ function SeatCard({ p, active, me, side, die }: { p: DockPlayer; active: boolean
               {me ? t('party.you') : p.name.trim().split(/\s+/)[0]}
             </T>
             <View style={[styles.seatLine, rtl && { flexDirection: 'row-reverse' }]}>
-              {p.out ? null : [0, 1, 2].map((i) => <Ionicons key={i} name="heart" size={9} color={i < 3 - p.misses ? '#FB7185' : 'rgba(255,255,255,0.2)'} />)}
+              {place ? (
+                // all four home (play on): their place
+                <View style={styles.placeTag}>
+                  <T style={styles.placeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {place === 1 ? '🥇' : place === 2 ? '🥈' : place === 3 ? '🥉' : '🏅'} {t(`party.board.place${Math.min(place, 4)}`)}
+                  </T>
+                </View>
+              ) : left ? (
+                <View style={[styles.placeTag, { backgroundColor: 'rgba(239,68,68,0.25)', borderColor: 'rgba(248,113,113,0.7)' }]}>
+                  <T style={[styles.placeText, { color: '#FECACA' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {t('party.leftGame')}
+                  </T>
+                </View>
+              ) : p.out ? null : (
+                [0, 1, 2].map((i) => <Ionicons key={i} name="heart" size={9} color={i < 3 - p.misses ? '#FB7185' : 'rgba(255,255,255,0.2)'} />)
+              )}
               {p.value ? (
                 <T style={styles.seatValue} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {p.value}
@@ -570,6 +585,8 @@ function SeatCard({ p, active, me, side, die }: { p: DockPlayer; active: boolean
 }
 
 const styles = StyleSheet.create({
+  placeTag: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: 'rgba(250,204,21,0.22)', borderWidth: 1, borderColor: 'rgba(253,224,71,0.7)' },
+  placeText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 14, color: '#FDE68A' },
   boardWrap: { alignSelf: 'center', borderRadius: 14, overflow: 'visible', marginTop: spacing.xs, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
   wait: { alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
   token: { position: 'absolute', left: 0, top: 0 },

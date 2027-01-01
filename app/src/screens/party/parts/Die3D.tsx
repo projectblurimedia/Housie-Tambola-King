@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { Animated, Easing, Image, View } from 'react-native';
 import { THEME_PACKS } from '@/theme/themePacks';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 
@@ -116,8 +116,18 @@ function Side({ n, skin, gid }: { n: number; skin: DieSkin; gid: string }) {
 
 // ---------------------------------------------------------------- one side, drawn once
 let dieSeq = 0;
-const SideArt = React.memo(function SideArt({ n, skin, size }: { n: number; skin: DieSkin; size: number }) {
+/** A premium pack's die: each side is its approved face picture (the face fills 1 / box of the picture). */
+export type DieFaces = { faces: number[]; box: number };
+const SideArt = React.memo(function SideArt({ n, skin, size, pics }: { n: number; skin: DieSkin; size: number; pics?: DieFaces }) {
   const gid = useRef(`dieside${++dieSeq}`).current;
+  if (pics) {
+    const big = size * pics.box;
+    return (
+      <View style={{ width: size, height: size, borderRadius: size * 0.2, overflow: 'hidden' }}>
+        <Image source={pics.faces[Math.min(6, Math.max(1, n)) - 1]} resizeMode="contain" resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: (size - big) / 2, top: (size - big) / 2 - size * 0.02, width: big, height: big }} />
+      </View>
+    );
+  }
   return (
     <Svg width={size} height={size} viewBox="-50 -50 100 100">
       <Defs>
@@ -216,7 +226,7 @@ const spinPose = (height: number) => (p: number): Pose => ({ rx: 360 * p, ry: 36
 
 const PERSPECTIVE = 600;
 
-function TumbleSide({ n, track, input, t, side, skin }: { n: number; track: Track; input: number[]; t: Animated.Value; side: number; skin: DieSkin }) {
+function TumbleSide({ n, track, input, t, side, skin, pics }: { n: number; track: Track; input: number[]; t: Animated.Value; side: number; skin: DieSkin; pics?: DieFaces }) {
   const num = (out: number[]) => t.interpolate({ inputRange: input, outputRange: out, extrapolate: 'clamp' });
   const deg = (out: number[]) => t.interpolate({ inputRange: input, outputRange: out.map((v) => `${v}deg`), extrapolate: 'clamp' });
   return (
@@ -229,7 +239,7 @@ function TumbleSide({ n, track, input, t, side, skin }: { n: number; track: Trac
         transform: [{ perspective: PERSPECTIVE }, { translateX: num(track.x) }, { translateY: num(track.y) }, { rotateX: deg(track.ax) }, { rotateY: deg(track.ay) }, { rotateZ: deg(track.az) }],
       }}
     >
-      <SideArt n={n} skin={skin} size={side} />
+      <SideArt n={n} skin={skin} size={side} pics={pics} />
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: side * 0.17, backgroundColor: '#000', opacity: num(track.shade) }} />
     </Animated.View>
   );
@@ -247,7 +257,7 @@ const SAMPLES = 120;
  * answers; a new `rollKey` = the gallery tumble landing flat on `value` facing the player. Each
  * board design has its own skin (`design`).
  */
-export function Die3D({ value, rollKey, rolling, size, design, onStart, onLanded }: { value: number; rollKey?: number; rolling: boolean; size: number; design?: number; onStart?: () => void; onLanded?: () => void }) {
+export function Die3D({ value, rollKey, rolling, size, design, pics, onStart, onLanded }: { value: number; rollKey?: number; rolling: boolean; size: number; design?: number; pics?: DieFaces; onStart?: () => void; onLanded?: () => void }) {
   const skin = skinFor(design);
   const side = Math.round(size * 0.58);
   const half = side / 2;
@@ -319,9 +329,9 @@ export function Die3D({ value, rollKey, rolling, size, design, onStart, onLanded
       />
       <Animated.View style={{ position: 'absolute', left: (size - side) / 2, top: (size - side) / 2, width: side, height: side, transform: [{ translateY: liftOut }] }}>
         {active ? (
-          [1, 2, 3, 4, 5, 6].map((k) => <TumbleSide key={`${roll ? roll.key : 'spin'}-${k}`} n={k} track={active.tumble.sides[k]} input={active.tumble.input} t={active.t} side={side} skin={skin} />)
+          [1, 2, 3, 4, 5, 6].map((k) => <TumbleSide key={`${roll ? roll.key : 'spin'}-${k}`} n={k} track={active.tumble.sides[k]} input={active.tumble.input} t={active.t} side={side} skin={skin} pics={pics} />)
         ) : (
-          <SideArt n={Math.min(6, Math.max(1, value || 1))} skin={skin} size={side} />
+          <SideArt n={Math.min(6, Math.max(1, value || 1))} skin={skin} size={side} pics={pics} />
         )}
       </Animated.View>
     </View>
