@@ -443,6 +443,59 @@ type Snap = Record<string, { tasks: number[]; streak: number; status: string; to
  * with today's progress ("Daily bonus 1 / 5 — 4 left", "Games 0 / 1"), the day count and, once the
  * streak is full, a Claim button. The first load only remembers the state (no pop-up on app start).
  */
+/**
+ * The "one step done" moment (owner, 2027-01-01): a gold bar fills from where today's tasks were to
+ * where they are now, a "+n step done" chip pops, and a sparkle (or the fanfare when the day or the
+ * whole challenge is done) plays.
+ */
+function StepProgress({ c, from }: { c: Challenge; from: number }) {
+  const { t } = useTranslation();
+  const total = c.tasks.reduce((a, x) => a + x.target, 0) || 1;
+  const doneNow = c.tasks.reduce((a, x) => a + Math.min(x.done, x.target), 0);
+  const to = c.status === 'ready' || c.todayDone ? 1 : doneNow / total;
+  const fill = useRef(new Animated.Value(from)).current;
+  const pop = useRef(new Animated.Value(0)).current;
+  const shine = useRef(new Animated.Value(0)).current;
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    fill.setValue(from);
+    pop.setValue(0);
+    shine.setValue(0);
+    const big = c.status === 'ready' || c.todayDone;
+    const s = setTimeout(() => playGameSound(big ? 'challengeDay' : 'challengeStep'), 320);
+    // separate animations: the bar width runs on JS, the chip + shine on the native driver
+    Animated.timing(fill, { toValue: to, duration: 900, delay: 300, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    Animated.sequence([Animated.delay(800), Animated.spring(pop, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true })]).start();
+    Animated.sequence([Animated.delay(1250), Animated.timing(shine, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true })]).start();
+    return () => clearTimeout(s);
+  }, [c.code, c.streak, doneNow, from]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gained = Math.max(0, Math.round(to * total - from * total));
+  const pct = fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+  return (
+    <View style={styles.stepWrap}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T style={styles.stepLabel}>{t('challenges.todayProgress')}</T>
+        <Animated.View style={[styles.stepChip, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
+          <Ionicons name="checkmark-circle" size={13} color={INK} />
+          <T style={styles.stepChipText}>{to >= 1 ? t('challenges.allDoneToday') : t('challenges.stepDone', { count: Math.max(1, gained) })}</T>
+        </Animated.View>
+      </Row>
+      <View style={styles.stepTrack} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+        <Animated.View style={[styles.stepFill, { width: pct }]}>
+          <LinearGradient colors={to >= 1 ? ['#86EFAC', '#22C55E', '#15803D'] : ['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+          <View style={styles.stepGloss} />
+        </Animated.View>
+        {w ? (
+          <Animated.View pointerEvents="none" style={[styles.stepShine, { transform: [{ translateX: shine.interpolate({ inputRange: [0, 1], outputRange: [-40, w + 40] }) }, { rotate: '20deg' }] }]}>
+            <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.7)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ flex: 1 }} />
+          </Animated.View>
+        ) : null}
+      </View>
+      <T style={styles.stepCount}>{t('challenges.stepsOf', { n: Math.min(doneNow, total), total })}</T>
+    </View>
+  );
+}
+
 export function ChallengeWatch() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -450,6 +503,7 @@ export function ChallengeWatch() {
   const q = useChallenges();
   const snap = useRef<Snap | null>(null);
   const [show, setShow] = useState<Challenge | null>(null);
+  const [from, setFrom] = useState(0);
   const [claimFor, setClaimFor] = useState<Challenge | null>(null);
   const anim = useRef(new Animated.Value(0)).current;
 
@@ -477,7 +531,14 @@ export function ChallengeWatch() {
       if (!p || c.status === 'locked' || c.status === 'claimed') return false;
       return c.status !== p.status || c.streak > p.streak || c.tasks.some((x, i) => x.done > (p.tasks[i] ?? 0));
     });
-    if (moved) setShow(moved);
+    if (moved) {
+      const p = prev[moved.code];
+      // today's share done before this step (a new day starts from 0)
+      const before = p && p.streak === moved.streak ? moved.tasks.reduce((a, x, i) => a + Math.min(p.tasks[i] ?? 0, x.target), 0) : 0;
+      const total = moved.tasks.reduce((a, x) => a + x.target, 0) || 1;
+      setFrom(moved.todayDone && p && !p.todayDone ? before / total : Math.min(before / total, 1));
+      setShow(moved);
+    }
   }, [q.data]);
 
   useEffect(() => {
@@ -517,6 +578,7 @@ export function ChallengeWatch() {
                 </LinearGradient>
                 <GoldLine />
                 <View style={{ padding: 14, gap: 8 }}>
+                  <StepProgress c={view} from={from} />
                   <Timeline c={view} />
                   {!ready
                     ? view.tasks.map((task) => (
@@ -553,6 +615,15 @@ export function ChallengeWatch() {
 }
 
 const styles = StyleSheet.create({
+  stepWrap: { padding: 10, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.35)', gap: 7 },
+  stepLabel: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, letterSpacing: 1, color: '#FDE68A' },
+  stepChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 99, backgroundColor: '#FDE68A' },
+  stepChipText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: INK },
+  stepTrack: { height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(253,230,138,0.4)', overflow: 'hidden' },
+  stepFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 7, overflow: 'hidden' },
+  stepGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: 5, backgroundColor: 'rgba(255,255,255,0.35)' },
+  stepShine: { position: 'absolute', top: -10, bottom: -10, width: 30 },
+  stepCount: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 15, color: 'rgba(255,255,255,0.8)', textAlign: 'right' },
   wrap: { paddingHorizontal: spacing.lg, marginTop: spacing.sm },
   rewardEdge: { borderRadius: 15, padding: 1.6 },
   rewardCard: { borderRadius: 13.5, padding: 12, gap: 10, overflow: 'hidden' },

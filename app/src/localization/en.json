@@ -2840,6 +2840,11 @@
     "streakLabel": "YOUR STREAK",
     "dayOfLong": "Day {{n}} of {{total}}",
     "yourReward": "YOUR REWARD",
-    "pickAnyOf": "Pick any of {{n}} Premium themes"
+    "pickAnyOf": "Pick any of {{n}} Premium themes",
+    "todayProgress": "TODAY'S TASKS",
+    "stepDone_one": "+{{count}} step done",
+    "stepDone_other": "+{{count}} steps done",
+    "allDoneToday": "All done today!",
+    "stepsOf": "{{n}} of {{total}} steps"
   }
 }

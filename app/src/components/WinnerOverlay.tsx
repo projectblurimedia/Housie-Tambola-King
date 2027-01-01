@@ -281,8 +281,10 @@ export function WinnerOverlay() {
   // pick. Several winners with different picks: the plain card and its default sound.
   const winnerCels = [...new Set(current.items.flatMap((i) => i.winners).filter((w) => w.userId !== me.data?.id).map((w) => celOf(w) ?? '-'))];
   const shownCel: CelebrationKey | null =
-    current.preview && isCelebration(current.preview)
-      ? current.preview
+    current.preview
+      ? isCelebration(current.preview)
+        ? current.preview
+        : null // a preview of the free Classic card: no celebration
       : iWon && isCelebration(celebration)
       ? celebration
       : iWon

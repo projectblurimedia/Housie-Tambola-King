@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { T } from './ui';
 import { SnapSvg } from './SnapSvg';
+import { ClassicWinArt } from './ClassicWinArt';
 import { CELEBRATION_KEYS, CelebrationPoster, isCelebration, type CelebrationKey } from './Celebration';
 import { useWinnerStore } from '@/state/winnerStore';
 import { useMe } from '@/hooks/useMe';
@@ -31,7 +32,7 @@ export function CelebrationPicker() {
   const me = useMe();
   // The preview is the real winner card (me as the Full Housie winner) with this celebration and its sound.
   const showPreview = useCallback(
-    (k: CelebrationKey) => (warmCelebrationSound(k), useWinnerStore.getState().previewWin(k, { userId: me.data?.id ?? 'me', name: me.data?.displayName ?? '', avatarKey: me.data?.avatarKey ?? '', ticketSerial: 1, numbers: [] })),
+    (k: string) => (warmCelebrationSound(k), useWinnerStore.getState().previewWin(k, { userId: me.data?.id ?? 'me', name: me.data?.displayName ?? '', avatarKey: me.data?.avatarKey ?? '', ticketSerial: 1, numbers: [] })),
     [me.data?.id, me.data?.displayName, me.data?.avatarKey],
   );
 
@@ -59,30 +60,26 @@ export function CelebrationPicker() {
         onPress={() => {
           playUiSound('tap');
           if (k === chosen) {
-            if (k !== NONE) showPreview(k as CelebrationKey);
+            showPreview(k === NONE ? 'classic' : k);
             return;
           }
           askLook({
             name: k === NONE ? t('looks.classic') : t('premium.celebrations.' + k),
             preview:
               k === NONE ? (
-                <LinearGradient colors={['#3B2A05', '#1A1203']} style={[styles.classic, { width: 170, height: 170, borderRadius: 16 }]}>
-                  <Ionicons name="trophy" size={64} color="#F5B700" />
-                </LinearGradient>
+                <ClassicWinArt w={170} h={196} />
               ) : (
                 <View style={{ width: 190, height: 190, borderRadius: 16, overflow: 'hidden' }}>
                   <CelebrationPoster kind={k as CelebrationKey} width={190} height={190} />
                 </View>
               ),
-            onPreview: k === NONE ? undefined : () => showPreview(k as CelebrationKey),
+            onPreview: () => showPreview(k === NONE ? 'classic' : k),
             apply: () => set({ celebration: k === NONE ? null : (k as CelebrationKey) }),
           });
         }}
       >
         {k === NONE ? (
-          <LinearGradient colors={['#3B2A05', '#1A1203']} style={[styles.classic, { width: w, height: h }]}>
-            <Ionicons name="trophy" size={h * 0.38} color="#F5B700" />
-          </LinearGradient>
+          <ClassicWinArt w={w} h={h} play />
         ) : (
           <View style={{ width: w, height: h }}>
             <SnapSvg id={`cel-${k}-sq`} w={w} h={h} render={(ref) => <CelebrationPoster kind={k as CelebrationKey} width={w} height={h} svgRef={ref} />} />

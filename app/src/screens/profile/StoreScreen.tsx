@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Row, Screen, T, type ButtonLook } from '@/components/ui';
+import { ClassicWinArt } from '@/components/ClassicWinArt';
 import { StrikeMark } from '@/components/StrikeMark';
 import { CelebrationPoster, MovingPoster, isCelebration, type CelebrationKey } from '@/components/Celebration';
 import { SnapSvg } from '@/components/SnapSvg';
@@ -553,13 +554,9 @@ const STORE_TICKET = [4, 0, 21, 0, 45, 0, 63, 0, 85, 0, 12, 0, 33, 0, 57, 0, 71,
 const STORE_STRUCK = new Set([4, 33, 57, 18, 66]);
 const artHeight = (k: StoreKind, w: number) => (k === 'theme' ? Math.round(w * 1.25) : k === 'ticket' ? Math.round(w * 0.42) + 8 : k === 'rush' ? Math.round(w * 0.72) + 14 : k === 'ludo' ? w * 0.78 + 30 : k === 'biz' ? w - 4 : k === 'draw' ? w - 4 : k === 'celebration' ? Math.round(w * 1.15) : k === 'bundle' ? PACK_H : 96);
 
-/** The plain winner card (no celebration): a gold trophy on deep gold. */
-function ClassicWin({ w, h }: { w: number; h: number }) {
-  return (
-    <LinearGradient colors={['#3B2A05', '#1A1203']} style={{ width: w, height: h, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#F5B700' }}>
-      <Ionicons name="trophy" size={h * 0.36} color="#F5B700" />
-    </LinearGradient>
-  );
+/** The plain winner card (no celebration): the Classic art. */
+function ClassicWin({ w, h, play }: { w: number; h: number; play?: boolean }) {
+  return <ClassicWinArt w={w} h={h} play={play} />;
 }
 
 function itemName(t: (k: string) => string, it: StoreItem): string {
@@ -640,7 +637,7 @@ export const ItemArt = React.memo(function ItemArt({ it, w }: { it: StoreItem; w
         </View>
       );
     case 'celebration':
-      if (!it.key) return <ClassicWin w={w} h={Math.round(w * 1.15)} />;
+      if (!it.key) return <ClassicWin w={w} h={Math.round(w * 1.15)} play />;
       return isCelebration(it.key) ? <SnapSvg id={`cel-${it.key}-${w}`} w={w} h={Math.round(w * 1.15)} render={(ref) => <CelebrationPoster kind={it.key as CelebrationKey} width={w} height={Math.round(w * 1.15)} svgRef={ref} />} /> : null;
     case 'rush':
       return (
@@ -919,7 +916,12 @@ function PreviewModal({ it, buyIt, name, price, inUse, canUse, onUse, onClose, i
           </ScrollView>
         );
       case 'celebration':
-        if (!it.key) return <ClassicWin w={Math.min(big, 220)} h={Math.min(big, 220) * 1.15} />;
+        if (!it.key)
+          return (
+            <Pressable onPress={() => playReal('classic')}>
+              <ClassicWin w={Math.min(big, 220)} h={Math.min(big, 220) * 1.15} play />
+            </Pressable>
+          );
         return isCelebration(it.key) ? <WinnerMock kind={it.key} w={big} onPlay={() => playReal(it.key)} /> : null;
       case 'rush': {
         const d = Number(it.key);
@@ -993,7 +995,7 @@ function PreviewModal({ it, buyIt, name, price, inUse, canUse, onUse, onClose, i
             </Row>
             <ScrollView style={{ maxHeight: height - (it && !it.free && !canUse ? 380 : 220) }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} nestedScrollEnabled bounces={false}>
               <View style={{ alignItems: 'center' }}>{body()}</View>
-              {it?.kind === 'celebration' && it.key ? <Button title={t('store.playCelebration')} icon="play" variant="gold" shine onPress={() => playReal(it.key)} style={{ alignSelf: 'stretch', marginTop: 12 }} /> : null}
+              {it?.kind === 'celebration' ? <Button title={t('store.playCelebration')} icon="play" variant="gold" shine onPress={() => playReal(it.key || 'classic')} style={{ alignSelf: 'stretch', marginTop: 12 }} /> : null}
             </ScrollView>
             {/* Always at the bottom (owner, 2026-12-14): Use / In use, or what to do to get it. */}
             {personal && canUse ? (
