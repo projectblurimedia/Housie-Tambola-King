@@ -38,7 +38,7 @@ import { toAppError } from '@/services/errors';
 import { PartyMenu } from './parts/PartyMenu';
 import { LeaveRoomButton } from '@/components/LeaveRoomButton';
 import { useMyBoards } from './parts/GameBoards';
-import { playGameSound, withTap } from '@/services/sounds';
+import { playGameSound, withTap, setActivePartyKind } from '@/services/sounds';
 
 const buzz = (kind: 'light' | 'heavy' | 'success') => {
   if (!useSettingsStore.getState().haptics) return;
@@ -115,6 +115,12 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   };
   const party = useParty(partyId, onEvent);
   const state = party.data;
+  // this game's ☰ menu sound switches apply while its screen is open
+  const gameKind = state?.game.kind ?? null;
+  useEffect(() => {
+    setActivePartyKind(gameKind);
+    return () => setActivePartyKind(null);
+  }, [gameKind]);
   // Draw & Guess: send my own paper once I am in the game (everyone sees the drawer's paper).
   const myDraw = useMyBoards().draw;
   const drawKind = state?.game.kind === 'draw' && state.game.status !== 'finished' && state.players.some((pl) => pl.userId === state.me.userId);

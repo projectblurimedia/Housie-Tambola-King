@@ -11,18 +11,18 @@ import { HeaderStars } from '@/components/HeaderStars';
 import { Avatar } from '@/components/Avatar';
 import { openPlayerCard } from '@/state/playerCardStore';
 import { useSettingsStore } from '@/state/settingsStore';
-import { playUiSound, withTap } from '@/services/sounds';
+import { PARTY_SOUND_GROUPS, playUiSound, withTap } from '@/services/sounds';
 import type { PartyKind } from '@/services/partyService';
 import { fonts, spacing, useThemeColors } from '@/theme';
 import { PARTY_LOOK } from './Premium';
 
-type SoundKey = 'music' | 'buttonSounds' | 'sounds' | 'strikeSound';
+type SoundKey = 'music' | 'buttonSounds' | 'sounds';
 const SOUNDS: { key: SoundKey; icon: keyof typeof Ionicons.glyphMap; colors: [string, string]; title: string }[] = [
   { key: 'music', icon: 'musical-notes', colors: ['#7C3AED', '#DB2777'], title: 'profile.music' },
   { key: 'buttonSounds', icon: 'hand-left', colors: ['#F59E0B', '#EA580C'], title: 'profile.buttonSounds' },
   { key: 'sounds', icon: 'trophy', colors: ['#059669', '#10B981'], title: 'profile.prizeSounds' },
-  { key: 'strikeSound', icon: 'radio-button-on', colors: ['#0891B2', '#2563EB'], title: 'profile.strikeSound' },
 ];
+const GROUP_COLORS: [string, string][] = [['#0891B2', '#2563EB'], ['#DB2777', '#9333EA'], ['#EA580C', '#DC2626']];
 
 /**
  * A party game's menu (owner, 2026-12-01: ☰ like NearbyU): a panel slides in from the right with a
@@ -169,6 +169,25 @@ export function PartyMenu({
                 <Toggle value={settings[it.key]} onValueChange={() => flip(it.key)} tint={it.colors[0]} />
               </Pressable>
             ))}
+            {/* this game's own sounds (owner, 2027-01-01: the Housie strike sound did not belong here) */}
+            {(PARTY_SOUND_GROUPS[kind] ?? []).map((g, i) => {
+              const id = `${kind}:${g.key}`;
+              const on = !settings.soundOff?.[id];
+              const col = GROUP_COLORS[i % GROUP_COLORS.length];
+              const toggle = () => settings.set({ soundOff: { ...(settings.soundOff ?? {}), [id]: on } });
+              return (
+                <Pressable key={id} onPress={toggle} style={[styles.item, { backgroundColor: 'transparent', borderColor: colors.border }]}>
+                  <GlassSheen radius={14} />
+                  <LinearGradient colors={on ? col : ['#CBD5E1', '#94A3B8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.itemIcon}>
+                    <Ionicons name={g.icon as keyof typeof Ionicons.glyphMap} size={19} color="#fff" />
+                  </LinearGradient>
+                  <T style={[styles.itemTitle, { color: colors.text, flex: 1 }]} numberOfLines={1}>
+                    {t(`party.soundGroups.${g.key}`)}
+                  </T>
+                  <Toggle value={on} onValueChange={toggle} tint={col[0]} />
+                </Pressable>
+              );
+            })}
 
             {onLeave ? (
               <Pressable onPress={withTap(then(onLeave))} style={({ pressed }) => [styles.leave, pressed && { opacity: 0.85 }]}>

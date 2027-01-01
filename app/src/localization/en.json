@@ -1907,7 +1907,16 @@
     "roundBig": "ROUND {{n}}",
     "nextRoundStarts": "Round {{n}} starts in",
     "finalResultsIn": "Final results in",
-    "roundOver": "Round {{n}} over!"
+    "roundOver": "Round {{n}} over!",
+    "soundGroups": {
+      "cards": "Card sounds",
+      "turn": "Turn alerts",
+      "dice": "Dice sounds",
+      "moves": "Coin moves",
+      "money": "Money sounds",
+      "guess": "Guess sounds",
+      "words": "Word sounds"
+    }
   },
   "offline": {
     "title": "No internet connection",

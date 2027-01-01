@@ -240,9 +240,9 @@ const TableArt = React.memo(function TableArt({ size }: { size: number }) {
 const SEAT_H = 58;
 
 /** A player's name card round the table: photo, name, what they are doing, their own card back on the right. */
-function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked, medal, mine, seconds, glow }: { left: number; top: number; w: number; name: string; avatarKey: string; back: string; status: string; picker: boolean; picked: boolean; medal: string | null; mine: boolean; seconds: number | null; glow: Animated.Value }) {
+function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked, medal, mine, seconds, glow, gone = false }: { gone?: boolean; left: number; top: number; w: number; name: string; avatarKey: string; back: string; status: string; picker: boolean; picked: boolean; medal: string | null; mine: boolean; seconds: number | null; glow: Animated.Value }) {
   return (
-    <View style={{ position: 'absolute', left, top, width: w, height: SEAT_H }}>
+    <View style={{ position: 'absolute', left, top, width: w, height: SEAT_H, opacity: gone ? 0.42 : 1 }}>
       {picker ? (
         <Animated.View pointerEvents="none" style={[styles.seatGlowRing, { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }]}>
           <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309', '#FDE68A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -478,7 +478,8 @@ export function ShowBoard({
 
   const [boxW, setBoxW] = useState(width - spacing.md * 2);
   const ringIds = (() => {
-    const bySeatAll = [...active].sort((x, y) => x.seat - y.seat).map((p) => p.userId);
+    // everyone keeps their seat — a player who left stays, faded, marked Left (owner, 2027-01-01)
+    const bySeatAll = [...state.players].sort((x, y) => x.seat - y.seat).map((p) => p.userId);
     const at = bySeatAll.indexOf(me.userId);
     return at >= 0 ? [...bySeatAll.slice(at), ...bySeatAll.slice(0, at)] : bySeatAll;
   })();
@@ -617,15 +618,18 @@ export function ShowBoard({
             ) : null}
           </View>
           {ringIds.map((uid, k) => {
-            const p = active.find((x) => x.userId === uid);
+            const p = state.players.find((x) => x.userId === uid);
             if (!p) return null;
+            const gone = !p.active;
             const at = seatAt(k);
             const place = shows.indexOf(p.userId);
             const isMe = p.userId === me.userId;
             const out = place >= 0;
             const isPicker = p.userId === picker && !out;
             const back = isMe ? cardBack : cardBackKey(splitAvatarKey(p.avatarKey).back);
-            const status = out
+            const status = gone
+              ? t('party.leftGame')
+              : out
               ? t('party.show.placeOf', { place: ord(place + 1) })
               : g.phase !== 'pass'
                 ? ' '
@@ -650,6 +654,7 @@ export function ShowBoard({
                 mine={isMe}
                 seconds={isPicker ? seconds : null}
                 glow={seatGlow}
+                gone={gone}
               />
             );
           })}

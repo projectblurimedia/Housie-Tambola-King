@@ -35,6 +35,8 @@ interface SettingsState {
   sounds: boolean;
   /** A short pop for every number struck. */
   strikeSound: boolean;
+  /** A party game's own sound groups switched off on this phone, "kind:group" (the game's ☰ menu). */
+  soundOff: Record<string, boolean>;
   /** Soft background music on Home, lobbies and party games (never during a Housie game). */
   music: boolean;
   /** The cork-pop sound on every button tap. */
@@ -71,7 +73,7 @@ interface SettingsState {
   isHydrated: boolean;
   setLanguage: (language: SupportedLanguage) => void;
   confirmLanguage: () => void;
-  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor' | 'strikeMode' | 'autoHint' | 'hintMode' | 'ticketSet' | 'celebration' | 'showBack' | 'spyCard' | 'gameBoards'>>) => void;
+  set: (patch: Partial<Pick<SettingsState, 'themeMode' | 'voice' | 'haptics' | 'voiceStyle' | 'sounds' | 'strikeSound' | 'soundOff' | 'music' | 'buttonSounds' | 'appTheme' | 'ticketShape' | 'ticketTheme' | 'strikeColor' | 'hintColor' | 'strikeMode' | 'autoHint' | 'hintMode' | 'ticketSet' | 'celebration' | 'showBack' | 'spyCard' | 'gameBoards'>>) => void;
   setVoiceFor: (language: SupportedLanguage, voiceId: string | null) => void;
 }
 
@@ -118,6 +120,7 @@ export const useSettingsStore = create<SettingsState>()(
       voiceStyle: 'normal',
       sounds: true,
       strikeSound: true,
+      soundOff: {},
       music: true,
       buttonSounds: true,
       appTheme: 'velvet',

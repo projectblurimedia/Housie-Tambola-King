@@ -169,7 +169,7 @@ export function DrawBoard({
   const gemSym = look.ultra != null ? ULTRA_ART[look.ultra].strike : null;
   const toolRing = boardUi.ring;
   const players = useMemo(() => state.players.filter((p) => p.active).sort((a, b) => a.seat - b.seat), [state.players]);
-  const nameOf = (id?: string) => (id === me ? t('party.you') : players.find((p) => p.userId === id)?.name.split(' ')[0] ?? '');
+  const nameOf = (id?: string) => (id === me ? t('party.you') : state.players.find((p) => p.userId === id)?.name.split(' ')[0] ?? '');
   const role = state.me.role ?? '';
   const choices = role.startsWith('choose:') ? role.slice(7).split('|') : [];
   const myWord = !role.startsWith('choose:') && role ? role : null;
@@ -677,7 +677,8 @@ export function DrawBoard({
   // The clock shows only while drawing / guessing goes on: once everyone has guessed, between turns and
   // after I am done it stops (owner, 2026-12-23: it kept counting for a few seconds).
   const clockOn = g.phase === 'draw';
-  const ranked = [...players].sort((a, b) => b.score - a.score);
+  // players who left stay in the list, faded and marked Left, after those still playing (owner, 2027-01-01)
+  const ranked = [...state.players].sort((a, b) => Number(b.active) - Number(a.active) || b.score - a.score);
 
   // The board inside the guess window: the same drawing, scaled to the window's width (read only).
   const full = side + 2 * frameT;
@@ -1151,15 +1152,16 @@ export function DrawBoard({
       {kbOpen || drawing ? null : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playersRow} style={{ flexGrow: 0 }}>
           {ranked.map((p, i) => {
-            const isDrawer = p.userId === drawer;
-            const got = guessed.includes(p.userId);
+            const gone = !p.active;
+            const isDrawer = !gone && p.userId === drawer;
+            const got = !gone && guessed.includes(p.userId);
             return (
               <LinearGradient
                 key={p.userId}
                 colors={isDrawer ? ['rgba(253,230,138,0.35)', 'rgba(253,230,138,0.12)'] : got ? ['rgba(74,222,128,0.35)', 'rgba(74,222,128,0.12)'] : ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.06)']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.pCard, isDrawer && { borderColor: '#FDE68A' }, got && { borderColor: '#4ADE80' }]}
+                style={[styles.pCard, isDrawer && { borderColor: '#FDE68A' }, got && { borderColor: '#4ADE80' }, gone && { opacity: 0.42 }]}
               >
                 <View>
                   <View style={[styles.pRing, { borderColor: isDrawer ? '#FDE68A' : got ? '#4ADE80' : 'rgba(255,255,255,0.5)' }]}>
@@ -1176,10 +1178,10 @@ export function DrawBoard({
                     {nameOf(p.userId)}
                   </T>
                   {/* what they are doing, clearly (owner, 2026-12-30) */}
-                  <View style={[styles.pState, { backgroundColor: isDrawer ? '#F5B700' : got ? '#16A34A' : 'rgba(255,255,255,0.16)' }]}>
-                    <Ionicons name={isDrawer ? 'brush' : got ? 'checkmark-circle' : 'help-circle-outline'} size={11} color={isDrawer ? '#3B1D00' : '#fff'} />
+                  <View style={[styles.pState, { backgroundColor: gone ? '#B91C1C' : isDrawer ? '#F5B700' : got ? '#16A34A' : 'rgba(255,255,255,0.16)' }]}>
+                    <Ionicons name={gone ? 'exit-outline' : isDrawer ? 'pencil' : got ? 'checkmark-circle' : 'help-circle-outline'} size={11} color={isDrawer ? '#3B1D00' : '#fff'} />
                     <T style={[styles.pStateText, isDrawer && { color: '#3B1D00' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                      {isDrawer ? (g.phase === 'choose' ? t('party.draw.stChoosing') : t('party.draw.stDrawing')) : got ? t('party.draw.stGuessed') : t('party.draw.stGuessing')}
+                      {gone ? t('party.leftGame') : isDrawer ? (g.phase === 'choose' ? t('party.draw.stChoosing') : t('party.draw.stDrawing')) : got ? t('party.draw.stGuessed') : t('party.draw.stGuessing')}
                     </T>
                   </View>
                   <T style={styles.pScore} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>

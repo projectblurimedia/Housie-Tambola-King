@@ -693,6 +693,7 @@ export function RushBoard({
                 cheer={cheer === uid ? cheerAnim : null}
                 cheerText={t('party.rush.iWon')}
                 place={(((s as { done?: string[] }).done ?? []).indexOf(uid) + 1) || 0}
+                leftText={outOf(uid) ? ((s.misses?.[uid] ?? 0) >= 3 ? t('party.board.out') : t('party.leftGame')) : ''}
               />
             );
           })}
@@ -1091,7 +1092,7 @@ function MyCards({ cards, deck, label, width }: { cards: number[]; deck: number;
   );
 }
 
-function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, mine, misses, wins, deck, edge, pulse, cheer, cheerText, place = 0 }: { place?: number; left: number; top: number; w: number; h: number; name: string; avatarKey: string; count: number; turn: boolean; seconds: number; out: boolean; mine: boolean; misses: number; wins: number | null; deck: number; edge: string; pulse: Animated.Value; cheer: Animated.Value | null; cheerText: string }) {
+function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, mine, misses, wins, deck, edge, pulse, cheer, cheerText, place = 0, leftText = '' }: { place?: number; leftText?: string; left: number; top: number; w: number; h: number; name: string; avatarKey: string; count: number; turn: boolean; seconds: number; out: boolean; mine: boolean; misses: number; wins: number | null; deck: number; edge: string; pulse: Animated.Value; cheer: Animated.Value | null; cheerText: string }) {
   const d = rushDeck(deck);
   const narrow = w < 165;
   const av = narrow ? 30 : 34;
@@ -1145,7 +1146,11 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
                     </View>
                   ))}
                 </View>
-                {place ? (
+                {leftText && !place ? (
+                  <T style={{ fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: '#FECACA', backgroundColor: 'rgba(185,28,28,0.55)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {leftText}
+                  </T>
+                ) : place ? (
                   // out with an empty hand (play on): their place instead of a count
                   <T style={{ fontSize: 20, lineHeight: 24 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                     {place === 1 ? '🥇' : place === 2 ? '🥈' : place === 3 ? '🥉' : `#${place}`}

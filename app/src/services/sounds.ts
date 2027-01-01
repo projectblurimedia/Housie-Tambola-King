@@ -183,10 +183,53 @@ const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, winSpy: 
  * Board-game effects: dice, a pop per square, capture and home (Royal Pachisi); deal / pick (Colour Rush).
  * Only when the player has Sounds on (Profile); silent on builds without the audio module.
  */
+/**
+ * Each party game's own sounds in groups the player can switch off in that game's ☰ menu (owner, 2027-01-01).
+ * Round / winner sounds stay under "Prize & game sounds".
+ */
+export const PARTY_SOUND_GROUPS: Record<string, { key: string; icon: string; sounds: GameSound[] }[]> = {
+  rush: [
+    { key: 'cards', icon: 'albums', sounds: ['rushShuffle', 'rushDeal', 'rushPlace', 'rushFan', 'rushSwap'] },
+    { key: 'turn', icon: 'notifications', sounds: ['rushTurn', 'rushLast', 'tick', 'missed', 'lucky'] },
+  ],
+  ludo: [
+    { key: 'dice', icon: 'cube', sounds: ['dice', 'lucky'] },
+    { key: 'moves', icon: 'footsteps', sounds: ['step', 'move', 'cut', 'home', 'safe'] },
+    { key: 'turn', icon: 'notifications', sounds: ['tick', 'missed'] },
+  ],
+  biz: [
+    { key: 'dice', icon: 'cube', sounds: ['bizDice'] },
+    { key: 'money', icon: 'cash', sounds: ['bizBuy', 'bizCoins', 'bizBuild', 'bizTrade', 'bizSet', 'bizCard', 'bizJail', 'step'] },
+    { key: 'turn', icon: 'notifications', sounds: ['bizTurn', 'tick', 'missed'] },
+  ],
+  draw: [
+    { key: 'guess', icon: 'chatbubble-ellipses', sounds: ['drawCorrect', 'drawDing', 'drawClose', 'drawReveal'] },
+    { key: 'turn', icon: 'notifications', sounds: ['drawTurn', 'drawPick', 'tick', 'missed'] },
+  ],
+  spy: [
+    { key: 'words', icon: 'chatbubble-ellipses', sounds: ['spyWord', 'reveal', 'right', 'wrong', 'pass'] },
+    { key: 'turn', icon: 'notifications', sounds: ['tick', 'missed'] },
+  ],
+  show: [
+    { key: 'cards', icon: 'albums', sounds: ['deal', 'pass', 'pick', 'show'] },
+    { key: 'turn', icon: 'notifications', sounds: ['tick', 'missed', 'lucky'] },
+  ],
+};
+let activeParty: string | null = null;
+/** The party game on screen (its ☰ menu switches apply to it); null when none. */
+export function setActivePartyKind(kind: string | null) {
+  activeParty = kind;
+}
+
 export function playGameSound(kind: GameSound) {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { useSettingsStore } = require('@/state/settingsStore') as typeof import('@/state/settingsStore');
-  if (!useSettingsStore.getState().sounds) return;
+  const st = useSettingsStore.getState();
+  if (!st.sounds) return;
+  if (activeParty) {
+    const g = PARTY_SOUND_GROUPS[activeParty]?.find((x) => x.sounds.includes(kind));
+    if (g && st.soundOff?.[`${activeParty}:${g.key}`]) return;
+  }
   const mod = loadAudio();
   if (!mod) return;
   try {
