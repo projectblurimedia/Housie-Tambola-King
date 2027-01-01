@@ -1,4 +1,4 @@
-import { Logo105 } from '@/components/LogoTitle';
+import { OpeningBingo } from '@/components/OpeningBingo';
 import { currentAppTheme, mixHex } from '@/theme';
 import { ThemeSymbols } from '@/components/ThemeSymbols';
 import { useSettingsStore } from '@/state/settingsStore';
@@ -343,39 +343,22 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
   // steps, and each next step is started from the JS thread — busy loading Home — so the
   // opening sometimes stalled half-way (owner, 2026-12-11).
   const tl = useRef(new Animated.Value(0)).current;
-  const TOTAL = 2700;
+  const TOTAL = 3050;
   const at = (ms: number) => ms / TOTAL;
-  const crown = tl.interpolate({
-    inputRange: [0, at(380), at(520), at(640)],
-    outputRange: [0, 1.04, 0.99, 1],
-    extrapolate: 'clamp',
-  });
   const title = tl.interpolate({
-    inputRange: [at(150), at(600)],
+    inputRange: [0, at(480)],
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
-  // Each ball drops in from above, lands, bounces twice and settles (one after another).
-  const balls = [0, 1, 2].map((i) => {
-    const s0 = 560 + i * 120;
-    return {
-      y: tl.interpolate({
-        inputRange: [at(s0), at(s0 + 260), at(s0 + 360), at(s0 + 440), at(s0 + 500), at(s0 + 540)],
-        outputRange: [-150, 0, -22, 0, -6, 0],
-        extrapolate: 'clamp',
-      }),
-      o: tl.interpolate({ inputRange: [at(s0), at(s0 + 120)], outputRange: [0, 1], extrapolate: 'clamp' }),
-      // squash on landing
-      sq: tl.interpolate({
-        inputRange: [at(s0 + 240), at(s0 + 270), at(s0 + 320)],
-        outputRange: [1, 0.86, 1],
-        extrapolate: 'clamp',
-      }),
-    };
-  });
+  // the app opens: the opening zooms towards the player and fades (owner's option 9)
   const fade = tl.interpolate({
-    inputRange: [at(2320), at(TOTAL)],
+    inputRange: [at(2600), at(TOTAL)],
     outputRange: [1, 0],
+    extrapolate: 'clamp',
+  });
+  const exitScale = tl.interpolate({
+    inputRange: [at(2600), at(TOTAL)],
+    outputRange: [1, 1.14],
     extrapolate: 'clamp',
   });
   const spin = useRef(new Animated.Value(0)).current;
@@ -439,6 +422,7 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
         StyleSheet.absoluteFill,
         {
           opacity: fade,
+          transform: [{ scale: exitScale }],
           zIndex: 100,
           elevation: 100,
           backgroundColor: currentAppTheme().hero[1],
@@ -485,120 +469,16 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
       </View>
 
       <View style={[StyleSheet.absoluteFill, styles.center]}>
+        {/* Logo, then B I N G O zooming in one letter at a time, a shine, and a coin / ball blast
+            out of the O (owner's pick 2027-01-01: option 9, Rye · wide). */}
         <Animated.View
           style={{
-            opacity: crown,
-            transform: [
-              {
-                translateY: crown.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [-60, 0],
-                }),
-              },
-            ],
-          }}
-        >
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.crownGlow,
-              {
-                opacity: glow.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0.25, 0.85],
-                }),
-              },
-            ]}
-          >
-            <Svg width={230} height={230}>
-              <Defs>
-                <RadialGradient id="crownGlow" cx="50%" cy="50%" r="50%">
-                  <Stop offset="0" stopColor="#FFD84D" stopOpacity={0.9} />
-                  <Stop offset="0.5" stopColor="#FFB020" stopOpacity={0.35} />
-                  <Stop offset="1" stopColor="#FFB020" stopOpacity={0} />
-                </RadialGradient>
-              </Defs>
-              <Circle cx={115} cy={115} r={115} fill="url(#crownGlow)" />
-            </Svg>
-          </Animated.View>
-          <Animated.View
-            style={{
-              transform: [
-                {
-                  scale: glow.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [1, 1.05],
-                  }),
-                },
-              ],
-            }}
-          >
-            <ShinyCrown width={150} />
-          </Animated.View>
-        </Animated.View>
-        <Animated.View
-          style={{
-            alignItems: 'center',
-            // Close under the crown (the logo drawing has its own top margin).
-            marginTop: -8,
             opacity: title,
-            transform: [
-              {
-                translateY: title.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [16, 0],
-                }),
-              },
-            ],
+            transform: [{ scale: title.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }],
           }}
         >
-          {ready ? (
-            <>
-              {/* The same game-style logo as the Home header (owner, 2026-12-01). */}
-              <Logo105 height={118} />
-            </>
-          ) : null}
+          {ready ? <OpeningBingo tl={tl} at={at} logoHeight={Math.min(132, width * 0.33)} screenH={height} /> : null}
         </Animated.View>
-        <View style={[styles.ballsRow, !ready && { opacity: 0 }]}>
-          {(
-            [
-              [7, 'red'],
-              [31, 'blue'],
-              [65, 'green'],
-            ] as const
-          ).map(([n, c], i) => (
-            <Animated.View
-              key={n}
-              style={{
-                opacity: balls[i].o,
-                transform: [
-                  { translateY: balls[i].y },
-                  { translateY: i === 1 ? -8 : 0 },
-                  // a gentle float once they have landed (the middle one the other way)
-                  { translateY: glow.interpolate({ inputRange: [0, 1], outputRange: i === 1 ? [2, -2] : [-2, 2] }) },
-                  { scaleY: balls[i].sq },
-                  ...(packMot
-                    ? [{ rotate: glow.interpolate({ inputRange: [0, 1], outputRange: i % 2 ? ['5deg', '-5deg'] : ['-5deg', '5deg'] }) }]
-                    : []),
-                ],
-              }}
-            >
-              {/* a soft halo in the ball's own theme colour */}
-              <View pointerEvents="none" style={styles.ballHalo}>
-                <Svg width={BALL + 36} height={BALL + 36}>
-                  <Defs>
-                    <RadialGradient id={`halo-${i}`} cx="50%" cy="50%" r="50%">
-                      <Stop offset="0" stopColor={ballTints[i]} stopOpacity={0.55} />
-                      <Stop offset="1" stopColor={ballTints[i]} stopOpacity={0} />
-                    </RadialGradient>
-                  </Defs>
-                  <Circle cx={(BALL + 36) / 2} cy={(BALL + 36) / 2} r={(BALL + 36) / 2} fill={`url(#halo-${i})`} />
-                </Svg>
-              </View>
-              <BingoBall n={n} size={BALL} color={c} tint={ballTints[i]} mot={packMot} />
-            </Animated.View>
-          ))}
-        </View>
       </View>
     </Animated.View>
   );

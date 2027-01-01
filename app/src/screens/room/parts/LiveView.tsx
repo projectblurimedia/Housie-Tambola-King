@@ -1,4 +1,5 @@
 import { GlassSheen } from '@/components/GlassSheen';
+import { HeaderArtButton } from '@/components/HeaderArt';
 import { GoldLine, HeaderStars } from '@/components/HeaderStars';
 import { useAutoStrike } from '@/services/autoStrike';
 import { PageBackground } from '@/components/PageBackground';
@@ -367,10 +368,8 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
             <View style={styles.headSide}>
               <BackButton onPress={leave} />
               {canAskPause ? (
-                <IconButton
-                  icon="hand-left"
-                  color="#fff"
-                  size={20}
+                <HeaderArtButton
+                  kind="hand"
                   style={game.paused ? { opacity: 0.45 } : undefined}
                   onPress={() => !game.paused && !askPause.isPending && askPause.mutate()}
                   accessibilityLabel={t('game.askPause')}
@@ -388,7 +387,7 @@ export function LiveView({ state, me, serverNow, connected }: { state: RoomState
               </T>
             </View>
             <View style={[styles.headSide, { justifyContent: 'flex-end' }]}>
-              {canShare ? <IconButton icon="camera" color="#fff" size={20} onPress={() => setConfirmShare(true)} accessibilityLabel={t('chat.shareTickets')} /> : <View style={styles.headSlot} />}
+              {canShare ? <HeaderArtButton kind="camera" onPress={() => setConfirmShare(true)} accessibilityLabel={t('chat.shareTickets')} /> : <View style={styles.headSlot} />}
               <IconButton icon="settings-sharp" color="#fff" size={20} onPress={() => setSettingsOpen(true)} accessibilityLabel={t('game.settings')} />
             </View>
           </Row>
