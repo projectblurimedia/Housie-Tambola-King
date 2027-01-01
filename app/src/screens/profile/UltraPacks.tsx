@@ -4,7 +4,7 @@ import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, use
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Button, T } from '@/components/ui';
+import { Button, T, type ButtonLook } from '@/components/ui';
 import { warmCelebrationSound, withTap } from '@/services/sounds';
 import { GlassSheen } from '@/components/GlassSheen';
 import { fonts, spacing, heroGradient } from '@/theme';
@@ -20,7 +20,14 @@ import { BoardShot } from '@/data/boardShots';
 import { splitAvatarKey } from '@/theme/premiumFrames';
 import type { TicketSetKey } from '@/theme/premiumTickets';
 import { ultraPreviews } from '@/theme/ultraAssets';
-import { APP_THEMES, type AppThemeKey } from '@/theme';
+import { APP_THEMES, mixHex, type AppThemeKey } from '@/theme';
+
+/** The previewed pack's own Create gradient for its Apply button (owner, 2027-01-01: not the app theme's). */
+function packLook(id: string): ButtonLook | undefined {
+  const th = APP_THEMES[`pk_${id}` as AppThemeKey];
+  if (!th) return undefined;
+  return { stops: th.createStops ?? th.createCard, edge: th.edge ?? [mixHex(th.primaryLight, '#FFFFFF', 0.4), th.createCard[1], th.primaryLight, th.createCard[0]], ink: th.createInk ?? '#FFFFFF' };
+}
 import { ThemePage } from '@/components/AppThemePicker';
 import { UltraWinCard } from '@/components/UltraWinCard';
 import { useWinnerStore } from '@/state/winnerStore';
@@ -246,6 +253,7 @@ export const UltraPreview = memo(function UltraPreview({ open, setOpen, isOn, on
                   title={isOn(open) ? t('store.inUse') : t('store.applyPack')}
                   icon={isOn(open) ? 'checkmark-circle' : 'sparkles'}
                   variant="gold"
+                  look={packLook(open.id)}
                   onPress={() => {
                     const p = open;
                     setOpen(null);
