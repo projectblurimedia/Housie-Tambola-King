@@ -1,4 +1,4 @@
-import { OpeningBingo } from '@/components/OpeningBingo';
+import { OpeningDust, OPEN_MS } from '@/components/OpeningDust';
 import { currentAppTheme, mixHex } from '@/theme';
 import { ThemeSymbols } from '@/components/ThemeSymbols';
 import { useSettingsStore } from '@/state/settingsStore';
@@ -343,7 +343,7 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
   // steps, and each next step is started from the JS thread — busy loading Home — so the
   // opening sometimes stalled half-way (owner, 2026-12-11).
   const tl = useRef(new Animated.Value(0)).current;
-  const TOTAL = 3050;
+  const TOTAL = OPEN_MS.total;
   const at = (ms: number) => ms / TOTAL;
   const title = tl.interpolate({
     inputRange: [0, at(480)],
@@ -352,12 +352,12 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
   });
   // the app opens: the opening zooms towards the player and fades (owner's option 9)
   const fade = tl.interpolate({
-    inputRange: [at(2600), at(TOTAL)],
+    inputRange: [at(OPEN_MS.exitFrom), at(TOTAL)],
     outputRange: [1, 0],
     extrapolate: 'clamp',
   });
   const exitScale = tl.interpolate({
-    inputRange: [at(2600), at(TOTAL)],
+    inputRange: [at(OPEN_MS.exitFrom), at(TOTAL)],
     outputRange: [1, 1.14],
     extrapolate: 'clamp',
   });
@@ -468,18 +468,9 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
         </Animated.View>
       </View>
 
-      <View style={[StyleSheet.absoluteFill, styles.center]}>
-        {/* Logo, then B I N G O zooming in one letter at a time, a shine, and a coin / ball blast
-            out of the O (owner's pick 2027-01-01: option 9, Rye · wide). */}
-        <Animated.View
-          style={{
-            opacity: title,
-            transform: [{ scale: title.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }],
-          }}
-        >
-          {ready ? <OpeningBingo tl={tl} at={at} logoHeight={Math.min(132, width * 0.33)} screenH={height} /> : null}
-        </Animated.View>
-      </View>
+      {/* Gold dust gathers into the logo, a flash, then 3D balls burst towards the player (owner's pick 1A,
+          2027-01-01). Mounted from the first frame so its pictures are decoded before the timeline starts. */}
+      <OpeningDust tl={tl} at={at} width={width} height={height} />
     </Animated.View>
   );
 }
