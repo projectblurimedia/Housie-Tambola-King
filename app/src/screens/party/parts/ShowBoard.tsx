@@ -8,7 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { Row, T } from '@/components/ui';
 import { circleSeats, isShowHand, nextSeatPlayer, showColor } from '@/game/engine/party';
 import type { PartyOptions, PartyState } from '@/services/partyService';
-import { fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
+import { actionEdge, actionInk, actionStops, fonts, heroGradient, radius, spacing, useThemeColors } from '@/theme';
 import { mixHex } from '@/theme/colors';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
 import { CardBack } from '@/components/PremiumCards';
@@ -818,12 +818,15 @@ export function ShowBoard({
                 }}
                 disabled={!canShow}
               >
+                {/* The theme's Create gradient inside its metal edge, like every main button (owner, 2027-01-01). */}
+                <LinearGradient colors={(canShow ? actionEdge() : [colors.border, colors.border]) as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.showEdge}>
                 <LinearGradient
-                  colors={canShow ? [mixHex(colors.primaryLight, '#FFFFFF', 0.15), heroGradient[2], heroGradient[1]] : [colors.surfaceAlt, colors.surfaceAlt]}
+                  colors={(canShow ? actionStops() : [colors.surfaceAlt, colors.surfaceAlt]) as [string, string, ...string[]]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
-                  style={[styles.showBtn, { borderColor: canShow ? '#FDE68A' : colors.border }]}
+                  style={styles.showBtn}
                 >
+                  {canShow ? <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.32)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} /> : null}
                   {canShow ? <ShineSweep every={900} /> : null}
                   {canShow ? (
                     <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309']} style={styles.showIcon}>
@@ -834,7 +837,8 @@ export function ShowBoard({
                       <Ionicons name="megaphone" size={22} color={colors.textMuted} />
                     </View>
                   )}
-                  <T style={[styles.showText, { color: canShow ? '#FDE68A' : colors.textMuted }, canShow && styles.showTextOn]}>{t('party.show.button')}</T>
+                  <T style={[styles.showText, { color: canShow ? actionInk() : colors.textMuted }, canShow && styles.showTextOn]}>{t('party.show.button')}</T>
+                </LinearGradient>
                 </LinearGradient>
               </Pressable>
             </Animated.View>
@@ -937,7 +941,8 @@ const styles = StyleSheet.create({
   popSecsText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: '#fff' },
   popLine: { alignSelf: 'stretch', height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(253,230,138,0.5)', marginVertical: 2 },
   peekBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.78)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.lg },
-  showBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, height: 68, borderRadius: 34, borderWidth: 2.5, overflow: 'hidden' },
+  showEdge: { borderRadius: 34, padding: 2 },
+  showBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, height: 64, borderRadius: 32, overflow: 'hidden' },
   placedBtn: { marginTop: spacing.lg, borderColor: '#FFF1A8' },
   showRing: { position: 'absolute', left: 0, right: 0, top: 0, height: 68, borderRadius: 34, borderWidth: 3, borderColor: '#FACC15' },
   showIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
