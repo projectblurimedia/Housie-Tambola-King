@@ -30,8 +30,8 @@ const BALLS = [
   require('../../assets/opening/ball7.webp'),
   require('../../assets/opening/ball8.webp'),
 ];
-/** The logo picture's shape (1080 × 631). */
-const LOCK_RATIO = 631 / 1080;
+/** The logo picture's shape (1080 × 601). */
+const LOCK_RATIO = 601 / 1080;
 const FRAMES = 12;
 
 /** Timings (ms from the start of the opening). */
@@ -133,21 +133,24 @@ export function OpeningDust({ tl, at, width, height }: { tl: Animated.Value; at:
     });
   }, [tl, at, lite, T.dustIn, T.gather, T.reveal]);
 
-  // 3D balls bursting out of the logo towards the player
+  // 3D balls bursting out of the logo towards the player, then falling through the whole screen in
+  // full view (they used to fly off the edges at once and fade, so nothing was seen falling)
   const R0 = Math.round(width * 0.06);
   const BS = R0 * 2;
   const balls = useMemo(() => {
     const r = rnd(91);
     const count = lite ? 12 : 24;
-    const FOC = 520;
     const t0 = T.reveal;
-    const dur = T.burst;
-    const steps = 14;
+    const dur = T.total - T.reveal;
+    const steps = 22;
+    const secs = dur / 1000;
     return Array.from({ length: count }, (_, i) => {
-      const a = r() * Math.PI * 2;
-      const el = (r() - 0.5) * 1.4;
-      const sp = 0.55 + r() * 0.6;
-      const vz = -(260 + r() * 520);
+      // fan out sideways and up; gravity brings every ball down past the bottom edge by the end
+      const side = (i % 2 ? 1 : -1) * (0.15 + r() * 0.85);
+      const vx = side * width * (0.32 + r() * 0.28);
+      const vy = -height * (0.32 + r() * 0.42);
+      const g = (2 * (height * (0.62 + r() * 0.3) - vy * secs)) / (secs * secs);
+      const grow = 0.55 + r() * 0.6;
       const phase = Math.floor(r() * FRAMES);
       const fps = 13 + r() * 8;
       const ts: number[] = [];
@@ -155,16 +158,12 @@ export function OpeningDust({ tl, at, width, height }: { tl: Animated.Value; at:
       const ys: number[] = [];
       const ss: number[] = [];
       for (let k = 0; k <= steps; k++) {
-        const e = (k / steps) * (dur / 1000);
-        const d = easeOut(e / 1.4) * width * 1.1 * sp;
-        const x = Math.cos(a) * d * Math.cos(el);
-        const y = Math.sin(a) * d * 0.8 + e * e * 60;
-        const z = Math.max(-FOC + 110, 200 + vz * easeOut(e / 1.6));
-        const s = FOC / (FOC + z);
+        const e = (k / steps) * secs;
         ts.push(at(t0 + k * (dur / steps)));
-        xs.push(x * s);
-        ys.push(y * s);
-        ss.push(Math.min(4.4, s));
+        xs.push(vx * e);
+        ys.push(vy * e + 0.5 * g * e * e);
+        // pops out small, comes towards the player a little as it flies
+        ss.push(0.35 + Math.min(1, e / 0.35) * 0.65 + grow * easeOut(Math.min(1, e / secs)));
       }
       // spin: step through the 12 frames (jumps, no blending)
       const fIn: number[] = [at(t0)];
@@ -182,11 +181,12 @@ export function OpeningDust({ tl, at, width, height }: { tl: Animated.Value; at:
         tx: tl.interpolate({ inputRange: ts, outputRange: xs, extrapolate: clamp }),
         ty: tl.interpolate({ inputRange: ts, outputRange: ys, extrapolate: clamp }),
         sc: tl.interpolate({ inputRange: ts, outputRange: ss, extrapolate: clamp }),
-        o: tl.interpolate({ inputRange: [at(t0 - 1), at(t0), at(t0 + dur * 0.82), at(t0 + dur)], outputRange: [0, 1, 1, 0], extrapolate: clamp }),
+        // fully visible the whole way down (the screen itself fades into the app at the end)
+        o: tl.interpolate({ inputRange: [at(t0 - 1), at(t0)], outputRange: [0, 1], extrapolate: clamp }),
         fx: tl.interpolate({ inputRange: fIn, outputRange: fOut, extrapolate: clamp }),
       };
     });
-  }, [tl, at, lite, width, BS, T.reveal, T.burst]);
+  }, [tl, at, lite, width, height, BS, T.reveal, T.total]);
 
   // twinkles on the letters
   const twinkles = useMemo(
