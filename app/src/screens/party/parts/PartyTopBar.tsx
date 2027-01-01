@@ -12,6 +12,8 @@ import { GOLD_EDGE } from './Premium';
 import { PartyTabSwitch } from './PartyTabs';
 import { useSettingsStore } from '@/state/settingsStore';
 import { THEME_PACKS } from '@/theme/themePacks';
+import { GameArtView } from './GameArtView';
+import type { PartyKind } from '@/services/partyService';
 
 /** The top bar's edge + accent: my ultra pack's metal (owner, 2026-12-30), else gold. */
 function useBarMetal(): { edge: readonly string[]; acc: string } {
@@ -21,7 +23,8 @@ function useBarMetal(): { edge: readonly string[]; acc: string } {
   return { edge: [p.metal[0], p.metal[1], p.metal[2], p.metal[3]], acc: p.metal[0] };
 }
 
-export type TopInfo = { icon: string; text: string; colors: [string, string] };
+/** art: the game's own picture (Home card art) in place of the emoji. */
+export type TopInfo = { icon: string; text: string; colors: [string, string]; art?: PartyKind };
 
 /**
  * The top of a party game while it is played (owner, 2026-12-28: no page header — it wasted height):
@@ -115,11 +118,17 @@ export function PartyTopBar({
         {info || children ? <View style={[styles.line, { backgroundColor: A, opacity: 0.45 }]} /> : null}
         {info ? (
           <View style={styles.infoRow}>
-            <LinearGradient colors={info.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.infoIcon}>
-              <T style={{ fontSize: 15, lineHeight: 19 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {info.icon}
-              </T>
-            </LinearGradient>
+            {info.art ? (
+              <View style={{ width: 36, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+                <GameArtView kind={info.art} width={36} height={32} />
+              </View>
+            ) : (
+              <LinearGradient colors={info.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.infoIcon}>
+                <T style={{ fontSize: 15, lineHeight: 19 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                  {info.icon}
+                </T>
+              </LinearGradient>
+            )}
             <T style={styles.infoText} numberOfLines={2} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
               {info.text}
             </T>

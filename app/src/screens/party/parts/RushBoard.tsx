@@ -443,6 +443,15 @@ export function RushBoard({
   const seatAt = (k: number) => ({ x: cx + (rel[k] ?? rel[0]).x, y: cy + (rel[k] ?? rel[0]).y });
   const posOf = (uid: string) => (uid === me ? { x: T_ / 2, y: handY } : seatAt(Math.max(0, ring.indexOf(uid))));
   const cardW = Math.min(62, D * 0.3);
+  /** Where a player's card backs sit on their name card (dealt / drawn cards land there, at that size). */
+  const fanAt = (uid: string, flyW = cardW) => {
+    const at = seatAt(Math.max(0, ring.indexOf(uid)));
+    const w = wOf(0);
+    const narrow = w < 165;
+    const av = narrow ? 30 : 34;
+    const cwFan = narrow ? 18 : 20;
+    return { x: at.x - w / 2 + 9 + av + 8 + cwFan * 1.2, y: at.y + seatH * 0.16, s: cwFan / flyW };
+  };
   // the deck on the left of the centre, the played card beside it on the right (not on the deck)
   const deckX = cx - cardW - 5;
   const pileX = cx + 5;
@@ -533,7 +542,7 @@ export function RushBoard({
       ? { icon: event.icon, text: event.text, colors: event.colors }
       : isMyTurn
         ? { icon: '⭐', text: turnHint, colors: ['#F5B700', '#B45309'] as [string, string] }
-        : { icon: '🃏', text: status, colors: [deck.back[0], deck.back[1]] as [string, string] };
+        : { icon: '🃏', art: 'rush' as const, text: status, colors: [deck.back[0], deck.back[1]] as [string, string] };
 
   return (
     <View onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && Math.abs(w - boxW) > 1) setBoxW(w); }}>
@@ -683,6 +692,7 @@ export function RushBoard({
                 pulse={pulse}
                 cheer={cheer === uid ? cheerAnim : null}
                 cheerText={t('party.rush.iWon')}
+                place={(((s as { done?: string[] }).done ?? []).indexOf(uid) + 1) || 0}
               />
             );
           })}
@@ -762,7 +772,7 @@ export function RushBoard({
             deck={fly.deck}
             cardW={cardW}
             from={{ x: deckX + cardW / 2, y: cy - 4 }}
-            to={fly.to === me ? { x: T_ / 2, y: handY, s: handW / cardW } : (() => { const at = seatAt(Math.max(0, ring.indexOf(fly.to))); return { x: at.x, y: at.y, s: 0.4 }; })()}
+            to={fly.to === me ? { x: T_ / 2, y: cy, s: 1.5 } : fanAt(fly.to)}
             onDone={() => {
               setFly((x) => (x && x.at === fly.at ? null : x));
               if (fly.to === me) {
@@ -815,12 +825,7 @@ export function RushBoard({
             me={me}
             perPlayer={hand.length}
             from={{ x: cx, y: cy }}
-            target={(uid) => {
-              const k = ring.indexOf(uid);
-              if (uid === me) return { x: T_ / 2, y: handY, s: 1 };
-              const at = seatAt(Math.max(0, k));
-              return { x: at.x, y: at.y, s: 0.45 };
-            }}
+            target={(uid) => (uid === me ? { x: T_ / 2, y: handY, s: 1 } : fanAt(uid, handW * 0.82))}
             cardW={handW * 0.82}
             tableDeck={deckNo}
             deckOf={deckOf}
@@ -838,8 +843,8 @@ export function RushBoard({
               alignItems: 'center',
               opacity: drewAnim.interpolate({ inputRange: [0, 0.4, 1, 1.7, 2], outputRange: [0, 1, 1, 0.8, 0] }),
               transform: [
-                { translateY: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [-60, 0, 260] }) },
-                { scale: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0.5, 1, 0.45] }) },
+                { translateY: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 0, 260] }) },
+                { scale: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0.8, 1, 0.45] }) },
                 { perspective: 700 },
                 { rotateY: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: ['180deg', '0deg', '0deg'] }) },
               ],
@@ -1086,7 +1091,7 @@ function MyCards({ cards, deck, label, width }: { cards: number[]; deck: number;
   );
 }
 
-function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, mine, misses, wins, deck, edge, pulse, cheer, cheerText }: { left: number; top: number; w: number; h: number; name: string; avatarKey: string; count: number; turn: boolean; seconds: number; out: boolean; mine: boolean; misses: number; wins: number | null; deck: number; edge: string; pulse: Animated.Value; cheer: Animated.Value | null; cheerText: string }) {
+function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, mine, misses, wins, deck, edge, pulse, cheer, cheerText, place = 0 }: { place?: number; left: number; top: number; w: number; h: number; name: string; avatarKey: string; count: number; turn: boolean; seconds: number; out: boolean; mine: boolean; misses: number; wins: number | null; deck: number; edge: string; pulse: Animated.Value; cheer: Animated.Value | null; cheerText: string }) {
   const d = rushDeck(deck);
   const narrow = w < 165;
   const av = narrow ? 30 : 34;
@@ -1140,11 +1145,18 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
                     </View>
                   ))}
                 </View>
-                <LinearGradient colors={count === 1 ? ['#F87171', '#B91C1C'] : ['#FFF1A8', '#D97706']} style={styles.countPill}>
-                  <T style={[styles.countText, count !== 1 && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {count}
+                {place ? (
+                  // out with an empty hand (play on): their place instead of a count
+                  <T style={{ fontSize: 20, lineHeight: 24 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {place === 1 ? '🥇' : place === 2 ? '🥈' : place === 3 ? '🥉' : `#${place}`}
                   </T>
-                </LinearGradient>
+                ) : (
+                  <LinearGradient colors={count === 1 ? ['#F87171', '#B91C1C'] : ['#FFF1A8', '#D97706']} style={styles.countPill}>
+                    <T style={[styles.countText, count !== 1 && { color: '#3B1D00' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {count}
+                    </T>
+                  </LinearGradient>
+                )}
               </View>
             </View>
           </View>

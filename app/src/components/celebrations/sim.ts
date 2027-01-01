@@ -548,13 +548,13 @@ def('PK-unoir', 5, ['#000000', '#121212'], '#e5e7eb', 3.3, (ev, d) => {
   at(ev, 3.22, (S) => {
     const x = S.W / 2, y = S.H * 0.45;
     S.setFlash(0.7, '#ffffff'); S.setShake(8 * S.u);
-    burst(S, x, y, { k: 'streak', shape: 'star', cols: ['#ffffff', '#cbd5e1'], n: 50, sp: 300, grav: 10, life: 0.9, s: 2.4, ring: false });
-    burst(S, x, y, { k: 'petal', cols: ['#e5e7eb', '#9ca3af', '#f8fafc', '#6b7280'], n: 36, sp: 210, drag: 0.4, grav: 70, life: 2.6, s: 6.5, spin: 4, flip: 4, ring: false });
-    burst(S, x, y, { k: 'gem', cols: ['#ffffff', '#d1d5db', '#9ca3af'], n: 22, sp: 250, drag: 0.35, grav: 150, life: 2, s: 5, spin: 7 });
+    burst(S, x, y, { k: 'streak', shape: 'star', cols: ['#ffffff', '#cbd5e1'], n: 30, sp: 300, grav: 10, life: 0.9, s: 2.4, ring: false });
+    burst(S, x, y, { k: 'petal', cols: ['#e5e7eb', '#9ca3af', '#f8fafc', '#6b7280'], n: 24, sp: 210, drag: 0.4, grav: 70, life: 2.6, s: 6.5, spin: 4, flip: 4, ring: false });
+    burst(S, x, y, { k: 'gem', cols: ['#ffffff', '#d1d5db', '#9ca3af'], n: 14, sp: 250, drag: 0.35, grav: 150, life: 2, s: 5, spin: 7 });
     for (let r = 0; r < 3; r++) S.add({ k: 'ring', x, y, s: (90 + r * 60) * S.u, g0: 0.05, g1: 1, c: SV[r], life: 0.7 + r * 0.15, fi: 0.01 });
   });
   d.loop = (S, t, dt) => {
-    if (t > 0.15 && t < 1.0) S.emit('in', 60, dt, () => { const a = S.R() * TAU, r = (110 + S.R() * 60) * S.u, x = S.W / 2, y = S.H * 0.45; S.add({ k: 'glit', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r / 0.7, vy: -Math.sin(a) * r / 0.7, s: 1.8 * S.u, c: SV[(S.R() * 4) | 0], life: 0.7, fo: 0.8 }); });
+    if (t > 0.15 && t < 1.0) S.emit('in', 36, dt, () => { const a = S.R() * TAU, r = (110 + S.R() * 60) * S.u, x = S.W / 2, y = S.H * 0.45; S.add({ k: 'glit', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r / 0.7, vy: -Math.sin(a) * r / 0.7, s: 1.8 * S.u, c: SV[(S.R() * 4) | 0], life: 0.7, fo: 0.8 }); });
     S.emit('tw', 14, dt, () => S.add({ k: 'star5', x: S.R() * S.W, y: S.R() * S.H, s: (1.6 + S.R() * 1.6) * S.u, c: S.R() < 0.6 ? '#ffffff' : '#b8bec6', life: 1.1, tw: 9, vr: 1 }));
     if (t > 3.4) S.emit('p', 8, dt, () => fall(S, 'petal', ['#e5e7eb', '#9ca3af', '#6b7280'], 5, 45, { flip: 4, vr: 2, wob: 22 * S.u, wf: 1.4 }));
   };

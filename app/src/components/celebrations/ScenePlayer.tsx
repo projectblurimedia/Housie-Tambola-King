@@ -421,7 +421,14 @@ export function ScenePlayer({ code, width, height, bare, once, silent, onEnd }: 
   const backs = useMemo(() => backSpecs(code, width, height), [code, width, height]);
   // Only the pieces of the first moment are built before the start (building all of them first made the
   // winner card wait a second or more); the rest join the running clock a little before their own time.
-  const [upTo, setUpTo] = useState(0.7);
+  // pieces are built a few at a time, well ahead of their moment (owner, 2027-01-01: a big burst — e.g. Pure
+  // Black's hit — used to build 100+ pieces in one go and the scene stuck for a moment)
+  const countBy = (sec: number) => {
+    let n = 0;
+    while (n < rec.recs.length && rec.recs[n].t0 <= sec) n++;
+    return n;
+  };
+  const [upToN, setUpToN] = useState(() => Math.min(countBy(0.7), 70));
   useEffect(() => {
     let alive = true;
     let a: Animated.CompositeAnimation | null = null;
@@ -432,11 +439,12 @@ export function ScenePlayer({ code, width, height, bare, once, silent, onEnd }: 
       const st = Date.now();
       if (feed) clearInterval(feed);
       feed = setInterval(() => {
-        // in half-second steps: every step re-renders the scene, so fewer steps = smoother on busy phones
-        const ahead = Math.ceil(((Date.now() - st) / 1000 + 1.2) * 2) / 2;
-        setUpTo((u) => (ahead > u ? ahead : u));
-        if (ahead >= dur && feed) clearInterval(feed);
-      }, 180);
+        const el = (Date.now() - st) / 1000;
+        const want = countBy(el + 2.2); // everything due in the next 2.2 s
+        const must = countBy(el + 0.15); // never late
+        setUpToN((n) => (n >= want ? n : Math.max(must, Math.min(want, n + 14))));
+        if (el + 2.2 >= dur && want >= rec.recs.length && feed) clearInterval(feed);
+      }, 90);
       // sound and the scene's clock start in the same frame, so every bang / pop lands on its sound
       if (!silent) playCelebrationSound(code);
       a = Animated.timing(t, { toValue: 1, duration: dur * 1000, easing: Easing.linear, useNativeDriver: true });
@@ -454,7 +462,7 @@ export function ScenePlayer({ code, width, height, bare, once, silent, onEnd }: 
       a?.stop();
       stopCelebrationSound();
     };
-  }, [code, t, dur, once, silent]);
+  }, [code, t, dur, once, silent]); // eslint-disable-line react-hooks/exhaustive-deps
   const shake = useMemo(() => {
     if (!rec.shakes.length) return [];
     const xs: number[] = [0];
@@ -490,7 +498,7 @@ export function ScenePlayer({ code, width, height, bare, once, silent, onEnd }: 
           <BackPiece key={`k${i}`} s={s} t={t} dur={dur} />
         ))}
         {rec.recs.map((r, i) =>
-          r.t0 > upTo ? null : r.k === 'bolt' ? <BoltPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} /> : <RecPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} />,
+          i >= upToN ? null : r.k === 'bolt' ? <BoltPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} /> : <RecPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} />,
         )}
       </Animated.View>
       {rec.flashes.map((f, i) => {
