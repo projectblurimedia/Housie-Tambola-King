@@ -2,10 +2,11 @@ import React, { memo, useMemo } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
 import * as Device from 'expo-device';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
+import { currentAppTheme } from '@/theme/colors';
 
 /**
- * Opening scene (owner's pick 2027-01-02, "8 Neon sign — random blast"): a dark wall with soft light rays, the logo
+ * Opening scene (owner's pick 2027-01-02, "8 Neon sign — random blast"): a dark wall with turning light rays, the logo
  * flickers on like a neon sign with a pink + cyan glow, then a power surge (flash, two shock rings,
  * sparks) and the 3D Housie balls BLAST out of the logo in every direction at random speeds and
  * sizes, falling and bouncing off the floor and the sides with neon light trails.
@@ -25,8 +26,6 @@ const LOCK = require('../../assets/opening/lock.webp');
 const NEON_GLOW = require('../../assets/opening/neonglow.webp');
 const SPARK_P = require('../../assets/opening/spark_p.webp');
 const SPARK_C = require('../../assets/opening/spark_c.webp');
-const RAYS_P = require('../../assets/opening/rays_p.webp');
-const RAYS_C = require('../../assets/opening/rays_c.webp');
 const BALLS = [
   require('../../assets/opening/ball0.webp'),
   require('../../assets/opening/ball1.webp'),
@@ -93,6 +92,25 @@ const Glow = memo(function Glow({ size, color, id, peak = 0.95 }: { size: number
         </RadialGradient>
       </Defs>
       <Circle cx={size / 2} cy={size / 2} r={size / 2} fill={`url(#${id})`} />
+    </Svg>
+  );
+});
+
+/** The light rays from before (same as Wordmark Rays: 18 wedges, 10 %). */
+const LightRays = memo(function LightRays({ size, color }: { size: number; color: string }) {
+  const c = size / 2;
+  const count = 18;
+  let d = '';
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    const b = a + Math.PI / count;
+    d += `M${c} ${c} L${c + Math.cos(a) * size} ${c + Math.sin(a) * size} L${c + Math.cos(b) * size} ${c + Math.sin(b) * size} Z`;
+  }
+  return (
+    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <G opacity={0.1}>
+        <Path d={d} fill={color} />
+      </G>
     </Svg>
   );
 });
@@ -185,10 +203,8 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
       glowO: flick(0.9),
       pinkO: flick(0.35),
       cyanO: flick(0.25),
-      // light rays: faint while the sign flickers, full with the power surge; two layers turning opposite ways
-      raysO: tl.interpolate({ inputRange: [at(0), at(T.flickerFrom), at(s0 - 100), at(s0 + 200)], outputRange: [0, 0.3, 0.45, 1], extrapolate: clamp }),
-      raysPR: tl.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '34deg'] }),
-      raysCR: tl.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-52deg'] }),
+      // the light rays turn at the same speed as before (one turn in 14 s)
+      raysR: tl.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${(T.total / 14000) * 360}deg`] }),
       logoS: tl.interpolate({ inputRange: [at(s0), at(s0 + 150), at(s0 + 300)], outputRange: [1, 1.12, 1], extrapolate: clamp }),
       flashO: tl.interpolate({ inputRange: [at(s0 - 140), at(s0), at(s0 + 140)], outputRange: [0, 0.85, 0], extrapolate: clamp }),
       ringPO: tl.interpolate({ inputRange: [at(s0 - 1), at(s0), at(s0 + 500)], outputRange: [0, 0.8, 0], extrapolate: clamp }),
@@ -291,7 +307,7 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
     return list.sort((p, q) => p.k - q.k);
   }, [tl, at, lite, width, height, cy, R0, BS, T.surge, T.total]);
 
-  const RD = Math.max(width, height) * 1.5;
+  const RD = 1000;
   const RP = width * 0.92;
   const RC = width * 0.66;
 
@@ -299,14 +315,9 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Wall />
 
-      {/* beautiful soft light rays behind everything (pictures made ahead; they only turn and fade) */}
-      <Animated.View style={{ position: 'absolute', left: cx - RD / 2, top: cy - RD / 2, width: RD, height: RD, opacity: v.raysO }}>
-        <Animated.View renderToHardwareTextureAndroid style={{ position: 'absolute', width: RD, height: RD, transform: [{ rotate: v.raysPR }] }}>
-          <Image source={RAYS_P} style={{ width: RD, height: RD }} fadeDuration={0} />
-        </Animated.View>
-        <Animated.View renderToHardwareTextureAndroid style={{ position: 'absolute', width: RD, height: RD, transform: [{ rotate: v.raysCR }] }}>
-          <Image source={RAYS_C} style={{ width: RD, height: RD }} fadeDuration={0} />
-        </Animated.View>
+      {/* the light rays as before (18 soft beams in the theme's ray colour, drawn once, only turning) */}
+      <Animated.View renderToHardwareTextureAndroid style={{ position: 'absolute', left: cx - RD / 2, top: cy - RD / 2, width: RD, height: RD, transform: [{ rotate: v.raysR }] }}>
+        <LightRays size={RD} color={currentAppTheme().ray} />
       </Animated.View>
 
       {/* pink + cyan neon glow round the logo, flickering with it */}
@@ -387,4 +398,4 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
 }
 
 /** The opening's pictures, so they can be decoded before it starts. */
-export const OPENING_IMAGES = [LOCK, NEON_GLOW, SPARK_P, SPARK_C, RAYS_P, RAYS_C, ...BALLS];
+export const OPENING_IMAGES = [LOCK, NEON_GLOW, SPARK_P, SPARK_C, ...BALLS];
