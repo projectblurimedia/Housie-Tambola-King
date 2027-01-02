@@ -3,7 +3,7 @@ import Svg, { Circle, Defs, Ellipse, G, Image as SvgImage, LinearGradient, Path,
 import { useTranslation } from 'react-i18next';
 import type { PartyOptions } from '@/services/partyService';
 import { useSettingsStore } from '@/state/settingsStore';
-import { currentAppTheme } from '@/theme/colors';
+import { APP_THEMES, currentAppTheme, type AppThemeKey } from '@/theme/colors';
 import { packIndexOfTheme } from '@/components/PartyWinArt';
 import { THEME_PACKS } from '@/theme/themePacks';
 import { ULTRA_ART } from '@/theme/ultraAssets';
@@ -51,6 +51,15 @@ const COLS: [string, string, string][] = [
 const SPARKS: [number, number][] = [[26, 40], [112, 46], [22, 128], [118, 122], [44, 22], [98, 142], [30, 84], [110, 86]];
 
 export type ShowLook = { hero: readonly string[]; metal: readonly string[]; acc: string; create: readonly string[]; sym: number | null };
+
+/** The card look of any app theme (ultra pack: its own metal and symbol). */
+export function showLookOf(themeKey: string | null | undefined): ShowLook {
+  const i = themeKey ? packIndexOfTheme(themeKey) : null;
+  const pack = i != null ? THEME_PACKS[i] : null;
+  if (pack && pack.ultra != null) return { hero: pack.hero, metal: pack.metal, acc: pack.acc, create: pack.cards.create, sym: pack.ultra };
+  const th = themeKey && themeKey in APP_THEMES ? APP_THEMES[themeKey as AppThemeKey] : currentAppTheme();
+  return { hero: th.hero, metal: ['#FFFFFF', th.primaryLight, th.primary, '#FFFFFF', th.primaryDark], acc: th.primaryLight, create: th.createCard, sym: null };
+}
 
 /** My theme's card look (ultra pack: its own metal and symbol). */
 export function useShowLook(): ShowLook {

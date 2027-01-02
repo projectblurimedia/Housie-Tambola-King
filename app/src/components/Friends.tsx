@@ -261,9 +261,47 @@ export function FriendProfileModal({ friend, onClose }: { friend: Pick<Friend, '
 export function InviteFriendsButton({ kind, targetId, memberIds, style }: { kind: 'room' | 'party'; targetId: string; memberIds: string[]; style?: object }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  // A premium invite card (owner, 2027-01-02: the plain button looked odd): theme card with a gold edge,
+  // a few friends' photos (those not here yet), how many can be invited, and a gold Invite pill.
+  const friends = useFriends(true);
+  const free = (friends.data?.friends ?? []).filter((f) => !memberIds.includes(f.id));
+  const online = free.filter((f) => f.playing).length;
+  const faces = [...free].sort((a, b) => Number(b.playing) - Number(a.playing)).slice(0, 3);
   return (
     <>
-      <Button title={t('friends.inviteFriends')} icon="people" variant="secondary" onPress={() => setOpen(true)} style={style} />
+      <Pressable onPress={withTap(() => setOpen(true))} style={({ pressed }) => [style, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+        <LinearGradient colors={['#FFF1A8', '#D4A017', '#FFE27A', '#8A5A00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.invEdge}>
+          <View style={styles.invCard}>
+            <GlassSheen radius={radius.lg} />
+            <View style={styles.invFaces}>
+              {faces.length ? (
+                faces.map((f, i) => (
+                  <View key={f.id} style={[styles.invFace, { marginLeft: i ? -14 : 0, zIndex: 3 - i }]}>
+                    <Avatar avatarKey={f.avatarKey} size={34} />
+                    {f.playing ? <View style={styles.invDot} /> : null}
+                  </View>
+                ))
+              ) : (
+                <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.invIcon}>
+                  <Ionicons name="people" size={20} color="#fff" />
+                </LinearGradient>
+              )}
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T variant="smallBold" color="#fff" numberOfLines={1}>
+                {t('friends.inviteFriends')}
+              </T>
+              <T variant="tiny" color="rgba(255,255,255,0.75)" numberOfLines={1}>
+                {free.length ? (online ? t('friends.inviteOnline', { count: online }) : t('friends.inviteCount', { count: free.length })) : t('friends.inviteNone')}
+              </T>
+            </View>
+            <LinearGradient colors={['#FFF1A8', '#F5B700', '#D97706']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.invPill}>
+              <Ionicons name="paper-plane" size={13} color="#3B1D00" />
+              <T style={styles.invPillText}>{t('friends.invite')}</T>
+            </LinearGradient>
+          </View>
+        </LinearGradient>
+      </Pressable>
       <InviteFriendsSheet visible={open} kind={kind} targetId={targetId} memberIds={memberIds} onClose={() => setOpen(false)} />
     </>
   );
@@ -481,6 +519,14 @@ export function useFriendActions() {
 }
 
 const styles = StyleSheet.create({
+  invEdge: { borderRadius: radius.lg + 2, padding: 1.5 },
+  invCard: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.lg, overflow: 'hidden' },
+  invFaces: { flexDirection: 'row', alignItems: 'center', minWidth: 40 },
+  invFace: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1.5, borderColor: '#FDE68A' },
+  invDot: { position: 'absolute', right: -1, bottom: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#0B0B12' },
+  invIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FDE68A' },
+  invPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, height: 32, borderRadius: 16, borderWidth: 1, borderColor: '#FFF7CC' },
+  invPillText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#3B1D00' },
   backdrop: { flex: 1, justifyContent: 'center', padding: spacing.xl },
   card: { borderRadius: radius.xl, overflow: 'hidden' },
   cover: { height: 92 },

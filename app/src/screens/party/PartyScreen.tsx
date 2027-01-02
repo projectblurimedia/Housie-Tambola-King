@@ -31,7 +31,7 @@ import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { PartyTopBar } from './parts/PartyTopBar';
 import { RulesModal } from './parts/RulesModal';
 import { PartyWinner, partyWinShown } from './parts/PartyWinner';
-import { NextRoundBar, RoundBanner, noteRound } from './parts/RoundBanner';
+import { NextRoundBar, RoundBanner, noteRound, useRoundBannerUp } from './parts/RoundBanner';
 import { PartyChat } from './parts/PartyChat';
 import { JoinRequests, PartyWaiting } from './parts/PartyJoinParts';
 import { toAppError } from '@/services/errors';
@@ -309,6 +309,9 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const look = kind ? PARTY_LOOK[kind] : undefined;
   const page = kind ? PARTY_THEME[kind].page : undefined;
 
+  // While "Round N" is up nothing of the game shows behind it (owner, 2027-01-02): the board stays
+  // mounted (clocks and sounds keep their place) but is hidden until the banner and its gap are over.
+  const roundHide = useRoundBannerUp();
   if (party.isLoading) {
     return (
       <Screen title="" headerColors={look?.colors} backgroundColors={page}>
@@ -412,6 +415,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         </>
       ) : (
         <PartyTabsProvider value={{ tab: ptab, setTab: setPtab, off: g.kind === 'spy' }}>
+          <View pointerEvents={roundHide ? 'none' : 'auto'} style={[huntLive && { flex: 1 }, roundHide && { opacity: 0 }]}>
           {/* Business, Show and Home Run have no top bar of their own: one shared card (back · whose turn · timer) */}
           {g.kind === 'biz' || g.kind === 'show' || g.kind === 'ludo' ? (() => {
             const st = g.state as { turn?: string; picker?: string };
@@ -555,6 +559,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               }}
             />
           )}
+          </View>
           <PartyScoresPage state={state} visible={ptab === 'scores' && g.kind !== 'spy'} onGame={() => setPtab('game')} />
         </PartyTabsProvider>
       )}

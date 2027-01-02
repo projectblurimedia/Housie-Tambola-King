@@ -2650,7 +2650,12 @@
     "cancelRequestTitle": "Cancel your request to {{name}}?",
     "cancelRequestMessage": "Your friend request will be taken back. You can send it again later.",
     "requestCancelled": "Request to {{name}} cancelled",
-    "cancelRequestConfirm": "Yes, cancel"
+    "cancelRequestConfirm": "Yes, cancel",
+    "inviteOnline_one": "{{count}} friend online now",
+    "inviteOnline_other": "{{count}} friends online now",
+    "inviteCount_one": "{{count}} friend to invite",
+    "inviteCount_other": "{{count}} friends to invite",
+    "inviteNone": "Bring your friends to play"
   },
   "watch": {
     "live": "LIVE",

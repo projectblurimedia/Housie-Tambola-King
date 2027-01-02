@@ -96,6 +96,8 @@ export function SpyBoard({
   // The server gives every turn a few seconds first (last word shown, the box opening): that time is
   // "Getting ready" on every phone and the clock starts only after it (owner, 2026-12-30).
   const holding = g.phase === 'clue' && seconds > clueTime;
+  const waitingRef = useRef(false);
+  const [shown, setShown] = useState<{ userId: string; text: string } | null>(null);
   const theme = myTheme();
   // nothing else pops up while the "Round N" banner is up
   const bannerUp = useRoundBannerUp(state.game.status === 'playing' && state.game.rounds >= 2 ? `${state.game.id}:${state.game.roundNo}` : undefined);
@@ -107,7 +109,7 @@ export function SpyBoard({
       sub={sub}
       avatarKey={avatarKey}
       mine={!!mine}
-      seconds={g.deadline && g.phase !== 'reveal' ? shownSecs : null}
+      seconds={g.deadline && g.phase !== 'reveal' && !waitingRef.current ? shownSecs : null}
       turnKey={`${g.roundNo}:${g.phase}:${turnId ?? ''}`}
       info={info ? { icon: info.icon ?? 'ℹ️', text: info.text, colors: [theme.pill[1], theme.deep[1]] } : undefined}
     />
@@ -175,7 +177,6 @@ export function SpyBoard({
   }, [g.phase]);
 
   // "Manasa said — BANANA" for everyone, 2.6 s, with a sound (once per round + speaker).
-  const [shown, setShown] = useState<{ userId: string; text: string } | null>(null);
   const pop = useRef(new Animated.Value(0)).current;
   const bar = useRef(new Animated.Value(0)).current;
   const seenKeys = useRef<Set<string> | null>(null);
@@ -201,6 +202,11 @@ export function SpyBoard({
     const last = clues[clues.length - 1];
     if (last && g.phase !== 'reveal') showSaid.current(last);
   }, [clues, g.phase]);
+  // The next speaker is "Getting ready" (no clock) until their word box can really open on their phone:
+  // the last word's plate, pop-ups and the round banner come first (owner, 2027-01-02: "Thinking…" and
+  // the clock started while the box was not up yet).
+  const speakerWait = holding || (g.phase === 'clue' && (shown !== null || popup !== null || bannerUp));
+  waitingRef.current = speakerWait;
   const announce = shown && !popup && !bannerUp ? (
     <View style={styles.announceOver} pointerEvents="none">
       <SaidAnnounce shown={shown} pop={pop} bar={bar} player={playerOf(shown.userId)} label={t('party.spy.said', { name: nameOf(shown.userId) })} passed={t('party.spy.passed')} />
@@ -351,10 +357,10 @@ export function SpyBoard({
     const speaker = playerOf(turnId);
     return (
       <View>
-        {topBar(speaker ? (myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)) : roundTxt, `${roundTxt} · ${t('party.spy.turnOf', { n: Math.max(1, turnIdx + 1), total: order.length })}`, speaker?.avatarKey, myTurn, holding ? { icon: '⏳', text: t('party.spy.gettingReady') } : myTurn ? { icon: '🎤', text: t('party.spy.yourTurnHint') } : speaker ? { icon: speakerTyping ? '✍️' : '💭', text: speakerTyping ? t('party.spy.typingNow') : t('party.spy.thinkingNow') } : null)}
+        {topBar(speaker ? (myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)) : roundTxt, `${roundTxt} · ${t('party.spy.turnOf', { n: Math.max(1, turnIdx + 1), total: order.length })}`, speaker?.avatarKey, myTurn, speakerWait ? { icon: '⏳', text: t('party.spy.gettingReady') } : myTurn ? { icon: '🎤', text: t('party.spy.yourTurnHint') } : speaker ? { icon: speakerTyping ? '✍️' : '💭', text: speakerTyping ? t('party.spy.typingNow') : t('party.spy.thinkingNow') } : null)}
         {tabs}
         {cardView}
-        {speaker ? <SpeakerCard player={speaker} name={myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)} status={holding ? 'ready' : myTurn ? 'mine' : speakerTyping ? 'typing' : 'thinking'} seconds={shownSecs} /> : null}
+        {speaker ? <SpeakerCard player={speaker} name={myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)} status={speakerWait ? 'ready' : myTurn ? 'mine' : speakerTyping ? 'typing' : 'thinking'} seconds={speakerWait ? clueTime : shownSecs} /> : null}
         {myTurn && !holding && !bannerUp && !(sheetReady && !shown && !popup && clueClosed !== clueKey) ? (
           <GoldFrame radius={20} width={1.5} colors={theme.deep} innerStyle={{ padding: 12, gap: 8 }} style={{ marginTop: spacing.sm }}>
             <T style={styles.sheetTitle} numberOfLines={1}>⭐ {t('party.spy.yourTurn')}</T>

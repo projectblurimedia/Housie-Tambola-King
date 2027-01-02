@@ -15,7 +15,8 @@ import { CardBack } from '@/components/PremiumCards';
 import { useSettingsStore } from '@/state/settingsStore';
 import { cardBackKey, isCardBack } from '@/theme/premiumCards';
 import { splitAvatarKey } from '@/theme/premiumFrames';
-import { ShowCard, useShowLook } from './ShowCard';
+import { ShowCard, showLookOf, useShowLook } from './ShowCard';
+import { useCelebrationStore } from '@/state/celebrationStore';
 import { useRoundBannerUp } from './RoundBanner';
 import { GoldFrame, ShineSweep } from './Premium';
 import { playGameSound } from '@/services/sounds';
@@ -30,8 +31,11 @@ const ord = (n: number) => `#${n}`;
 
 
 /** A Show card at a given height, in my app theme (parts/ShowCard). */
-function CardFace({ n, options, height = 100 }: { n: number; options: PartyOptions; small?: boolean; height?: number }) {
-  const look = useShowLook();
+function CardFace({ n, options, height = 100, owner }: { n: number; options: PartyOptions; small?: boolean; height?: number; owner?: string }) {
+  // another player's card is drawn in THEIR theme (owner, 2027-01-02: each theme only for its own player)
+  const mine = useShowLook();
+  const theirs = useCelebrationStore((st) => (owner ? st.themeByUser[owner] : undefined));
+  const look = owner && theirs ? showLookOf(theirs) : mine;
   return <ShowCard n={n} options={options} width={(height * 140) / 200} look={look} />;
 }
 
@@ -599,7 +603,7 @@ export function ShowBoard({
           <View style={[styles.centre, { left: tcx - tR * 0.72, width: tR * 1.44, top: tcy - tR * 0.72, height: tR * 1.44, paddingHorizontal: 0 }]} pointerEvents="none">
             {lastShowColor !== undefined && g.phase !== 'reveal' ? (
               <View style={styles.miniCard}>
-                <CardFace n={lastShowColor} options={options} small height={tR < 80 ? 38 : 52} />
+                <CardFace n={lastShowColor} options={options} small height={tR < 80 ? 38 : 52} owner={lastShow === me.userId ? undefined : lastShow} />
               </View>
             ) : tR < 80 ? null : (
               <View style={styles.centreIcon}>
