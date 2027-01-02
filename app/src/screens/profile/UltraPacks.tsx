@@ -134,7 +134,7 @@ function LiveLook({ p, what, w, avatar, name, fallback }: { p: ThemePack; what: 
     case 'biz':
       return <BoardShot kind="biz" look={PACK_BIZ_FROM + i} size={Math.min(w, 340)} />;
     case 'draw':
-      return <BoardShot kind="draw" look={PACK_DRAW_FROM + i} w={Math.min(w, 420) / 1.77} h={Math.min(w, 420)} />;
+      return <BoardShot kind="draw" look={PACK_DRAW_FROM + i} w={Math.min(w, 320)} h={Math.min(w, 320) * (498 / 388)} />;
     case 'show':
       return <CardBack kind={key} width={120} />;
     case 'spy':
