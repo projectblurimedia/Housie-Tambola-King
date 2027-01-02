@@ -359,16 +359,8 @@ export function SpyBoard({
       <View>
         {topBar(speaker ? (myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)) : roundTxt, `${roundTxt} · ${t('party.spy.turnOf', { n: Math.max(1, turnIdx + 1), total: order.length })}`, speaker?.avatarKey, myTurn, speakerWait ? { icon: '⏳', text: t('party.spy.waiting') } : myTurn ? { icon: '🎤', text: t('party.spy.yourTurnHint') } : speaker ? { icon: speakerTyping ? '✍️' : '💭', text: speakerTyping ? t('party.spy.typingNow') : t('party.spy.thinkingNow') } : null)}
         {tabs}
-        {/* "Round N" up: a demo card in my own look says "Find the Spy" (owner, 2027-01-02: it looked empty);
-            my secret word comes after */}
-        {bannerUp && card ? (
-          <View style={styles.bigCardWrap}>
-            <View style={[styles.bigCardGlow, { backgroundColor: theme.light }]} />
-            <SpyCard kind={premiumCard ?? ''} width={cardW(t('party.spy.title'), 150)} word={t('party.spy.title')} />
-          </View>
-        ) : (
-          cardView
-        )}
+        {/* my real secret card, also while "Round N" is up (owner, 2027-01-02) */}
+        {cardView}
         {speaker ? <SpeakerCard player={speaker} name={myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)} status={speakerWait ? 'ready' : myTurn ? 'mine' : speakerTyping ? 'typing' : 'thinking'} seconds={speakerWait ? clueTime : shownSecs} /> : null}
         {myTurn && !holding && !bannerUp && !(sheetReady && !shown && !popup && clueClosed !== clueKey) ? (
           <GoldFrame radius={20} width={1.5} colors={theme.deep} innerStyle={{ padding: 12, gap: 8 }} style={{ marginTop: spacing.sm }}>

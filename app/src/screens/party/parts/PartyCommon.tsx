@@ -570,7 +570,7 @@ export function PartyFinished({
     return () => loops.forEach((l) => l.stop());
   }, [pop, spin, pulse]);
   const nameOf = (p: PartyPlayer) => (p.userId === me ? t('party.you') : p.name.split(' ')[0]);
-  const scoreText = (p: PartyPlayer) => (board ? (wins[p.userId] ? `🏆 ${wins[p.userId]}` : winnerIds.includes(p.userId) ? '🏆' : '') : g.kind === 'biz' ? `₹${p.score.toLocaleString('en-IN')}` : p.score.toLocaleString('en-IN'));
+  const scoreText = (p: PartyPlayer) => (board ? (wins[p.userId] ? `🏆 ${wins[p.userId]}` : winnerIds.includes(p.userId) ? '🏆' : '') : g.kind === 'biz' ? `₹${p.score.toLocaleString('en-IN')}` : p.score ? p.score.toLocaleString('en-IN') : ''); // a 0 is never shown (owner, 2027-01-02)
 
   return (
     <View>
@@ -630,8 +630,10 @@ export function PartyFinished({
                 { icon: 'repeat' as const, value: String(Math.max(1, g.rounds ?? 1)), label: t('party.factRounds') },
                 payout?.pot
                   ? { icon: 'cash' as const, value: payout.coins === false ? `₹${payout.pot}` : String(payout.pot), label: t('party.factPot') }
-                  : { icon: 'star' as const, value: champs[0] ? scoreText(champs[0]) || '🏆' : '—', label: t('party.factScore') },
-              ].map((f, i) => (
+                  : champs[0] && scoreText(champs[0])
+                    ? { icon: 'star' as const, value: scoreText(champs[0]), label: t('party.factScore') }
+                    : null,
+              ].filter((f) => f !== null).map((f, i) => (
                 <View key={i} style={[styles.resFact, i > 0 && styles.resFactLine]}>
                   <Ionicons name={f.icon} size={15} color="#FDE68A" />
                   <T style={styles.resFactValue} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>

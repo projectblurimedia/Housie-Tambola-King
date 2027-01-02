@@ -143,7 +143,7 @@ export function PartyMenu({
                 {players.map((p) => (
                   <Pressable
                     key={p.userId}
-                    onPress={withTap(then(() => openPlayerCard({ userId: p.userId, name: p.name, avatarKey: p.avatarKey, chips: p.score !== undefined ? [`⭐ ${p.score}`] : undefined })))}
+                    onPress={withTap(then(() => openPlayerCard({ userId: p.userId, name: p.name, avatarKey: p.avatarKey, chips: p.score ? [`⭐ ${p.score}`] : undefined })))}
                     style={({ pressed }) => [styles.item, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.8 }]}
                   >
                     <Avatar avatarKey={p.avatarKey} size={36} />

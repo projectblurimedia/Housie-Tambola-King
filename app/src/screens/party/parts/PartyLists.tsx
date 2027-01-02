@@ -222,7 +222,7 @@ function PartyResult({ game, onClose }: { game: MyParty | null; onClose: () => v
                     ) : null}
                   </View>
                   <T variant="smallBold" color={won ? colors.goldDark : colors.text}>
-                    {board ? (game?.rounds ?? 1) > 1 ? t('party.winsN', { count: r.wins }) : '' : r.score.toLocaleString('en-IN')}
+                    {board ? (game?.rounds ?? 1) > 1 ? t('party.winsN', { count: r.wins }) : '' : r.score ? r.score.toLocaleString('en-IN') : ''}
                   </T>
                   {r.userId !== meId ? <FriendMark userId={r.userId} size={15} /> : null}
                 </Row>
