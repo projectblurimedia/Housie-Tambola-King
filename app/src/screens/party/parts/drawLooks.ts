@@ -40,8 +40,12 @@ const ULTRA_PAPER_MID: Record<number, string> = {
   0: '#470A1C', 1: '#500C37', 2: '#221813', 3: '#1B3C6A', 4: '#2B1039', 5: '#F2EFF8', 6: '#E1AD90',
   7: '#760D75', 8: '#2A1255', 9: '#672740', 10: '#090709', 11: '#280207', 12: '#091953', 13: '#131231', 14: '#352E13',
 };
-/** A pack's own starting pen where the pack ink did not show (owner: Masquerade = pink). */
-const ULTRA_PEN: Record<number, string> = { 7: '#FF9AE0', 10: '#E3E7EC' };
+/** Every premium board's own starting pen: bright, in the pack's colour (owner, 2027-01-02: Gold fell back
+ *  to red because its ink was too dark on its paper; now yellow). All ≥ 6 : 1 on their paper. */
+const ULTRA_PEN: Record<number, string> = {
+  0: '#FF9DB8', 1: '#FF8FD0', 2: '#FFD93B', 3: '#CFF4FF', 4: '#DDB0FF', 7: '#FF9AE0', 8: '#FFC4DD',
+  9: '#FFD8C4', 10: '#E3E7EC', 11: '#FF9F40', 12: '#8FD8FF', 13: '#22E6FF', 14: '#FFE95C',
+};
 /** Starting pens drawn as shiny metal (owner, 2027-01-02: Pure Black = platinum like its Create Room
  *  button): light and dark bands repeated over the board, so even a short line shows the shine. */
 const ULTRA_PEN_GRAD: Record<number, string[]> = {
@@ -63,7 +67,7 @@ export const DRAW_LOOKS: DrawLook[] = [
   // Theme packs (PACK_DRAW_FROM + i).
   ...THEME_PACKS.map((p): DrawLook =>
     p.ultra != null
-      ? { key: `pk_${p.id}`, ...p.draw, ink: ULTRA_PEN[p.ultra] ?? p.draw.ink, ...(ULTRA_PEN_GRAD[p.ultra] ? { grad: ULTRA_PEN_GRAD[p.ultra] } : null), paper: [ULTRA_PAPER_MID[p.ultra] ?? ULTRA_ART[p.ultra].paperColor], deco: undefined, pic: undefined, edge: ULTRA_ART[p.ultra].rushRim, ultra: p.ultra }
+      ? { key: `pk_${p.id}`, ...p.draw, ink: ULTRA_PEN[p.ultra] ?? p.draw.ink, grad: ULTRA_PEN_GRAD[p.ultra], paper: [ULTRA_PAPER_MID[p.ultra] ?? ULTRA_ART[p.ultra].paperColor], deco: undefined, pic: undefined, edge: ULTRA_ART[p.ultra].rushRim, ultra: p.ultra }
       : { key: `pk_${p.id}`, ...p.draw },
   ),
 ];

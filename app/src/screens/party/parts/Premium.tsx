@@ -104,6 +104,11 @@ export function Medallion({ emoji, size = 56, float = true }: { emoji: string; s
 }
 
 /** A light sweep that glides across its parent every few seconds (for gold buttons). */
+/** The glowing gold edge behind a name card whose turn it is (the Find the Spy look): lies just outside the card. */
+export function TurnGlow({ radius = 18.5 }: { radius?: number }) {
+  return <LinearGradient pointerEvents="none" colors={['#FFF7CC', '#F5B700', '#B87400', '#FFE27A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.turnGlow, { borderRadius: radius }]} />;
+}
+
 export function ShineSweep({ width = 320, every = 2600 }: { width?: number; every?: number }) {
   const x = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -131,6 +136,7 @@ export function ShineSweep({ width = 320, every = 2600 }: { width?: number; ever
 }
 
 const styles = StyleSheet.create({
+  turnGlow: { position: 'absolute', left: -2.5, top: -2.5, right: -2.5, bottom: -2.5, shadowColor: '#F5B700', shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
   medInner: { flex: 1, backgroundColor: 'rgba(10,5,20,0.55)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' },
   sweep: { position: 'absolute', top: 0, bottom: 0, width: 60 },
 });

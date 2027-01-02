@@ -353,6 +353,7 @@ export function LudoBoard({
                     rollKey={rolledAt}
                     rolling={rolling}
                     size={DIE}
+                    lift={0.3}
                     pics={{ faces: ULTRA_DICE[look.ultra!], box: DIE_BOX }}
                     onStart={() => playGameSound('dice')}
                     onLanded={() => {
@@ -366,6 +367,7 @@ export function LudoBoard({
                     rollKey={rolledAt}
                     rolling={rolling}
                     size={DIE}
+                    lift={0.3}
                     design={ludoDie(lookNo)}
                     onStart={() => playGameSound('dice')}
                     onLanded={() => {
@@ -381,7 +383,7 @@ export function LudoBoard({
                 ) : null}
               </>
             ) : (
-              <Ionicons name="cube-outline" size={34} color="rgba(255,255,255,0.25)" />
+              <Ionicons name="cube-outline" size={30} color="rgba(255,255,255,0.25)" />
             )}
           </Pressable>
         );
@@ -483,8 +485,8 @@ export function LudoBoard({
   );
 }
 
-/** Big enough to read at a glance (owner, 2027-01-02: 50 was too small). */
-const DIE = 64;
+/** The die itself is big (42 px) in the same small pad as before (owner, 2027-01-02: bigger die, not a bigger pad). */
+const DIE = 72;
 
 /** Where waiting coin i sits in a yard, in cells from the yard's centre (measured on each ultra board). */
 function yardSpot(u: number | undefined, side: number, i: number): [number, number] {
@@ -577,7 +579,7 @@ function SeatCard({ p, active, me, side, die, place = 0, left = false, w, won, o
           </View>
         </View>
         <View style={[styles.diePad, active && { borderColor: 'rgba(250,204,21,0.6)' }]}>{die}</View>
-        <SeatCelebration uid={p.userId} avatarKey={p.avatarKey} mine={me} on={won} w={w} h={89} onDone={onWonDone} />
+        <SeatCelebration uid={p.userId} avatarKey={p.avatarKey} mine={me} on={won} w={w} h={75} onDone={onWonDone} />
       </LinearGradient>
     </LinearGradient>
   );
@@ -592,7 +594,7 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', borderWidth: 3, borderColor: '#FDE047', backgroundColor: 'rgba(253,224,71,0.25)' },
   yardAvatar: { position: 'absolute', width: 30, height: 30, borderRadius: 15, overflow: 'hidden', borderWidth: 2, borderColor: '#FFFFFF' },
   cornerRow: { alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginVertical: 6 },
-  corner: { flex: 1, minHeight: 88 },
+  corner: { flex: 1, minHeight: 74 },
   seatRim: { flex: 1, borderRadius: 18, padding: 1.5 },
   seatRimOn: { padding: 2, shadowColor: '#FACC15', shadowOpacity: 0.85, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   seatBody: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 16.5, overflow: 'hidden' },
@@ -606,8 +608,8 @@ const styles = StyleSheet.create({
   seatCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.38)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)' },
   seatCardOn: { borderColor: '#FACC15', backgroundColor: 'rgba(250,204,21,0.12)', shadowColor: '#FACC15', shadowOpacity: 0.6, shadowRadius: 10, elevation: 6 },
   seatSplit: { width: 1, alignSelf: 'stretch', marginVertical: 6, backgroundColor: 'rgba(255,255,255,0.16)' },
-  dieSlot: { width: 78, height: 78, alignItems: 'center', justifyContent: 'center' },
-  dieGlow: { position: 'absolute', width: 72, height: 72, borderRadius: 19, borderWidth: 3, borderColor: '#FACC15', backgroundColor: 'rgba(250,204,21,0.15)' },
+  dieSlot: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
+  dieGlow: { position: 'absolute', width: 58, height: 58, borderRadius: 16, borderWidth: 3, borderColor: '#FACC15', backgroundColor: 'rgba(250,204,21,0.15)' },
   secsBadge: { position: 'absolute', top: -2, right: -2, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B91C1C', borderWidth: 1.5, borderColor: '#FDE68A' },
   secsText: { color: '#fff', fontSize: 10, lineHeight: 13, fontWeight: '700' },
   statusRow: { alignItems: 'center', justifyContent: 'center', height: 26, marginTop: 6 },

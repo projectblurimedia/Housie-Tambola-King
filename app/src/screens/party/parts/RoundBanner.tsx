@@ -96,23 +96,31 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active, start }: 
   const v = useRef(new Animated.Value(0)).current;
   const [shown, setShown] = useState<number | null>(null);
   const seen = useRef<string | null>(null);
+  const single = rounds < 2;
   useEffect(() => {
-    if (!active || (rounds < 2 && !start) || (rounds >= 2 && roundNo < 1)) return;
-    const key = `${gameId}:${roundNo}`;
+    if (!active) {
+      // waiting in the lobby / finished: the next start is a new one (also Play again)
+      seen.current = '';
+      return;
+    }
+    if ((single && !start) || (!single && roundNo < 1)) return;
+    // Business counts every lap as a round: "Game started!" comes once a game, never again when somebody
+    // leaves or goes bankrupt (owner, 2027-01-02)
+    const key = single ? gameId : `${gameId}:${roundNo}`;
     if (seen.current === key) return;
     const first = seen.current === null;
     seen.current = key;
     // opening the screen mid-round shows nothing; a fresh round (or the very start) does
     if (first && turnNo > 1) return;
     setShown(roundNo);
-    playGameSound(rounds < 2 && start ? start : 'roundStart');
+    playGameSound(single && start ? start : 'roundStart');
     v.setValue(0);
     Animated.sequence([
       Animated.spring(v, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
       Animated.delay(ROUND_BANNER_MS - 700),
       Animated.timing(v, { toValue: 2, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: true }),
     ]).start(() => setShown(null));
-  }, [active, gameId, roundNo, rounds, turnNo, v, start]);
+  }, [active, gameId, roundNo, single, turnNo, v, start]);
   useEffect(() => () => setUp(false), []);
   if (shown == null) return null;
   return (
@@ -128,15 +136,27 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active, start }: 
             ],
           }}
         >
-          <LinearGradient colors={[...GOLD_EDGE]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.edge}>
-            <LinearGradient colors={[mixHex(heroGradient[2], '#FFFFFF', 0.12), heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.plate}>
+          <LinearGradient colors={[...GOLD_EDGE]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.edge, single && { borderRadius: 18, padding: 1.5 }]}>
+            <LinearGradient colors={[mixHex(heroGradient[2], '#FFFFFF', 0.12), heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.plate, single && styles.startPlate]}>
               <ShineSweep every={1200} />
+              {single ? (
+                // one small line, centred (owner, 2027-01-02: the big one broke into two lines)
+                <View style={styles.startRow}>
+                  <Ionicons name="dice" size={20} color="#FDE68A" />
+                  <T style={styles.startText} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    {t('party.gameStarted')}
+                  </T>
+                </View>
+              ) : (
+                <>
               <T style={styles.small} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {rounds < 2 ? '🎲 🎲' : t('party.roundOf', { n: shown, total: rounds })}
+                {t('party.roundOf', { n: shown, total: rounds })}
               </T>
               <T style={styles.big} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {rounds < 2 ? t('party.gameStarted') : t('party.roundBig', { n: shown })}
+                {t('party.roundBig', { n: shown })}
               </T>
+                </>
+              )}
             </LinearGradient>
           </LinearGradient>
         </Animated.View>
@@ -206,6 +226,9 @@ const styles = StyleSheet.create({
   centre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   edge: { padding: 2.5, borderRadius: 26 },
   plate: { borderRadius: 24, paddingHorizontal: 44, paddingVertical: 16, alignItems: 'center', overflow: 'hidden' },
+  startPlate: { borderRadius: 16.5, paddingHorizontal: 22, paddingVertical: 12 },
+  startRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  startText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, color: '#FDE68A', textAlign: 'center' },
   small: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: 'rgba(255,255,255,0.8)', letterSpacing: 1.5 },
   big: { fontFamily: fonts.display, fontSize: 44, lineHeight: 54, color: '#FDE68A', letterSpacing: 3, textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
 });

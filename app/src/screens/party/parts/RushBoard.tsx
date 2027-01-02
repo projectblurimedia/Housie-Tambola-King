@@ -5,9 +5,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
-import { ShinyBorder } from '@/components/ShinyBorder';
 import { Button, Row, T } from '@/components/ui';
 import { GlassSheen } from '@/components/GlassSheen';
+import { ShineSweep, TurnGlow } from './Premium';
 import { GoldLine } from '@/components/HeaderStars';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { actionEdge, actionInk, actionStops, fonts, heroGradient, spacing } from '@/theme';
@@ -1139,13 +1139,12 @@ function Seat({ left, top, w, h, name, avatarKey, uid, count, turn, out, mine, m
   return (
     <View style={{ position: 'absolute', left, top, width: w, height: h, opacity: out ? 0.5 : 1, zIndex: won ? 20 : 1 }}>
       {turn ? (
-        // the gold edge with a light running round it, as on Profile's Store / Premium cards (owner, 2027-01-02)
-        <ShinyBorder radius={18.5} width={2.5} style={{ position: 'absolute', left: -2.5, top: -2.5, width: w + 5, height: h + 5 }}>
-          <View />
-        </ShinyBorder>
+        // the glowing gold edge of Find the Spy's name cards (owner, 2027-01-02)
+        <TurnGlow />
       ) : null}
       <LinearGradient colors={[mixHex(d.back[0], '#FFFFFF', 0.1), mixHex(d.back[1], '#FFFFFF', 0.06), mixHex(d.back[1], '#000000', 0.25)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.seatCard, { width: w, height: h }]}>
         <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} style={styles.seatGloss} />
+        {turn ? <ShineSweep every={1600} /> : null}
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ alignItems: 'center', gap: 3 }}>
             <View style={[styles.seatRing, { borderColor: turn ? '#FDE047' : mine ? '#FFFFFF' : 'rgba(255,255,255,0.55)' }]}>
@@ -1398,7 +1397,7 @@ const styles = StyleSheet.create({
   seatTurnText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: '#FDE68A' },
   countOnPhoto: { position: 'absolute', right: -6, bottom: -4, minWidth: 20, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.2, borderColor: '#fff' },
   countPill: { minWidth: 20, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, marginLeft: 3, borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
-  seatCard: { flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 8, borderRadius: 16, overflow: 'hidden' },
+  seatCard: { flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 8, borderRadius: 16, overflow: 'hidden', elevation: 8 },
   seatHand: { height: 46, justifyContent: 'center' },
   seatGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
   seatRing: { borderRadius: 999, borderWidth: 2, padding: 1.5, backgroundColor: 'rgba(0,0,0,0.35)' },

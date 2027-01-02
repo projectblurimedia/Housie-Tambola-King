@@ -5,7 +5,6 @@ import Svg, { Circle, Defs, G, LinearGradient as SvgGradient, Path, RadialGradie
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
-import { ShinyBorder } from '@/components/ShinyBorder';
 import { Row, T } from '@/components/ui';
 import { circleSeats, isShowHand, nextSeatPlayer, showColor } from '@/game/engine/party';
 import type { PartyOptions, PartyState } from '@/services/partyService';
@@ -19,7 +18,7 @@ import { splitAvatarKey } from '@/theme/premiumFrames';
 import { ShowCard, showLookOf, useShowLook } from './ShowCard';
 import { useCelebrationStore } from '@/state/celebrationStore';
 import { useRoundBannerUp } from './RoundBanner';
-import { GoldFrame, ShineSweep } from './Premium';
+import { GoldFrame, ShineSweep, TurnGlow } from './Premium';
 import { LeftBadge, SeatCelebration, WonBadge, useSeatWins } from './SeatWin';
 import { playGameSound } from '@/services/sounds';
 import { packIndexOfTheme } from '@/components/PartyWinArt';
@@ -215,10 +214,8 @@ function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked,
   return (
     <View style={{ position: 'absolute', left, top, width: w, height: SEAT_H, opacity: gone ? 0.5 : 1, zIndex: won ? 20 : 1 }}>
       {picker ? (
-        // whose turn: the running gold edge of Profile's Store / Premium cards (owner, 2027-01-02)
-        <ShinyBorder radius={18.5} width={2.5} style={styles.seatGlowRing}>
-          <View />
-        </ShinyBorder>
+        // whose turn: the glowing gold edge of Find the Spy's name cards (owner, 2027-01-02)
+        <TurnGlow />
       ) : null}
       <LinearGradient
         // mine in the same app theme as the others, a little lighter (it was a fixed brown; owner, 2027-01-02)
@@ -855,7 +852,6 @@ export function ShowBoard({
 }
 
 const styles = StyleSheet.create({
-  seatGlowRing: { position: 'absolute', left: -2.5, top: -2.5, right: -2.5, bottom: -2.5 },
   seatBox: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, borderRadius: 16, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
   seatGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
   seatPhoto: { borderRadius: 999, borderWidth: 2, borderColor: 'rgba(255,255,255,0.75)', padding: 1 },

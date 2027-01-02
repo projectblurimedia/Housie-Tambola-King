@@ -257,11 +257,11 @@ const SAMPLES = 120;
  * answers; a new `rollKey` = the gallery tumble landing flat on `value` facing the player. Each
  * board design has its own skin (`design`).
  */
-export function Die3D({ value, rollKey, rolling, size, design, pics, onStart, onLanded }: { value: number; rollKey?: number; rolling: boolean; size: number; design?: number; pics?: DieFaces; onStart?: () => void; onLanded?: () => void }) {
+export function Die3D({ value, rollKey, rolling, size, design, pics, onStart, onLanded, lift: liftK = 0.62 }: { /** how high it bounces (× its side) */ lift?: number; value: number; rollKey?: number; rolling: boolean; size: number; design?: number; pics?: DieFaces; onStart?: () => void; onLanded?: () => void }) {
   const skin = skinFor(design);
   const side = Math.round(size * 0.58);
   const half = side / 2;
-  const bounce = side * 0.62;
+  const bounce = side * liftK;
   const t = useRef(new Animated.Value(0)).current;
   const spinT = useRef(new Animated.Value(0)).current;
   const [roll, setRoll] = useState<{ key: number; tumble: Tumble } | null>(null);
