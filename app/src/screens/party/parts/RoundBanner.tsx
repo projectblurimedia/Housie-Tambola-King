@@ -170,9 +170,9 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active, start }: 
  * a turn timer (the top bar shows an hourglass meanwhile).
  */
 /** Between rounds: "Round N over" (with its sound, once) and the countdown to the next one. */
-export function NextRoundBar({ seconds: secondsIn, label, over }: { seconds: number; label: string; over?: string }) {
-  // every bar between rounds / turns runs 3 s (owner, 2027-01-02)
-  const seconds = Math.min(3, Math.max(0, secondsIn));
+export function NextRoundBar({ seconds: secondsIn, label, over, cap = 3 }: { seconds: number; label: string; over?: string; cap?: number }) {
+  // every bar between rounds / turns runs 3 s, the Spy result 5 s (owner, 2027-01-02)
+  const seconds = Math.min(cap, Math.max(0, secondsIn));
   useEffect(() => {
     if (over) playGameSound('roundOver');
     // eslint-disable-next-line react-hooks/exhaustive-deps

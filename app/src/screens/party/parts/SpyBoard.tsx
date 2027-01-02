@@ -301,7 +301,7 @@ export function SpyBoard({
       <View>
         {topBar(t('party.spy.roundResults'), roundTxt)}
         {tabs}
-        <NextRoundBar seconds={seconds} over={t('party.roundOver', { n: g.roundNo })} label={g.roundNo < g.rounds ? t('party.nextRoundStarts', { n: g.roundNo + 1 }) : t('party.finalResultsIn')} />
+        <NextRoundBar cap={5} seconds={seconds} over={t('party.roundOver', { n: g.roundNo })} label={g.roundNo < g.rounds ? t('party.nextRoundStarts', { n: g.roundNo + 1 }) : t('party.finalResultsIn')} />
         <RevealBanner result={result} spy={spy} spyName={spy ? nameOf(spy.userId) : ''} word={spyWord(g.state.word, lang)} right={g.state.right ?? 0} wrong={g.state.wrong ?? 0} theme={theme} />
         <T style={styles.sectionTitle}>{t('party.spy.whoVoted')}</T>
         <View style={{ gap: 10 }}>
@@ -750,7 +750,7 @@ function SaidAnnounce({ shown, pop, bar, player, label, passed }: { shown: { use
           </T>
         </Row>
         <T style={styles.announceWord} center numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-          {shown.text ? shown.text.toUpperCase() : passed}
+          {shown.text ? shown.text : passed}
         </T>
         {/* how long it stays: the next speaker's box opens when the bar runs out */}
         <View style={styles.saidTrack}>
@@ -778,7 +778,7 @@ function TableRow({ player, name, mine, now, typing, said, theme, card }: { play
         {done && !passed ? (
           <LinearGradient colors={theme.pill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.saidChip}>
             <T style={styles.saidText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {said!.toUpperCase()}
+              {said!}
             </T>
           </LinearGradient>
         ) : (
@@ -835,7 +835,7 @@ function VoteRow({ player, name, clue, chosen, disabled, onPress, theme, card }:
               {clue ? (
                 <LinearGradient colors={chosen ? ['#3B1D00', '#5B2A00'] : theme.pill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.saidChip, { alignSelf: 'flex-start', marginTop: 4, maxWidth: '100%', paddingHorizontal: 9 }]}>
                   <T style={[styles.saidText, { fontSize: 12, lineHeight: 15 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {clue.toUpperCase()}
+                    {clue}
                   </T>
                 </LinearGradient>
               ) : (

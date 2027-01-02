@@ -270,6 +270,7 @@ Colour Rush (`p_kind` 'rush', value = my deck number) or Find the Spy ('spy', va
 ### Letter avatars
 `update_my_profile(p_avatar_key => 'a0')` picks the letter avatar: the photo part of `avatar_key` becomes 'L' + the first letter of the name (trigger `profiles_letter_avatar`, kept in step with name changes).
 
+- Find the Spy result (`reveal` phase) lasts 5 s (2027-01-02).
 - `spy_vote(p_game, p_target)` — one vote per round; a second vote raises `ALREADY_VOTED` (2026-12-29). Each clue turn's deadline is 3 s + clue time.
 - `avatar_key` may carry `|T<app theme>` right after a letter avatar (kept by trigger from `profiles.app_theme`), so others draw that letter in the owner's theme.
 - Show: plays on with 2 players; a player still passing who leaves mid-round → `_show_redeal` deals the round again (broadcast `redeal`) (2026-12-29).
