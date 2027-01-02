@@ -1444,8 +1444,10 @@
       "nextTurnIn": "తదుపరి టర్న్",
       "stDrawing": "గీస్తున్నారు",
       "stGuessed": "కనిపెట్టారు",
-      "stGuessing": "ఊహిస్తున్నారు…",
-      "stChoosing": "ఎంచుకుంటున్నారు"
+      "stGuessing": "ఊహిస్తున్నారు",
+      "stChoosing": "ఎంచుకుంటున్నారు",
+      "closingIn": "మూసివేత",
+      "drawingNow": "✏️ {{name}} ఇప్పుడు గీస్తున్నారు"
     },
     "biz": {
       "title": "వ్యాపారం",

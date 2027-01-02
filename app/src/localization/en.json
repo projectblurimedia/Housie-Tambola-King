@@ -1444,8 +1444,10 @@
       "nextTurnIn": "Next turn in",
       "stDrawing": "Drawing",
       "stGuessed": "Guessed",
-      "stGuessing": "Guessing…",
-      "stChoosing": "Choosing"
+      "stGuessing": "Guessing",
+      "stChoosing": "Choosing",
+      "closingIn": "Closing in",
+      "drawingNow": "✏️ {{name}} is drawing now"
     },
     "biz": {
       "title": "Business",

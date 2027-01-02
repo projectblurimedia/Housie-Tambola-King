@@ -156,6 +156,16 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   // Draw & Guess: only while drawing goes on, for the drawer and those still guessing.
   const drawClock = state?.game.kind === 'draw' && state.game.phase === 'draw' && !!meId && (dg?.drawer === meId || !dg?.guessed?.[meId]);
   const myClock = !!state && playing && state.game.phase !== 'reveal' && (state.game.kind === 'draw' ? drawClock : gs?.turn === meId || gs?.picker === meId);
+  // A line in the guesses when a new player starts drawing, so everyone knows whose drawing the
+  // guesses under it are for (owner, 2027-01-02).
+  const drawTurnRef = useRef('');
+  const drawTurnKey = state?.game.kind === 'draw' && state.game.phase === 'draw' && dg?.drawer ? `${state.game.id}:${(state.game.state as { turn?: number }).turn ?? 0}:${dg.drawer}` : '';
+  useEffect(() => {
+    if (!drawTurnKey || drawTurnRef.current === drawTurnKey) return;
+    drawTurnRef.current = drawTurnKey;
+    pushFeed({ kind: 'turn', userId: dg?.drawer, text: '' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawTurnKey]);
   const lastTick = useRef<number | null>(null);
   useEffect(() => {
     if (!myClock || seconds == null || seconds < 1 || seconds > 5) {

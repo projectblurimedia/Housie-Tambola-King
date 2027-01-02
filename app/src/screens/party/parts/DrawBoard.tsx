@@ -34,7 +34,18 @@ import { FILL_GRID, eraseLines, floodFill, runsBox, runsPath } from '@/game/engi
 /** A stroke: colour, width (in 1000ths of the canvas) and points x, y, x, y … (0–1000). */
 /** A fill (paint bucket) has f = its runs on the fill grid and o = the colour it replaced. */
 type Stroke = { id: string; c: string; w: number; p: number[]; f?: number[]; o?: string };
-export type DrawFeedItem = { key: number; kind: 'guess' | 'guessed' | 'close' | 'nearly'; userId?: string; text: string; points?: number };
+const REVEAL_S = 3;
+function lumOf(hex: string) {
+  const h = hex.replace('#', '');
+  const v = [0, 2, 4].map((i) => parseInt(h.length === 3 ? h[i / 2] + h[i / 2] : h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+}
+function contrast(a: string, b: string) {
+  const x = lumOf(a), y = lumOf(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+export type DrawFeedItem = { key: number; kind: 'guess' | 'guessed' | 'close' | 'nearly' | 'turn'; userId?: string; text: string; points?: number };
 
 /** The colour balls in one row under the canvas (the rainbow ball opens all 50). */
 /** My app theme's own colours for the plain board (owner, 2027-01-01): bright, readable on white. */
@@ -148,13 +159,18 @@ export function DrawBoard({
   const palette = useMemo(() => {
     const first = look.key === 'plain' ? ['#111827', ...themeInks()] : [look.ink];
     const seen = new Set<string>();
-    return [...first, ...COLORS].filter((c) => {
+    const list = [...first, ...COLORS].filter((c) => {
       const u = c.toUpperCase();
       if (seen.has(u)) return false;
       seen.add(u);
       return true;
     }).slice(0, COLORS.length);
-  }, [look.key, look.ink]);
+    // The pen a turn starts with must show clearly on this paper (owner, 2027-01-02: Masquerade's ink
+    // was lost on its paper): the first colour with enough contrast against every paper shade.
+    const clear = (c: string) => look.paper.every((p) => contrast(c, p) >= 3.2);
+    const pick = list.find(clear) ?? (look.paper.every((p) => contrast('#FFFFFF', p) >= contrast('#111827', p)) ? '#FFFFFF' : '#111827');
+    return [pick, ...list.filter((c) => c.toUpperCase() !== pick.toUpperCase())].slice(0, COLORS.length);
+  }, [look.key, look.ink, look.paper]);
   // The drawer's tools sit in one framed tray (approved design): the pack's rim colour on ultra papers.
   // Every colour round the board from the pack's approved design (drawUi.tsx).
   // Owner, 2026-12-29: another player's ultra pack changes only the board (frame + paper) and their own
@@ -664,11 +680,21 @@ export function DrawBoard({
   );
 
   const [revealClosed, setRevealClosed] = useState('');
-  // the word at the end of a turn shows 3 s (owner, 2027-01-01), then the board again
+  // the word at the end of a turn shows with its own 3 s countdown (owner, 2027-01-02: it showed the
+  // server's 6 s), then closes by itself and the board shows again
+  const [revealLeft, setRevealLeft] = useState(REVEAL_S);
   useEffect(() => {
     if (g.phase !== 'reveal' || bannerUp) return;
-    const id = setTimeout(() => setRevealClosed(turnKey), 3000);
-    return () => clearTimeout(id);
+    setRevealLeft(REVEAL_S);
+    let left = REVEAL_S;
+    const id = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(id);
+        setRevealClosed(turnKey);
+      } else setRevealLeft(left);
+    }, 1000);
+    return () => clearInterval(id);
   }, [g.phase, turnKey, bannerUp]);
   // The ring timer's full circle = the time this turn started with.
   const turnFull = useRef<{ key: string; max: number }>({ key: '', max: 1 });
@@ -952,7 +978,7 @@ export function DrawBoard({
               {feed.slice(-40).map((f) => (
                 <T
                   key={f.key}
-                  style={[styles.feedLine, f.kind === 'guessed' && styles.feedGood, (f.kind === 'close' || f.kind === 'nearly') && styles.feedClose]}
+                  style={[styles.feedLine, f.kind === 'turn' && styles.feedTurn, f.kind === 'guessed' && styles.feedGood, (f.kind === 'close' || f.kind === 'nearly') && styles.feedClose]}
                   numberOfLines={2}
                   maxFontSizeMultiplier={FIXED_SHAPE_SCALE}
                 >
@@ -960,7 +986,9 @@ export function DrawBoard({
                     ? t('party.draw.gotIt', { name: nameOf(f.userId), points: f.points ?? 0 })
                     : f.kind === 'close'
                       ? t('party.draw.close', { text: f.text })
-                      : f.kind === 'nearly'
+                      : f.kind === 'turn'
+                        ? t('party.draw.drawingNow', { name: nameOf(f.userId) })
+                        : f.kind === 'nearly'
                         ? t('party.draw.nearly', { name: nameOf(f.userId) })
                         : `${nameOf(f.userId)}: ${f.text}`}
                 </T>
@@ -1110,12 +1138,14 @@ export function DrawBoard({
             {/* The last guesses: two lines, newest at the bottom */}
             <View style={[styles.gwFeed, { borderColor: trayRim + '55' }]}>
               {feed.slice(-2).map((f) => (
-                <T key={f.key} numberOfLines={1} style={[styles.feedLine, { fontSize: 14, lineHeight: 20 }, f.kind === 'guessed' && styles.feedGood, (f.kind === 'close' || f.kind === 'nearly') && styles.feedClose]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                <T key={f.key} numberOfLines={1} style={[styles.feedLine, { fontSize: 14, lineHeight: 20 }, f.kind === 'turn' && styles.feedTurn, f.kind === 'guessed' && styles.feedGood, (f.kind === 'close' || f.kind === 'nearly') && styles.feedClose]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {f.kind === 'guessed'
                     ? t('party.draw.gotIt', { name: nameOf(f.userId), points: f.points ?? 0 })
                     : f.kind === 'close'
                       ? t('party.draw.close', { text: f.text })
-                      : f.kind === 'nearly'
+                      : f.kind === 'turn'
+                        ? t('party.draw.drawingNow', { name: nameOf(f.userId) })
+                        : f.kind === 'nearly'
                         ? t('party.draw.nearly', { name: nameOf(f.userId) })
                         : `${nameOf(f.userId)}: ${f.text}`}
                 </T>
@@ -1180,7 +1210,7 @@ export function DrawBoard({
                   {/* what they are doing, clearly (owner, 2026-12-30) */}
                   <View style={[styles.pState, { backgroundColor: gone ? '#B91C1C' : isDrawer ? '#F5B700' : got ? '#16A34A' : 'rgba(255,255,255,0.16)' }]}>
                     <Ionicons name={gone ? 'exit-outline' : isDrawer ? 'pencil' : got ? 'checkmark-circle' : 'help-circle-outline'} size={11} color={isDrawer ? '#3B1D00' : '#fff'} />
-                    <T style={[styles.pStateText, isDrawer && { color: '#3B1D00' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                    <T style={[styles.pStateText, isDrawer && { color: '#3B1D00' }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                       {gone ? t('party.leftGame') : isDrawer ? (g.phase === 'choose' ? t('party.draw.stChoosing') : t('party.draw.stDrawing')) : got ? t('party.draw.stGuessed') : t('party.draw.stGuessing')}
                     </T>
                   </View>
@@ -1335,7 +1365,7 @@ export function DrawBoard({
                 ✏️ {nameOf(drawer)} · {t('party.draw.guessedCount', { count: guessed.length })}
               </T>
               <View style={{ alignSelf: 'stretch', marginTop: 12 }}>
-                <NextRoundBar seconds={seconds} label={t('party.draw.nextTurnIn')} />
+                <NextRoundBar seconds={revealLeft} label={t('party.draw.closingIn')} />
               </View>
             </LinearGradient>
           </LinearGradient>
@@ -1583,7 +1613,7 @@ const styles = StyleSheet.create({
   toolBtn: { flex: 1, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
   toolOn: { borderColor: '#FDE68A', backgroundColor: 'rgba(253,230,138,0.22)' },
   playersRow: { paddingHorizontal: spacing.md, gap: 8, paddingTop: 10, paddingBottom: 2 },
-  pCard: { width: 136, height: 66, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)' },
+  pCard: { width: 150, height: 66, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)' },
   pRing: { borderWidth: 2, borderRadius: 18, padding: 1 },
   pRankBadge: { position: 'absolute', left: -4, top: -4, minWidth: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#7E22CE', borderWidth: 1, borderColor: '#fff' },
   pRank: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 12, color: '#fff' },
@@ -1593,6 +1623,7 @@ const styles = StyleSheet.create({
   pStateText: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: '#fff' },
   pPlus: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: '#4ADE80' },
   guessArea: { marginTop: 6, paddingHorizontal: spacing.md, paddingBottom: 6 },
+  feedTurn: { fontFamily: fonts.bold, color: '#FDE68A' },
   feedTop: { flex: 0, height: FEED_H, minHeight: FEED_H, marginTop: 7, marginBottom: 1 },
   feedOne: { flex: 0, minHeight: 26, height: 26, paddingVertical: 0 },
   feed: { flex: 1, minHeight: 56, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(240,171,252,0.25)' },
