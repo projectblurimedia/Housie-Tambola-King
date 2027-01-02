@@ -9,7 +9,8 @@ import type { PartyState } from '@/services/partyService';
 import { playGameSound } from '@/services/sounds';
 import { LUDO_HOME, LUDO_STARS, LUDO_TRACK, LUDO_YARD, ludoCell, ludoOptions, ludoPath, ludoSafe, ludoSquare } from '@/game/engine/ludo';
 import { useAfterOpen } from '@/hooks/useAfterOpen';
-import { LudoBoardArt, LUDO_MARGIN } from './LudoArt';
+import { LudoBoardArt, LUDO_MARGIN, ludoBoardPic } from './LudoArt';
+import { ShineSweep } from './Premium';
 import { ludoLook, sideColors } from './ludoLooks';
 import { LudoCoin } from './LudoCoin';
 import { Ionicons } from '@expo/vector-icons';
@@ -61,6 +62,14 @@ export function LudoBoard({
   const cell = (size - 2 * m) / 15;
   const pawnSize = cell * 0.86;
   const opened = useAfterOpen();
+  // The board first, then its coins (owner, 2027-01-02): a ready-made picture shows at once; the coins wait for it.
+  const boardPic = ludoBoardPic(lookNo, s.stars !== false);
+  const [boardShown, setBoardShown] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setBoardShown(true), 900); // never without coins, even if onLoad is missed
+    return () => clearTimeout(id);
+  }, []);
+  const coinsReady = boardPic != null ? boardShown : opened;
   const me = state.me.userId;
   const order: string[] = (s.order as string[] | undefined) ?? [];
   const sides = s.sides ?? {};
@@ -270,20 +279,27 @@ export function LudoBoard({
     if (!movable.size) return;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 520, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 520, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 480, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 480, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ]),
     );
     loop.start();
-    return () => loop.stop();
+    return () => {
+      loop.stop();
+      pulse.setValue(0);
+    };
   }, [movable.size, pulse]);
   const pulse2 = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!canRoll) return;
-    const loop = Animated.loop(Animated.sequence([Animated.timing(pulse2, { toValue: 1, duration: 650, useNativeDriver: true }), Animated.timing(pulse2, { toValue: 0, duration: 650, useNativeDriver: true })]));
+    const loop = Animated.loop(Animated.sequence([Animated.timing(pulse2, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }), Animated.timing(pulse2, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true })]));
     loop.start();
-    return () => loop.stop();
+    return () => {
+      loop.stop();
+      pulse2.setValue(0);
+    };
   }, [canRoll, pulse2]);
+  const ringD = Math.max(pawnSize * 1.3, upright ? cell * ULTRA_COIN_BOX[look.ultra!] * 1.02 : 0);
   const pick = async (i: number) => {
     if (!movable.has(i)) return;
     setSent(i);
@@ -342,9 +358,8 @@ export function LudoBoard({
           <Pressable onPress={roll} disabled={!(active && mine && canRoll) || busy} style={styles.dieSlot} accessibilityLabel={t('party.board.tapRoll')}>
             {active ? (
               <>
-                {mine && canRoll ? (
-                  <Animated.View pointerEvents="none" style={[styles.dieGlow, { opacity: pulse2.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.9] }), transform: [{ scale: pulse2.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.1] }) }] }]} />
-                ) : null}
+                {/* only the die grows and shrinks a little when it is mine to roll (owner, 2027-01-02) */}
+                <Animated.View style={{ transform: [{ scale: pulse2.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] }) }] }}>
                 {upright ? (
                   // a real 3D tumble with the pack's approved faces (owner, 2027-01-01: the flat die only
                   // swapped numbers while it turned, which looked fake)
@@ -376,6 +391,7 @@ export function LudoBoard({
                     }}
                   />
                 )}
+                </Animated.View>
                 {!moving && turnSettled && !rolling && landed && !holding && sent === null ? (
                   <View pointerEvents="none" style={styles.secsBadge}>
                     <T style={styles.secsText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{seconds}</T>
@@ -412,9 +428,13 @@ export function LudoBoard({
       <View style={{ marginHorizontal: -spacing.lg, alignItems: 'center' }}>
       <View style={[styles.boardWrap, { width: size, height: size }]}>
         <View style={{ width: size, height: size, transform: [{ rotate: `${turn}deg` }] }}>
-          {opened ? (
+          {boardPic != null || opened ? (
             <>
-              <LudoBoardArt size={size} lookNo={lookNo} stars={s.stars !== false} idPrefix="game" />
+              {boardPic != null ? (
+                <Image source={boardPic} resizeMethod="scale" fadeDuration={0} onLoad={() => setBoardShown(true)} style={{ width: size, height: size, borderRadius: size * 0.035 }} />
+              ) : (
+                <LudoBoardArt size={size} lookNo={lookNo} stars={s.stars !== false} idPrefix="game" />
+              )}
               {upright && turn ? <UprightPatches u={look.ultra!} size={size} m={m} cell={cell} turn={turn} stars={s.stars !== false} /> : null}
             </>
           ) : (
@@ -423,7 +443,7 @@ export function LudoBoard({
             </View>
           )}
           {/* Tokens: drawn in row order so lower ones stand in front */}
-          {order.flatMap((uid) =>
+          {(coinsReady ? order : []).flatMap((uid) =>
             (tokens[uid] ?? [-1, -1, -1, -1]).map((_, i) => {
               const k = key(uid, i);
               const c = colors[sides[uid] ?? 0];
@@ -449,23 +469,12 @@ export function LudoBoard({
                 >
                   <Pressable onPress={() => pick(i)} disabled={!can} hitSlop={6}>
                     {can ? (
-                      <Animated.View
-                        pointerEvents="none"
-                        style={[
-                          styles.ring,
-                          {
-                            width: pawnSize * 1.25,
-                            height: pawnSize * 1.25,
-                            borderRadius: pawnSize,
-                            left: -pawnSize * 0.125,
-                            top: -pawnSize * 0.125,
-                            opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
-                            transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.15] }) }],
-                          },
-                        ]}
-                      />
+                      // a bright still ring just outside the coin; the coin itself grows and shrinks a little
+                      <View pointerEvents="none" style={[styles.ring, { width: ringD, height: ringD, borderRadius: ringD / 2, left: (pawnSize - ringD) / 2, top: (pawnSize - ringD) / 2 }]} />
                     ) : null}
+                    <Animated.View style={can ? { transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.1] }) }] } : undefined}>
                     <LudoCoin color={c.hex} dark={c.dark} size={pawnSize} glow={uid === shownTurn} pic={upright ? ULTRA_COINS[look.ultra!][sides[uid] ?? 0] : undefined} picSide={upright ? cell * ULTRA_COIN_BOX[look.ultra!] * (pawnSize / cell / 0.86) : undefined} />
+                    </Animated.View>
                   </Pressable>
                 </Animated.View>
               );
@@ -487,6 +496,20 @@ export function LudoBoard({
 
 /** The die itself is big (42 px) in the same small pad as before (owner, 2027-01-02: bigger die, not a bigger pad). */
 const DIE = 72;
+
+/** In the lobby, unseen: loads the board, coin and die pictures, so the board stands the moment the game starts. */
+export const LudoPreload = React.memo(function LudoPreload({ lookNo, stars }: { lookNo: number; stars: boolean }) {
+  const { width } = useWindowDimensions();
+  const size = Math.min(width - 14, 440);
+  const pic = ludoBoardPic(lookNo, stars);
+  const u = ludoLook(lookNo).ultra;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: 1, height: 1, overflow: 'hidden', opacity: 0.01 }}>
+      {pic != null ? <Image source={pic} resizeMethod="scale" fadeDuration={0} style={{ width: size, height: size }} /> : null}
+      {u != null ? [...ULTRA_COINS[u], ...ULTRA_DICE[u]].map((src, i) => <Image key={i} source={src} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: 40, height: 40 }} />) : null}
+    </View>
+  );
+});
 
 /** Where waiting coin i sits in a yard, in cells from the yard's centre (measured on each ultra board). */
 function yardSpot(u: number | undefined, side: number, i: number): [number, number] {
@@ -539,7 +562,7 @@ function SeatCard({ p, active, me, side, die, place = 0, left = false, w, won, o
   const rtl = side === 'right';
   return (
     <LinearGradient
-      colors={active ? ['#FFF1A8', '#F5B700', '#B87400'] : ['transparent', 'transparent']}
+      colors={active ? ['#FFF7CC', '#F5B700', '#B87400', '#FFE27A'] : ['transparent', 'transparent']}
       start={{ x: rtl ? 1 : 0, y: 0 }}
       end={{ x: rtl ? 0 : 1, y: 1 }}
       style={[styles.seatRim, active && styles.seatRimOn, p.out && { opacity: 0.45 }]}
@@ -553,6 +576,7 @@ function SeatCard({ p, active, me, side, die, place = 0, left = false, w, won, o
           style={StyleSheet.absoluteFill}
         />
         <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']} style={styles.seatGloss} />
+        {active ? <ShineSweep every={1600} /> : null}
         <View style={[styles.seatInfo, rtl && { flexDirection: 'row-reverse' }]}>
           <View style={[styles.seatAvatar, { borderColor: p.color.hex }]}>
             <Avatar avatarKey={p.avatarKey} size={30} />
@@ -591,7 +615,7 @@ const styles = StyleSheet.create({
   boardWrap: { alignSelf: 'center', borderRadius: 14, overflow: 'visible', marginTop: spacing.xs, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
   wait: { alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
   token: { position: 'absolute', left: 0, top: 0 },
-  ring: { position: 'absolute', borderWidth: 3, borderColor: '#FDE047', backgroundColor: 'rgba(253,224,71,0.25)' },
+  ring: { position: 'absolute', borderWidth: 2.5, borderColor: '#FFE600', backgroundColor: 'rgba(255,230,0,0.55)' },
   yardAvatar: { position: 'absolute', width: 30, height: 30, borderRadius: 15, overflow: 'hidden', borderWidth: 2, borderColor: '#FFFFFF' },
   cornerRow: { alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginVertical: 6 },
   corner: { flex: 1, minHeight: 74 },
@@ -609,7 +633,6 @@ const styles = StyleSheet.create({
   seatCardOn: { borderColor: '#FACC15', backgroundColor: 'rgba(250,204,21,0.12)', shadowColor: '#FACC15', shadowOpacity: 0.6, shadowRadius: 10, elevation: 6 },
   seatSplit: { width: 1, alignSelf: 'stretch', marginVertical: 6, backgroundColor: 'rgba(255,255,255,0.16)' },
   dieSlot: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
-  dieGlow: { position: 'absolute', width: 58, height: 58, borderRadius: 16, borderWidth: 3, borderColor: '#FACC15', backgroundColor: 'rgba(250,204,21,0.15)' },
   secsBadge: { position: 'absolute', top: -2, right: -2, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B91C1C', borderWidth: 1.5, borderColor: '#FDE68A' },
   secsText: { color: '#fff', fontSize: 10, lineHeight: 13, fontWeight: '700' },
   statusRow: { alignItems: 'center', justifyContent: 'center', height: 26, marginTop: 6 },

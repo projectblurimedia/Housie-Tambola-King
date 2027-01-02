@@ -118,13 +118,25 @@ function Side({ n, skin, gid }: { n: number; skin: DieSkin; gid: string }) {
 let dieSeq = 0;
 /** A premium pack's die: each side is its approved face picture (the face fills 1 / box of the picture). */
 export type DieFaces = { faces: number[]; box: number };
+/** The free die: ivory faces with a bevelled edge and sunk pips (owner, 2027-01-02: the flat one looked like paper). */
+const FREE_FACES: DieFaces = {
+  faces: [
+    require('../../../../assets/boards/die_free1.webp'),
+    require('../../../../assets/boards/die_free2.webp'),
+    require('../../../../assets/boards/die_free3.webp'),
+    require('../../../../assets/boards/die_free4.webp'),
+    require('../../../../assets/boards/die_free5.webp'),
+    require('../../../../assets/boards/die_free6.webp'),
+  ],
+  box: 1,
+};
 const SideArt = React.memo(function SideArt({ n, skin, size, pics }: { n: number; skin: DieSkin; size: number; pics?: DieFaces }) {
   const gid = useRef(`dieside${++dieSeq}`).current;
   if (pics) {
     const big = size * pics.box;
     return (
       <View style={{ width: size, height: size, borderRadius: size * 0.2, overflow: 'hidden' }}>
-        <Image source={pics.faces[Math.min(6, Math.max(1, n)) - 1]} resizeMode="contain" resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: (size - big) / 2, top: (size - big) / 2 - size * 0.02, width: big, height: big }} />
+        <Image source={pics.faces[Math.min(6, Math.max(1, n)) - 1]} resizeMode="contain" resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', left: (size - big) / 2, top: (size - big) / 2 - (pics.box > 1 ? size * 0.02 : 0), width: big, height: big }} />
       </View>
     );
   }
@@ -239,6 +251,8 @@ function TumbleSide({ n, track, input, t, side, skin, pics }: { n: number; track
         transform: [{ perspective: PERSPECTIVE }, { translateX: num(track.x) }, { translateY: num(track.y) }, { rotateX: deg(track.ax) }, { rotateY: deg(track.ay) }, { rotateZ: deg(track.az) }],
       }}
     >
+      {/* a solid corner behind the rounded face, so the turning cube has no gaps between its sides */}
+      {pics && pics.box === 1 ? <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: side * 0.09, backgroundColor: '#CFC9BD' }} /> : null}
       <SideArt n={n} skin={skin} size={side} pics={pics} />
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: side * 0.17, backgroundColor: '#000', opacity: num(track.shade) }} />
     </Animated.View>
@@ -257,8 +271,9 @@ const SAMPLES = 120;
  * answers; a new `rollKey` = the gallery tumble landing flat on `value` facing the player. Each
  * board design has its own skin (`design`).
  */
-export function Die3D({ value, rollKey, rolling, size, design, pics, onStart, onLanded, lift: liftK = 0.62 }: { /** how high it bounces (× its side) */ lift?: number; value: number; rollKey?: number; rolling: boolean; size: number; design?: number; pics?: DieFaces; onStart?: () => void; onLanded?: () => void }) {
+export function Die3D({ value, rollKey, rolling, size, design, pics: packPics, onStart, onLanded, lift: liftK = 0.62 }: { /** how high it bounces (× its side) */ lift?: number; value: number; rollKey?: number; rolling: boolean; size: number; design?: number; pics?: DieFaces; onStart?: () => void; onLanded?: () => void }) {
   const skin = skinFor(design);
+  const pics = packPics ?? (design ? undefined : FREE_FACES);
   const side = Math.round(size * 0.58);
   const half = side / 2;
   const bounce = side * liftK;

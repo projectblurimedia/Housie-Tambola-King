@@ -125,7 +125,7 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active, start }: 
   if (shown == null) return null;
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={() => undefined}>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.dim, { opacity: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] }) }]} />
+      <Animated.View style={[StyleSheet.absoluteFill, styles.dim, single && { backgroundColor: 'rgba(0,0,0,0.55)' }, { opacity: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] }) }]} />
       <View style={styles.centre}>
         <Animated.View
           style={{

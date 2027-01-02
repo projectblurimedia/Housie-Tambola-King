@@ -38,6 +38,16 @@ function starPath(x: number, y: number, r: number) {
  * the 52-square track (start squares in the side colour, stars = safe squares), the home columns and
  * the centre with four colour wedges round a gold medallion. Drawn once (memo) — tokens are laid on top.
  */
+/** The free board as a ready-made picture (drawn from LudoBoardArt): on screen at once, nothing to draw. */
+const FREE_BOARD: number = require('../../../../assets/boards/ludo_free.webp');
+const FREE_BOARD_PLAIN: number = require('../../../../assets/boards/ludo_free_plain.webp');
+/** The board's picture in a game, or null (older drawn looks). */
+export function ludoBoardPic(lookNo: number, stars: boolean): number | null {
+  const u = LUDO_LOOKS[lookNo]?.ultra;
+  if (u != null) return ULTRA_ART[u].ludo as number;
+  return lookNo === 0 ? (stars ? FREE_BOARD : FREE_BOARD_PLAIN) : null;
+}
+
 export const LudoBoardArt = React.memo(function LudoBoardArt({
   size,
   lookNo = 0,

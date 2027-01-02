@@ -22,7 +22,7 @@ import { PartyFinished, PartyLobby, useNow } from './parts/PartyCommon';
 import { PartyScoresPage, PartyTabsProvider, type PartyTab } from './parts/PartyTabs';
 import { SpyBoard } from './parts/SpyBoard';
 import { ShowBoard } from './parts/ShowBoard';
-import { LudoBoard } from './parts/LudoBoard';
+import { LudoBoard, LudoPreload } from './parts/LudoBoard';
 import { RushBoard } from './parts/RushBoard';
 import { DrawBoard, type DrawFeedItem } from './parts/DrawBoard';
 import { BizBoard, BizColorButton } from './parts/BizBoard';
@@ -397,6 +397,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
           />
         </Row>
       }>
+      {g.status === 'lobby' && g.kind === 'ludo' ? <LudoPreload lookNo={Number((g.options as { look?: number })?.look ?? 0) || 0} stars={(g.options as { stars?: boolean })?.stars !== false} /> : null}
       {g.status === 'lobby' ? <JoinRequests state={state} onChanged={() => party.refetch()} /> : null}
       {g.status === 'lobby' ? (
         <PartyLobby
