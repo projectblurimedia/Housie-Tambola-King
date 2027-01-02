@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { circleSeats, isShowHand, nextSeatPlayer, showColor, spyCard, spyWord } from './party';
+import { circleSeats, isShowHand, potShares, nextSeatPlayer, showColor, spyCard, spyWord } from './party';
 
 describe('party games', () => {
   it('reads Find the Spy cards in the app language', () => {
@@ -14,6 +14,9 @@ describe('party games', () => {
     expect(isShowHand([2, 2, 2, 2])).toBe(true);
     expect(isShowHand([2, 2, 2, 1])).toBe(false);
     expect(isShowHand(null)).toBe(false);
+    expect(potShares(150, 3)).toEqual([97, 53]);
+    expect(potShares(200, 4)).toEqual([100, 60, 40]);
+    expect(potShares(100, 2)).toEqual([100]);
     // a 5-card game: four of a kind is not a SHOW, five is
     expect(isShowHand([2, 2, 2, 2], 5)).toBe(false);
     expect(isShowHand([2, 2, 2, 2, 2], 5)).toBe(true);

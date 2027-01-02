@@ -70,7 +70,15 @@ export function PartyWinner({ state }: { state: PartyState }) {
     const winners = winnerIds.map((id) => state.players.find((p) => p.userId === id)).filter(Boolean) as PartyPlayer[];
     if (!winners.length) return;
     const payout = g.state.payout;
-    const pill = payout?.pot && g.entryCoins ? (winners.length > 1 ? t('party.wonEach', { count: payout.each }) : t('party.wonCoins', { count: payout.pot })) : undefined;
+    const pill = payout?.pot
+      ? payout.coins === false
+        ? `+₹${payout.each}`
+        : g.entryCoins
+          ? winners.length > 1
+            ? t('party.wonEach', { count: payout.each })
+            : t('party.wonCoins', { count: payout.each })
+          : undefined
+      : undefined;
     // The winner card at once, exactly like Housie (the game's own moment — e.g. Colour Rush's last card — has
     // already played on the board). No second pop-up in front of it: two windows at once made it stick.
     {

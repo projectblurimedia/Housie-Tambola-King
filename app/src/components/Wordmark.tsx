@@ -3,6 +3,7 @@ import { currentAppTheme, mixHex } from '@/theme';
 import { useSettingsStore } from '@/state/settingsStore';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { THEME_PACKS, type PackMotif } from '@/theme/themePacks';
 import { BALL_SHAPES, packMotifFor } from '@/theme/ballShapes';
@@ -338,21 +339,12 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
   const { width, height } = box ?? win;
   // Re-render when the saved theme arrives, so the balls and symbols follow it.
   useSettingsStore((st) => st.appTheme);
-  // The three balls in the theme's own colours (owner, 2026-12-11).
-  const ballTints = themeBallTints();
-  const appThemeKey = useSettingsStore.getState().appTheme;
-  const packMot = packMotifFor(appThemeKey);
   // ONE timeline drives the whole opening on the native driver. It used to be a sequence of
   // steps, and each next step is started from the JS thread — busy loading Home — so the
   // opening sometimes stalled half-way (owner, 2026-12-11).
   const tl = useRef(new Animated.Value(0)).current;
   const TOTAL = OPEN_MS.total;
   const at = (ms: number) => ms / TOTAL;
-  const title = tl.interpolate({
-    inputRange: [0, at(480)],
-    outputRange: [0, 1],
-    extrapolate: 'clamp',
-  });
   // the app opens: the opening zooms towards the player and fades (owner's option 9)
   const fade = tl.interpolate({
     inputRange: [at(OPEN_MS.exitFrom), at(TOTAL)],
@@ -364,29 +356,30 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
     outputRange: [1, 1.14],
     extrapolate: 'clamp',
   });
-  const glow = useRef(new Animated.Value(0)).current;
+  // The timeline starts once the opening's pictures are decoded and the app behind it has been put up — starting
+  // in the middle of that work is what made it stick on slower phones (owner, 2027-01-02). Never waits over 1.1 s.
+  const [go, setGo] = useState(false);
+  const shownAt = useRef(0);
+  const loadedRef = useRef(false);
+  const tryGo = useRef(() => {
+    const wait = Math.max(0, 350 - (Date.now() - shownAt.current));
+    setTimeout(() => requestAnimationFrame(() => setGo(true)), wait);
+  }).current;
+  useEffect(() => {
+    if (!ready) return;
+    shownAt.current = Date.now();
+    if (loadedRef.current) tryGo();
+    const id = setTimeout(() => setGo(true), 1100);
+    return () => clearTimeout(id);
+  }, [ready, tryGo]);
+  const onLoaded = useRef(() => {
+    loadedRef.current = true;
+    if (shownAt.current) tryGo();
+  }).current;
 
   useEffect(() => {
     // Before the fonts / session are in, only the still background shows (it replaces the splash).
-    if (!ready) return;
-    // The crown keeps glowing softly once it lands.
-    const glowing = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glow, {
-          toValue: 1,
-          duration: 700,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-        Animated.timing(glow, {
-          toValue: 0,
-          duration: 700,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    glowing.start();
+    if (!ready || !go) return;
     let finished = false;
     const finish = () => {
       if (finished) return;
@@ -403,10 +396,9 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
     const safety = setTimeout(finish, TOTAL + 1500);
     return () => {
       clearTimeout(safety);
-      glowing.stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, tl, glow, onDone]);
+  }, [ready, go, tl, onDone]);
 
   return (
     <Animated.View
@@ -428,22 +420,18 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
     >
       {/* The theme's header colours across the whole page (diagonal, like the headers — no round
           glow, which looked like an oval), with a light dark shade on top (owner, 2026-12-01). */}
-      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-        <Defs>
-          <SvgGradient id="glow" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={currentAppTheme().hero[0]} />
-            <Stop offset="0.45" stopColor={currentAppTheme().hero[1]} />
-            <Stop offset="0.8" stopColor={currentAppTheme().hero[2]} />
-            <Stop offset="1" stopColor={currentAppTheme().createCard[0]} />
-          </SvgGradient>
-        </Defs>
-        <Rect x={0} y={0} width={width} height={height} fill="url(#glow)" />
-        <Rect x={0} y={0} width={width} height={height} fill="#000000" opacity={0.08} />
-      </Svg>
+      <LinearGradient
+        colors={[currentAppTheme().hero[0], currentAppTheme().hero[1], currentAppTheme().hero[2], currentAppTheme().createCard[0]]}
+        locations={[0, 0.45, 0.8, 1]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.08)' }]} />
 
       {/* Neon sign: the logo flickers on, a power surge, then the 3D balls blast out at random (owner's pick 8,
           2027-01-02). Mounted from the first frame so its pictures are decoded before the timeline starts. */}
-      <OpeningNeon tl={tl} at={at} width={width} height={height} />
+      <OpeningNeon tl={tl} at={at} width={width} height={height} onLoaded={onLoaded} />
     </Animated.View>
   );
 }

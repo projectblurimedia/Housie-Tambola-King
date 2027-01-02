@@ -107,7 +107,7 @@ export function playStrikeSound() {
 export type GameSound = 'dice' | 'step' | 'winSpy' | 'winShow' | 'winRush' | 'winLudo' | 'move' | 'cut' | 'home' | 'deal' | 'reveal' | 'right' | 'wrong' | 'pass' | 'pick' | 'show' | 'lucky' | 'safe' | 'tick' | 'missed'
   // Draw & Guess and Business: their own sounds (owner, 2026-12-03)
   | 'drawTurn' | 'drawPick' | 'drawCorrect' | 'drawDing' | 'drawClose' | 'drawReveal' | 'winDraw'
-  | 'bizDice' | 'bizBuy' | 'bizCoins' | 'bizCard' | 'bizJail' | 'bizBuild' | 'bizTrade' | 'bizTurn' | 'bizSet' | 'winBiz'
+  | 'bizDice' | 'bizBuy' | 'bizCoins' | 'bizCard' | 'bizJail' | 'bizBuild' | 'bizTrade' | 'bizTurn' | 'bizSet' | 'winBiz' | 'bizStart' | 'bizBust' | 'playerLeft'
   // Housie lobby steps: Choose tickets / I'm ready come up (owner, 2026-12-18; scripts/make-lobby-sounds.cjs)
   | 'lobbyTickets' | 'lobbyReady'
   // Colour Rush cards: shuffle, a card dealt, a card put down, my hand fanning open (Kenney Casino Audio, CC0) + my turn
@@ -136,6 +136,10 @@ const GAME_SOURCES: Record<GameSound, number> = {
   drawDing: require('../../assets/sounds/draw_ding.wav'),
   drawClose: require('../../assets/sounds/draw_close.wav'),
   drawReveal: require('../../assets/sounds/draw_reveal.wav'),
+  // scripts/make-party-event-sounds.cjs: the game starts, someone is out, someone leaves
+  bizStart: require('../../assets/sounds/biz_start.wav'),
+  bizBust: require('../../assets/sounds/biz_bust.wav'),
+  playerLeft: require('../../assets/sounds/player_left.wav'),
   bizDice: require('../../assets/sounds/biz_dice.wav'),
   bizBuy: require('../../assets/sounds/biz_buy.wav'),
   bizCoins: require('../../assets/sounds/biz_coins.wav'),
@@ -176,7 +180,7 @@ const GAME_SOURCES: Record<GameSound, number> = {
 const gamePlayers: Partial<Record<GameSound, Player>> = {};
 const GAME_VOLUME: Record<GameSound, number> = { dice: 0.95, step: 0.5, winSpy: 0.9, winShow: 0.9, winRush: 0.9, winLudo: 0.9, move: 0.55, cut: 0.9, home: 0.85, deal: 0.7, reveal: 0.8, right: 0.9, wrong: 0.8, pass: 0.6, pick: 0.5, show: 0.95, lucky: 0.85, safe: 0.8, tick: 0.7, missed: 0.8,
   winDraw: 0.9, winBiz: 0.9, drawTurn: 0.7, drawPick: 0.6, drawCorrect: 0.85, drawDing: 0.6, drawClose: 0.7, drawReveal: 0.8,
-  bizDice: 0.9, bizBuy: 0.8, bizCoins: 0.7, bizCard: 0.8, bizJail: 0.85, bizBuild: 0.75, bizTrade: 0.8, bizTurn: 0.6, bizSet: 0.9, lobbyTickets: 0.8, lobbyReady: 0.85,
+  bizStart: 0.9, bizBust: 0.9, playerLeft: 0.85, bizDice: 0.9, bizBuy: 0.8, bizCoins: 0.7, bizCard: 0.8, bizJail: 0.85, bizBuild: 0.75, bizTrade: 0.8, bizTurn: 0.6, bizSet: 0.9, lobbyTickets: 0.8, lobbyReady: 0.85,
   rushShuffle: 0.85, rushDeal: 0.7, rushPlace: 0.85, rushFan: 0.6, rushTurn: 0.85, rushSwap: 0.9, rushLast: 0.95, roundStart: 0.5, roundOver: 0.6, spyWord: 0.75, challengeStep: 0.8, challengeDay: 0.85 };
 
 /**
@@ -392,13 +396,14 @@ const celebrationPlayers: Record<string, Player> = {};
 let celebrationPlaying: Player | null = null;
 
 /** The celebration's own sound (one at a time) — only when Sounds is on; silent without the audio module. */
-export function playCelebrationSound(kind: string) {
+let celebrationToken = 0;
+export function playCelebrationSound(kind: string): number {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { useSettingsStore } = require('@/state/settingsStore') as typeof import('@/state/settingsStore');
-  if (!useSettingsStore.getState().sounds) return;
+  if (!useSettingsStore.getState().sounds) return 0;
   const src = CELEBRATION_SOURCES[kind];
   const mod = loadAudio();
-  if (!src || !mod) return;
+  if (!src || !mod) return 0;
   try {
     stopCelebrationSound();
     const p = celebrationPlayers[kind] ?? (celebrationPlayers[kind] = mod.createAudioPlayer(src));
@@ -406,8 +411,9 @@ export function playCelebrationSound(kind: string) {
     Promise.resolve(p.seekTo(0)).catch(() => undefined);
     p.play();
     celebrationPlaying = p;
+    return ++celebrationToken;
   } catch {
-    // No audio in this build.
+    return 0; // No audio in this build.
   }
 }
 
@@ -423,7 +429,9 @@ export function warmCelebrationSound(kind: string | null | undefined) {
 }
 
 /** Stops the celebration sound (preview closed / another one started). */
-export function stopCelebrationSound() {
+/** Stops the celebration sound; with a token, only if that very play is still the one sounding. */
+export function stopCelebrationSound(token?: number) {
+  if (token && token !== celebrationToken) return;
   try {
     (celebrationPlaying as (Player & { pause?: () => void }) | null)?.pause?.();
   } catch {

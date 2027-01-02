@@ -221,7 +221,8 @@ function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked,
         </ShinyBorder>
       ) : null}
       <LinearGradient
-        colors={mine ? ['#5A3A00', '#2A1A00', '#120A00'] : [heroGradient[2], heroGradient[1], heroGradient[0]]}
+        // mine in the same app theme as the others, a little lighter (it was a fixed brown; owner, 2027-01-02)
+        colors={mine ? [mixHex(heroGradient[2], '#FFFFFF', 0.2), heroGradient[2], heroGradient[1]] : [heroGradient[2], heroGradient[1], heroGradient[0]]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.seatBox, w < 150 && { paddingHorizontal: 5 }]}
@@ -273,11 +274,14 @@ export function ShowBoard({
   state,
   seconds,
   onPick,
+  onPicked,
   onShow,
 }: {
   state: PartyState;
   seconds: number;
   onPick: (index: number) => void;
+  /** the card has flown off: close my hand */
+  onPicked: (index: number) => void;
   onShow: () => void;
 }) {
   const { t } = useTranslation();
@@ -296,7 +300,6 @@ export function ShowBoard({
   const myPlace = shows.indexOf(me.userId) + 1;
   // a 5-card game needs five of a kind (owner, 2027-01-02: SHOW lit up with four)
   const need = Number((g.state as { cards?: number }).cards ?? options.cards ?? 4) || 4;
-  const canShow = !iShowed && ((g.phase === 'pass' && isShowHand(hand, need)) || g.phase === 'show');
   const next = mePlayer && !iShowed ? nextSeatPlayer(playing, mePlayer.seat) : undefined;
   const pickedCount = playing.filter((p) => p.picked).length;
   const [peek, setPeek] = useState(false);
@@ -362,20 +365,29 @@ export function ShowBoard({
   const [gone, setGone] = useState<{ key: string; i: number } | null>(null);
   const handKey = `${g.roundNo}:${hand.join(',')}`;
   const shownHand = gone && gone.key === handKey ? hand.filter((_, k) => k !== gone.i) : hand;
+  // SHOW lights up the moment the odd card is tapped away — not only when the server's new hand is back (owner,
+  // 2027-01-02: it came late). The call itself waits for the pass to reach the server (PartyScreen).
+  const handNow = passing !== null ? hand.filter((_, k) => k !== passing) : shownHand;
+  const canShow = !iShowed && ((g.phase === 'pass' && isShowHand(handNow, need)) || g.phase === 'show');
+  const turnRef = useRef(g.turnNo);
+  turnRef.current = g.turnNo;
   useEffect(() => {
     if (!gone) return;
     const id = setTimeout(() => setGone(null), 6000); // the pass failed: show the card again
     return () => clearTimeout(id);
   }, [gone]);
   const passCard = (i: number) => {
-    if (passing !== null) return;
+    if (passing !== null || gone?.key === handKey) return;
+    const turn = g.turnNo;
     setPassing(i);
+    onPick(i); // to the server at once; the card flies meanwhile
     playGameSound('pick');
     passFly.setValue(0);
-    Animated.timing(passFly, { toValue: 1, duration: 420, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
+    Animated.timing(passFly, { toValue: 1, duration: 300, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
+      if (turnRef.current !== turn) return; // the new turn is already here
       setGone({ key: handKey, i });
       setPassing(null);
-      onPick(i);
+      onPicked(i);
     });
   };
   const handAvail = Math.max(200, winW - 2 * spacing.lg - 2 * spacing.sm - 8);
@@ -677,7 +689,7 @@ export function ShowBoard({
           <T variant="small" muted center style={{ marginTop: spacing.sm }}>
             {iShowed
               ? t('party.show.youShowed', { place: myPlace })
-              : isShowHand(hand, need)
+              : isShowHand(handNow, need)
                 ? t('party.show.youHaveShow')
                 : me.pick !== null
                   ? t('party.show.cardSent', { name: next?.name ?? '' })
@@ -718,7 +730,7 @@ export function ShowBoard({
               // the round's cards come after the banner
               <View style={{ height: 112 }} />
             ) : folded ? (
-              <FoldedHand key={`${iShowed ? 'done:' : ''}${bannerUp ? 'wait:' : ''}${g.roundNo}`} still={iShowed} hand={shownHand} options={options} pick={gone ? null : me.pick} onOpen={() => setPeek(true)} />
+              <FoldedHand key={`${iShowed ? 'done:' : ''}${bannerUp && g.turnNo <= 1 ? 'wait:' : ''}${g.roundNo}`} still={iShowed} hand={shownHand} options={options} pick={gone ? null : me.pick} onOpen={() => setPeek(true)} />
             ) : (
               <View style={{ height: handH + 22, marginTop: 4 }}>
                 {shownHand.map((c, i) => {

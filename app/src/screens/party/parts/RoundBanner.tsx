@@ -7,7 +7,7 @@ import { T } from '@/components/ui';
 import { fonts, heroGradient } from '@/theme';
 import { mixHex } from '@/theme/colors';
 import { FIXED_SHAPE_SCALE } from '@/utils/fontScaleCap';
-import { playGameSound } from '@/services/sounds';
+import { playGameSound, type GameSound } from '@/services/sounds';
 import { GOLD_EDGE, ShineSweep } from './Premium';
 
 /** How long the banner stays up (ms); pop-ups of a new round wait for it (roundBannerUntil). */
@@ -41,6 +41,24 @@ export function noteRound(gameId: string, roundNo: number, rounds: number, turnN
   if (holdTimer) clearTimeout(holdTimer);
   holdTimer = setTimeout(() => setUp(false), ROUND_BANNER_MS + ROUND_GAP_MS);
 }
+/**
+ * A player has just won (owner, 2027-01-02): the game waits while their celebration plays on their name card —
+ * same hold as the banner (no clock, no pop-ups, no touches). `until` = the server's pause end, `leftMs` from now.
+ */
+let pauseKey = 0;
+let paused = false;
+let pauseTimer: ReturnType<typeof setTimeout> | null = null;
+export function noteWinPause(until: number, leftMs: number) {
+  if (!until || leftMs <= 0 || pauseKey === until) return;
+  pauseKey = until;
+  paused = true;
+  queueMicrotask(() => subs.forEach((fn) => fn()));
+  if (pauseTimer) clearTimeout(pauseTimer);
+  pauseTimer = setTimeout(() => {
+    paused = false;
+    subs.forEach((fn) => fn());
+  }, Math.min(leftMs, 9000));
+}
 /** Time (Date.now) until which a "Round N" banner (and its gap) holds a round's pop-ups back. */
 export const roundBannerUntil = () => until + ROUND_GAP_MS;
 /** True while the "Round N" banner is up: every other pop-up / info card of a game waits (owner, 2026-12-30). */
@@ -51,7 +69,7 @@ export function useRoundBannerUp(roundKey?: string) {
       subs.add(fn);
       return () => subs.delete(fn);
     },
-    () => up,
+    () => up || paused,
     () => false,
   );
   // Belt and braces (owner, 2027-01-01: "Round 1" and a pop-up still came together): the banner's
@@ -73,13 +91,13 @@ export function useRoundBannerUp(roundKey?: string) {
  * theme drops in with the round-start fanfare, then fades — in every party game with more than one
  * round. The first round shows it too when the game has just started.
  */
-export function RoundBanner({ gameId, roundNo, rounds, turnNo, active }: { gameId: string; roundNo: number; rounds: number; turnNo: number; active: boolean }) {
+export function RoundBanner({ gameId, roundNo, rounds, turnNo, active, start }: { /** a game without rounds (Business, one Home Run game): "Game started!" with this sound */ start?: GameSound; gameId: string; roundNo: number; rounds: number; turnNo: number; active: boolean }) {
   const { t } = useTranslation();
   const v = useRef(new Animated.Value(0)).current;
   const [shown, setShown] = useState<number | null>(null);
   const seen = useRef<string | null>(null);
   useEffect(() => {
-    if (!active || rounds < 2 || roundNo < 1) return;
+    if (!active || (rounds < 2 && !start) || (rounds >= 2 && roundNo < 1)) return;
     const key = `${gameId}:${roundNo}`;
     if (seen.current === key) return;
     const first = seen.current === null;
@@ -87,14 +105,14 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active }: { gameI
     // opening the screen mid-round shows nothing; a fresh round (or the very start) does
     if (first && turnNo > 1) return;
     setShown(roundNo);
-    playGameSound('roundStart');
+    playGameSound(rounds < 2 && start ? start : 'roundStart');
     v.setValue(0);
     Animated.sequence([
       Animated.spring(v, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
       Animated.delay(ROUND_BANNER_MS - 700),
       Animated.timing(v, { toValue: 2, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: true }),
     ]).start(() => setShown(null));
-  }, [active, gameId, roundNo, rounds, turnNo, v]);
+  }, [active, gameId, roundNo, rounds, turnNo, v, start]);
   useEffect(() => () => setUp(false), []);
   if (shown == null) return null;
   return (
@@ -114,10 +132,10 @@ export function RoundBanner({ gameId, roundNo, rounds, turnNo, active }: { gameI
             <LinearGradient colors={[mixHex(heroGradient[2], '#FFFFFF', 0.12), heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.plate}>
               <ShineSweep every={1200} />
               <T style={styles.small} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {t('party.roundOf', { n: shown, total: rounds })}
+                {rounds < 2 ? '🎲 🎲' : t('party.roundOf', { n: shown, total: rounds })}
               </T>
               <T style={styles.big} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                {t('party.roundBig', { n: shown })}
+                {rounds < 2 ? t('party.gameStarted') : t('party.roundBig', { n: shown })}
               </T>
             </LinearGradient>
           </LinearGradient>

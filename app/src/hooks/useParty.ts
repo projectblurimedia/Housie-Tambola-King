@@ -25,7 +25,7 @@ export type PartyEvent =
   | { type: 'roundWon'; winners: string[]; roundNo: number }
   | { type: 'guess'; userId: string; text: string }
   | { type: 'guessed'; userId: string; order: number; points: number }
-  | { type: 'nearly'; userId: string }
+  | { type: 'nearly'; userId: string; text: string }
   | { type: 'joinRequest'; userId: string; name: string };
 
 /**
@@ -98,7 +98,7 @@ export function useParty(id: string, onEvent?: (e: PartyEvent) => void) {
     on('trade');
     on('join_request', (p) => ({ type: 'joinRequest', userId: String(p.userId), name: String(p.name ?? '') }));
     on('join_decided');
-    on('close', (p) => ({ type: 'nearly', userId: String(p.userId) }));
+    on('close', (p) => ({ type: 'nearly', userId: String(p.userId), text: String(p.text ?? '') }));
     // Draw & Guess: drawing batches go straight to the canvas (no reload).
     channel.on('broadcast', { event: 'strokes' }, ({ payload }) => drawBus.emit(id, payload as DrawBatch));
     // A wrong guess changes nothing on the server: straight into the guess feed, no reload.

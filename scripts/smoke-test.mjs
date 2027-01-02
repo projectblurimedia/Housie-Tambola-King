@@ -520,6 +520,7 @@ try {
       const others = [0, 1, 2].filter((i) => i !== shower);
       const mid = await stateOf(host, show.id);
       check(mid.game.phase === 'pass' && mid.game.state.shows?.length === 1, 'after a SHOW the others play on');
+      check(Number(mid.game.state.pauseUntil) > Date.now() / 1000 - 30 && new Date(mid.game.deadline).getTime() / 1000 - Number(mid.game.state.pauseUntil) > 25, 'the game waits for the winner\'s celebration, then a full turn starts');
       const four = (h) => h.length === 4 && h.every((c) => c === h[0]);
       const notFour = others.find((i) => !four(states[i].me.hand));
       if (notFour !== undefined) {

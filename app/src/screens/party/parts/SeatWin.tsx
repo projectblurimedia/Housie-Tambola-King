@@ -51,7 +51,8 @@ export function useSeatWins(ids: string[], scope: string, ready = true): [string
 }
 
 /**
- * The win on a player's name card (owner, 2027-01-02): their own celebration for about 5 s, kept inside the card.
+ * The win on a player's name card (owner, 2027-01-02): their own celebration with its sound for about 5 s, kept
+ * inside the card (the game waits meanwhile: state.pauseUntil).
  * Mounted on every seat (it works the scene out ahead in a quiet moment), draws only while `on`.
  */
 export function SeatCelebration({ uid, avatarKey, mine, on, w, h, radius = 16, onDone }: { uid: string; avatarKey: string; mine: boolean; on: boolean; w: number; h: number; radius?: number; onDone: () => void }) {
@@ -71,7 +72,7 @@ export function SeatCelebration({ uid, avatarKey, mine, on, w, h, radius = 16, o
   if (!on) return null;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, borderRadius: radius, overflow: 'hidden', zIndex: 5 }}>
-      <ScenePlayer key={code} code={code} width={w} height={h} bare once silent lite onEnd={() => done.current()} />
+      <ScenePlayer key={code} code={code} width={w} height={h} bare once lite onEnd={() => done.current()} />
     </View>
   );
 }

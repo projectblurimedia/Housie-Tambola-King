@@ -1,6 +1,6 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo, useMemo, useRef } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
-import * as Device from 'expo-device';
+import { LITE_PHONE } from '@/utils/lite';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import { currentAppTheme } from '@/theme/colors';
 
@@ -36,10 +36,9 @@ const BALLS = [
   require('../../assets/opening/ball7.webp'),
   require('../../assets/opening/ball8.webp'),
 ];
-/** A shine running left to right across the letters of the name (14 ready-made stills, each only the light
+/** A shine running left to right across the letters of the name (11 ready-made stills, each only the light
  *  on the letters; cross-faded on the opening timeline — owner, 2027-01-02, in place of the thin light line). */
 const SHINE = [
-  require('../../assets/opening/shine0.webp'),
   require('../../assets/opening/shine1.webp'),
   require('../../assets/opening/shine2.webp'),
   require('../../assets/opening/shine3.webp'),
@@ -51,8 +50,6 @@ const SHINE = [
   require('../../assets/opening/shine9.webp'),
   require('../../assets/opening/shine10.webp'),
   require('../../assets/opening/shine11.webp'),
-  require('../../assets/opening/shine12.webp'),
-  require('../../assets/opening/shine13.webp'),
 ];
 const SHINE_MS = 900;
 /** The logo picture's shape (1080 × 601). */
@@ -72,17 +69,6 @@ export const OPEN_MS = {
   total: 3800,
   exitFrom: 3350,
 };
-
-/** A lighter opening for phones with little memory or an old chip. */
-function isLitePhone(): boolean {
-  try {
-    const mem = Device.totalMemory ?? 0;
-    const year = Device.deviceYearClass ?? 2020;
-    return (mem > 0 && mem < 3.2e9) || year < 2018;
-  } catch {
-    return false;
-  }
-}
 
 // mulberry32: the same blast on every phone
 function rnd(seed: number) {
@@ -187,8 +173,9 @@ function flight(width: number, height: number, cy: number, r: () => number, R: n
   return { ts, xs, ys };
 }
 
-export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at: (ms: number) => number; width: number; height: number }) {
-  const lite = useMemo(isLitePhone, []);
+export function OpeningNeon({ tl, at, width, height, onLoaded }: { /** the logo, its glow and the balls are decoded */ onLoaded?: () => void; tl: Animated.Value; at: (ms: number) => number; width: number; height: number }) {
+  const lite = LITE_PHONE;
+  const shine = lite ? SHINE.filter((_, k) => k % 2 === 0) : SHINE;
   const T = OPEN_MS;
   const lw = Math.min(width * 0.9, 430);
   const lh = lw * LOCK_RATIO;
@@ -197,6 +184,11 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
   const cx = width / 2;
   const cy = height * 0.45;
   const clamp = 'clamp' as const;
+  const loaded = useRef(0);
+  const need = 2 + (lite ? 12 : 24);
+  const one = () => {
+    if (++loaded.current === need) onLoaded?.();
+  };
 
   const v = useMemo(() => {
     // the flicker as on / off jumps on the native driver
@@ -228,8 +220,8 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
       ringPO: tl.interpolate({ inputRange: [at(s0 - 1), at(s0), at(s0 + 500)], outputRange: [0, 0.8, 0], extrapolate: clamp }),
       ringPS: tl.interpolate({ inputRange: [at(s0), at(s0 + 500)], outputRange: [0.13, 1], extrapolate: clamp }),
       ringCS: tl.interpolate({ inputRange: [at(s0), at(s0 + 500)], outputRange: [0.09, 1], extrapolate: clamp }),
-      shineO: SHINE.map((_, k) => {
-        const step = SHINE_MS / (SHINE.length - 1);
+      shineO: shine.map((_, k) => {
+        const step = SHINE_MS / (shine.length - 1);
         const c = T.flare + k * step;
         return tl.interpolate({ inputRange: [at(c - step), at(c), at(c + step)], outputRange: [0, 1, 0], extrapolate: clamp });
       }),
@@ -328,7 +320,11 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
     return list.sort((p, q) => p.k - q.k);
   }, [tl, at, lite, width, height, cy, R0, BS, T.surge, T.total]);
 
-  const RD = 1000;
+  // The rays always reach past the farthest corner, whatever the phone's shape, while they turn (they were a fixed
+  // 1000 square: too small for tall screens). Drawn small and enlarged, so they never make a huge texture.
+  const RD = 320;
+  const reach = Math.hypot(width / 2, Math.max(cy, height - cy)) + 24;
+  const raysScale = (reach * 2) / RD;
   const RP = width * 0.92;
   const RC = width * 0.66;
 
@@ -337,16 +333,16 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
       <Wall />
 
       {/* the light rays as before (18 soft beams in the theme's ray colour, drawn once, only turning) */}
-      <Animated.View renderToHardwareTextureAndroid style={{ position: 'absolute', left: cx - RD / 2, top: cy - RD / 2, width: RD, height: RD, transform: [{ rotate: v.raysR }] }}>
+      <Animated.View renderToHardwareTextureAndroid style={{ position: 'absolute', left: cx - RD / 2, top: cy - RD / 2, width: RD, height: RD, transform: [{ rotate: v.raysR }, { scale: raysScale }] }}>
         <LightRays size={RD} color={currentAppTheme().ray} />
       </Animated.View>
 
       {/* pink + cyan neon glow round the logo, flickering with it */}
-      <Animated.View style={{ position: 'absolute', left: cx - width * 0.6, top: cy - width * 0.6, opacity: v.pinkO }}>
-        <Glow size={width * 1.2} color="#EC4899" id="onPink" />
+      <Animated.View style={{ position: 'absolute', left: cx - 80, top: cy - 80, opacity: v.pinkO, transform: [{ scale: (width * 1.2) / 160 }] }}>
+        <Glow size={160} color="#EC4899" id="onPink" />
       </Animated.View>
-      <Animated.View style={{ position: 'absolute', left: cx - width * 0.4, top: cy - width * 0.4, opacity: v.cyanO }}>
-        <Glow size={width * 0.8} color="#22D3EE" id="onCyan" />
+      <Animated.View style={{ position: 'absolute', left: cx - 80, top: cy - 80, opacity: v.cyanO, transform: [{ scale: (width * 0.8) / 160 }] }}>
+        <Glow size={160} color="#22D3EE" id="onCyan" />
       </Animated.View>
 
       {/* shock rings of the power surge */}
@@ -365,10 +361,10 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
 
       {/* the logo with its neon glow; it pops with the surge */}
       <Animated.View style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center', top: cy - gh / 2, opacity: v.glowO, transform: [{ scale: v.logoS }] }}>
-        <Image source={NEON_GLOW} style={{ width: gw, height: gh }} fadeDuration={0} />
+        <Image source={NEON_GLOW} onLoad={one} style={{ width: gw, height: gh }} fadeDuration={0} />
       </Animated.View>
       <Animated.View style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center', top: cy - lh / 2, opacity: v.logoO, transform: [{ scale: v.logoS }] }}>
-        <Image source={LOCK} style={{ width: lw, height: lh }} fadeDuration={0} />
+        <Image source={LOCK} onLoad={one} style={{ width: lw, height: lh }} fadeDuration={0} />
       </Animated.View>
 
       {/* light trails, then the balls */}
@@ -394,7 +390,7 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
           }}
         >
           <Animated.View style={{ width: BS * FRAMES, height: BS, transform: [{ translateX: b.fx }] }}>
-            <Image source={b.sheet} style={{ width: BS * FRAMES, height: BS }} fadeDuration={0} />
+            <Image source={b.sheet} onLoad={one} style={{ width: BS * FRAMES, height: BS }} fadeDuration={0} />
           </Animated.View>
         </Animated.View>
       ))}
@@ -405,7 +401,7 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
       {/* the shine running across the name, left to right */}
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center', top: cy - lh / 2, height: lh, transform: [{ scale: v.logoS }] }}>
         <View style={{ width: lw, height: lh }}>
-        {SHINE.map((src, k) => (
+        {shine.map((src, k) => (
           <Animated.Image key={k} source={src} fadeDuration={0} style={{ position: 'absolute', left: 0, top: 0, width: lw, height: lh, opacity: v.shineO[k] }} />
         ))}
         </View>

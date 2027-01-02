@@ -121,7 +121,8 @@ export interface PartyRoundState {
   /** Board games: turns the server had to play for each player (3 = out). */
   misses?: Record<string, number>;
   winners?: string[];
-  payout?: { pot: number; each: number };
+  /** The pot after the game: who got how much (`split`), coins or just the ₹ score. */
+  payout?: { pot: number; each: number; split?: Record<string, number>; coins?: boolean };
   /** Draw & Guess: who draws, the turn (0 …) of turns, who guessed (in order) and their points,
    *  the word as blanks + hint letters, when the turn ends (server seconds), the word at the reveal. */
   drawer?: string;

@@ -1294,7 +1294,7 @@
     },
     "coinsOrFree": "Free or play coins",
     "entry": "Entry (coins)",
-    "entryDesc": "Everyone pays this when the game starts — the winner takes the pot.",
+    "entryDesc": "Everyone pays this when the game starts. 3 players: 1st gets 65%, 2nd 35%. 4 or more: 50%, 30%, 20%.",
     "youHave": "You have {{count}}",
     "free": "Free",
     "copyCode": "Copy code",
@@ -1447,7 +1447,8 @@
       "stGuessing": "Guessing",
       "stChoosing": "Choosing",
       "closingIn": "Closing in",
-      "drawingNow": "✏️ {{name}} is drawing now"
+      "drawingNow": "✏️ {{name}} is drawing now",
+      "nearlyWord": "🔥 {{name}}: “{{text}}” — one letter off!"
     },
     "biz": {
       "title": "Business",
@@ -1683,7 +1684,11 @@
       "youDrew": "You drew this card",
       "drewBy": "{{name}} drew this card",
       "waitMove": "Moving…",
-      "waitTurn": "{{name}}'s turn"
+      "waitTurn": "{{name}}'s turn",
+      "kickAsk": "Remove {{name}} from the game?",
+      "kickYou": "The others are voting to remove you. Take your turn to stay!",
+      "kickVote": "Vote out",
+      "kickVoted": "Voted"
     },
     "optOn": "ON",
     "optOff": "OFF",
@@ -1920,7 +1925,10 @@
       "words": "Word sounds"
     },
     "openGame": "Open",
-    "won": "Won"
+    "won": "Won",
+    "factPot": "Pot",
+    "gameStarted": "Game started!",
+    "playerLeft": "{{name}} left the game"
   },
   "offline": {
     "title": "No internet connection",

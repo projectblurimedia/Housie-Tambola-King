@@ -410,7 +410,8 @@ export function BizBoard({
       }
       const steps = (to - from + BIZ_TILES) % BIZ_TILES;
       if (steps > 12 || (to === 10 && jail[id])) {
-        Animated.timing(a, { toValue: xyOf(to, id), duration: 500, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start();
+        setWalking(id);
+        Animated.timing(a, { toValue: xyOf(to, id), duration: 500, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(() => setWalking((w) => (w === id ? null : w)));
         continue;
       }
       setWalking(id);
@@ -838,7 +839,8 @@ export function BizBoard({
         })}
 
         {/* My square: a glowing ring in my colour, so I always see where I am */}
-        {order.includes(me) && !out.includes(me) ? <MySquare r={inset(G.rect(pos[me] ?? 0))} color={colorOf(me)} radius={tileRad} /> : null}
+        {/* only once my token stands on it: the square lit up before the token got there (owner, 2027-01-02) */}
+        {order.includes(me) && !out.includes(me) && moving !== me ? <MySquare r={inset(G.rect(pos[me] ?? 0))} color={colorOf(me)} radius={tileRad} /> : null}
 
         {/* Tokens */}
         {order
@@ -972,6 +974,16 @@ export function BizBoard({
           </Pressable>
         </View>
       ) : null}
+
+      {/* A vote to remove someone who is not playing: everyone sees it and can vote right here */}
+      {g.status === 'playing' && !out.includes(me) && order.includes(me)
+        ? Object.keys(kickVotes)
+            .filter((u) => (kickVotes[u]?.length ?? 0) > 0 && order.includes(u) && !out.includes(u))
+            .map((u) => {
+              const need = order.filter((x) => !out.includes(x) && x !== u);
+              return <KickCard key={u} name={nameOf(u)} avatar={players.find((p) => p.userId === u)?.avatarKey ?? 'a1'} mine={u === me} votes={need.filter((x) => kickVotes[u].includes(x)).length} needed={need.length} voted={kickVotes[u].includes(me)} onVote={() => act.kick(u)} />;
+            })
+        : null}
 
       {/* Players: cash with money floating up; tap one for trade / vote out */}
       {/* Up to 4 players: 2 a row (2 × 2); more: 3 a row, each card standing up (owner, 2026-12-27). */}
@@ -1318,7 +1330,7 @@ function PlayerSheet(props: {
     <Modal visible transparent animationType="fade" onRequestClose={props.onClose} statusBarTranslucent>
       <Pressable style={styles.sheetBack} onPress={props.onClose}>
         <Pressable onPress={(e) => e.stopPropagation()}>
-          <LinearGradient colors={['#2E0F52', '#120624']} style={styles.playerCard}>
+          <LinearGradient colors={[heroGradient[2], heroGradient[1], heroGradient[0]]} style={styles.playerCard}>
             <View style={styles.playerHead}>
               <View style={[styles.ring, { borderColor: props.color }]}>
                 <Avatar avatarKey={props.avatar} size={46} />
@@ -1355,16 +1367,69 @@ function PlayerSheet(props: {
               </Pressable>
             ) : null}
             {props.canKick ? (
-              <Pressable disabled={props.iVoted} onPress={props.onKick} style={[styles.actionBtn, styles.kickBtn, props.iVoted && { opacity: 0.6 }]}>
-                <T style={styles.kickText} maxFontSizeMultiplier={F}>
-                  🚫 {props.iVoted ? t('party.biz.voted', { n: props.votes.length, total: props.needed }) : t('party.biz.voteOut', { n: props.votes.length, total: props.needed })}
+              <Pressable disabled={props.iVoted} onPress={props.onKick} style={({ pressed }) => [styles.actionBtn, { marginTop: 8 }, props.iVoted && { opacity: 0.6 }, pressed && { transform: [{ scale: 0.97 }] }]}>
+                <LinearGradient colors={['#FCA5A5', '#DC2626', '#7F1D1D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.actionFill}>
+                <Ionicons name="person-remove" size={17} color="#fff" />
+                <T style={[styles.actionText, { color: '#fff' }]} maxFontSizeMultiplier={F}>
+                  {props.iVoted ? t('party.biz.voted', { n: props.votes.length, total: props.needed }) : t('party.biz.voteOut', { n: props.votes.length, total: props.needed })}
                 </T>
+                </LinearGradient>
               </Pressable>
             ) : null}
           </LinearGradient>
         </Pressable>
       </Pressable>
     </Modal>
+  );
+}
+
+/** A running vote to remove a player (3+ players; everyone else must agree). */
+function KickCard({ name, avatar, mine, votes, needed, voted, onVote }: { name: string; avatar: string; mine: boolean; votes: number; needed: number; voted: boolean; onVote: () => void }) {
+  const { t } = useTranslation();
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(v, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }).start();
+  }, [v]);
+  useEffect(() => {
+    playGameSound('bizTrade');
+  }, [votes]);
+  return (
+    <Animated.View style={{ marginTop: 10, opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
+      <LinearGradient colors={['#FCA5A5', '#DC2626', '#7F1D1D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 18, padding: 1.5 }}>
+        <LinearGradient colors={[heroGradient[2], heroGradient[1], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.kickCard}>
+          <View style={styles.kickAv}>
+            <Avatar avatarKey={avatar} size={40} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T style={styles.kickTitle} numberOfLines={2} maxFontSizeMultiplier={F}>
+              {mine ? t('party.biz.kickYou') : t('party.biz.kickAsk', { name })}
+            </T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 }}>
+              {Array.from({ length: needed }, (_, i) => (
+                <View key={i} style={[styles.kickDot, i < votes && { backgroundColor: '#F87171', borderColor: '#FECACA' }]} />
+              ))}
+              <T style={styles.kickCount} maxFontSizeMultiplier={F}>
+                {votes}/{needed}
+              </T>
+            </View>
+          </View>
+          {mine ? null : voted ? (
+            <T style={styles.kickDone} maxFontSizeMultiplier={F}>
+              ✓ {t('party.biz.kickVoted')}
+            </T>
+          ) : (
+            <Pressable onPress={onVote} style={({ pressed }) => pressed && { transform: [{ scale: 0.95 }] }}>
+              <LinearGradient colors={['#FCA5A5', '#DC2626', '#991B1B']} style={styles.kickGo}>
+                <Ionicons name="person-remove" size={15} color="#fff" />
+                <T style={styles.kickGoText} maxFontSizeMultiplier={F}>
+                  {t('party.biz.kickVote')}
+                </T>
+              </LinearGradient>
+            </Pressable>
+          )}
+        </LinearGradient>
+      </LinearGradient>
+    </Animated.View>
   );
 }
 
@@ -1804,8 +1869,14 @@ const styles = StyleSheet.create({
   playerHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   ring: { borderWidth: 3, borderRadius: 30, padding: 2 },
   playerSub: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, color: '#C4B5FD' },
-  kickBtn: { marginTop: 8, borderWidth: 1.5, borderColor: '#F87171', alignItems: 'center', backgroundColor: 'rgba(127,29,29,0.35)' },
-  kickText: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 18, color: '#FCA5A5' },
+  kickCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16.5 },
+  kickAv: { borderRadius: 999, borderWidth: 2, borderColor: '#F87171', padding: 1 },
+  kickTitle: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#FFFFFF' },
+  kickDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)', backgroundColor: 'rgba(0,0,0,0.3)' },
+  kickCount: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, color: '#FECACA', marginLeft: 3 },
+  kickDone: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FECACA' },
+  kickGo: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 40, borderRadius: 20 },
+  kickGoText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: '#FFFFFF' },
   place: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 8, paddingLeft: 12, borderRadius: 10, borderWidth: 1.5, backgroundColor: 'rgba(255,255,255,0.95)', overflow: 'hidden' },
   placeStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },
   placeName: { flex: 1, fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: '#0F172A' },

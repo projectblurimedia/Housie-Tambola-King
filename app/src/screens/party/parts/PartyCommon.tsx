@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import * as Clipboard from 'expo-clipboard';
+import { potShares } from '@/game/engine/party';
 import { Avatar } from '@/components/Avatar';
 import { CoinIcon } from '@/components/CoinIcon';
 import { showToast } from '@/state/toastStore';
@@ -319,6 +320,21 @@ export function PartyLobby({
             </T>
           ) : null}
         </Row>
+        {(() => {
+          // who gets what: by place, for the players here now
+          const money = state.game.options?.stake === 'amount';
+          const pot = (money ? state.game.options.amount ?? 0 : state.game.entryCoins) * players.length;
+          if (!pot || players.length < 2) return null;
+          return (
+            <View style={styles.ruleChips}>
+              {potShares(pot, players.length).map((v, i) => (
+                <View key={i} style={styles.ruleChip}>
+                  <T variant="smallBold">{`${['🥇', '🥈', '🥉'][i]} ${money ? '₹' : ''}${v}`}</T>
+                </View>
+              ))}
+            </View>
+          );
+        })()}
         {state.game.kind === 'draw' || state.game.kind === 'biz' ? (
           <View style={styles.ruleChips}>
             {(state.game.kind === 'draw'
@@ -612,8 +628,8 @@ export function PartyFinished({
               {[
                 { icon: 'people' as const, value: String(ranked.length), label: t('party.factPlayers') },
                 { icon: 'repeat' as const, value: String(Math.max(1, g.rounds ?? 1)), label: t('party.factRounds') },
-                payout?.pot && g.entryCoins
-                  ? { icon: 'cash' as const, value: String(champs.length > 1 ? payout.each : payout.pot), label: t('party.factCoins') }
+                payout?.pot
+                  ? { icon: 'cash' as const, value: payout.coins === false ? `₹${payout.pot}` : String(payout.pot), label: t('party.factPot') }
                   : { icon: 'star' as const, value: champs[0] ? scoreText(champs[0]) || '🏆' : '—', label: t('party.factScore') },
               ].map((f, i) => (
                 <View key={i} style={[styles.resFact, i > 0 && styles.resFactLine]}>
@@ -627,11 +643,11 @@ export function PartyFinished({
                 </View>
               ))}
             </View>
-            {payout?.pot && g.entryCoins ? (
+            {payout?.pot ? (
               <LinearGradient colors={['#FFF1A8', '#F5B700']} style={styles.payoutPill}>
-                <CoinIcon size={18} />
+                {payout.coins === false ? null : <CoinIcon size={18} />}
                 <T variant="smallBold" color="#3B1D00">
-                  {champs.length > 1 ? t('party.wonEach', { count: payout.each }) : t('party.wonCoins', { count: payout.pot })}
+                  {payout.coins === false ? `+₹${payout.each}` : champs.length > 1 ? t('party.wonEach', { count: payout.each }) : t('party.wonCoins', { count: payout.each })}
                 </T>
               </LinearGradient>
             ) : null}
@@ -676,6 +692,15 @@ export function PartyFinished({
                     {won ? `🏆 ${t('party.winnerTag')}` : left != null ? t('party.rush.cardsLeft', { count: left }) : ' '}
                   </T>
                 </View>
+                {/* the share of the pot each place got (owner, 2027-01-02) */}
+                {payout?.split?.[p.userId] ? (
+                  <LinearGradient colors={['#FFF1A8', '#F5B700']} style={styles.sharePill}>
+                    {payout.coins === false ? null : <CoinIcon size={14} />}
+                    <T style={styles.shareText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+                      {payout.coins === false ? `+₹${payout.split[p.userId]}` : `+${payout.split[p.userId]}`}
+                    </T>
+                  </LinearGradient>
+                ) : null}
                 {scoreText(p) && !(won && board) ? (
                   <View style={styles.finScore}>
                     <T style={styles.finScoreText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
@@ -861,6 +886,8 @@ const styles = StyleSheet.create({
   removeBtn: { position: 'absolute', right: -2, top: -2, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   winnerCard: { borderRadius: 24, padding: spacing.lg, alignItems: 'center', overflow: 'hidden' },
   winnerName: { fontFamily: fonts.display, fontSize: 26, lineHeight: 34, color: '#fff', marginTop: spacing.sm },
+  sharePill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, height: 26, borderRadius: 13, marginRight: 6 },
+  shareText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: '#3B1D00' },
   payoutPill: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.md, backgroundColor: '#FDE68A', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
   finishCard: { borderRadius: radius.xl, padding: spacing.lg, alignItems: 'center' },
   podium: { width: '100%', marginTop: 6, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, alignItems: 'center', justifyContent: 'center' },

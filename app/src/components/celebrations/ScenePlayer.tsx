@@ -1,12 +1,14 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet , Dimensions } from 'react-native';
+import { Animated, Easing, StyleSheet, Dimensions, Image, type ImageStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { playCelebrationSound, stopCelebrationSound } from '@/services/sounds';
 import { FPS, REC_STRIDE, SCENE_BY_CODE, record, type Kind, type Rec, type Recorded } from './sim';
+import { LITE_PHONE } from '@/utils/lite';
+import { fxOf } from './sprites';
 import { backSpecs, BackPiece, posterBack } from './backs';
 
 /* ── particle drawings: unit size (s = 1) centred at 0,0 ── */
-const VB: Partial<Record<Kind, number>> = { balloon: 5, rocket: 5, streak: 0 };
+const VB: Partial<Record<Kind, number>> = { balloon: 5, rocket: 5, streak: 0, ring: 2 };
 const half = (k: Kind) => (VB[k] ?? 3) / 2;
 const id = (p: string, c: string) => `${p}${c.replace('#', '')}`;
 const heartD = 'M0 .35C-1.1 -.35 -.45 -1.05 0 -.45C.45 -1.05 1.1 -.35 0 .35Z';
@@ -256,6 +258,41 @@ function toTrack(r: Rec, sx0: number, sy0: number, dur: number): Track {
   return T;
 }
 
+/** Only the keyframes that matter: points a straight line already passes through (within `eps`) are dropped. The
+ *  native driver walks through the keyframes of every moving value on every frame, so fewer = smoother. */
+function thin(times: number[], vals: number[], eps: number): [number[], number[]] {
+  const n = vals.length;
+  if (n < 3) return [times, vals];
+  const keep = new Uint8Array(n);
+  keep[0] = keep[n - 1] = 1;
+  const stack: [number, number][] = [[0, n - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop() as [number, number];
+    let worst = eps;
+    let at = -1;
+    for (let i = a + 1; i < b; i++) {
+      const line = vals[a] + ((vals[b] - vals[a]) * (times[i] - times[a])) / (times[b] - times[a] || 1);
+      const off = Math.abs(vals[i] - line);
+      if (off > worst) {
+        worst = off;
+        at = i;
+      }
+    }
+    if (at > 0) {
+      keep[at] = 1;
+      stack.push([a, at], [at, b]);
+    }
+  }
+  return [times.filter((_, i) => keep[i]), vals.filter((_, i) => keep[i])];
+}
+/** A moving value, or a plain number when it never changes (nothing to work out while playing). */
+function channel(t: Animated.Value, times: number[], vals: number[], eps: number) {
+  const first = vals[0];
+  if (vals.every((v) => Math.abs(v - first) <= eps)) return first;
+  const [a, b] = thin(times, vals, eps);
+  return interp(t, a, b, false);
+}
+
 function interp(t: Animated.Value, times: number[], vals: number[], hide: boolean) {
   const inR: number[] = [];
   const outR: number[] = [];
@@ -288,7 +325,9 @@ function interp(t: Animated.Value, times: number[], vals: number[], hide: boolea
 const RecPiece = memo(function RecPiece({ r, t, sx0, sy0, dur }: { r: Rec; t: Animated.Value; sx0: number; sy0: number; dur: number }) {
   const T = useMemo(() => toTrack(r, sx0, sy0, dur), [r, sx0, sy0, dur]);
   const a = useMemo(() => {
-    const rotDeg = interp(t, T.times, T.rot, false).interpolate({ inputRange: [-36000, 36000], outputRange: ['-36000deg', '36000deg'] });
+    const rot0 = T.rot[0];
+    const turns = T.rot.some((v) => Math.abs(v - rot0) > 1);
+    const [rt, rv] = turns ? thin(T.times, T.rot, 2) : [[], []];
     let flap: Animated.AnimatedInterpolation<number> | number = 1;
     if (r.k === 'fly' && r.fl) {
       // Wings beat faster than the recorded frames: their own track on the same clock.
@@ -305,17 +344,26 @@ const RecPiece = memo(function RecPiece({ r, t, sx0, sy0, dur }: { r: Rec; t: An
       flap = t.interpolate({ inputRange: ins, outputRange: outs, extrapolate: 'clamp' });
     }
     return {
-      x: interp(t, T.times, T.x, false),
-      y: interp(t, T.times, T.y, false),
-      op: interp(t, T.times, T.a, true),
-      rot: rotDeg,
-      sc: interp(t, T.times, T.sc, false),
-      sx: interp(t, T.times, T.sx, false),
+      x: channel(t, T.times, T.x, 0.6),
+      y: channel(t, T.times, T.y, 0.6),
+      op: interp(t, ...thin(T.times, T.a, 0.03), true),
+      rot: turns ? t.interpolate({ inputRange: rt.map((v) => Math.min(1, v)).map((v, i, l) => (i && v <= l[i - 1] ? l[i - 1] + 1e-6 : v)), outputRange: rv.map((v) => `${v.toFixed(1)}deg`), extrapolate: 'clamp' }) : `${rot0.toFixed(1)}deg`,
+      sc: channel(t, T.times, T.sc, 0.015),
+      sx: channel(t, T.times, T.sx, 0.03),
       flap,
     };
   }, [T, t, r, dur]);
   const [bw, bh] = T.box;
-  const el =
+  const fx = fxOf(r.k, r.c);
+  const move = [{ translateX: a.x }, { translateY: a.y }, ...(a.rot === '0.0deg' ? [] : [{ rotate: a.rot }]), ...(a.sc === 1 ? [] : [{ scale: a.sc }]), ...(a.sx === 1 ? [] : [{ scaleX: a.sx }])];
+  // a small ready-made picture (shared by every piece of the same look): moving, fading and growing it costs the
+  // phone almost nothing
+  if (fx && r.k !== 'fly') {
+    return <Animated.Image source={fx.src} fadeDuration={0} style={[{ position: 'absolute', left: 0, top: 0, width: bw, height: bh, opacity: a.op, transform: move } as unknown as ImageStyle, fx.tint ? { tintColor: fx.tint } : null]} />;
+  }
+  const el = fx ? (
+    <Image source={fx.src} fadeDuration={0} style={{ width: bw, height: bh }} />
+  ) :
     r.k === 'streak' ? (
       <Svg width={bw} height={bh} viewBox="0 -1 7 2" preserveAspectRatio="none">
         {drawStreak(r.c)}
@@ -328,10 +376,7 @@ const RecPiece = memo(function RecPiece({ r, t, sx0, sy0, dur }: { r: Rec; t: An
   return (
     <Animated.View
       pointerEvents="none"
-      // a ready-made picture of the piece: moving / fading it then costs nothing (no vector redraw each frame)
-      renderToHardwareTextureAndroid
-      shouldRasterizeIOS
-      style={{ position: 'absolute', left: 0, top: 0, width: bw, height: bh, opacity: a.op, transform: [{ translateX: a.x }, { translateY: a.y }, { rotate: a.rot }, { scale: a.sc }, { scaleX: a.sx }] }}
+      style={{ position: 'absolute', left: 0, top: 0, width: bw, height: bh, opacity: a.op, transform: move as never }}
     >
       {r.k === 'fly' ? <Animated.View style={{ width: bw, height: bh, transform: [{ scaleX: a.flap }] }}>{el}</Animated.View> : el}
     </Animated.View>
@@ -342,10 +387,18 @@ const RecPiece = memo(function RecPiece({ r, t, sx0, sy0, dur }: { r: Rec; t: An
 const BoltPiece = memo(function BoltPiece({ r, t, sx0, sy0, dur }: { r: Rec; t: Animated.Value; sx0: number; sy0: number; dur: number }) {
   const T = useMemo(() => toTrack(r, sx0, sy0, dur), [r, sx0, sy0, dur]);
   const op = useMemo(() => interp(t, T.times, T.a, true), [T, t]);
-  const pts = (r.pts ?? []).map(([x, y]) => `${(x * sx0).toFixed(1)},${(y * sy0).toFixed(1)}`).join(' ');
+  // only as big as the bolt itself (it used to be a picture of the whole screen)
+  const px = (r.pts ?? []).map(([x]) => x * sx0);
+  const py = (r.pts ?? []).map(([, y]) => y * sy0);
+  const x0 = Math.min(...px) - 8;
+  const y0 = Math.min(...py) - 8;
+  const bw = Math.max(1, Math.max(...px) + 8 - x0);
+  const bh = Math.max(1, Math.max(...py) + 8 - y0);
+  const pts = px.map((x, i) => `${(x - x0).toFixed(1)},${(py[i] - y0).toFixed(1)}`).join(' ');
+  if (!px.length) return null;
   return (
-    <Animated.View pointerEvents="none" renderToHardwareTextureAndroid shouldRasterizeIOS style={[StyleSheet.absoluteFill, { opacity: op }]}>
-      <Svg style={StyleSheet.absoluteFill}>
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: x0, top: y0, width: bw, height: bh, opacity: op }}>
+      <Svg width={bw} height={bh}>
         <Path d={`M${pts.replace(/ /g, 'L')}`} stroke={r.c} strokeOpacity={0.25} strokeWidth={10} fill="none" strokeLinejoin="round" />
         <Path d={`M${pts.replace(/ /g, 'L')}`} stroke={r.c} strokeOpacity={0.6} strokeWidth={4} fill="none" strokeLinejoin="round" />
         <Path d={`M${pts.replace(/ /g, 'L')}`} stroke="#ffffff" strokeWidth={1.6} fill="none" strokeLinejoin="round" />
@@ -426,7 +479,9 @@ export function ScenePlayer({ code, width, height, bare, once, silent, lite, onE
   const ds = designSize(width, height);
   const rec = useMemo(() => {
     const full = recorded(code, ds.W, ds.H);
-    return lite ? { ...full, recs: full.recs.filter((r, i) => r.k === 'bolt' || i % 2 === 0) } : full;
+    // fewer pieces in a small box and on weak phones (bolts and big rings always stay)
+    const every = (lite ? 2 : 1) * (LITE_PHONE ? 2 : 1);
+    return every > 1 ? { ...full, recs: full.recs.filter((r, i) => r.k === 'bolt' || r.k === 'ring' || i % every === 0) } : full;
   }, [code, ds.W, ds.H, lite]);
   const backs = useMemo(() => backSpecs(code, width, height), [code, width, height]);
   // Only the pieces of the first moment are built before the start (building all of them first made the
@@ -439,24 +494,31 @@ export function ScenePlayer({ code, width, height, bare, once, silent, lite, onE
     return n;
   };
   const [upToN, setUpToN] = useState(() => Math.min(countBy(0.7), 70));
+  // pieces that have faded out leave the screen (they used to keep moving, unseen, until the end)
+  const ends = useMemo(() => rec.recs.map((r) => r.t0 + r.f.length / REC_STRIDE / FPS + 0.25), [rec]);
+  const [gone, setGone] = useState(0);
   useEffect(() => {
     let alive = true;
+    let token = 0;
     let a: Animated.CompositeAnimation | null = null;
     let feed: ReturnType<typeof setInterval> | null = null;
     const runOnce = () => {
       if (!alive) return;
       t.setValue(0);
       const st = Date.now();
+      setGone(0);
+      let tick = 0;
       if (feed) clearInterval(feed);
       feed = setInterval(() => {
         const el = (Date.now() - st) / 1000;
         const want = countBy(el + 2.2); // everything due in the next 2.2 s
         const must = countBy(el + 0.15); // never late
         setUpToN((n) => (n >= want ? n : Math.max(must, Math.min(want, n + 14))));
-        if (el + 2.2 >= dur && want >= rec.recs.length && feed) clearInterval(feed);
+        if (++tick % 7 === 0) setGone(el);
+        if (el >= dur && feed) clearInterval(feed);
       }, 90);
       // sound and the scene's clock start in the same frame, so every bang / pop lands on its sound
-      if (!silent) playCelebrationSound(code);
+      if (!silent) token = playCelebrationSound(code);
       a = Animated.timing(t, { toValue: 1, duration: dur * 1000, easing: Easing.linear, useNativeDriver: true });
       a.start(({ finished }) => {
         if (finished && !once) runOnce();
@@ -470,7 +532,8 @@ export function ScenePlayer({ code, width, height, bare, once, silent, lite, onE
       cancelAnimationFrame(raf);
       if (feed) clearInterval(feed);
       a?.stop();
-      if (!silent) stopCelebrationSound();
+      // only my own sound: the winner card's may already be playing
+      if (!silent && token) stopCelebrationSound(token);
     };
   }, [code, t, dur, once, silent]); // eslint-disable-line react-hooks/exhaustive-deps
   const shake = useMemo(() => {
@@ -508,7 +571,7 @@ export function ScenePlayer({ code, width, height, bare, once, silent, lite, onE
           <BackPiece key={`k${i}`} s={s} t={t} dur={dur} />
         ))}
         {rec.recs.map((r, i) =>
-          i >= upToN ? null : r.k === 'bolt' ? <BoltPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} /> : <RecPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} />,
+          i >= upToN || ends[i] < gone ? null : r.k === 'bolt' ? <BoltPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} /> : <RecPiece key={i} r={r} t={t} sx0={ds.sx} sy0={ds.sy} dur={dur} />,
         )}
       </Animated.View>
       {rec.flashes.map((f, i) => {

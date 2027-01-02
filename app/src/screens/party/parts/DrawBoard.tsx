@@ -989,7 +989,9 @@ export function DrawBoard({
                       : f.kind === 'turn'
                         ? t('party.draw.drawingNow', { name: nameOf(f.userId) })
                         : f.kind === 'nearly'
-                        ? t('party.draw.nearly', { name: nameOf(f.userId) })
+                        ? f.text
+                          ? t('party.draw.nearlyWord', { name: nameOf(f.userId), text: f.text })
+                          : t('party.draw.nearly', { name: nameOf(f.userId) })
                         : `${nameOf(f.userId)}: ${f.text}`}
                 </T>
               ))}
@@ -1146,7 +1148,9 @@ export function DrawBoard({
                       : f.kind === 'turn'
                         ? t('party.draw.drawingNow', { name: nameOf(f.userId) })
                         : f.kind === 'nearly'
-                        ? t('party.draw.nearly', { name: nameOf(f.userId) })
+                        ? f.text
+                          ? t('party.draw.nearlyWord', { name: nameOf(f.userId), text: f.text })
+                          : t('party.draw.nearly', { name: nameOf(f.userId) })
                         : `${nameOf(f.userId)}: ${f.text}`}
                 </T>
               ))}

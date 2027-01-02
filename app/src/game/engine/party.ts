@@ -37,6 +37,17 @@ export const SHOW_COLORS = [
 
 export const showColor = (n: number) => SHOW_COLORS[((n % SHOW_COLORS.length) + SHOW_COLORS.length) % SHOW_COLORS.length];
 
+/** How a pot is shared by place (same as the server's _party_payout): 2 players = all to the winner, 3 = 65 / 35, 4+ = 50 / 30 / 20. */
+export function potShares(pot: number, players: number): number[] {
+  const pct = players >= 4 ? [50, 30, 20] : players === 3 ? [65, 35] : [100];
+  let given = 0;
+  return pct.map((p, i) => {
+    const v = i === pct.length - 1 ? pot - given : Math.floor((pot * p) / 100);
+    given += v;
+    return v;
+  });
+}
+
 /** A full set of one colour (`need` cards: 4, or 5 in a 5-card game) — a SHOW. */
 export function isShowHand(hand: readonly number[] | null | undefined, need = 4): boolean {
   return !!hand && hand.length >= need && hand.every((c) => c === hand[0]);

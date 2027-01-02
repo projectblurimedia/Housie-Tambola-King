@@ -31,7 +31,7 @@ import { PARTY_LOOK, PARTY_THEME } from './parts/Premium';
 import { PartyTopBar } from './parts/PartyTopBar';
 import { RulesModal } from './parts/RulesModal';
 import { PartyWinner, partyWinShown } from './parts/PartyWinner';
-import { NextRoundBar, RoundBanner, noteRound, useRoundBannerUp } from './parts/RoundBanner';
+import { NextRoundBar, RoundBanner, noteRound, noteWinPause, useRoundBannerUp } from './parts/RoundBanner';
 import { PartyChat } from './parts/PartyChat';
 import { JoinRequests, PartyWaiting } from './parts/PartyJoinParts';
 import { toAppError } from '@/services/errors';
@@ -88,7 +88,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
       if (e.userId !== qc.getQueryData<PartyState>(partyKey(partyId))?.me.userId) playGameSound('drawDing');
     }
     // Someone is one letter off: everyone sees it (not what they typed).
-    if (e.type === 'nearly' && e.userId !== qc.getQueryData<PartyState>(partyKey(partyId))?.me.userId) pushFeed({ kind: 'nearly', userId: e.userId, text: '' });
+    if (e.type === 'nearly' && e.userId !== qc.getQueryData<PartyState>(partyKey(partyId))?.me.userId) pushFeed({ kind: 'nearly', userId: e.userId, text: e.text });
     // Entries are paid at the start and the pot at the end: refresh the coin balance.
     if (e.type === 'round' || e.type === 'finished' || e.type === 'closed') qc.invalidateQueries({ queryKey: ['me'] });
     // A finished game is saved in Your games.
@@ -155,7 +155,9 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const dg = state?.game.state as { drawer?: string; guessed?: Record<string, unknown> } | undefined;
   // Draw & Guess: only while drawing goes on, for the drawer and those still guessing.
   const drawClock = state?.game.kind === 'draw' && state.game.phase === 'draw' && !!meId && (dg?.drawer === meId || !dg?.guessed?.[meId]);
-  const myClock = !!state && playing && state.game.phase !== 'reveal' && (state.game.kind === 'draw' ? drawClock : gs?.turn === meId || gs?.picker === meId);
+  // Business: in prison / on Vacation the turn ends by itself — nothing to hurry for, so no ticking.
+  const autoEnding = state?.game.kind === 'biz' && (state.game.state as { autoEnd?: number }).autoEnd === state.game.turnNo;
+  const myClock = !!state && playing && !autoEnding && state.game.phase !== 'reveal' && (state.game.kind === 'draw' ? drawClock : gs?.turn === meId || gs?.picker === meId);
   // A line in the guesses when a new player starts drawing, so everyone knows whose drawing the
   // guesses under it are for (owner, 2027-01-02).
   const drawTurnRef = useRef('');
@@ -185,6 +187,37 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missTotal, partyId]);
 
+  // Somebody leaves, goes bankrupt or is voted out: a sound and a line for everyone (owner, 2027-01-02).
+  const activeWas = useRef<Record<string, boolean>>({});
+  const activeSig = state?.players.map((p) => `${p.userId}:${p.active}`).join(',') ?? '';
+  useEffect(() => {
+    if (!state) return;
+    const before = activeWas.current;
+    activeWas.current = Object.fromEntries(state.players.map((p) => [p.userId, p.active]));
+    if (state.game.status !== 'playing') return;
+    const gone = state.players.filter((p) => p.userId !== meId && before[p.userId] && !p.active);
+    if (!gone.length) return;
+    playGameSound('playerLeft');
+    showToast({ variant: 'info', title: t('party.playerLeft', { name: gone.map((p) => p.name).join(', ') }) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSig]);
+  const outWas = useRef<string[] | null>(null);
+  const bizState = state?.game.kind === 'biz' ? (state.game.state as { out?: string[]; outWhy?: Record<string, string> }) : null;
+  const outSig = (bizState?.out ?? []).join(',');
+  useEffect(() => {
+    if (!bizState || !state) return;
+    const before = outWas.current;
+    outWas.current = bizState.out ?? [];
+    if (!before) return;
+    const fresh = (bizState.out ?? []).filter((u) => !before.includes(u) && bizState.outWhy?.[u] !== 'left');
+    if (!fresh.length) return;
+    playGameSound('bizBust');
+    buzz('heavy');
+    const u = fresh[0];
+    if (u !== meId) showToast({ variant: 'info', title: t(`party.biz.logOut_${bizState.outWhy?.[u] ?? 'broke'}`, { name: state.players.find((p) => p.userId === u)?.name ?? '' }) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outSig, state?.game.kind]);
+
   /** Run an action; refresh the state after it (broadcasts also do). */
   const act = async (fn: () => Promise<void>, opts?: { optimistic?: (s: PartyState) => PartyState }): Promise<boolean> => {
     if (opts?.optimistic) qc.setQueryData<PartyState>(partyKey(partyId), (old) => (old ? opts.optimistic!(old) : old));
@@ -205,14 +238,13 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   // after a short pause, and ignore replies to older taps — so the selection never jumps back.
   const [pendingOptions, setPendingOptions] = useState<PartyOptions | null>(null);
   const [pendingPick, setPendingPick] = useState<number | null>(null);
+  /** Show: my card on its way to the server. */
+  const passing = useRef<Promise<unknown>>(Promise.resolve());
   const optSeq = useRef(0);
-  const pickSeq = useRef(0);
   const optTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
       if (optTimer.current) clearTimeout(optTimer.current);
-      if (pickTimer.current) clearTimeout(pickTimer.current);
     },
     [],
   );
@@ -235,30 +267,10 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
       if (seq === optSeq.current) setPendingOptions(null);
     }, 350);
   };
-  const choosePick = (index: number) => {
-    setPendingPick(index);
-    const seq = ++pickSeq.current;
-    if (pickTimer.current) clearTimeout(pickTimer.current);
-    pickTimer.current = setTimeout(async () => {
-      try {
-        await partyService.pick(partyId, index);
-      } catch (err) {
-        if (seq === pickSeq.current) {
-          showToast({ variant: 'error', title: errorMessage(err) });
-          setPendingPick(null);
-        }
-        return;
-      }
-      if (seq !== pickSeq.current) return;
-      await qc.invalidateQueries({ queryKey: partyKey(partyId) });
-      if (seq === pickSeq.current) setPendingPick(null);
-    }, 250);
-  };
   // A new turn (cards passed) starts with no pick.
   const turnKey = `${state?.game.roundNo}:${state?.game.turnNo}`;
   useEffect(() => {
     setPendingPick(null);
-    pickSeq.current++;
   }, [turnKey]);
 
   const leave = async () => {
@@ -311,6 +323,9 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
 
   // While "Round N" is up the board shows behind it, still: no touches, no clock, no pop-ups; the game
   // (the deal, the first turn) starts when the banner is over (owner, 2027-01-02).
+  // Somebody has just won: the game waits while their celebration plays (state.pauseUntil from the server).
+  const pauseUntil = Number((state?.game.state as { pauseUntil?: number } | undefined)?.pauseUntil ?? 0);
+  if (playing && pauseUntil) noteWinPause(pauseUntil, party.secondsTo(pauseUntil, Date.now()) * 1000);
   const roundHide = useRoundBannerUp();
   if (party.isLoading) {
     return (
@@ -434,7 +449,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               />
             );
           })() : null}
-          {g.kind === 'show' && g.phase === 'reveal' && seconds != null ? (
+          {g.kind === 'show' && g.phase === 'reveal' && seconds != null && !roundHide ? (
             <NextRoundBar seconds={seconds} over={t('party.roundOver', { n: g.roundNo })} label={g.roundNo < g.rounds ? t('party.nextRoundStarts', { n: g.roundNo + 1 }) : t('party.finalResultsIn')} />
           ) : null}
           {g.kind === 'spy' ? (
@@ -551,11 +566,22 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
               seconds={seconds}
               onPick={(i) => {
                 buzz('light');
-                choosePick(i);
+                // straight to the server; SHOW (if this leaves a full set) waits for it
+                passing.current = partyService.pick(partyId, i).then(
+                  () => qc.invalidateQueries({ queryKey: partyKey(partyId) }),
+                  (err) => {
+                    setPendingPick(null);
+                    showToast({ variant: 'error', title: errorMessage(err) });
+                  },
+                );
               }}
+              onPicked={setPendingPick}
               onShow={() => {
                 buzz('heavy');
-                act(() => partyService.callShow(partyId));
+                act(async () => {
+                  await passing.current;
+                  await partyService.callShow(partyId);
+                });
               }}
             />
           )}
@@ -570,7 +596,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
       <RulesModal kind={g.kind} visible={rulesOpen} onClose={() => setRulesOpen(false)} />
       {holdWin ? null : <PartyWinner state={state} />}
       {/* "Round N" with a fanfare when a round starts, in every party game (owner, 2026-12-30) */}
-      <RoundBanner gameId={g.id} roundNo={g.roundNo} rounds={g.rounds} turnNo={g.turnNo} active={g.status === 'playing'} />
+      <RoundBanner gameId={g.id} roundNo={g.roundNo} rounds={g.rounds} turnNo={g.turnNo} active={g.status === 'playing'} start={g.kind === 'biz' ? 'bizStart' : g.kind === 'ludo' ? 'roundStart' : undefined} />
 
       <ConfirmModal
         visible={confirm !== null}
