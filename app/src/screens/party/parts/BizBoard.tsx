@@ -987,7 +987,7 @@ export function BizBoard({
                 colors={[colorOf(p.userId) + (turnShown === p.userId && !isOut ? '88' : '44'), heroGradient[1], heroGradient[0]]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.pFill, three && styles.pFill3, { borderColor: turnShown === p.userId && !isOut ? colorOf(p.userId) : 'rgba(255,255,255,0.16)' }]}
+                style={[styles.pFill, three && styles.pFill3, { borderColor: turnShown === p.userId && !isOut ? colorOf(p.userId) : 'rgba(255,255,255,0.6)' }]}
               >
                 <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} style={styles.pGloss} pointerEvents="none" />
                 <View style={[styles.pRing, { borderColor: colorOf(p.userId) }]}>

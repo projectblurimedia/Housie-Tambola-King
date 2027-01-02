@@ -22,6 +22,7 @@ import { useNavigation } from '@react-navigation/native';
 import { rushDeck } from './rushDecks';
 import { mixHex } from '@/theme/colors';
 import { Chances, darkOf } from './BoardBits';
+import { useMyBoards } from './GameBoards';
 
 const COLOR_KEYS = ['red', 'yellow', 'green', 'blue'] as const;
 /** Rounds whose deal animation already played on this phone (game id : round). */
@@ -64,7 +65,10 @@ export function RushBoard({
   const s = g.state;
   const me = state.me.userId;
   const deckNo = Number(g.options?.look ?? 0) || 0;
-  const deck = rushDeck(deckNo);
+  // The table, draw pile, colour pill and buttons are in MY own deck look on my phone (owner, 2027-01-02:
+  // not the host's); other players' cards still show in their own looks.
+  const myBoard = useMyBoards().rush;
+  const deck = rushDeck(myBoard);
   // Each player's own Colour Rush deck (owner, 2026-12-27): their card backs and the cards they play show in
   // their look on every phone (options.rushLooks, sent by each phone); the table and draw pile are the host's.
   const looks = (g.options as { rushLooks?: Record<string, number> } | undefined)?.rushLooks ?? {};
@@ -181,8 +185,8 @@ export function RushBoard({
       }
       // a forgotten "Last card!": the 2 penalty cards fly off the deck to that player before they show
       if (last.penalty) {
-        if (last.userId === me) flyMe.current = true;
-        setFly({ to: last.userId, n: 2, real: 2, at: last.at + 0.001, deck: deckOf(last.userId) });
+        // mine come off the deck in the same one-move animation as a draw
+        if (last.userId !== me) setFly({ to: last.userId, n: 2, real: 2, at: last.at + 0.001, deck: deckOf(last.userId) });
       }
       if (!last.penalty && counts[last.userId] === 1) {
         playGameSound('rushLast');
@@ -194,9 +198,10 @@ export function RushBoard({
         setEvent({ icon: '⏱', big: t('party.rush.evTimeUpBig'), text: last.userId === me ? t('party.rush.evAutoDrawMe') : t('party.rush.evAutoDraw', { name: firstName(nameOf(last.userId)) }), colors: ['#F87171', '#7F1D1D'], at: last.at });
         playGameSound('missed');
       }
-      if (last.userId === me) flyMe.current = true;
-      // a card flies off the deck to whoever drew (my hand, or their seat)
-      setFly({ to: last.userId, n: Math.min(4, last.n ?? 1), real: last.n ?? 1, at: last.at, deck: deckOf(last.userId) });
+      // another player's draw: a card flies off the deck to their seat. My own draw is one smooth move
+      // (owner, 2027-01-02: the flying back vanished, then the card appeared, then vanished again): the card
+      // itself comes off the deck, turns over in the middle and drops into my hand.
+      if (last.userId !== me) setFly({ to: last.userId, n: Math.min(4, last.n ?? 1), real: last.n ?? 1, at: last.at, deck: deckOf(last.userId) });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [last?.at]);
@@ -339,15 +344,15 @@ export function RushBoard({
       Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }).start();
       return;
     }
-    // a card that does not fit (owner, 2026-12-29): it turns over big above the hand, stays a moment, then drops
-    // down into my hand, where it flips into its place (it used to just appear in the hand)
+    // a card that does not fit: off the deck, turns over in the middle, a short look, then down into my hand
+    // in one move — it stays visible all the way and simply takes its place (no second flip)
     Animated.sequence([
-      Animated.spring(drewAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
-      Animated.delay(900),
-      Animated.timing(drewAnim, { toValue: 2, duration: 380, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(drewAnim, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.delay(650),
+      Animated.timing(drewAnim, { toValue: 2, duration: 360, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
     ]).start(() => {
+      revealAll();
       setDrewShow(null);
-      revealNew();
     });
   };
   useEffect(() => {
@@ -625,7 +630,7 @@ export function RushBoard({
                 <View key={o} style={[styles.deckEdge, { left: -o * 0.8, top: o * 1.2, width: cardW, height: cardH, borderRadius: cardW * 0.13 }]} />
               ))}
               {/* the deck in the middle shows whose turn it is in THEIR card look (owner, 2026-12-28) */}
-              <RushBack w={cardW} deck={s.turn ? deckOf(s.turn) : deckNo} />
+              <RushBack w={cardW} deck={s.turn ? deckOf(s.turn) : myBoard} />
               {canAct && phase === 'play' ? <View style={[styles.pileGlow, { borderRadius: cardW * 0.12 }, mustDraw && { borderColor: '#F87171' }]} /> : null}
             </Animated.View>
           </Pressable>
@@ -830,7 +835,7 @@ export function RushBoard({
             // past my name card to the hidden hand); my hand opens once the deal is done
             target={(uid) => fanAt(uid, handW * 0.82)}
             cardW={handW * 0.82}
-            tableDeck={deckNo}
+            tableDeck={myBoard}
             deckOf={deckOf}
             onCard={(uid) => setDealt((d) => ({ ...d, [uid]: (d[uid] ?? 0) + 1 }))}
             onDone={dealDone}
@@ -844,10 +849,10 @@ export function RushBoard({
           <Animated.View
             style={{
               alignItems: 'center',
-              opacity: drewAnim.interpolate({ inputRange: [0, 0.4, 1, 1.7, 2], outputRange: [0, 1, 1, 0.8, 0] }),
+              opacity: drewAnim.interpolate({ inputRange: [0, 0.15, 2], outputRange: [0, 1, 1] }),
               transform: [
-                { translateY: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 0, 260] }) },
-                { scale: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0.8, 1, 0.45] }) },
+                { translateY: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [-150, 0, 270] }) },
+                { scale: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0.35, 1, 0.5] }) },
                 { perspective: 700 },
                 { rotateY: drewAnim.interpolate({ inputRange: [0, 1, 2], outputRange: ['180deg', '0deg', '0deg'] }) },
               ],
@@ -881,7 +886,7 @@ export function RushBoard({
           {[4, 3, 2, 1].map((o) => (
             <View key={o} style={[styles.deckEdge, { left: -o, top: o * 1.4, width: 92, height: 92 * CARD_RATIO, borderRadius: 12 }]} />
           ))}
-          <RushBack w={92} deck={deckNo} />
+          <RushBack w={92} deck={myBoard} />
         </View>
         <MyCards cards={sorted.map((x) => x.card)} deck={myDeck} label={t('party.rush.yourCards')} width={width - 64} />
         <Button title={`${pending > 0 ? t('party.rush.drawN', { count: pending }) : t('party.rush.draw')} · ${seconds}s`} variant="gold" icon="layers" onPress={drawCard} />
@@ -1112,7 +1117,7 @@ function Seat({ left, top, w, h, name, avatarKey, count, turn, seconds, out, min
     <View style={{ position: 'absolute', left, top, width: w, height: h, opacity: out ? 0.4 : 1, zIndex: cheer ? 20 : 1 }}>
       {lit ? <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -4, top: -4, width: w + 8, height: h + 8, borderRadius: 20, backgroundColor: 'rgba(253,224,71,0.22)', opacity: pulse }} /> : null}
       <LinearGradient
-        colors={lit ? ['#FFF7CC', '#F5B700', '#B45309', '#FDE68A'] : mine ? ['#FFFFFF', 'rgba(255,255,255,0.45)', '#FFFFFF'] : [accent, 'rgba(255,255,255,0.18)', edge]}
+        colors={lit ? ['#FFF7CC', '#F5B700', '#B45309', '#FDE68A'] : mine ? ['#FFFFFF', 'rgba(255,255,255,0.8)', '#FFFFFF'] : [accent, 'rgba(255,255,255,0.62)', edge]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.seatFrame, { width: w, height: h }]}

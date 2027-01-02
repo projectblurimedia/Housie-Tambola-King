@@ -1613,7 +1613,7 @@ const styles = StyleSheet.create({
   toolBtn: { flex: 1, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
   toolOn: { borderColor: '#FDE68A', backgroundColor: 'rgba(253,230,138,0.22)' },
   playersRow: { paddingHorizontal: spacing.md, gap: 8, paddingTop: 10, paddingBottom: 2 },
-  pCard: { width: 150, height: 66, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.18)' },
+  pCard: { width: 150, height: 66, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
   pRing: { borderWidth: 2, borderRadius: 18, padding: 1 },
   pRankBadge: { position: 'absolute', left: -4, top: -4, minWidth: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#7E22CE', borderWidth: 1, borderColor: '#fff' },
   pRank: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 12, color: '#fff' },

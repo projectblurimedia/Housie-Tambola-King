@@ -186,6 +186,8 @@ const TableArt = React.memo(function TableArt({ size }: { size: number }) {
   const feltR = R - rim - 2;
   const petals = 12;
   const pr = feltR * 0.4;
+  // the rim in MY theme's metal and deep colours (owner, 2027-01-02: everything on the table in my theme)
+  const L = useShowLook();
   const petal = `M 0 0 C ${pr * 0.28} ${-pr * 0.35} ${pr * 0.22} ${-pr * 0.8} 0 ${-pr} C ${-pr * 0.22} ${-pr * 0.8} ${-pr * 0.28} ${-pr * 0.35} 0 0 Z`;
   return (
     <Svg width={size} height={size}>
@@ -195,15 +197,15 @@ const TableArt = React.memo(function TableArt({ size }: { size: number }) {
           <Stop offset="1" stopColor="#000" stopOpacity={0} />
         </RadialGradient>
         <RadialGradient id="tWood" cx="42%" cy="30%" r="75%">
-          <Stop offset="0" stopColor="#B7653A" />
-          <Stop offset="0.55" stopColor="#7A3A1C" />
-          <Stop offset="1" stopColor="#3D1A0A" />
+          <Stop offset="0" stopColor={mixHex(L.hero[2], '#FFFFFF', 0.12)} />
+          <Stop offset="0.55" stopColor={mixHex(L.hero[1], '#000000', 0.2)} />
+          <Stop offset="1" stopColor={mixHex(L.hero[0], '#000000', 0.45)} />
         </RadialGradient>
         <SvgGradient id="tGold" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#FFF1A8" />
-          <Stop offset="0.4" stopColor="#D4A017" />
-          <Stop offset="0.7" stopColor="#8A6100" />
-          <Stop offset="1" stopColor="#F5D06F" />
+          <Stop offset="0" stopColor={L.metal[0]} />
+          <Stop offset="0.4" stopColor={L.metal[2]} />
+          <Stop offset="0.7" stopColor={L.metal[L.metal.length - 1]} />
+          <Stop offset="1" stopColor={L.metal[1]} />
         </SvgGradient>
         <RadialGradient id="tShine" cx="50%" cy="50%" r="50%">
           <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.14} />
@@ -211,9 +213,9 @@ const TableArt = React.memo(function TableArt({ size }: { size: number }) {
         </RadialGradient>
         <RadialGradient id="tFelt" cx="50%" cy="44%" r="58%">
           {/* the felt in the app theme's colours, lit in the middle (it was a fixed green) */}
-          <Stop offset="0" stopColor={mixHex(heroGradient[2], '#FFFFFF', 0.18)} />
-          <Stop offset="0.55" stopColor={heroGradient[2]} />
-          <Stop offset="1" stopColor={mixHex(heroGradient[0], '#000000', 0.3)} />
+          <Stop offset="0" stopColor={mixHex(L.hero[2], '#FFFFFF', 0.18)} />
+          <Stop offset="0.55" stopColor={L.hero[2]} />
+          <Stop offset="1" stopColor={mixHex(L.hero[0], '#000000', 0.3)} />
         </RadialGradient>
       </Defs>
       <Circle cx={c} cy={c + 4} r={R + 4} fill="url(#tShadow)" />
@@ -256,7 +258,7 @@ function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked,
         colors={mine ? ['#5A3A00', '#2A1A00', '#120A00'] : [heroGradient[2], heroGradient[1], heroGradient[0]]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.seatBox, w < 150 && { paddingHorizontal: 5 }, { borderColor: medal ? '#FDE68A' : picker ? 'rgba(0,0,0,0.35)' : mine ? '#FDE68A' : 'rgba(255,255,255,0.35)' }]}
+        style={[styles.seatBox, w < 150 && { paddingHorizontal: 5 }, { borderColor: medal ? '#FDE68A' : picker ? 'rgba(0,0,0,0.35)' : mine ? '#FDE68A' : 'rgba(255,255,255,0.62)' }]}
       >
         <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} style={styles.seatGloss} pointerEvents="none" />
         <View style={[styles.seatPhoto, picker && { borderColor: '#FDE047' }]}>

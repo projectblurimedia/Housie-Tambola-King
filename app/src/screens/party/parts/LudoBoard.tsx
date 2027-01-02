@@ -531,7 +531,7 @@ function SeatCard({ p, active, me, side, die, place = 0, left = false }: { p: Do
   const rtl = side === 'right';
   return (
     <LinearGradient
-      colors={active ? ['#FFF1A8', '#F5B700', '#B87400'] : [p.color.hex, 'rgba(255,255,255,0.18)']}
+      colors={active ? ['#FFF1A8', '#F5B700', '#B87400'] : [p.color.hex, 'rgba(255,255,255,0.62)', p.color.hex]}
       start={{ x: rtl ? 1 : 0, y: 0 }}
       end={{ x: rtl ? 0 : 1, y: 1 }}
       style={[styles.seatRim, active && styles.seatRimOn, p.out && { opacity: 0.45 }]}

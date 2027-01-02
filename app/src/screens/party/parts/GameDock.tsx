@@ -232,7 +232,7 @@ export function Chip({ p, active, me, side }: { p: DockPlayer; active: boolean; 
   );
   return (
     <LinearGradient
-      colors={active ? GOLD_EDGE : me ? ['#FFFFFF', 'rgba(255,255,255,0.55)'] : ['rgba(255,255,255,0.45)', 'rgba(255,255,255,0.18)']}
+      colors={active ? GOLD_EDGE : me ? ['#FFFFFF', 'rgba(255,255,255,0.8)'] : ['rgba(255,255,255,0.75)', 'rgba(255,255,255,0.55)']}
       style={[styles.chipEdge, active && styles.chipActive, p.out && { opacity: 0.45 }]}
     >
       {body}
