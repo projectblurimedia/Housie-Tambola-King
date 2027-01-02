@@ -1,6 +1,5 @@
-import { OpeningDust, OPEN_MS } from '@/components/OpeningDust';
+import { OpeningNeon, OPEN_MS } from '@/components/OpeningNeon';
 import { currentAppTheme, mixHex } from '@/theme';
-import { ThemeSymbols } from '@/components/ThemeSymbols';
 import { useSettingsStore } from '@/state/settingsStore';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -361,21 +360,11 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
     outputRange: [1, 1.14],
     extrapolate: 'clamp',
   });
-  const spin = useRef(new Animated.Value(0)).current;
   const glow = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     // Before the fonts / session are in, only the still background shows (it replaces the splash).
     if (!ready) return;
-    const turning = Animated.loop(
-      Animated.timing(spin, {
-        toValue: 1,
-        duration: 14000,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    );
-    turning.start();
     // The crown keeps glowing softly once it lands.
     const glowing = Animated.loop(
       Animated.sequence([
@@ -410,11 +399,10 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
     const safety = setTimeout(finish, TOTAL + 1500);
     return () => {
       clearTimeout(safety);
-      turning.stop();
       glowing.stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, tl, spin, glow, onDone]);
+  }, [ready, tl, glow, onDone]);
 
   return (
     <Animated.View
@@ -445,32 +433,9 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
         <Rect x={0} y={0} width={width} height={height} fill="#000000" opacity={0.08} />
       </Svg>
 
-      {/* The theme's own symbols (a pack's hearts, kisses, crowns …; stars otherwise) twinkling all over, clear of the logo. */}
-      <ThemeSymbols width={width} height={height} />
-
-      <View style={[StyleSheet.absoluteFill, styles.center]}>
-        <Animated.View
-          style={[
-            styles.rays,
-            {
-              transform: [
-                {
-                  rotate: spin.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ['0deg', '360deg'],
-                  }),
-                },
-              ],
-            },
-          ]}
-        >
-          <Rays size={1000} color={currentAppTheme().ray} />
-        </Animated.View>
-      </View>
-
-      {/* Gold dust gathers into the logo, a flash, then 3D balls burst towards the player (owner's pick 1A,
-          2027-01-01). Mounted from the first frame so its pictures are decoded before the timeline starts. */}
-      <OpeningDust tl={tl} at={at} width={width} height={height} />
+      {/* Neon sign: the logo flickers on, a power surge, then the 3D balls blast out at random (owner's pick 8,
+          2027-01-02). Mounted from the first frame so its pictures are decoded before the timeline starts. */}
+      <OpeningNeon tl={tl} at={at} width={width} height={height} />
     </Animated.View>
   );
 }
