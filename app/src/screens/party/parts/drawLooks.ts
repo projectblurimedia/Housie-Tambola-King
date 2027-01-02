@@ -41,7 +41,12 @@ const ULTRA_PAPER_MID: Record<number, string> = {
   7: '#760D75', 8: '#2A1255', 9: '#672740', 10: '#090709', 11: '#280207', 12: '#091953', 13: '#131231', 14: '#352E13',
 };
 /** A pack's own starting pen where the pack ink did not show (owner: Masquerade = pink). */
-const ULTRA_PEN: Record<number, string> = { 7: '#FF9AE0' };
+const ULTRA_PEN: Record<number, string> = { 7: '#FF9AE0', 10: '#E3E7EC' };
+/** Starting pens drawn as shiny metal (owner, 2027-01-02: Pure Black = platinum like its Create Room
+ *  button): light and dark bands repeated over the board, so even a short line shows the shine. */
+const ULTRA_PEN_GRAD: Record<number, string[]> = {
+  10: ['#FFFFFF', '#9AA1AB', '#F1F3F6', '#FFFFFF', '#A3AAB4', '#F8FAFC', '#FFFFFF', '#9AA1AB', '#F1F3F6', '#FFFFFF', '#A3AAB4', '#FFFFFF'],
+};
 
 export const DRAW_LOOKS: DrawLook[] = [
   { key: 'plain', paper: ['#FFFFFF'], ink: '#111827' },
@@ -58,7 +63,7 @@ export const DRAW_LOOKS: DrawLook[] = [
   // Theme packs (PACK_DRAW_FROM + i).
   ...THEME_PACKS.map((p): DrawLook =>
     p.ultra != null
-      ? { key: `pk_${p.id}`, ...p.draw, ink: ULTRA_PEN[p.ultra] ?? p.draw.ink, paper: [ULTRA_PAPER_MID[p.ultra] ?? ULTRA_ART[p.ultra].paperColor], deco: undefined, pic: undefined, edge: ULTRA_ART[p.ultra].rushRim, ultra: p.ultra }
+      ? { key: `pk_${p.id}`, ...p.draw, ink: ULTRA_PEN[p.ultra] ?? p.draw.ink, ...(ULTRA_PEN_GRAD[p.ultra] ? { grad: ULTRA_PEN_GRAD[p.ultra] } : null), paper: [ULTRA_PAPER_MID[p.ultra] ?? ULTRA_ART[p.ultra].paperColor], deco: undefined, pic: undefined, edge: ULTRA_ART[p.ultra].rushRim, ultra: p.ultra }
       : { key: `pk_${p.id}`, ...p.draw },
   ),
 ];
