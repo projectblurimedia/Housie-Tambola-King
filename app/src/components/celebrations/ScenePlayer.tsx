@@ -367,7 +367,7 @@ function recorded(code: string, W: number, H: number) {
   let r = memoRec.get(key);
   if (!r) {
     r = record(code, W, H);
-    if (memoRec.size > 12) memoRec.delete(memoRec.keys().next().value as string);
+    if (memoRec.size > 24) memoRec.delete(memoRec.keys().next().value as string);
     memoRec.set(key, r);
   }
   return r;
@@ -378,6 +378,13 @@ export function warmScene(code: string) {
   if (!SCENE_BY_CODE[code]) return;
   const { width, height } = Dimensions.get('window');
   const ds = designSize(width, height);
+  recorded(code, ds.W, ds.H);
+}
+
+/** The same for a small box (a player's name card). */
+export function warmSceneAt(code: string, w: number, h: number) {
+  if (!SCENE_BY_CODE[code] || w <= 0 || h <= 0) return;
+  const ds = designSize(w, h);
   recorded(code, ds.W, ds.H);
 }
 
@@ -410,14 +417,17 @@ export const sceneMs = (code: string) => Math.round(SCENE_BY_CODE[code].dur * 10
  * native-driver clock — with the scene's own sound started at the same moment. Loops (Store preview)
  * or plays once and fades (bare = over the winner card, no background).
  */
-export function ScenePlayer({ code, width, height, bare, once, silent, onEnd }: { code: string; width: number; height: number; bare?: boolean; once?: boolean; silent?: boolean; /** once: called when the play has really finished */ onEnd?: () => void }) {
+export function ScenePlayer({ code, width, height, bare, once, silent, lite, onEnd }: { code: string; width: number; height: number; bare?: boolean; once?: boolean; silent?: boolean; /** a small box: half the pieces */ lite?: boolean; /** once: called when the play has really finished */ onEnd?: () => void }) {
   const t = useRef(new Animated.Value(0)).current;
   const endRef = useRef(onEnd);
   endRef.current = onEnd;
   const d = SCENE_BY_CODE[code];
   const dur = d.dur;
   const ds = designSize(width, height);
-  const rec = useMemo(() => recorded(code, ds.W, ds.H), [code, ds.W, ds.H]);
+  const rec = useMemo(() => {
+    const full = recorded(code, ds.W, ds.H);
+    return lite ? { ...full, recs: full.recs.filter((r, i) => r.k === 'bolt' || i % 2 === 0) } : full;
+  }, [code, ds.W, ds.H, lite]);
   const backs = useMemo(() => backSpecs(code, width, height), [code, width, height]);
   // Only the pieces of the first moment are built before the start (building all of them first made the
   // winner card wait a second or more); the rest join the running clock a little before their own time.
@@ -460,7 +470,7 @@ export function ScenePlayer({ code, width, height, bare, once, silent, onEnd }: 
       cancelAnimationFrame(raf);
       if (feed) clearInterval(feed);
       a?.stop();
-      stopCelebrationSound();
+      if (!silent) stopCelebrationSound();
     };
   }, [code, t, dur, once, silent]); // eslint-disable-line react-hooks/exhaustive-deps
   const shake = useMemo(() => {

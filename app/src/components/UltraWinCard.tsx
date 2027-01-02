@@ -207,6 +207,9 @@ function PicText({ spec, s, text, left, width }: { spec: WinText; s: number; tex
   );
 }
 
+/** The name plate's flat colour on the three packs whose picture has an amount pill. */
+const PLATE_FILL: Record<number, string> = { 0: '#190207', 1: '#190212', 2: '#0E0901' };
+
 /** One horizontal band [y0, y1) of the card picture. */
 function Band({ img, W, H, y0, y1, s }: { img: number; W: number; H: number; y0: number; y1: number; s: number }) {
   return (
@@ -261,7 +264,16 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
   const metal = THEME_PACKS.find((p) => p.ultra === u)?.metal;
   const lum = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
   const pillInk = metal && lum(metal[1]) > 0.6 ? '#1A1206' : '#FFFFFF';
-  const livePill = !c.amountPill && metal ? { w: 80, h: 28, x: c.plate.x + c.plate.w - 80 - 14, y: c.plate.y + c.plate.h / 2 - 14 } : null;
+  // (owner, 2027-01-02: long names were cut to "Bab…") the name has the whole first line, the prize and the
+  // amount share the second one. The first three packs have a pill in the picture, in the
+  // name's way: it is covered in the plate's own flat colour and drawn live like the others.
+  const cover = c.amountPill ? PLATE_FILL[u] : null;
+  const nameY = c.plate.y + c.plate.h * 0.31;
+  const lineY = c.plate.y + c.plate.h * 0.7;
+  const pillH = Math.min(26, c.plate.h * 0.43);
+  const pillW = party ? 104 : 84;
+  const livePill = metal ? { w: pillW, h: pillH, x: c.plate.x + c.plate.w - pillW - 12, y: lineY - pillH / 2 } : null;
+  const plateRight = c.plate.x + c.plate.w - 12;
   const prizeNames = items.map((i) => i.label ?? t(`prizes.${i.prize}`)).join(' · ');
 
   return (
@@ -291,25 +303,18 @@ export function UltraWinCard({ u, items, meId, iWon, onClose, width }: { u: numb
         {rows.map(({ winner, prizes, total }) => {
           const leftX = c.avatar.cx + c.avatar.r + 10;
           const pillShown = !free && (!party || !!partyPill);
-          const rightX = c.amountPill && pillShown ? c.amountPill.x - 6 : livePill && pillShown ? livePill.x - 6 : c.plate.x + c.plate.w - 12;
+          const rightX = livePill && pillShown ? livePill.x - 6 : c.plate.x + c.plate.w - 12;
           const amountText = party ? partyPill ?? '' : formatRupees(Math.round(total * 100) / 100);
           const sub = prizes.join(' · ');
           return (
             <View key={winner.userId}>
               <Band img={c.img} W={c.W} H={c.H} y0={plateY0} y1={plateY0 + plateH} s={s} />
+              {cover && c.amountPill ? <View style={{ position: 'absolute', left: (c.amountPill.x - 3) * s, top: (c.amountPill.y - 3 - plateY0) * s, width: (c.amountPill.w + 6) * s, height: (c.amountPill.h + 6) * s, backgroundColor: cover }} /> : null}
               <View style={{ position: 'absolute', left: (c.avatar.cx - c.avatar.r) * s, top: (c.avatar.cy - c.avatar.r - plateY0) * s, width: c.avatar.r * 2 * s, height: c.avatar.r * 2 * s, alignItems: 'center', justifyContent: 'center' }}>
                 <Avatar avatarKey={winner.avatarKey} size={c.avatar.r * 2 * s * 0.82} hero={packHero(u)} />
               </View>
-              <PicText spec={{ ...c.name, cy: c.name.cy - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={winner.userId === meId ? t('winner.you') : winner.name} />
-              <PicText spec={{ ...c.sub, cy: c.name.cy + (c.sub.cy - c.name.cy) * 0.78 - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={sub} />
-              {c.amountPill && c.amount && pillShown ? (
-                <PicText
-                  spec={{ ...c.amount, cx: c.amountPill.x + c.amountPill.w / 2, cy: c.amount.cy - plateY0 }}
-                  s={s}
-                  width={c.amountPill.w - 6}
-                  text={amountText}
-                />
-              ) : null}
+              <PicText spec={{ ...c.name, fs: Math.min(c.name.fs, cover ? 19 : 17), cy: (pillShown ? nameY : c.name.cy) - plateY0 }} s={s} left={leftX} width={plateRight - leftX} text={winner.userId === meId ? t('winner.you') : winner.name} />
+              <PicText spec={{ ...c.sub, cy: (pillShown ? lineY : c.name.cy + (c.sub.cy - c.name.cy) * 0.78) - plateY0 }} s={s} left={leftX} width={rightX - leftX} text={sub} />
               {livePill && pillShown && metal ? (
                 <LinearGradient
                   colors={[metal[3], metal[1], metal[2]]}

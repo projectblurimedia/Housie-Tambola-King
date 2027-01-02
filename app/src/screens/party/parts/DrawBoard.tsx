@@ -20,7 +20,7 @@ import { partyKey } from '@/hooks/useParty';
 import { drawBus, type DrawOp } from '@/state/drawBus';
 import { Avatar } from '@/components/Avatar';
 import { BackButton, T } from '@/components/ui';
-import { currentAppTheme, heroGradient } from '@/theme/colors';
+import { actionEdge, actionInk, actionStops, currentAppTheme, heroGradient } from '@/theme/colors';
 import { useNavigation } from '@react-navigation/native';
 import type { PartyState } from '@/services/partyService';
 import { playGameSound } from '@/services/sounds';
@@ -1238,7 +1238,7 @@ export function DrawBoard({
             {guessing ? null : chatButton}
             {guessing ? (
               <Animated.View style={[styles.guessCard, { opacity: guessPop, transform: [{ translateY: guessPop.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: guessPop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
-                <LinearGradient colors={GOLD_EDGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessEdge}>
+                <LinearGradient colors={actionEdge() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessEdge}>
                   <LinearGradient colors={[heroGradient[1], heroGradient[2], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guessInner}>
                     <View style={styles.guessRow}>
                 {chatButton}
@@ -1249,16 +1249,16 @@ export function DrawBoard({
                   onSubmitEditing={send}
                   placeholder={t('party.draw.typeGuess')}
                   placeholderTextColor="rgba(255,255,255,0.55)"
-                  style={[styles.input, styles.fakeInput]}
+                  style={[styles.input, styles.fakeInput, { borderColor: currentAppTheme().primaryLight }]}
                   autoCapitalize="none"
                   autoCorrect={false}
                   returnKeyType="send"
                   blurOnSubmit={false}
                   maxLength={40}
                 />
-                <Pressable onPress={text.trim() ? send : openGuess} style={({ pressed }) => [styles.sendBtn, pressed && { transform: [{ scale: 0.92 }] }]}>
-                  <LinearGradient colors={['#FDE68A', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sendFill}>
-                    <Ionicons name="send" size={19} color="#3B1D00" />
+                <Pressable onPress={text.trim() ? send : openGuess} style={({ pressed }) => [styles.sendBtn, { borderColor: actionEdge()[0] }, pressed && { transform: [{ scale: 0.92 }] }]}>
+                  <LinearGradient colors={actionStops() as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sendFill}>
+                    <Ionicons name="send" size={19} color={actionInk()} />
                   </LinearGradient>
                 </Pressable>
                     </View>
@@ -1273,7 +1273,7 @@ export function DrawBoard({
               </View>
             ) : g.phase === 'choose' ? (
               // While a word is being picked the box says so clearly (not a chat hint).
-              <LinearGradient colors={['rgba(253,230,138,0.22)', 'rgba(245,158,11,0.12)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.rowNote, styles.rowNoteChoose]}>
+              <LinearGradient colors={[heroGradient[2], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.rowNote, styles.rowNoteChoose, { borderColor: currentAppTheme().primaryLight }]}>
                 <ActivityIndicator size="small" color="#FDE68A" />
                 <T style={[styles.rowNoteText, styles.rowNoteChooseText]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {iDraw ? t('party.draw.pickWord') : t('party.draw.choosing', { name: nameOf(drawer) })}
@@ -1281,7 +1281,7 @@ export function DrawBoard({
               </LinearGradient>
             ) : g.phase === 'reveal' ? (
               // Between turns: a loading note like the word-picking one.
-              <LinearGradient colors={['rgba(253,230,138,0.22)', 'rgba(245,158,11,0.12)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.rowNote, styles.rowNoteChoose]}>
+              <LinearGradient colors={[heroGradient[2], heroGradient[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.rowNote, styles.rowNoteChoose, { borderColor: currentAppTheme().primaryLight }]}>
                 {lastTurn ? <T style={styles.rowNoteIcon} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>🏆</T> : <ActivityIndicator size="small" color="#FDE68A" />}
                 <T style={[styles.rowNoteText, styles.rowNoteChooseText]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
                   {lastTurn ? t('party.draw.gameOverSoon') : t('party.draw.nextSoon')}
@@ -1613,7 +1613,7 @@ const styles = StyleSheet.create({
   toolBtn: { flex: 1, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
   toolOn: { borderColor: '#FDE68A', backgroundColor: 'rgba(253,230,138,0.22)' },
   playersRow: { paddingHorizontal: spacing.md, gap: 8, paddingTop: 10, paddingBottom: 2 },
-  pCard: { width: 150, height: 66, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
+  pCard: { width: 150, height: 66, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, borderColor: 'transparent' },
   pRing: { borderWidth: 2, borderRadius: 18, padding: 1 },
   pRankBadge: { position: 'absolute', left: -4, top: -4, minWidth: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#7E22CE', borderWidth: 1, borderColor: '#fff' },
   pRank: { fontFamily: fonts.bold, fontSize: 9, lineHeight: 12, color: '#fff' },
@@ -1641,7 +1641,7 @@ const styles = StyleSheet.create({
   rowNote: { flex: 1, height: 46, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12, backgroundColor: 'rgba(0,0,0,0.22)' },
   rowNoteIcon: { fontSize: 15, lineHeight: 20 },
   rowNoteChoose: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 10, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(253,230,138,0.6)' },
-  rowNoteChooseText: { flex: 1, color: '#FDE68A', fontFamily: fonts.semibold },
+  rowNoteChooseText: { flex: 1, color: '#FFFFFF', fontFamily: fonts.semibold },
   rowNoteText: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.7)' },
   sendBtn: { width: 46, height: 46, borderRadius: 23, overflow: 'hidden', borderWidth: 2, borderColor: '#FFF7D6' },
   sendFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },

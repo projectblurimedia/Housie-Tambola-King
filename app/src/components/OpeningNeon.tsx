@@ -364,10 +364,10 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
       ))}
 
       {/* the logo with its neon glow; it pops with the surge */}
-      <Animated.View style={{ position: 'absolute', left: cx - gw / 2, top: cy - gh / 2, opacity: v.glowO, transform: [{ scale: v.logoS }] }}>
+      <Animated.View style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center', top: cy - gh / 2, opacity: v.glowO, transform: [{ scale: v.logoS }] }}>
         <Image source={NEON_GLOW} style={{ width: gw, height: gh }} fadeDuration={0} />
       </Animated.View>
-      <Animated.View style={{ position: 'absolute', left: cx - lw / 2, top: cy - lh / 2, opacity: v.logoO, transform: [{ scale: v.logoS }] }}>
+      <Animated.View style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center', top: cy - lh / 2, opacity: v.logoO, transform: [{ scale: v.logoS }] }}>
         <Image source={LOCK} style={{ width: lw, height: lh }} fadeDuration={0} />
       </Animated.View>
 
@@ -403,10 +403,12 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#FFF6DC', opacity: v.flashO }]} />
 
       {/* the shine running across the name, left to right */}
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: cx - lw / 2, top: cy - lh / 2, width: lw, height: lh, transform: [{ scale: v.logoS }] }}>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center', top: cy - lh / 2, height: lh, transform: [{ scale: v.logoS }] }}>
+        <View style={{ width: lw, height: lh }}>
         {SHINE.map((src, k) => (
           <Animated.Image key={k} source={src} fadeDuration={0} style={{ position: 'absolute', left: 0, top: 0, width: lw, height: lh, opacity: v.shineO[k] }} />
         ))}
+        </View>
       </Animated.View>
     </View>
   );

@@ -357,9 +357,10 @@ export function SpyBoard({
     const speaker = playerOf(turnId);
     return (
       <View>
-        {topBar(speaker ? (myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)) : roundTxt, `${roundTxt} · ${t('party.spy.turnOf', { n: Math.max(1, turnIdx + 1), total: order.length })}`, speaker?.avatarKey, myTurn, speakerWait ? { icon: '⏳', text: t('party.spy.gettingReady') } : myTurn ? { icon: '🎤', text: t('party.spy.yourTurnHint') } : speaker ? { icon: speakerTyping ? '✍️' : '💭', text: speakerTyping ? t('party.spy.typingNow') : t('party.spy.thinkingNow') } : null)}
+        {topBar(speaker ? (myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)) : roundTxt, `${roundTxt} · ${t('party.spy.turnOf', { n: Math.max(1, turnIdx + 1), total: order.length })}`, speaker?.avatarKey, myTurn, speakerWait ? { icon: '⏳', text: t('party.spy.waiting') } : myTurn ? { icon: '🎤', text: t('party.spy.yourTurnHint') } : speaker ? { icon: speakerTyping ? '✍️' : '💭', text: speakerTyping ? t('party.spy.typingNow') : t('party.spy.thinkingNow') } : null)}
         {tabs}
-        {cardView}
+        {/* "Round N" up: the table shows behind it, my secret word comes after */}
+        <View style={bannerUp ? { opacity: 0 } : undefined}>{cardView}</View>
         {speaker ? <SpeakerCard player={speaker} name={myTurn ? t('party.spy.yourTurn') : nameOf(speaker.userId)} status={speakerWait ? 'ready' : myTurn ? 'mine' : speakerTyping ? 'typing' : 'thinking'} seconds={speakerWait ? clueTime : shownSecs} /> : null}
         {myTurn && !holding && !bannerUp && !(sheetReady && !shown && !popup && clueClosed !== clueKey) ? (
           <GoldFrame radius={20} width={1.5} colors={theme.deep} innerStyle={{ padding: 12, gap: 8 }} style={{ marginTop: spacing.sm }}>
@@ -393,7 +394,7 @@ export function SpyBoard({
             const p = playerOf(id);
             if (!p) return null;
             const c = clues.find((x) => x.userId === id);
-            return <TableRow key={id} player={p} name={nameOf(id)} mine={id === me.userId} now={id === turnId} typing={id === turnId && speakerTyping} said={c ? c.text : null} theme={theme} card={cardOf(id)} />;
+            return <TableRow key={id} player={p} name={nameOf(id)} mine={id === me.userId} now={id === turnId && !speakerWait} typing={id === turnId && !speakerWait && speakerTyping} said={c ? c.text : null} theme={theme} card={cardOf(id)} />;
           })}
         </View>
         {announce}
@@ -610,7 +611,7 @@ function SpeakerCard({ player, name, status, seconds }: { player: PartyPlayer; n
         <Row gap={6} style={{ marginTop: 2 }}>
           <Ionicons name={status === 'typing' ? 'create' : status === 'mine' ? 'mic' : status === 'ready' ? 'hourglass-outline' : 'bulb-outline'} size={14} color={color} />
           <T variant="smallBold" color={color}>
-            {status === 'typing' ? t('party.spy.typingNow') : status === 'mine' ? t('party.spy.sayAWord') : status === 'ready' ? t('party.spy.gettingReady') : t('party.spy.thinkingNow')}
+            {status === 'typing' ? t('party.spy.typingNow') : status === 'mine' ? t('party.spy.sayAWord') : status === 'ready' ? t('party.spy.waiting') : t('party.spy.thinkingNow')}
           </T>
           {status === 'typing' ? <TypingDots color={RIGHT} /> : null}
         </Row>

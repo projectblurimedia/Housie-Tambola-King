@@ -1919,7 +1919,8 @@
       "guess": "Guess sounds",
       "words": "Word sounds"
     },
-    "openGame": "తెరవండి"
+    "openGame": "తెరవండి",
+    "won": "గెలిచారు"
   },
   "offline": {
     "title": "ఇంటర్నెట్ కనెక్షన్ లేదు",

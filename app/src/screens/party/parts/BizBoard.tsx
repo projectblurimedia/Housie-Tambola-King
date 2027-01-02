@@ -987,7 +987,7 @@ export function BizBoard({
                 colors={[colorOf(p.userId) + (turnShown === p.userId && !isOut ? '88' : '44'), heroGradient[1], heroGradient[0]]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.pFill, three && styles.pFill3, { borderColor: turnShown === p.userId && !isOut ? colorOf(p.userId) : 'rgba(255,255,255,0.6)' }]}
+                style={[styles.pFill, three && styles.pFill3, { borderColor: turnShown === p.userId && !isOut ? colorOf(p.userId) : 'transparent' }]}
               >
                 <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']} style={styles.pGloss} pointerEvents="none" />
                 <View style={[styles.pRing, { borderColor: colorOf(p.userId) }]}>
@@ -999,7 +999,7 @@ export function BizBoard({
                     {misses[p.userId] ? ` ⏱${misses[p.userId]}/3` : ''}
                   </T>
                   <T style={[styles.pCash, (cash[p.userId] ?? 0) < 0 && { color: '#F87171' }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={F}>
-                    {isOut ? t('party.biz.out') : money(cash[p.userId] ?? 0)}
+                    {isOut ? (p.active ? t('party.biz.out') : `🚪 ${t('party.leftGame')}`) : money(cash[p.userId] ?? 0)}
                   </T>
                   <View style={styles.pMeta}>
                     <T style={styles.pMetaText} maxFontSizeMultiplier={F}>

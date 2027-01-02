@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   nextSecs: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, color: '#FDE68A' },
   nextTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.35)', marginTop: 8, overflow: 'hidden' },
   nextFill: { ...StyleSheet.absoluteFill, borderRadius: 4, overflow: 'hidden', transformOrigin: 'left' },
-  dim: { backgroundColor: 'rgba(0,0,0,0.45)' },
+  dim: { backgroundColor: 'rgba(0,0,0,0.25)' },
   centre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   edge: { padding: 2.5, borderRadius: 26 },
   plate: { borderRadius: 24, paddingHorizontal: 44, paddingVertical: 16, alignItems: 'center', overflow: 'hidden' },

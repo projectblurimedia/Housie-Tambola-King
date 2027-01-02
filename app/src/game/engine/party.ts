@@ -37,9 +37,9 @@ export const SHOW_COLORS = [
 
 export const showColor = (n: number) => SHOW_COLORS[((n % SHOW_COLORS.length) + SHOW_COLORS.length) % SHOW_COLORS.length];
 
-/** Four cards of one colour — a SHOW. */
-export function isShowHand(hand: readonly number[] | null | undefined): boolean {
-  return !!hand && hand.length >= 4 && hand.every((c) => c === hand[0]);
+/** A full set of one colour (`need` cards: 4, or 5 in a 5-card game) — a SHOW. */
+export function isShowHand(hand: readonly number[] | null | undefined, need = 4): boolean {
+  return !!hand && hand.length >= need && hand.every((c) => c === hand[0]);
 }
 
 /**

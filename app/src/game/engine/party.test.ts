@@ -14,6 +14,9 @@ describe('party games', () => {
     expect(isShowHand([2, 2, 2, 2])).toBe(true);
     expect(isShowHand([2, 2, 2, 1])).toBe(false);
     expect(isShowHand(null)).toBe(false);
+    // a 5-card game: four of a kind is not a SHOW, five is
+    expect(isShowHand([2, 2, 2, 2], 5)).toBe(false);
+    expect(isShowHand([2, 2, 2, 2, 2], 5)).toBe(true);
   });
 
   it('wraps colour numbers', () => {

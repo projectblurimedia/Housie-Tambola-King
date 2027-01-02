@@ -5,6 +5,7 @@ import Svg, { Circle, Defs, G, LinearGradient as SvgGradient, Path, RadialGradie
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/Avatar';
+import { ShinyBorder } from '@/components/ShinyBorder';
 import { Row, T } from '@/components/ui';
 import { circleSeats, isShowHand, nextSeatPlayer, showColor } from '@/game/engine/party';
 import type { PartyOptions, PartyState } from '@/services/partyService';
@@ -19,6 +20,7 @@ import { ShowCard, showLookOf, useShowLook } from './ShowCard';
 import { useCelebrationStore } from '@/state/celebrationStore';
 import { useRoundBannerUp } from './RoundBanner';
 import { GoldFrame, ShineSweep } from './Premium';
+import { LeftBadge, SeatCelebration, WonBadge, useSeatWins } from './SeatWin';
 import { playGameSound } from '@/services/sounds';
 import { packIndexOfTheme } from '@/components/PartyWinArt';
 import { ULTRA_ART } from '@/theme/ultraAssets';
@@ -138,43 +140,6 @@ function FoldedHand({ hand, options, pick, onOpen, still }: { hand: number[]; op
   );
 }
 
-/** The first SHOW of a round (owner 2026-12-30): a burst on the winner's name card — turning gold rays, medal, "SHOW!". */
-function ShowBurst({ x, y, medal, name, onDone }: { x: number; y: number; medal: string; name: string; onDone: () => void }) {
-  const v = useRef(new Animated.Value(0)).current;
-  const wave = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(wave, { toValue: 1, duration: 1300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    Animated.sequence([
-      Animated.spring(v, { toValue: 1, friction: 5, tension: 70, useNativeDriver: true }),
-      Animated.delay(2200),
-      Animated.timing(v, { toValue: 2, duration: 380, useNativeDriver: true }),
-    ]).start(() => onDone());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const R = 74;
-  return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: x - R, top: y - R, width: R * 2, height: R * 2, zIndex: 40, alignItems: 'center', justifyContent: 'center', opacity: v.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0.3, 1, 1.15] }) }] }}>
-      {/* two light rings racing out and gold sparks flying off the name card */}
-      {[0, 1].map((k) => (
-        <Animated.View key={k} style={[styles.burstRing, { opacity: wave.interpolate({ inputRange: [0, 0.15 + k * 0.2, 1], outputRange: [0, 0.9, 0] }), transform: [{ scale: wave.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.25 - k * 0.25] }) }] }]} />
-      ))}
-      {Array.from({ length: 14 }, (_, i) => {
-        const a = (i / 14) * Math.PI * 2;
-        const d = R * (0.72 + (i % 3) * 0.12);
-        return (
-          <Animated.View key={`s${i}`} style={[styles.burstSpark, { backgroundColor: i % 2 ? '#FFF7CC' : '#F5B700', opacity: wave.interpolate({ inputRange: [0, 0.1, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateX: wave.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos(a) * d] }) }, { translateY: wave.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin(a) * d] }) }, { scale: wave.interpolate({ inputRange: [0, 1], outputRange: [1.4, 0.4] }) }] }]} />
-        );
-      })}
-      <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.burstMedal}>
-      <T style={{ fontSize: 34, lineHeight: 42 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{medal}</T>
-      </LinearGradient>
-      <LinearGradient colors={['#FFF1A8', '#F5B700', '#B87400']} style={styles.burstTag}>
-        <T style={styles.burstText} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>{name} · SHOW!</T>
-      </LinearGradient>
-    </Animated.View>
-  );
-}
-
 /**
  * The table (owner, 2026-12-01: redesigned): a soft shadow, a polished rosewood rim with gold studs
  * and a gold inlay, deep green felt lit in the middle, a chalk-gold rangoli in the centre.
@@ -246,19 +211,20 @@ const TableArt = React.memo(function TableArt({ size }: { size: number }) {
 const SEAT_H = 58;
 
 /** A player's name card round the table: photo, name, what they are doing, their own card back on the right. */
-function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked, medal, mine, seconds, glow, gone = false }: { gone?: boolean; left: number; top: number; w: number; name: string; avatarKey: string; back: string; status: string; picker: boolean; picked: boolean; medal: string | null; mine: boolean; seconds: number | null; glow: Animated.Value }) {
+function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked, medal, mine, seconds, gone = false, uid, place = 0, won, onWonDone }: { gone?: boolean; uid: string; place?: number; won: boolean; onWonDone: () => void; left: number; top: number; w: number; name: string; avatarKey: string; back: string; status: string; picker: boolean; picked: boolean; medal: string | null; mine: boolean; seconds: number | null }) {
   return (
-    <View style={{ position: 'absolute', left, top, width: w, height: SEAT_H, opacity: gone ? 0.42 : 1 }}>
+    <View style={{ position: 'absolute', left, top, width: w, height: SEAT_H, opacity: gone ? 0.5 : 1, zIndex: won ? 20 : 1 }}>
       {picker ? (
-        <Animated.View pointerEvents="none" style={[styles.seatGlowRing, { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }]}>
-          <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309', '#FDE68A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        </Animated.View>
+        // whose turn: the running gold edge of Profile's Store / Premium cards (owner, 2027-01-02)
+        <ShinyBorder radius={18.5} width={2.5} style={styles.seatGlowRing}>
+          <View />
+        </ShinyBorder>
       ) : null}
       <LinearGradient
         colors={mine ? ['#5A3A00', '#2A1A00', '#120A00'] : [heroGradient[2], heroGradient[1], heroGradient[0]]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.seatBox, w < 150 && { paddingHorizontal: 5 }, { borderColor: medal ? '#FDE68A' : picker ? 'rgba(0,0,0,0.35)' : mine ? '#FDE68A' : 'rgba(255,255,255,0.62)' }]}
+        style={[styles.seatBox, w < 150 && { paddingHorizontal: 5 }]}
       >
         <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} style={styles.seatGloss} pointerEvents="none" />
         <View style={[styles.seatPhoto, picker && { borderColor: '#FDE047' }]}>
@@ -275,24 +241,24 @@ function ShowSeat({ left, top, w, name, avatarKey, back, status, picker, picked,
           <T style={[styles.seatNameBig, w < 150 && { fontSize: 13 }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
             {name}
           </T>
-          <T style={[styles.seatStatus, picker && { color: '#FDBA74' }, picked && { color: '#86EFAC' }, medal && { color: '#FDE68A' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-            {medal ? `${medal} ${status}` : picker ? `✋ ${status}` : picked ? `✓ ${status}` : status}
-          </T>
-        </View>
-        {medal ? (
-          // finished: a polished gold medal disc with the place (owner 2026-12-30: no big #1 button)
-          <LinearGradient colors={['#FFF7CC', '#F5B700', '#B45309']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.placeDisc, w < 150 && { width: 28, height: 28, borderRadius: 14 }]}>
-            <T style={{ fontSize: w < 150 ? 15 : 18, lineHeight: w < 150 ? 19 : 23 }} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-              {medal}
+          {/* a finished player: a Won badge; one who left: Left with its icon (owner, 2027-01-02) */}
+          {medal ? (
+            <WonBadge place={place} small />
+          ) : gone ? (
+            <LeftBadge label={status} small />
+          ) : (
+            <T style={[styles.seatStatus, picker && { color: '#FDBA74' }, picked && { color: '#86EFAC' }]} numberOfLines={1} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
+              {picker ? `✋ ${status}` : picked ? `✓ ${status}` : status}
             </T>
-          </LinearGradient>
-        ) : (
+          )}
+        </View>
+        {medal || gone ? null : (
           <View style={{ marginLeft: 3, opacity: picked || picker ? 1 : 0.55, transform: [{ rotate: picked ? '8deg' : '0deg' }] }}>
             <CardBack kind={back} width={w < 150 ? 16 : 22} />
           </View>
         )}
+        <SeatCelebration uid={uid} avatarKey={avatarKey} mine={mine} on={won} w={w} h={SEAT_H} onDone={onWonDone} />
       </LinearGradient>
-      {medal ? <View pointerEvents="none" style={styles.placeGlow} /> : null}
     </View>
   );
 }
@@ -328,7 +294,9 @@ export function ShowBoard({
   const hand = me.hand ?? [];
   const iShowed = shows.includes(me.userId);
   const myPlace = shows.indexOf(me.userId) + 1;
-  const canShow = !iShowed && ((g.phase === 'pass' && isShowHand(hand)) || g.phase === 'show');
+  // a 5-card game needs five of a kind (owner, 2027-01-02: SHOW lit up with four)
+  const need = Number((g.state as { cards?: number }).cards ?? options.cards ?? 4) || 4;
+  const canShow = !iShowed && ((g.phase === 'pass' && isShowHand(hand, need)) || g.phase === 'show');
   const next = mePlayer && !iShowed ? nextSeatPlayer(playing, mePlayer.seat) : undefined;
   const pickedCount = playing.filter((p) => p.picked).length;
   const [peek, setPeek] = useState(false);
@@ -364,6 +332,7 @@ export function ShowBoard({
     return () => clearTimeout(id);
   }, [g.roundNo, g.turnNo, g.phase]);
   useEffect(() => {
+    if (bannerUp) return; // "Round N" first, then the deal
     const k = `${g.id}:${g.roundNo}:${redealt ? 'again' : ''}`;
     if (g.phase !== 'pass' || dealtRound.current === k) return;
     const first = dealtRound.current === null && !redealt;
@@ -372,7 +341,7 @@ export function ShowBoard({
     dealVals.forEach((v) => v.setValue(0));
     playGameSound('deal');
     Animated.stagger(150, dealVals.map((v) => Animated.spring(v, { toValue: 1, friction: 7, tension: 70, useNativeDriver: true }))).start();
-  }, [g.id, g.roundNo, g.phase, g.turnNo, dealVals, redealt]);
+  }, [g.id, g.roundNo, g.phase, g.turnNo, dealVals, redealt, bannerUp]);
   // My turn (owner 2026-12-30): no pop-up — my cards rise into their container, which opens with a gold
   // glow and the seconds; tap a card and it flies to the next player.
   const handOpen = useRef(new Animated.Value(0)).current;
@@ -543,12 +512,6 @@ export function ShowBoard({
   const tcx = boxW / 2;
   const tcy = -topY + 5;
   const seatAt = (k: number) => ({ x: tcx + (rel[k] ?? rel[0]).x, y: tcy + (rel[k] ?? rel[0]).y });
-  const seatGlow = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([Animated.timing(seatGlow, { toValue: 1, duration: 750, useNativeDriver: true }), Animated.timing(seatGlow, { toValue: 0, duration: 750, useNativeDriver: true })]));
-    loop.start();
-    return () => loop.stop();
-  }, [seatGlow]);
 
   // One pass (owner 2026-12-30): one card back flies in an arc from the player who passed to the next one.
   const fly = useRef(new Animated.Value(1)).current;
@@ -572,15 +535,8 @@ export function ShowBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.roundNo, lp?.turn, g.phase]);
 
-  // The winner of a SHOW gets a burst on their name card (owner 2026-12-30).
-  const [burst, setBurst] = useState<{ uid: string; place: number } | null>(null);
-  const showSeen = useRef({ round: g.roundNo, n: shows.length });
-  useEffect(() => {
-    const ss = showSeen.current;
-    if (g.roundNo === ss.round && shows.length > ss.n) setBurst({ uid: shows[shows.length - 1], place: shows.length });
-    showSeen.current = { round: g.roundNo, n: shows.length };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.roundNo, shows.length]);
+  // A SHOW plays that player's own celebration inside their name card (owner, 2027-01-02).
+  const [wins, winDone] = useSeatWins(shows, `${g.id}:${g.roundNo}`);
 
   const centre =
     g.phase === 'reveal'
@@ -631,7 +587,7 @@ export function ShowBoard({
             const place = shows.indexOf(p.userId);
             const isMe = p.userId === me.userId;
             const out = place >= 0;
-            const isPicker = p.userId === picker && !out;
+            const isPicker = p.userId === picker && !out && !bannerUp;
             const back = isMe ? cardBack : cardBackKey(splitAvatarKey(p.avatarKey).back);
             const status = gone
               ? t('party.leftGame')
@@ -659,8 +615,11 @@ export function ShowBoard({
                 medal={out ? MEDALS[place] ?? '🏅' : null}
                 mine={isMe}
                 seconds={isPicker ? seconds : null}
-                glow={seatGlow}
                 gone={gone}
+                uid={uid}
+                place={place + 1}
+                won={wins.includes(uid)}
+                onWonDone={() => winDone(uid)}
               />
             );
           })}
@@ -687,16 +646,6 @@ export function ShowBoard({
                 </Animated.View>
               ))
             : null}
-          {burst && ringIds.indexOf(burst.uid) >= 0 ? (
-            <ShowBurst
-              key={`${g.roundNo}:${burst.place}`}
-              x={seatAt(ringIds.indexOf(burst.uid)).x}
-              y={seatAt(ringIds.indexOf(burst.uid)).y}
-              medal={MEDALS[burst.place - 1] ?? '🏅'}
-              name={nameOf(burst.uid)}
-              onDone={() => setBurst(null)}
-            />
-          ) : null}
         </View>
       </View>
 
@@ -728,7 +677,7 @@ export function ShowBoard({
           <T variant="small" muted center style={{ marginTop: spacing.sm }}>
             {iShowed
               ? t('party.show.youShowed', { place: myPlace })
-              : isShowHand(hand)
+              : isShowHand(hand, need)
                 ? t('party.show.youHaveShow')
                 : me.pick !== null
                   ? t('party.show.cardSent', { name: next?.name ?? '' })
@@ -765,8 +714,11 @@ export function ShowBoard({
                 </Row>
               </Animated.View>
             ) : null}
-            {folded ? (
-              <FoldedHand key={iShowed ? `done:${g.roundNo}` : `${g.roundNo}`} still={iShowed} hand={shownHand} options={options} pick={gone ? null : me.pick} onOpen={() => setPeek(true)} />
+            {folded && bannerUp && g.turnNo <= 1 ? (
+              // the round's cards come after the banner
+              <View style={{ height: 112 }} />
+            ) : folded ? (
+              <FoldedHand key={`${iShowed ? 'done:' : ''}${bannerUp ? 'wait:' : ''}${g.roundNo}`} still={iShowed} hand={shownHand} options={options} pick={gone ? null : me.pick} onOpen={() => setPeek(true)} />
             ) : (
               <View style={{ height: handH + 22, marginTop: 4 }}>
                 {shownHand.map((c, i) => {
@@ -891,8 +843,8 @@ export function ShowBoard({
 }
 
 const styles = StyleSheet.create({
-  seatGlowRing: { position: 'absolute', left: -2.5, top: -2.5, right: -2.5, bottom: -2.5, borderRadius: 18.5, overflow: 'hidden' },
-  seatBox: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, borderRadius: 16, borderWidth: 1.5, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
+  seatGlowRing: { position: 'absolute', left: -2.5, top: -2.5, right: -2.5, bottom: -2.5 },
+  seatBox: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, borderRadius: 16, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
   seatGloss: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
   seatPhoto: { borderRadius: 999, borderWidth: 2, borderColor: 'rgba(255,255,255,0.75)', padding: 1 },
   seatSecs: { position: 'absolute', right: -8, top: -6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },

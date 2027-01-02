@@ -1,7 +1,7 @@
 import { OpeningNeon, OPEN_MS } from '@/components/OpeningNeon';
 import { currentAppTheme, mixHex } from '@/theme';
 import { useSettingsStore } from '@/state/settingsStore';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { THEME_PACKS, type PackMotif } from '@/theme/themePacks';
@@ -331,7 +331,11 @@ export function Wordmark({ size = 'large', subtitle, extra }: { size?: 'large' |
 const BALL = 52;
 
 export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; ready?: boolean }) {
-  const { width, height } = useWindowDimensions();
+  // The opening's real size on screen: on some phones the window size is not the size of the app's own view, and
+  // the logo sat to the right (owner, 2027-01-02).
+  const win = useWindowDimensions();
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const { width, height } = box ?? win;
   // Re-render when the saved theme arrives, so the balls and symbols follow it.
   useSettingsStore((st) => st.appTheme);
   // The three balls in the theme's own colours (owner, 2026-12-11).
@@ -406,6 +410,10 @@ export function LaunchIntro({ onDone, ready = true }: { onDone: () => void; read
 
   return (
     <Animated.View
+      onLayout={(e) => {
+        const l = e.nativeEvent.layout;
+        if (l.width > 0 && l.height > 0 && (Math.abs(l.width - width) > 1 || Math.abs(l.height - height) > 1)) setBox({ width: l.width, height: l.height });
+      }}
       style={[
         StyleSheet.absoluteFill,
         {

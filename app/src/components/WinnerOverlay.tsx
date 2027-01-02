@@ -81,10 +81,12 @@ function WinnersList({ items, meId, plate, edge }: { items: PrizeWin[]; meId?: s
               <Avatar avatarKey={winner.avatarKey} size={46} ring="#FDE68A" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.name} numberOfLines={1}>
+              {/* the name has the whole line; the prize and the amount sit under it (owner, 2027-01-02) */}
+              <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {winner.userId === meId ? t('winner.you') : winner.name}
               </Text>
-              <View style={styles.prizeChips}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+              <View style={[styles.prizeChips, { flex: 1, marginTop: 0 }]}>
                 {prizes.map((p) => (
                   <View key={p} style={styles.chip}>
                     <Text style={styles.chipText} numberOfLines={1}>
@@ -93,7 +95,6 @@ function WinnersList({ items, meId, plate, edge }: { items: PrizeWin[]; meId?: s
                   </View>
                 ))}
               </View>
-            </View>
             {party ? (
               pill ? (
                 <LinearGradient colors={goldGradient} style={styles.totalPill}>
@@ -105,6 +106,8 @@ function WinnersList({ items, meId, plate, edge }: { items: PrizeWin[]; meId?: s
                 <Text style={styles.total}>{formatRupees(Math.round(total * 100) / 100)}</Text>
               </LinearGradient>
             )}
+              </View>
+            </View>
             {/* Shared: a small badge on the card's right edge (owner, 2026-12-07: no extra line). */}
             {shared ? (
               <View style={styles.sharedBadge} accessibilityLabel={t('winner.sharedNote')}>
@@ -632,8 +635,8 @@ const styles = StyleSheet.create({
   prizeChips: { flexDirection: 'row', flexWrap: 'nowrap', gap: 4, marginTop: 1, overflow: 'hidden' },
   chip: { backgroundColor: 'rgba(253,230,138,0.22)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, flexShrink: 1 },
   chipText: { fontFamily: fonts.semibold, fontSize: 11, color: '#FDE68A' },
-  total: { fontFamily: fonts.display, fontSize: 18, color: '#3B1D00' },
-  totalPill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  total: { fontFamily: fonts.display, fontSize: 15, lineHeight: 20, color: '#3B1D00' },
+  totalPill: { borderRadius: 999, paddingHorizontal: 11, paddingVertical: 2 },
   sharedBadge: { position: 'absolute', right: -14, top: '50%', marginTop: -14, width: 28, height: 28, borderRadius: 14, elevation: 4, backgroundColor: '#FDE68A', borderWidth: 1.5, borderColor: '#B45309', alignItems: 'center', justifyContent: 'center' },
   numbersLabel: { fontFamily: fonts.semibold, fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: spacing.md, letterSpacing: 1 },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: spacing.sm },

@@ -18,6 +18,7 @@ import { ULTRA_ART } from '@/theme/ultraAssets';
 import { DIE_BOX, ULTRA_COINS, ULTRA_COIN_BOX, ULTRA_DICE } from '@/theme/ultraPieces';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type DockPlayer } from './GameDock';
+import { LeftBadge, SEAT_WIN_MS, SeatCelebration, WonBadge, useSeatWins } from './SeatWin';
 
 const STEP_MS = 150;
 /** Die skin for each premium board (Die3D DIE_SKINS index); packs use their own die (20 + i). */
@@ -240,7 +241,7 @@ export function LudoBoard({
       Animated.parallel(back.filter(Boolean) as Animated.CompositeAnimation[]).start(() => {
         setMoving(null);
         settle();
-        if (finishing) timers.push(setTimeout(onWinShown, 900));
+        if (finishing) timers.push(setTimeout(onWinShown, SEAT_WIN_MS + 300));
       });
     });
     return () => timers.forEach(clearTimeout);
@@ -324,6 +325,10 @@ export function LudoBoard({
 
   // ---------- the four corners (like a Ludo table): each player beside their own yard; the die sits
   // at the corner of whoever's turn it is and is tapped there (owner, 2026-12-23).
+  // all four home, in order; their own celebration plays on their card once the coin has walked home
+  const doneIds: string[] = (s as { done?: string[] }).done ?? [];
+  const homeIds = finishing && s.last && s.last.to >= LUDO_HOME && !doneIds.includes(s.last.userId) ? [...doneIds, s.last.userId] : doneIds;
+  const [wins, winDone] = useSeatWins(homeIds, `${g.id}:${g.roundNo}`, landed && !moving && (!s.last || s.last.at === seenMove.current));
   const q = mySide === undefined ? 0 : (3 - mySide + 4) % 4;
   const atCorner = (corner: number) => dockPlayers.find((p) => ((sides[p.userId] ?? 0) + q) % 4 === corner);
   const corners = (leftCorner: number, rightCorner: number) => (
@@ -384,7 +389,7 @@ export function LudoBoard({
         return (
           <View key={corner} style={styles.corner}>
             {p ? (
-              <SeatCard p={p} active={active} me={mine} side={side} die={dieSlot} place={(((s as { done?: string[] }).done ?? []).indexOf(p.userId) + 1) || 0} left={!state.players.find((x) => x.userId === p.userId)?.active} />
+              <SeatCard p={p} active={active} me={mine} side={side} die={dieSlot} place={homeIds.indexOf(p.userId) + 1} w={Math.floor((size - 8) / 2)} won={wins.includes(p.userId)} onWonDone={() => winDone(p.userId)} left={!state.players.find((x) => x.userId === p.userId)?.active} />
             ) : null}
           </View>
         );
@@ -526,12 +531,12 @@ const UprightPatches = React.memo(function UprightPatches({ u, size, m, cell, tu
  * the outer edge and a fine coloured rim, the photo in a ring of that colour, the first name, hearts and
  * 🏠 count, and the die on its own inset pad (bigger die). Gold rim + glow on their turn.
  */
-function SeatCard({ p, active, me, side, die, place = 0, left = false }: { p: DockPlayer; active: boolean; me: boolean; side: 'left' | 'right'; die: React.ReactNode; place?: number; left?: boolean }) {
+function SeatCard({ p, active, me, side, die, place = 0, left = false, w, won, onWonDone }: { w: number; won: boolean; onWonDone: () => void; p: DockPlayer; active: boolean; me: boolean; side: 'left' | 'right'; die: React.ReactNode; place?: number; left?: boolean }) {
   const { t } = useTranslation();
   const rtl = side === 'right';
   return (
     <LinearGradient
-      colors={active ? ['#FFF1A8', '#F5B700', '#B87400'] : [p.color.hex, 'rgba(255,255,255,0.62)', p.color.hex]}
+      colors={active ? ['#FFF1A8', '#F5B700', '#B87400'] : ['transparent', 'transparent']}
       start={{ x: rtl ? 1 : 0, y: 0 }}
       end={{ x: rtl ? 0 : 1, y: 1 }}
       style={[styles.seatRim, active && styles.seatRimOn, p.out && { opacity: 0.45 }]}
@@ -556,17 +561,9 @@ function SeatCard({ p, active, me, side, die, place = 0, left = false }: { p: Do
             <View style={[styles.seatLine, rtl && { flexDirection: 'row-reverse' }]}>
               {place ? (
                 // all four home (play on): their place
-                <View style={styles.placeTag}>
-                  <T style={styles.placeText} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {place === 1 ? '🥇' : place === 2 ? '🥈' : place === 3 ? '🥉' : '🏅'} {t(`party.board.place${Math.min(place, 4)}`)}
-                  </T>
-                </View>
+                <WonBadge place={place} small />
               ) : left ? (
-                <View style={[styles.placeTag, { backgroundColor: 'rgba(239,68,68,0.25)', borderColor: 'rgba(248,113,113,0.7)' }]}>
-                  <T style={[styles.placeText, { color: '#FECACA' }]} maxFontSizeMultiplier={FIXED_SHAPE_SCALE}>
-                    {t('party.leftGame')}
-                  </T>
-                </View>
+                <LeftBadge label={t('party.leftGame')} small />
               ) : p.out ? null : (
                 [0, 1, 2].map((i) => <Ionicons key={i} name="heart" size={9} color={i < 3 - p.misses ? '#FB7185' : 'rgba(255,255,255,0.2)'} />)
               )}
@@ -579,6 +576,7 @@ function SeatCard({ p, active, me, side, die, place = 0, left = false }: { p: Do
           </View>
         </View>
         <View style={[styles.diePad, active && { borderColor: 'rgba(250,204,21,0.6)' }]}>{die}</View>
+        <SeatCelebration uid={p.userId} avatarKey={p.avatarKey} mine={me} on={won} w={w} h={75} onDone={onWonDone} />
       </LinearGradient>
     </LinearGradient>
   );

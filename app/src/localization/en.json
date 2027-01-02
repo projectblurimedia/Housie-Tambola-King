@@ -1919,7 +1919,8 @@
       "guess": "Guess sounds",
       "words": "Word sounds"
     },
-    "openGame": "Open"
+    "openGame": "Open",
+    "won": "Won"
   },
   "offline": {
     "title": "No internet connection",

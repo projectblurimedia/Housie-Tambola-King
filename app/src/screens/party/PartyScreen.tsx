@@ -285,7 +285,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   useEffect(() => {
     if (!holdWin) return;
     // Never hold longer than the longest walk + celebration.
-    const id = setTimeout(() => setCelebratedAt(lastMove?.at), 9000);
+    const id = setTimeout(() => setCelebratedAt(lastMove?.at), 14000);
     return () => clearTimeout(id);
   }, [holdWin, lastMove?.at]);
   const finished = state?.game.status === 'finished' && !holdWin;
@@ -309,8 +309,8 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
   const look = kind ? PARTY_LOOK[kind] : undefined;
   const page = kind ? PARTY_THEME[kind].page : undefined;
 
-  // While "Round N" is up nothing of the game shows behind it (owner, 2027-01-02): the board stays
-  // mounted (clocks and sounds keep their place) but is hidden until the banner and its gap are over.
+  // While "Round N" is up the board shows behind it, still: no touches, no clock, no pop-ups; the game
+  // (the deal, the first turn) starts when the banner is over (owner, 2027-01-02).
   const roundHide = useRoundBannerUp();
   if (party.isLoading) {
     return (
@@ -415,7 +415,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
         </>
       ) : (
         <PartyTabsProvider value={{ tab: ptab, setTab: setPtab, off: g.kind === 'spy' }}>
-          <View pointerEvents={roundHide ? 'none' : 'auto'} style={[huntLive && { flex: 1 }, roundHide && { opacity: 0 }]}>
+          <View pointerEvents={roundHide ? 'none' : 'auto'} style={huntLive ? { flex: 1 } : undefined}>
           {/* Business, Show and Home Run have no top bar of their own: one shared card (back · whose turn · timer) */}
           {g.kind === 'biz' || g.kind === 'show' || g.kind === 'ludo' ? (() => {
             const st = g.state as { turn?: string; picker?: string };
@@ -429,7 +429,7 @@ function PartyContent({ navigation, route }: ScreenProps<'Party'>) {
                 sub={g.rounds > 1 ? t('party.roundOf', { n: g.roundNo, total: g.rounds }) : t(`party.${g.kind}.title`)}
                 avatarKey={p?.avatarKey}
                 mine={mine}
-                seconds={g.deadline && g.phase !== 'reveal' && !(g.kind === 'biz' && (g.state as { autoEnd?: number }).autoEnd === g.turnNo) ? seconds : null}
+                seconds={!roundHide && g.deadline && g.phase !== 'reveal' && !(g.kind === 'biz' && (g.state as { autoEnd?: number }).autoEnd === g.turnNo) ? seconds : null}
                 turnKey={`${g.turnNo ?? ''}:${uid ?? ''}`}
               />
             );
