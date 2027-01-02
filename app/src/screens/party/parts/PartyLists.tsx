@@ -40,7 +40,7 @@ function priceOf(p: PublicParty, t: (k: string) => string) {
   return t('create.stake_free');
 }
 
-export function PartyPublicCard({ game, onJoin, wide = false, ad = false }: { game: PublicParty; onJoin: () => void; wide?: boolean; ad?: boolean }) {
+export function PartyPublicCard({ game, onJoin, wide = false, ad = false, mine }: { game: PublicParty; onJoin: () => void; wide?: boolean; ad?: boolean; mine?: 'lobby' | 'playing' }) {
   const { t } = useTranslation();
   const { colors } = useThemeColors();
   const look = PARTY_LOOK[game.kind];
@@ -69,7 +69,7 @@ export function PartyPublicCard({ game, onJoin, wide = false, ad = false }: { ga
         </Row>
         <View style={[styles.pubStatus, { backgroundColor: 'rgba(255,255,255,0.22)' }]}>
           <T variant="tiny" color="#fff">
-            {t('status.open')}
+            {mine === 'playing' ? t('status.running') : mine ? t('status.lobby') : t('status.open')}
           </T>
         </View>
       </LinearGradient>
@@ -114,9 +114,9 @@ export function PartyPublicCard({ game, onJoin, wide = false, ad = false }: { ga
           </View>
           <LinearGradient colors={look.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pubJoin}>
             <T variant="tiny" color="#fff">
-              {t('join.join')}
+              {mine ? t('party.openGame') : t('join.join')}
             </T>
-            {ad ? <AdTag /> : <Ionicons name="chevron-forward" size={12} color="#fff" />}
+            {ad && !mine ? <AdTag /> : <Ionicons name="chevron-forward" size={12} color="#fff" />}
           </LinearGradient>
         </Row>
       </View>

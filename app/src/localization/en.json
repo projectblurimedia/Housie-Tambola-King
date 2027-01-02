@@ -1918,7 +1918,8 @@
       "money": "Money sounds",
       "guess": "Guess sounds",
       "words": "Word sounds"
-    }
+    },
+    "openGame": "Open"
   },
   "offline": {
     "title": "No internet connection",

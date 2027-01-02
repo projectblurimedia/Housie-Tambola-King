@@ -826,7 +826,9 @@ export function RushBoard({
             me={me}
             perPlayer={hand.length}
             from={{ x: cx, y: cy }}
-            target={(uid) => (uid === me ? { x: T_ / 2, y: handY, s: 1 } : fanAt(uid, handW * 0.82))}
+            // everyone's cards (mine too) land on the card fan of their own name card (owner, 2027-01-02: mine flew
+            // past my name card to the hidden hand); my hand opens once the deal is done
+            target={(uid) => fanAt(uid, handW * 0.82)}
             cardW={handW * 0.82}
             tableDeck={deckNo}
             deckOf={deckOf}

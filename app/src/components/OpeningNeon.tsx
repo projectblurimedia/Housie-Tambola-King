@@ -1,7 +1,6 @@
 import React, { memo, useMemo } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
 import * as Device from 'expo-device';
-import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import { currentAppTheme } from '@/theme/colors';
 
@@ -37,6 +36,25 @@ const BALLS = [
   require('../../assets/opening/ball7.webp'),
   require('../../assets/opening/ball8.webp'),
 ];
+/** A shine running left to right across the letters of the name (14 ready-made stills, each only the light
+ *  on the letters; cross-faded on the opening timeline — owner, 2027-01-02, in place of the thin light line). */
+const SHINE = [
+  require('../../assets/opening/shine0.webp'),
+  require('../../assets/opening/shine1.webp'),
+  require('../../assets/opening/shine2.webp'),
+  require('../../assets/opening/shine3.webp'),
+  require('../../assets/opening/shine4.webp'),
+  require('../../assets/opening/shine5.webp'),
+  require('../../assets/opening/shine6.webp'),
+  require('../../assets/opening/shine7.webp'),
+  require('../../assets/opening/shine8.webp'),
+  require('../../assets/opening/shine9.webp'),
+  require('../../assets/opening/shine10.webp'),
+  require('../../assets/opening/shine11.webp'),
+  require('../../assets/opening/shine12.webp'),
+  require('../../assets/opening/shine13.webp'),
+];
+const SHINE_MS = 900;
 /** The logo picture's shape (1080 × 601). */
 const LOCK_RATIO = 601 / 1080;
 /** The glow picture is the logo with 200 px of glow room round it (1480 × 1001). */
@@ -210,8 +228,11 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
       ringPO: tl.interpolate({ inputRange: [at(s0 - 1), at(s0), at(s0 + 500)], outputRange: [0, 0.8, 0], extrapolate: clamp }),
       ringPS: tl.interpolate({ inputRange: [at(s0), at(s0 + 500)], outputRange: [0.13, 1], extrapolate: clamp }),
       ringCS: tl.interpolate({ inputRange: [at(s0), at(s0 + 500)], outputRange: [0.09, 1], extrapolate: clamp }),
-      flareX: tl.interpolate({ inputRange: [at(T.flare), at(T.flare + 800)], outputRange: [-width * 0.6, width * 0.6], extrapolate: clamp }),
-      flareO: tl.interpolate({ inputRange: [at(T.flare), at(T.flare + 400), at(T.flare + 800)], outputRange: [0, 0.8, 0], extrapolate: clamp }),
+      shineO: SHINE.map((_, k) => {
+        const step = SHINE_MS / (SHINE.length - 1);
+        const c = T.flare + k * step;
+        return tl.interpolate({ inputRange: [at(c - step), at(c), at(c + step)], outputRange: [0, 1, 0], extrapolate: clamp });
+      }),
     };
   }, [tl, at, width, T.flickerFrom, T.flickerTo, T.surge, T.total, T.flare]);
 
@@ -381,21 +402,15 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
       {/* flash of the power surge */}
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#FFF6DC', opacity: v.flashO }]} />
 
-      {/* a neon light sweeping across the logo */}
-      <Animated.View style={{ position: 'absolute', left: cx - width * 0.5, top: cy - 60, width, height: 120, opacity: v.flareO, transform: [{ translateX: v.flareX }] }}>
-        <LinearGradient
-          colors={['rgba(244,114,182,0)', 'rgba(255,240,250,0.9)', 'rgba(34,211,238,0)']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={{ position: 'absolute', left: 0, right: 0, top: 59, height: 2 }}
-        />
-        <View style={{ position: 'absolute', left: width / 2 - 50, top: 10 }}>
-          <Glow size={100} color="#FBCFE8" id="onFlare" />
-        </View>
+      {/* the shine running across the name, left to right */}
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: cx - lw / 2, top: cy - lh / 2, width: lw, height: lh, transform: [{ scale: v.logoS }] }}>
+        {SHINE.map((src, k) => (
+          <Animated.Image key={k} source={src} fadeDuration={0} style={{ position: 'absolute', left: 0, top: 0, width: lw, height: lh, opacity: v.shineO[k] }} />
+        ))}
       </Animated.View>
     </View>
   );
 }
 
 /** The opening's pictures, so they can be decoded before it starts. */
-export const OPENING_IMAGES = [LOCK, NEON_GLOW, SPARK_P, SPARK_C, ...BALLS];
+export const OPENING_IMAGES = [LOCK, NEON_GLOW, SPARK_P, SPARK_C, ...BALLS, ...SHINE];

@@ -33,8 +33,9 @@ export const UltraPaper = memo(function UltraPaper({ look, side }: { look: DrawL
   if (!tk) return null;
   // cut the paper round the ticket's own number area (each ticket has its own frame size)
   const IN_X = Math.max(0.04, (tk.cols[0] - 24) / tk.W);
-  const IN_TOP = (tk.rows[0] - 28) / tk.H;
-  const IN_BOT = 1 - (tk.rows[2] + 28) / tk.H;
+  // the top cut sits just above the first row, so the ticket's top symbol never shows (2027-01-02)
+  const IN_TOP = (tk.rows[0] - 4) / tk.H;
+  const IN_BOT = 1 - (tk.rows[2] + 12) / tk.H;
   const w = side / (1 - 2 * IN_X);
   const h = side / (1 - IN_TOP - IN_BOT);
   return (

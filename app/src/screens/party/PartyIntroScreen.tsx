@@ -21,6 +21,8 @@ import { RotatingPlaceholder } from '@/components/RotatingPlaceholder';
 import { typography } from '@/theme';
 import { GameArtView } from './parts/GameArtView';
 import { useMe } from '@/hooks/useMe';
+import type { PublicParty } from '@/services/partyService';
+import { usePartyStore } from '@/state/partyStore';
 import { isBoardGame, PARTY_LIMITS, partyService, type PartyKind, type PartyOptions } from '@/services/partyService';
 import { errorMessage } from '@/localization/errorMessages';
 import { showToast } from '@/state/toastStore';
@@ -185,9 +187,26 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       refetchMine();
     }, [refetchMine]),
   );
-  const myGames = (mine.data ?? []).filter((g) => g.kind === kind);
+  const myAll = (mine.data ?? []).filter((g) => g.kind === kind);
+  // My own public games (created or joined from the list) waiting or live show in Public games,
+  // not in Your games (owner, 2027-01-02).
+  const myPublic = usePartyStore((st) => st.myPublic);
+  const rememberPublic = usePartyStore((st) => st.rememberPublic);
+  const forgetPublic = usePartyStore((st) => st.forgetPublic);
+  const myOpen = myAll.filter((g) => g.id && myPublic[g.id] && (g.status === 'lobby' || g.status === 'playing'));
+  const myGames = myAll.filter((g) => !myOpen.includes(g));
+  useEffect(() => {
+    if (!mine.data) return;
+    const gone = Object.values(myPublic).filter((p) => p.kind === kind && !myAll.some((g) => g.id === p.id && (g.status === 'lobby' || g.status === 'playing')));
+    if (gone.length) forgetPublic(gone.map((p) => p.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mine.data]);
   const publicGames = useQuery({ queryKey: ['publicParties', kind], queryFn: () => partyService.publicGames(kind), enabled: mode !== 'create', refetchInterval: 10000 });
   const refetchPublic = publicGames.refetch;
+  const mineCards = myOpen.map((g) => ({ g, p: { ...myPublic[g.id as string], players: g.players, title: g.title ?? myPublic[g.id as string].title } }));
+  const publicAll = [...mineCards.map((m) => m.p), ...(publicGames.data ?? []).filter((p) => !myPublic[p.id])];
+  const mineStatus = (id: string) => mineCards.find((m) => m.p.id === id)?.g.status as 'lobby' | 'playing' | undefined;
+  const openPublic = (p: PublicParty) => (mineStatus(p.id) ? navigation.navigate('Party', { partyId: p.id, kind: p.kind }) : joinPublic(p));
   useFocusEffect(
     React.useCallback(() => {
       if (mode !== 'create') refetchPublic();
@@ -235,6 +254,21 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       const playFor = stake === 'amount' ? { stake: 'amount' as const, amount: Number(amount) || 0 } : {};
       const games = board ? boardGames : kind === 'draw' ? drawOpts.rounds : kind === 'spy' ? spyOpts.rounds : kind === 'biz' ? 1 : rounds;
       const res = await partyService.create(kind, games, stake === 'coins' ? entry : 0, { ...kindOpts, ...playFor, public: isPublic, title: roomName.trim() || undefined });
+      if (isPublic)
+        rememberPublic({
+          id: res.id,
+          code: res.code,
+          kind,
+          title: roomName.trim() || null,
+          host: me.data?.displayName ?? '',
+          hostAvatar: me.data?.avatarKey ?? '',
+          players: 1,
+          max: (kindOpts as { maxPlayers?: number }).maxPlayers ?? capP(10),
+          entry: stake === 'coins' ? entry : 0,
+          rounds: games,
+          stake: stake === 'amount' ? 'amount' : stake === 'coins' ? 'coins' : 'free',
+          amount: stake === 'amount' ? Number(amount) || 0 : null,
+        });
       // Back from the game goes to the game's page, not to this form.
       await showActionAd();
       navigation.replace('Party', { partyId: res.id, kind });
@@ -245,6 +279,10 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
     }
   };
 
+  const joinPublic = async (p: PublicParty) => {
+    const ok = await join(p.code);
+    if (ok) rememberPublic(p);
+  };
   const join = async (withCode: string = code) => {
     setBusy('join');
     try {
@@ -253,8 +291,10 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
       if (res.status === 'pending') showToast({ variant: 'info', title: t('join.requestSent') });
       await showActionAd();
       navigation.navigate('Party', { partyId: res.id, kind: res.kind });
+      return res.status !== 'pending';
     } catch (err) {
       showToast({ variant: 'error', title: errorMessage(err) });
+      return false;
     } finally {
       setBusy(null);
     }
@@ -726,11 +766,11 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             <CodeInput value={code} onChange={setCode} onSubmit={() => join()} busy={busy === 'join'} accent={look.colors[1]} />
           </View>
           <View style={{ marginTop: spacing.xl }}>
-            <SectionHeading icon="earth" title={t('party.publicGames')} count={publicGames.data?.length || undefined} gradient={look.colors} />
+            <SectionHeading icon="earth" title={t('party.publicGames')} count={publicAll.length || undefined} gradient={look.colors} />
           </View>
-          {(publicGames.data ?? []).length ? (
+          {publicAll.length ? (
             <View style={{ gap: spacing.md }}>
-              {withSponsored(publicGames.data ?? []).map((p) => (isSponsored(p) ? <SponsoredCard key={`ad-${p.sponsored}`} /> : <PartyPublicCard key={p.id} game={p} wide onJoin={() => join(p.code)} ad={showAd} />))}
+              {withSponsored(publicAll).map((p) => (isSponsored(p) ? <SponsoredCard key={`ad-${p.sponsored}`} /> : <PartyPublicCard key={p.id} game={p} wide mine={mineStatus(p.id)} onJoin={() => openPublic(p)} ad={showAd} />))}
             </View>
           ) : (
             <EmptyCard icon="earth" title={t('party.publicEmptyTitle')} hint={t('party.publicEmpty')} gradient={look.colors} />
@@ -743,15 +783,15 @@ function PartyIntroContent({ kind, mode, navigation }: { kind: PartyKind; mode: 
             <SectionHeading
               icon="earth"
               title={t('party.publicGames')}
-              count={publicGames.data?.length || undefined}
+              count={publicAll.length || undefined}
               gradient={look.colors}
               onSeeAll={() => navigation.navigate('PartyJoin', { kind })}
             />
           </View>
-          {(publicGames.data ?? []).length ? (
+          {publicAll.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -spacing.lg }} contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
-              {(publicGames.data ?? []).slice(0, 10).map((p) => (
-                <PartyPublicCard key={p.id} game={p} onJoin={() => join(p.code)} ad={showAd} />
+              {publicAll.slice(0, 10).map((p) => (
+                <PartyPublicCard key={p.id} game={p} mine={mineStatus(p.id)} onJoin={() => openPublic(p)} ad={showAd} />
               ))}
             </ScrollView>
           ) : (
