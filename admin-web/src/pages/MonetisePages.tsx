@@ -2,23 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorText, rpc } from '@/lib/supabase';
 import { useToast } from '@/components/Toast';
 import { AurexIcon } from '@/components/AurexIcon';
-import { FormCard, NumBox, SetRow, Switch } from '@/components/Form';
+import { FormCard, NumBox, NumInput, SetRow, Switch } from '@/components/Form';
 import { DUR_LABEL, NotReady, durPrice, useStore, type AdSettings, type StoreDuration, type StoreOffer, type StorePlan, type StoreData } from './PremiumPage';
-
-function PlannedNote({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="panel planned" style={{ marginBottom: 16 }}>
-      <strong>Planned — not live in the app yet</strong>
-      <div className="muted" style={{ fontSize: 13 }}>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 const PERIOD: Record<StorePlan['period'], string> = { once: 'one time', month: 'per month', year: 'per year' };
 
-/** Remove ads + Premium plans: prepared here, switched on after the Play review and the owner's "go". */
+/** Plans: Premium monthly / yearly (pass-style cards) and the play limits. Auto strike lives with the passes on the Store page. */
 export function PlansPage() {
   const { data, error, loading, setData } = useStore();
   const toast = useToast();
@@ -26,15 +15,8 @@ export function PlansPage() {
   if (error || !data) return <NotReady error={error} />;
   return (
     <>
-      <PlannedNote>
-        Premium (monthly / yearly) turns on with Google Play subscriptions: no ads, choose your own tickets free and one theme pack while it lasts.
-        Everything sold for Aurex (looks, theme packs, All-in-one and Remove-ads passes, the times on sale) is set on the Store page.
-      </PlannedNote>
-      <AutoStrikeCard />
-      <div className="spacer" />
-      <LimitsCard />
-      <div className="spacer" />
-      <div className="plan-grid">
+      <h3 className="sec-title">Premium</h3>
+      <div className="pass-grid">
         {data.plans.map((p) => (
           <PlanCard
             key={p.code + p.price + p.name + p.active}
@@ -51,6 +33,8 @@ export function PlansPage() {
           />
         ))}
       </div>
+      <div className="spacer" />
+      <LimitsCard />
     </>
   );
 }
@@ -295,13 +279,12 @@ function OfferDialog({ offer, items, durations, onClose, onSave }: { offer: Part
                       </div>
                       <label className="trow-price">
                         <AurexIcon size={18} />
-                        <input
-                          type="number"
-                          min={0}
+                        <NumInput
                           disabled={!on}
                           placeholder={on ? 'offer price' : 'not on offer'}
-                          value={on && !Number.isNaN(v) ? v : ''}
-                          onChange={(e) => setD({ ...d, prices: { ...prices, [x.code]: e.target.value === '' ? NaN : Math.max(0, Math.round(Number(e.target.value))) } })}
+                          value={on ? v : null}
+                          onChange={(n) => setD({ ...d, prices: { ...prices, [x.code]: n } })}
+                          onEmpty={() => setD({ ...d, prices: { ...prices, [x.code]: NaN } })}
                         />
                         <em>AX</em>
                       </label>
@@ -355,38 +338,58 @@ function OfferDialog({ offer, items, durations, onClose, onSave }: { offer: Part
   );
 }
 
+/** Premium monthly / yearly — the same card as the passes on the Store page. */
 function PlanCard({ plan, onSave }: { plan: StorePlan; onSave: (p: StorePlan) => void }) {
   const [d, setD] = useState(plan);
   const dirty = JSON.stringify(d) !== JSON.stringify(plan);
   return (
-    <div className={`plan-card ${plan.period}`}>
-      <div className="plan-head">
-        <span className="plan-crown">{plan.period === 'once' ? '🚫' : '👑'}</span>
-        <div>
-          <div className="plan-name">{d.name}</div>
-          <div className="plan-price">
-            ₹{d.price} <small>{PERIOD[d.period]}</small>
+    <div className={`pass-card premium ${plan.period}${d.active ? '' : ' off'}`}>
+      <div className="pass-head">
+        <span className="pass-ico">{plan.period === 'once' ? '🚫' : '👑'}</span>
+        <div className="pass-title">
+          <div className="pass-name">{d.name}</div>
+          <div className="pass-big">
+            {d.price} <AurexIcon size={20} /> <small>{PERIOD[d.period]}</small>
           </div>
         </div>
+        <label className="pass-main">
+          <span>{d.active ? 'On sale' : 'Off'}</span>
+          <Switch on={d.active} onChange={(v) => setD({ ...d, active: v })} label="On sale" />
+        </label>
       </div>
-      <label className="field">
-        Name
-        <input value={d.name} maxLength={60} onChange={(e) => setD({ ...d, name: e.target.value })} />
-      </label>
-      <label className="field">
-        Price ₹ ({PERIOD[d.period]})
-        <input type="number" min={0} value={d.price} onChange={(e) => setD({ ...d, price: Number(e.target.value) })} />
-      </label>
+      <div className="trow-grid">
+        <div className="trow on">
+          <div className="trow-head">
+            <span className="trow-name">Price {PERIOD[d.period]}</span>
+          </div>
+          <label className="trow-price">
+            <AurexIcon size={18} />
+            <NumInput min={0} value={d.price} onChange={(price) => setD({ ...d, price })} aria-label="Price" />
+            <em>AX</em>
+          </label>
+        </div>
+        <div className="trow on">
+          <div className="trow-head">
+            <span className="trow-name">Name in the app</span>
+          </div>
+          <label className="trow-price">
+            <input value={d.name} maxLength={60} onChange={(e) => setD({ ...d, name: e.target.value })} aria-label="Name" />
+          </label>
+        </div>
+      </div>
       <label className="field">
         What it gives
         <textarea rows={2} maxLength={300} value={d.perks} onChange={(e) => setD({ ...d, perks: e.target.value })} />
       </label>
-      <SetRow title="On sale" desc="Shown on the app's Premium page">
-        <Switch on={d.active} onChange={(v) => setD({ ...d, active: v })} label="On sale" />
-      </SetRow>
-      <button className="btn small" disabled={!dirty} onClick={() => onSave(d)}>
-        Save
-      </button>
+      <div className="pass-foot">
+        <button className="btn ghost small" disabled={!dirty} onClick={() => setD(plan)}>
+          Undo
+        </button>
+        <span style={{ flex: 1 }} />
+        <button className="btn small" disabled={!dirty || !d.name.trim()} onClick={() => onSave(d)}>
+          Save
+        </button>
+      </div>
     </div>
   );
 }
@@ -482,12 +485,10 @@ export function AdsPage() {
               {ads.rewarded.coins.map((c, i) => (
                 <label key={i}>
                   <span>{i + 1}</span>
-                  <input
-                    type="number"
-                    min={0}
+                  <NumInput
                     max={1000}
                     value={c}
-                    onChange={(e) => set({ rewarded: { ...ads.rewarded, coins: ads.rewarded.coins.map((x, j) => (j === i ? Math.min(1000, Math.max(0, Math.round(Number(e.target.value) || 0))) : x)) } })}
+                    onChange={(n) => set({ rewarded: { ...ads.rewarded, coins: ads.rewarded.coins.map((x, j) => (j === i ? n : x)) } })}
                   />
                 </label>
               ))}
@@ -534,82 +535,6 @@ interface Limits {
   housieTickets: { free: number; premium: number };
   partyPlayers: { free: number; premium: number };
 }
-/**
- * Plans → Auto strike (owner, 2026-12-25): "Auto strike for money" off = free for every player and the
- * Auto strike pass is not sold; on = admins, Premium members, marked players or a bought pass only.
- * Saves at once; phones update straight away.
- */
-function AutoStrikeCard() {
-  const toast = useToast();
-  const [on, setOn] = useState<boolean | null>(null);
-  // the Auto strike pass price (Aurex for 24 hours) lives on the AUTO store row (prices['1d'])
-  const [prices, setPrices] = useState<Record<string, number> | null>(null);
-  const [price, setPrice] = useState(25);
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    rpc('admin_get_auto_strike_paid')
-      .then((v) => setOn(!!v))
-      .catch((err) => toast(errorText(err), true));
-    rpc<{ items: { code: string; prices?: Record<string, number> | null; price_inr?: number }[] }>('admin_get_store')
-      .then((d) => {
-        const it = d?.items?.find((x) => x.code === 'AUTO');
-        const p = it?.prices ?? {};
-        setPrices(p);
-        setPrice(Number(p['1d'] ?? it?.price_inr ?? 25));
-      })
-      .catch((err) => toast(errorText(err), true));
-  }, [toast]);
-  if (on == null) return null;
-  const savedPrice = Number(prices?.['1d'] ?? 25);
-  return (
-    <FormCard icon="⚡" title="Auto strike" sub="Housie: numbers struck by themselves">
-      <SetRow
-        title="Auto strike for money"
-        desc={on ? 'On — players buy the Auto strike pass (price below). Free for admins, Premium and marked players.' : 'Off — Auto strike is free for every player and the pass is not sold.'}
-      >
-        <Switch
-          on={on}
-          label="Auto strike for money"
-          onChange={async (v) => {
-            setOn(v);
-            try {
-              await rpc('admin_set_auto_strike_paid', { p_on: v });
-              toast(v ? 'Auto strike is paid again' : 'Auto strike is free for everyone');
-            } catch (err) {
-              setOn(!v);
-              toast(errorText(err), true);
-            }
-          }}
-        />
-      </SetRow>
-      <SetRow title="Price for 24 hours" desc={on ? 'What a player pays in Aurex for one day of Auto strike.' : 'Used when Auto strike for money is on.'}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          <NumBox value={price} min={1} max={100000} onChange={setPrice} suffix="AX" />
-          <button
-            className="btn"
-            disabled={saving || prices == null || price === savedPrice}
-            onClick={async () => {
-              setSaving(true);
-              try {
-                const next = { ...(prices ?? {}), '1d': price };
-                await rpc('admin_set_item_prices', { p_code: 'AUTO', p_prices: next });
-                setPrices(next);
-                toast('Auto strike now costs ' + price + ' Aurex for 24 hours');
-              } catch (err) {
-                toast(errorText(err), true);
-              } finally {
-                setSaving(false);
-              }
-            }}
-          >
-            {saving ? 'Saving…' : 'Save'}
-          </button>
-        </span>
-      </SetRow>
-    </FormCard>
-  );
-}
-
 /** Plans → Play limits (owner, 2026-12-16): how big a room / game a free or Premium host may run. */
 function LimitsCard() {
   const toast = useToast();

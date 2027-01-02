@@ -1,9 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import catalog from './premiumCatalog.json';
+import packArt from './premiumPacks.json';
 import { errorText, rpc } from '@/lib/supabase';
 import { useAsync } from '@/lib/useAsync';
 import { useToast } from '@/components/Toast';
 import { AurexIcon } from '@/components/AurexIcon';
+import { NumInput, Switch } from '@/components/Form';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faGripVertical, faPen } from '@fortawesome/free-solid-svg-icons';
 
@@ -139,9 +141,16 @@ const svgHtml = (svg: string) => ({ __html: svg.replace('<svg ', '<svg width="10
 function Preview({ item }: { item: StoreItem }) {
   const u = premiumPackNo(item.code);
   if (u >= 0) {
+    const hero = (packArt as Record<string, { hero: string[] }>)[u]?.hero ?? ['#1E1B4B', '#4338CA'];
     return (
-      <div className="pv pv-center">
-        <img src={`/ultra/u${u}_p01.jpg`} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+      <div className="pv pv-pack" style={{ background: `linear-gradient(135deg, ${hero.join(', ')})` }}>
+        <img className="pk-theme" src={`/packs/u${u}_theme.webp`} alt="" draggable={false} loading="lazy" />
+        <div className="pk-row">
+          <img src={`/packs/u${u}_back.webp`} alt="" draggable={false} loading="lazy" />
+          <img className="pk-ring" src={`/packs/u${u}_ring.webp`} alt="" draggable={false} loading="lazy" />
+          <img src={`/packs/u${u}_spy.webp`} alt="" draggable={false} loading="lazy" />
+        </div>
+        <img className="pk-ticket" src={`/packs/u${u}_ticket.webp`} alt="" draggable={false} loading="lazy" />
       </div>
     );
   }
@@ -241,6 +250,33 @@ function Preview({ item }: { item: StoreItem }) {
     <div className="pv pv-center pv-later">
       <span>{item.code}</span>
       <small>Coming next</small>
+    </div>
+  );
+}
+
+/** Every look inside a premium pack, as the app draws it now. */
+const PACK_LOOKS: [string, string][] = [
+  ['theme', 'App theme'],
+  ['ticket', 'Housie ticket'],
+  ['win', 'Winner card'],
+  ['ring', 'Profile ring'],
+  ['badge', 'Name tag'],
+  ['back', 'Show card'],
+  ['spy', 'Spy secret card'],
+  ['rushback', 'Colour Rush deck'],
+  ['ludo', 'Home Run board'],
+  ['biz', 'Business board'],
+  ['draw', 'Draw & Guess board'],
+];
+function PackGallery({ u }: { u: number }) {
+  return (
+    <div className="pk-gallery">
+      {PACK_LOOKS.map(([k, label]) => (
+        <figure key={k} className={k}>
+          <img src={`/packs/u${u}_${k}.webp`} alt={label} loading="lazy" />
+          <figcaption>{label}</figcaption>
+        </figure>
+      ))}
     </div>
   );
 }
@@ -355,15 +391,7 @@ function TimeRow({ label, on, onToggle, value, fallback, onValue }: { label: str
       </div>
       <label className="trow-price">
         <AurexIcon size={18} />
-        <input
-          type="number"
-          inputMode="numeric"
-          min={0}
-          disabled={!on}
-          placeholder={on ? 'price' : 'not sold'}
-          value={value ?? fallback ?? ''}
-          onChange={(e) => onValue(e.target.value === '' ? undefined : Math.max(0, Math.round(Number(e.target.value))))}
-        />
+        <NumInput disabled={!on} placeholder={on ? 'price' : 'not sold'} value={value ?? fallback} onChange={onValue} onEmpty={() => onValue(undefined)} aria-label={`${label} price`} />
         <em>AX</em>
       </label>
     </div>
@@ -379,11 +407,13 @@ const BADGES: { v: StoreItem['badge']; label: string }[] = [
   { v: 'sale', label: 'Sale' },
 ];
 
-function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; durations: StoreDuration[]; onClose: () => void; onSaved: (i: StoreItem) => void }) {
+function EditDialog({ item, packs, durations, onClose, onSaved }: { item: StoreItem; packs: StoreItem[]; durations: StoreDuration[]; onClose: () => void; onSaved: (list: StoreItem[]) => void }) {
+  const u = premiumPackNo(item.code);
+  const [forAll, setForAll] = useState(false);
   const toast = useToast();
   const [draft, setDraft] = useState(item);
   const [busy, setBusy] = useState(false);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(item);
+  const dirty = forAll || JSON.stringify(draft) !== JSON.stringify(item);
   const kindTitle = KINDS.find((k) => k.kind === item.kind)?.title ?? item.kind;
 
   useEffect(() => {
@@ -412,8 +442,16 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
       });
       if (JSON.stringify(draft.prices ?? {}) !== JSON.stringify(item.prices ?? {})) await rpc('admin_set_item_prices', { p_code: draft.code, p_prices: draft.prices ?? {} });
       if (JSON.stringify(draft.durOn ?? {}) !== JSON.stringify(item.durOn ?? {})) await rpc('admin_set_item_durations', { p_code: draft.code, p_on: draft.durOn ?? {} });
-      onSaved({ ...draft, name: draft.name.trim() || item.name });
-      toast(`${draft.name} saved`);
+      const saved: StoreItem[] = [{ ...draft, name: draft.name.trim() || item.name }];
+      if (forAll) {
+        for (const p of packs.filter((x) => x.code !== draft.code)) {
+          await rpc('admin_set_item_prices', { p_code: p.code, p_prices: draft.prices ?? {} });
+          await rpc('admin_set_item_durations', { p_code: p.code, p_on: draft.durOn ?? {} });
+          saved.push({ ...p, prices: draft.prices, durOn: draft.durOn });
+        }
+      }
+      onSaved(saved);
+      toast(forAll ? `Saved for all ${saved.length} premium packs` : `${draft.name} saved`);
       onClose();
     } catch (err) {
       toast(errorText(err), true);
@@ -422,7 +460,6 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
     }
   };
 
-  const num = (v: string) => (v === '' ? 0 : Math.max(0, Number(v)));
   return (
     <div className="sd-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sd" role="dialog" aria-modal="true" aria-label={`Edit ${item.name}`}>
@@ -447,6 +484,7 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
               {draft.badge ? <span className={`store-badge ${draft.badge}`}>{draft.badge.toUpperCase()}</span> : null}
             </div>
             <PlayersSee item={draft} durations={durations} />
+            {u >= 0 ? <PackGallery u={u} /> : null}
           </div>
 
           <div className="sd-form">
@@ -492,6 +530,15 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
                   </button>
                 ) : null}
               </div>
+              {u >= 0 ? (
+                <div className="pk-all">
+                  <div>
+                    <b>Same for every premium pack</b>
+                    <span>Saving puts these times and prices on all {packs.length} packs.</span>
+                  </div>
+                  <Switch on={forAll} onChange={setForAll} label="Same for every premium pack" />
+                </div>
+              ) : null}
             </section>
 
             <section>
@@ -523,7 +570,7 @@ function EditDialog({ item, durations, onClose, onSaved }: { item: StoreItem; du
         </div>
 
         <div className="sd-foot">
-          <button className="btn ghost" disabled={!dirty || busy} onClick={() => setDraft(item)}>
+          <button className="btn ghost" disabled={!dirty || busy} onClick={() => { setDraft(item); setForAll(false); }}>
             Undo
           </button>
           <span style={{ flex: 1 }} />
@@ -584,12 +631,11 @@ function TimesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData
               <label className="field" style={{ margin: 0 }}>
                 Share of full price
                 <span className="row" style={{ gap: 6 }}>
-                  <input
-                    type="number"
+                  <NumInput
                     min={1}
                     max={100}
                     value={Math.round(d.factor * 100)}
-                    onChange={(e) => setList(list.map((x, j) => (j === i ? { ...x, factor: Math.min(1, Math.max(0.01, (Number(e.target.value) || 1) / 100)) } : x)))}
+                    onChange={(n) => setList(list.map((x, j) => (j === i ? { ...x, factor: n / 100 } : x)))}
                     style={{ width: 70 }}
                   />
                   %
@@ -603,39 +649,50 @@ function TimesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData
   );
 }
 
-/** The passes (All-in-one, Remove ads, Auto strike — 24 hours): switch each time on / off (1 day … 1 year) and set its Aurex price, right here. */
-function PassesPanel({ data, setData }: { data: StoreData; setData: (d: StoreData) => void }) {
-  const passes = data.items.filter((i) => i.kind === 'pass');
-  return (
-    <>
-      <h3 className="sec-title">Passes</h3>
-      <div className="pass-grid" style={{ marginBottom: 20 }}>
-        {passes.map((p) => (
-          <PassEditor key={p.code + JSON.stringify(p.prices) + JSON.stringify(data.durations)} pass={p} data={data} setData={setData} />
-        ))}
-      </div>
-    </>
-  );
-}
-
+/** A pass (All-in-one, No ads, Auto strike): one main switch (saves at once), its times and their Aurex prices. */
 function PassEditor({ pass, data, setData }: { pass: StoreData['items'][number]; data: StoreData; setData: (d: StoreData) => void }) {
   const toast = useToast();
   const times = (data.durations ?? []).filter((d) => d.code !== 'perm');
-  const [on, setOn] = useState<Record<string, boolean>>(Object.fromEntries(times.map((d) => [d.code, d.active])));
+  // each pass has its own times; one never switched follows the Store-wide times
+  const savedOn = Object.fromEntries(times.map((d) => [d.code, pass.durOn?.[d.code] ?? d.active]));
+  const isAuto = pass.key === 'auto';
+  // the main switch: Auto strike = "for money" (off = free for everyone); the others = on sale in the Store
+  const [main, setMain] = useState<boolean | null>(isAuto ? null : pass.active);
+  useEffect(() => {
+    if (!isAuto) return;
+    rpc('admin_get_auto_strike_paid')
+      .then((v) => setMain(!!v))
+      .catch((err) => toast(errorText(err), true));
+  }, [isAuto, toast]);
+  const flip = async (v: boolean) => {
+    const before = main;
+    setMain(v);
+    try {
+      if (isAuto) await rpc('admin_set_auto_strike_paid', { p_on: v });
+      else {
+        await rpc('admin_set_store_item', { p_code: pass.code, p_name: pass.name, p_name_te: pass.nameTe ?? '', p_price: pass.price, p_sale_price: pass.salePrice, p_badge: pass.badge, p_active: v, p_sort: pass.sort });
+        setData({ ...data, items: data.items.map((x) => (x.code === pass.code ? { ...x, active: v } : x)) });
+      }
+      toast(isAuto ? (v ? 'Auto strike is paid now' : 'Auto strike is free for everyone now') : `${pass.name} is ${v ? 'on sale' : 'off'}`);
+    } catch (err) {
+      setMain(before);
+      toast(errorText(err), true);
+    }
+  };
+  const [on, setOn] = useState<Record<string, boolean>>(savedOn);
   const [prices, setPrices] = useState<Record<string, number>>({ ...(pass.prices ?? {}) });
   const [busy, setBusy] = useState(false);
-  const durDirty = times.some((d) => on[d.code] !== d.active);
+  const durDirty = times.some((d) => on[d.code] !== savedOn[d.code]);
   const dirty = durDirty || JSON.stringify(prices) !== JSON.stringify(pass.prices ?? {});
   const missing = times.filter((d) => on[d.code] && !(prices[d.code] > 0));
   const save = async () => {
     setBusy(true);
     try {
       await rpc('admin_set_item_prices', { p_code: pass.code, p_prices: prices });
-      if (durDirty) await rpc('admin_set_durations', { p_list: times.map((d) => ({ code: d.code, active: on[d.code], factor: d.factor })) });
+      if (durDirty) await rpc('admin_set_item_durations', { p_code: pass.code, p_on: on });
       setData({
         ...data,
-        items: data.items.map((x) => (x.code === pass.code ? { ...x, prices } : x)),
-        durations: (data.durations ?? []).map((d) => (d.code in on ? { ...d, active: on[d.code] } : d)),
+        items: data.items.map((x) => (x.code === pass.code ? { ...x, prices, durOn: durDirty ? on : x.durOn } : x)),
       });
       toast(`${pass.name} saved`);
     } catch (err) {
@@ -645,15 +702,21 @@ function PassEditor({ pass, data, setData }: { pass: StoreData['items'][number];
     }
   };
   return (
-    <div className={`pass-card ${pass.key ?? ''}`}>
+    <div className={`pass-card ${pass.key ?? ''}${main === false ? ' off' : ''}`}>
       <div className="pass-head">
-        <span className="pass-ico">{pass.key === 'noads' ? '🚫' : '🔑'}</span>
-        <div>
+        <span className="pass-ico">{pass.key === 'noads' ? '🚫' : isAuto ? '⚡' : '🔑'}</span>
+        <div className="pass-title">
           <div className="pass-name">{pass.name}</div>
           <div className="muted" style={{ fontSize: 12.5 }}>
-            {pass.key === 'noads' ? 'No banners, sponsored cards or full-screen ads. The daily bonus stays.' : 'Every theme, pack, ring, badge, ticket and board while it lasts — not Premium perks.'}
+            {isAuto ? (main === false ? 'Off — free for every player, the pass is not sold.' : 'Housie numbers struck by themselves. Free for admins, Premium and marked players.') : pass.key === 'noads' ? 'No banners, sponsored cards or full-screen ads. The daily bonus stays.' : 'Every theme, pack, ring, badge, ticket and board while it lasts — not Premium perks.'}
           </div>
         </div>
+        {main == null ? null : (
+          <label className="pass-main">
+            <span>{main ? 'On' : 'Off'}</span>
+            <Switch on={main} onChange={flip} label={`${pass.name} on or off`} />
+          </label>
+        )}
       </div>
       <div className="trow-grid">
         {times.map((d) => (
@@ -674,9 +737,9 @@ function PassEditor({ pass, data, setData }: { pass: StoreData['items'][number];
         ))}
       </div>
       {missing.length ? <div className="sd-warn">Set a price for {missing.map((d) => DUR_LABEL[d.code]).join(', ')} — a pass time without a price is not sold.</div> : null}
-      <div className="muted" style={{ fontSize: 12 }}>Switching a time on or off here changes it for the whole Store (every look).</div>
+      <div className="muted" style={{ fontSize: 12 }}>These times and prices are for this pass only.</div>
       <div className="pass-foot">
-        <button className="btn ghost small" disabled={!dirty || busy} onClick={() => { setOn(Object.fromEntries(times.map((d) => [d.code, d.active]))); setPrices({ ...(pass.prices ?? {}) }); }}>
+        <button className="btn ghost small" disabled={!dirty || busy} onClick={() => { setOn(savedOn); setPrices({ ...(pass.prices ?? {}) }); }}>
           Undo
         </button>
         <span style={{ flex: 1 }} />
@@ -749,20 +812,7 @@ export function PremiumPage() {
       toast(errorText(err), true);
     }
   };
-  const onSaved = (i: StoreItem) => setData({ ...data, items: data.items.map((x) => (x.code === i.code ? i : x)) });
-  const bulk = async (list: StoreItem[], patch: Partial<StoreItem>) => {
-    try {
-      for (const it of list) {
-        const n = { ...it, ...patch };
-        await rpc('admin_set_store_item', { p_code: n.code, p_name: n.name, p_name_te: n.nameTe ?? '', p_price: n.price, p_sale_price: n.salePrice, p_badge: n.badge, p_active: n.active, p_sort: n.sort });
-      }
-      const codes = new Set(list.map((l) => l.code));
-      setData({ ...data, items: data.items.map((x) => (codes.has(x.code) ? { ...x, ...patch } : x)) });
-      toast(`${list.length} items saved`);
-    } catch (err) {
-      toast(errorText(err), true);
-    }
-  };
+  const onSaved = (list: StoreItem[]) => setData({ ...data, items: data.items.map((x) => list.find((i) => i.code === x.code) ?? x) });
   const built = data.items.filter((i) => isListed(i) && i.built).length;
   const hidden = data.items.filter((i) => isListed(i) && !i.active).length;
   const onSale = data.items.filter((i) => isListed(i) && i.salePrice != null).length;
@@ -812,7 +862,7 @@ export function PremiumPage() {
           {[{ kind: 'all', title: 'All' }, ...KINDS.filter((k) => counts.get(k.kind))].map((k) => (
             <button key={k.kind} className={`chip${kind === k.kind ? ' on' : ''}`} onClick={() => setKind(k.kind)}>
               {k.title}
-              <em>{k.kind === 'all' ? data.items.length : counts.get(k.kind)}</em>
+              <em>{k.kind === 'all' ? data.items.filter(isListed).length : counts.get(k.kind)}</em>
             </button>
           ))}
         </div>
@@ -833,17 +883,16 @@ export function PremiumPage() {
                 {g.where}
               </div>
             </div>
-            <BulkPrice onApply={(price) => bulk(g.items, { price })} />
           </div>
           {g.kind === 'pass' ? (
             <div className="pass-grid">
               {g.items.map((it) => (
-                <PassEditor key={it.code + JSON.stringify(it.prices) + JSON.stringify(data.durations)} pass={it} data={data} setData={setData} />
+                <PassEditor key={it.code + JSON.stringify(it.prices) + JSON.stringify(it.durOn) + JSON.stringify(data.durations)} pass={it} data={data} setData={setData} />
               ))}
             </div>
           ) : null}
           {g.kind !== 'pass' ? (
-          <div className={`store-grid${g.kind === 'theme' ? ' three' : ''}`}>
+          <div className={`store-grid${g.kind === 'theme' ? ' three' : g.kind === 'bundle' ? ' packs' : ''}`}>
             {[...g.items]
               .sort((a, b) => a.sort - b.sort)
               .map((it) => (
@@ -875,22 +924,7 @@ export function PremiumPage() {
         </div>
       ))}
 
-      {editItem ? <EditDialog key={editItem.code} item={editItem} durations={data.durations ?? []} onClose={closeEdit} onSaved={onSaved} /> : null}
+      {editItem ? <EditDialog key={editItem.code} item={editItem} packs={data.items.filter((i) => premiumPackNo(i.code) >= 0)} durations={data.durations ?? []} onClose={closeEdit} onSaved={onSaved} /> : null}
     </>
-  );
-}
-
-function BulkPrice({ onApply }: { onApply: (price: number) => void }) {
-  const [v, setV] = useState('');
-  return (
-    <div className="store-bulk">
-      <span className="sd-money">
-        <i><AurexIcon size={18} /></i>
-        <input type="number" min={0} placeholder="Price for all" value={v} onChange={(e) => setV(e.target.value)} />
-      </span>
-      <button className="btn ghost small" disabled={v === ''} onClick={() => onApply(Math.round(Number(v)))}>
-        Set all
-      </button>
-    </div>
   );
 }

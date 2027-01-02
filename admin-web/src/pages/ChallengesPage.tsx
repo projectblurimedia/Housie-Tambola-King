@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { errorText, rpc } from '@/lib/supabase';
 import { useToast } from '@/components/Toast';
-import { Switch } from '@/components/Form';
+import { Switch, NumInput } from '@/components/Form';
 
 /**
  * Challenges (migration 20270325000001): players keep a daily streak of tasks for N days, then claim a
@@ -211,7 +211,6 @@ function ChallengeDialog({ c, all, onClose, onSave }: { c: Challenge; all: Chall
   const [d, setD] = useState<Challenge>(c);
   const isNew = !all.some((x) => x.code === c.code);
   const setTask = (i: number, t: Partial<Task>) => setD({ ...d, tasks: d.tasks.map((x, j) => (j === i ? { ...x, ...t } : x)) });
-  const num = (v: string, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v) || 0)));
   const usesDays = d.reward.type === 'theme_pick' || d.reward.type === 'premium_days';
   return (
     <div className="sd-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -233,7 +232,7 @@ function ChallengeDialog({ c, all, onClose, onSave }: { c: Challenge; all: Chall
             </label>
             <label className="field">
               Days in a row
-              <input type="number" min={1} max={90} value={d.days} onChange={(e) => setD({ ...d, days: num(e.target.value, 1, 90) })} />
+              <NumInput min={1} max={90} value={d.days} onChange={(days) => setD({ ...d, days })} />
             </label>
           </div>
           <label className="field">
@@ -257,7 +256,7 @@ function ChallengeDialog({ c, all, onClose, onSave }: { c: Challenge; all: Chall
                   ))}
                 </select>
                 <div className="row" style={{ gap: 8 }}>
-                  <input type="number" min={0} max={50} value={t.target} onChange={(e) => setTask(i, { target: num(e.target.value, 0, 50) })} style={{ flex: 1 }} />
+                  <NumInput min={0} max={50} value={t.target} onChange={(target) => setTask(i, { target })} style={{ flex: 1 }} />
                   <button type="button" className="btn small ghost" disabled={d.tasks.length < 2} onClick={() => setD({ ...d, tasks: d.tasks.filter((_, j) => j !== i) })}>
                     Remove
                   </button>
@@ -282,12 +281,12 @@ function ChallengeDialog({ c, all, onClose, onSave }: { c: Challenge; all: Chall
             </label>
             <label className="field">
               {usesDays ? 'Days of the reward' : 'Amount'}
-              <input
-                type="number"
+              <NumInput
+                key={usesDays ? 'days' : 'amount'}
                 min={1}
                 max={usesDays ? 365 : 100000}
                 value={usesDays ? d.reward.days ?? 7 : d.reward.amount ?? 0}
-                onChange={(e) => setD({ ...d, reward: usesDays ? { type: d.reward.type, days: num(e.target.value, 1, 365) } : { type: d.reward.type, amount: num(e.target.value, 1, 100000) } })}
+                onChange={(n) => setD({ ...d, reward: usesDays ? { type: d.reward.type, days: n } : { type: d.reward.type, amount: n } })}
               />
             </label>
           </div>
@@ -308,7 +307,7 @@ function ChallengeDialog({ c, all, onClose, onSave }: { c: Challenge; all: Chall
             </label>
             <label className="field">
               Order on the phone
-              <input type="number" min={0} max={999} value={d.sort} onChange={(e) => setD({ ...d, sort: num(e.target.value, 0, 999) })} />
+              <NumInput min={0} max={999} value={d.sort} onChange={(sort) => setD({ ...d, sort })} />
             </label>
           </div>
           <div className="row" style={{ gap: 10 }}>
