@@ -41,9 +41,9 @@ const ULTRA_PAPER_MID: Record<number, string> = {
   7: '#760D75', 8: '#2A1255', 9: '#672740', 10: '#090709', 11: '#280207', 12: '#091953', 13: '#131231', 14: '#352E13',
 };
 /** Every premium board's own starting pen: bright, in the pack's colour (owner, 2027-01-02: Gold fell back
- *  to red because its ink was too dark on its paper; now yellow). All ≥ 6 : 1 on their paper. */
+ *  to red because its ink was too dark on its paper; now yellow). Hearts = red. */
 const ULTRA_PEN: Record<number, string> = {
-  0: '#FF9DB8', 1: '#FF8FD0', 2: '#FFD93B', 3: '#CFF4FF', 4: '#DDB0FF', 7: '#FF9AE0', 8: '#FFC4DD',
+  0: '#FF3B4E', 1: '#FF8FD0', 2: '#FFD93B', 3: '#CFF4FF', 4: '#DDB0FF', 7: '#FF9AE0', 8: '#FFC4DD',
   9: '#FFD8C4', 10: '#E3E7EC', 11: '#FF9F40', 12: '#8FD8FF', 13: '#22E6FF', 14: '#FFE95C',
 };
 /** Starting pens drawn as shiny metal (owner, 2027-01-02: Pure Black = platinum like its Create Room
