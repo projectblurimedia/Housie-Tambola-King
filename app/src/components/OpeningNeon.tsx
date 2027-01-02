@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 /**
- * Opening scene (owner's pick 2027-01-02, "8 Neon sign — random blast"): a dark wall, the logo
+ * Opening scene (owner's pick 2027-01-02, "8 Neon sign — random blast"): a dark wall with soft light rays, the logo
  * flickers on like a neon sign with a pink + cyan glow, then a power surge (flash, two shock rings,
  * sparks) and the 3D Housie balls BLAST out of the logo in every direction at random speeds and
  * sizes, falling and bouncing off the floor and the sides with neon light trails.
@@ -25,6 +25,8 @@ const LOCK = require('../../assets/opening/lock.webp');
 const NEON_GLOW = require('../../assets/opening/neonglow.webp');
 const SPARK_P = require('../../assets/opening/spark_p.webp');
 const SPARK_C = require('../../assets/opening/spark_c.webp');
+const RAYS_P = require('../../assets/opening/rays_p.webp');
+const RAYS_C = require('../../assets/opening/rays_c.webp');
 const BALLS = [
   require('../../assets/opening/ball0.webp'),
   require('../../assets/opening/ball1.webp'),
@@ -95,18 +97,9 @@ const Glow = memo(function Glow({ size, color, id, peak = 0.95 }: { size: number
   );
 });
 
-/** The dark wall with faint neon lines (drawn once, never moves). */
-const Wall = memo(function Wall({ height }: { height: number }) {
-  const lines = [];
-  for (let y = height * 0.05, k = 0; y < height; y += 18, k++) {
-    lines.push(<View key={k} style={{ position: 'absolute', left: 0, right: 0, top: y, height: 1, backgroundColor: 'rgba(232,121,249,0.08)' }} />);
-  }
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} renderToHardwareTextureAndroid>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(6,2,16,0.55)' }]} />
-      {lines}
-    </View>
-  );
+/** The dark wall (drawn once, never moves). */
+const Wall = memo(function Wall() {
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(6,2,16,0.55)' }]} />;
 });
 
 type Flight = { ts: number[]; xs: number[]; ys: number[] };
@@ -192,6 +185,10 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
       glowO: flick(0.9),
       pinkO: flick(0.35),
       cyanO: flick(0.25),
+      // light rays: faint while the sign flickers, full with the power surge; two layers turning opposite ways
+      raysO: tl.interpolate({ inputRange: [at(0), at(T.flickerFrom), at(s0 - 100), at(s0 + 200)], outputRange: [0, 0.3, 0.45, 1], extrapolate: clamp }),
+      raysPR: tl.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '34deg'] }),
+      raysCR: tl.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-52deg'] }),
       logoS: tl.interpolate({ inputRange: [at(s0), at(s0 + 150), at(s0 + 300)], outputRange: [1, 1.12, 1], extrapolate: clamp }),
       flashO: tl.interpolate({ inputRange: [at(s0 - 140), at(s0), at(s0 + 140)], outputRange: [0, 0.85, 0], extrapolate: clamp }),
       ringPO: tl.interpolate({ inputRange: [at(s0 - 1), at(s0), at(s0 + 500)], outputRange: [0, 0.8, 0], extrapolate: clamp }),
@@ -294,12 +291,23 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
     return list.sort((p, q) => p.k - q.k);
   }, [tl, at, lite, width, height, cy, R0, BS, T.surge, T.total]);
 
+  const RD = Math.max(width, height) * 1.5;
   const RP = width * 0.92;
   const RC = width * 0.66;
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Wall height={height} />
+      <Wall />
+
+      {/* beautiful soft light rays behind everything (pictures made ahead; they only turn and fade) */}
+      <Animated.View style={{ position: 'absolute', left: cx - RD / 2, top: cy - RD / 2, width: RD, height: RD, opacity: v.raysO }}>
+        <Animated.View renderToHardwareTextureAndroid style={{ position: 'absolute', width: RD, height: RD, transform: [{ rotate: v.raysPR }] }}>
+          <Image source={RAYS_P} style={{ width: RD, height: RD }} fadeDuration={0} />
+        </Animated.View>
+        <Animated.View renderToHardwareTextureAndroid style={{ position: 'absolute', width: RD, height: RD, transform: [{ rotate: v.raysCR }] }}>
+          <Image source={RAYS_C} style={{ width: RD, height: RD }} fadeDuration={0} />
+        </Animated.View>
+      </Animated.View>
 
       {/* pink + cyan neon glow round the logo, flickering with it */}
       <Animated.View style={{ position: 'absolute', left: cx - width * 0.6, top: cy - width * 0.6, opacity: v.pinkO }}>
@@ -379,4 +387,4 @@ export function OpeningNeon({ tl, at, width, height }: { tl: Animated.Value; at:
 }
 
 /** The opening's pictures, so they can be decoded before it starts. */
-export const OPENING_IMAGES = [LOCK, NEON_GLOW, SPARK_P, SPARK_C, ...BALLS];
+export const OPENING_IMAGES = [LOCK, NEON_GLOW, SPARK_P, SPARK_C, RAYS_P, RAYS_C, ...BALLS];
